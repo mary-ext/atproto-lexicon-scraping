@@ -1,6 +1,7 @@
-import { type Did, isDid, isNsid, type Nsid } from '@atcute/lexicons/syntax';
+import { type Cid, type Did, isCid, isDid, isNsid, type Nsid } from '@atcute/lexicons/syntax';
 import * as v from 'valibot';
 
+const cidString = v.custom<Cid>(isCid, 'must be a cid');
 const didString = v.custom<Did>(isDid, 'must be a did');
 const nsidString = v.custom<Nsid>(isNsid, 'must be an nsid');
 
@@ -25,14 +26,17 @@ const bareDocSchema: v.GenericSchema<unknown, BareDocument> = v.looseObject({
 	id: nsidString,
 });
 
+/** valibot schema for a persisted lexicon entry under `lexicons/`. */
 export const scrapedEntrySchema = v.object({
-	authority: v.nullable(didString),
-	schema: v.nullable(bareDocSchema),
+	authority: didString,
+	schema: bareDocSchema,
 	meta: v.object({
+		cid: v.optional(cidString),
 		indexedAt: v.optional(dateInt),
 		errorAt: v.optional(dateInt),
 	}),
 	references: v.optional(v.record(v.string(), v.array(nsidString))),
 });
 
+/** parsed representation of a persisted lexicon entry. */
 export type ScrapedEntry = v.InferOutput<typeof scrapedEntrySchema>;

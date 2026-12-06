@@ -1,45 +1,91 @@
-import { mkdir, writeFile } from 'node:fs/promises';
-import { dirname } from 'node:path';
+import assert from 'node:assert/strict';
+import { glob, mkdir, readdir, readFile, rm, rmdir, writeFile } from 'node:fs/promises';
+import { dirname, relative } from 'node:path';
 
-import type { Nsid } from '@atcute/lexicons/syntax';
+import { isNsid, type Nsid } from '@atcute/lexicons/syntax';
+import * as v from 'valibot';
 
-import type { ScrapedEntry } from './types.ts';
+import { mapConcurrent } from './concurrency.ts';
+import { type ScrapedEntry, scrapedEntrySchema } from './types.ts';
 
-/**
- * converts an NSID to its JSON file path under `lexicons/`.
- *
- * @param nsid lexicon NSID
- * @returns relative file path for the NSID
- */
-export const nsidToPath = (nsid: string): string => {
-	return `lexicons/${nsid.replaceAll('.', '/')}.json`;
+const LEXICONS_DIR = 'lexicons';
+const DISK_CONCURRENCY = 64;
+
+const nsidToPath = (nsid: string): string => {
+	return `${LEXICONS_DIR}/${nsid.replaceAll('.', '/')}.json`;
 };
 
 /**
- * writes an empty stub entry for an NSID if no file exists yet.
+ * loads and validates all persisted lexicon entries under `lexicons/`.
  *
- * @param nsid lexicon NSID to create a stub for
- * @returns `true` if a new file was created, `false` if it already existed
- * @throws when directory creation or writing fails for reasons other than `EEXIST`
+ * @returns map from NSID to its parsed entry
+ * @throws when a file path is not a valid NSID or its JSON fails schema validation
  */
-export const writeStubEntry = async (nsid: Nsid): Promise<boolean> => {
-	const filename = nsidToPath(nsid);
-	const entry: ScrapedEntry = {
-		authority: null,
-		schema: null,
-		meta: {},
-	};
-
-	await mkdir(dirname(filename), { recursive: true });
-
+export const loadExistingEntries = async (): Promise<Map<Nsid, ScrapedEntry>> => {
+	let relpaths: string[];
 	try {
-		await writeFile(filename, JSON.stringify(entry, null, '\t'), { flag: 'wx' });
-		return true;
+		relpaths = await Array.fromAsync(glob('**/*.json', { cwd: LEXICONS_DIR }));
 	} catch (err) {
-		if (err instanceof Error && 'code' in err && err.code === 'EEXIST') {
-			return false;
+		if (err instanceof Error && 'code' in err && err.code === 'ENOENT') {
+			return new Map();
 		}
 
 		throw err;
+	}
+
+	const sortedPaths = relpaths.toSorted();
+
+	const loaded = await mapConcurrent(
+		sortedPaths,
+		DISK_CONCURRENCY,
+		async (relname): Promise<[Nsid, ScrapedEntry]> => {
+			const rawNsid = relname.replace(/\.json$/, '').replaceAll('/', '.');
+			assert(isNsid(rawNsid), `invalid NSID path: ${relname}`);
+
+			const raw = await readFile(`${LEXICONS_DIR}/${relname}`, 'utf-8');
+			const entry = v.parse(scrapedEntrySchema, JSON.parse(raw));
+			return [rawNsid, entry];
+		},
+	);
+
+	return new Map(loaded);
+};
+
+/**
+ * writes a lexicon entry JSON file under `lexicons/`.
+ *
+ * @param nsid lexicon NSID
+ * @param entry entry data to serialize
+ */
+export const writeEntry = async (nsid: Nsid, entry: ScrapedEntry): Promise<void> => {
+	const filename = nsidToPath(nsid);
+	await mkdir(dirname(filename), { recursive: true });
+	await writeFile(filename, JSON.stringify(entry, null, '\t'));
+};
+
+/**
+ * deletes a lexicon entry JSON file and prunes any now-empty parent directories up to `lexicons/`.
+ *
+ * @param nsid lexicon NSID to remove
+ */
+export const removeEntry = async (nsid: Nsid): Promise<void> => {
+	const filename = nsidToPath(nsid);
+	await rm(filename, { force: true });
+
+	let current = dirname(filename);
+	while (relative(LEXICONS_DIR, current) !== '' && !relative(LEXICONS_DIR, current).startsWith('..')) {
+		try {
+			// oxlint-disable-next-line no-await-in-loop -- walk parent directories sequentially upward
+			const contents = await readdir(current);
+			if (contents.length > 0) {
+				break;
+			}
+
+			// oxlint-disable-next-line no-await-in-loop -- remove empty parent before checking its parent
+			await rmdir(current);
+			current = dirname(current);
+		} catch {
+			break;
+		}
 	}
 };
