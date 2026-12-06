@@ -9,6 +9,7 @@ import {
 import { type AtprotoDid, isNsid, type Nsid } from '@atcute/lexicons/syntax';
 import { differenceInDays } from 'date-fns/differenceInDays';
 import { dequal } from 'dequal';
+import * as v from 'valibot';
 
 import { didDocumentResolver } from '../doc.ts';
 import { type ScrapedEntry, scrapedEntrySchema } from '../types.ts';
@@ -60,7 +61,7 @@ for (const relname of sortedEntries) {
 		const raw = await readFile(absname, 'utf-8');
 		const json = JSON.parse(raw);
 
-		originalDoc = scrapedEntrySchema.parse(json, { mode: 'passthrough' });
+		originalDoc = v.parse(scrapedEntrySchema, json);
 		doc = structuredClone(originalDoc);
 	}
 

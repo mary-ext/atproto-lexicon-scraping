@@ -3,7 +3,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import '@atcute/atproto';
 import { Client, ClientResponseError, ok, simpleFetchHandler } from '@atcute/client';
 import { type DidDocument, getAtprotoHandle, getPdsEndpoint, isAtprotoDid } from '@atcute/identity';
-import { type Nsid, parseCanonicalResourceUri, type ParsedCanonicalResourceUri } from '@atcute/lexicons';
+import { type Nsid, parseCanonicalResourceUri } from '@atcute/lexicons';
 import { isNsid } from '@atcute/lexicons/syntax';
 
 import { didDocumentResolver } from '../doc.ts';
@@ -12,23 +12,6 @@ import type { ScrapedEntry } from '../types.ts';
 const relayClient = new Client({
 	handler: simpleFetchHandler({ service: 'https://relay1.us-west.bsky.network' }),
 });
-
-const assert: {
-	(condition: boolean, message?: string): asserts condition;
-} = (condition, message) => {
-	if (!condition) {
-		throw new Error(message ? `Assertion failed: ${message}` : `Assertion failed`);
-	}
-};
-
-const assertCanonicalResourceUri = (input: string): ParsedCanonicalResourceUri => {
-	const result = parseCanonicalResourceUri(input);
-	if (!result.ok) {
-		assert(false, result.error);
-	}
-
-	return result.value;
-};
 
 const foundNsids = new Set<Nsid>();
 const startedAt = Date.now();
@@ -110,7 +93,7 @@ do {
 				cursor = data.cursor;
 
 				for (const { uri } of data.records) {
-					const { rkey: nsid } = assertCanonicalResourceUri(uri);
+					const { rkey: nsid } = parseCanonicalResourceUri(uri);
 					if (!isNsid(nsid)) {
 						continue;
 					}

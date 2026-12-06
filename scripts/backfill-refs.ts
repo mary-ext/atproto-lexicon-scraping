@@ -2,6 +2,7 @@ import { glob, mkdir, readFile, writeFile } from 'node:fs/promises';
 
 import { findExternalReferences, lexiconDoc, parseLexiconRef } from '@atcute/lexicon-doc';
 import type { Nsid } from '@atcute/lexicons';
+import * as v from 'valibot';
 
 import { type ScrapedEntry, scrapedEntrySchema } from '../types.ts';
 
@@ -24,7 +25,7 @@ for (const relname of sortedEntries) {
 		const raw = await readFile(absname, 'utf-8');
 		const json = JSON.parse(raw);
 
-		originalDoc = scrapedEntrySchema.parse(json, { mode: 'passthrough' });
+		originalDoc = v.parse(scrapedEntrySchema, json);
 		doc = structuredClone(originalDoc);
 	}
 
@@ -34,7 +35,7 @@ for (const relname of sortedEntries) {
 		continue;
 	}
 
-	const schema = lexiconDoc.parse(doc.schema, { mode: 'passthrough' });
+	const schema = v.parse(lexiconDoc, doc.schema);
 	const refs = findExternalReferences(schema);
 
 	for (const ref of refs) {

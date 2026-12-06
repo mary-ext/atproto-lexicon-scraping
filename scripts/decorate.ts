@@ -2,6 +2,7 @@ import { glob, readFile, writeFile } from 'node:fs/promises';
 
 import { findExternalReferences, lexiconDoc, parseLexiconRef } from '@atcute/lexicon-doc';
 import { dequal } from 'dequal';
+import * as v from 'valibot';
 
 import { type ScrapedEntry, scrapedEntrySchema } from '../types.ts';
 
@@ -33,7 +34,7 @@ async function* crawlReferences(ref: string, visited: Set<string>): AsyncGenerat
 	try {
 		const raw = await readFile(path, 'utf-8');
 		const json = JSON.parse(raw);
-		entry = scrapedEntrySchema.parse(json, { mode: 'passthrough' });
+		entry = v.parse(scrapedEntrySchema, json);
 	} catch (err) {
 		// Only stop if the file doesn't exist, otherwise rethrow
 		if (err instanceof Error && 'code' in err && err.code === 'ENOENT') {
@@ -49,7 +50,7 @@ async function* crawlReferences(ref: string, visited: Set<string>): AsyncGenerat
 	}
 
 	// Parse schema as LexiconDoc
-	const schema = lexiconDoc.parse(entry.schema, { mode: 'passthrough' });
+	const schema = v.parse(lexiconDoc, entry.schema);
 
 	// Find external references in the specific def
 	const externalRefs = findExternalReferences(schema, defId);
@@ -78,7 +79,7 @@ for (const relname of sortedEntries) {
 		const raw = await readFile(absname, 'utf-8');
 		const json = JSON.parse(raw);
 
-		originalDoc = scrapedEntrySchema.parse(json, { mode: 'passthrough' });
+		originalDoc = v.parse(scrapedEntrySchema, json);
 		doc = structuredClone(originalDoc);
 	}
 
@@ -92,7 +93,7 @@ for (const relname of sortedEntries) {
 	const references: Record<string, string[]> = {};
 
 	// Parse schema as LexiconDoc
-	const schema = lexiconDoc.parse(doc.schema, { mode: 'passthrough' });
+	const schema = v.parse(lexiconDoc, doc.schema);
 
 	for (const defId in schema.defs) {
 		const directRefs = findExternalReferences(schema, defId);

@@ -1,38 +1,37 @@
-import { isDid, isNsid } from '@atcute/lexicons/syntax';
-import * as v from '@badrap/valita';
+import { type Did, isDid, isNsid, type Nsid } from '@atcute/lexicons/syntax';
+import * as v from 'valibot';
 
-const didString = v.string().assert((input) => isDid(input), `must be a did`);
-const nsidString = v.string().assert((input) => isNsid(input), `must be an nsid`);
+const didString = v.custom<Did>(isDid, 'must be a did');
+const nsidString = v.custom<Nsid>(isNsid, 'must be an nsid');
 
-const int = v
-	.number()
-	.assert((input) => input >= 0 && Number.isSafeInteger(input), `must be a nonnegative integer`);
+const int = v.pipe(
+	v.number(),
+	v.check((input) => input >= 0 && Number.isSafeInteger(input), 'must be a nonnegative integer'),
+);
 
-const dateInt = v.number().chain((value) => {
-	const date = new Date(value);
-	const ts = date.getTime();
+const dateInt = v.pipe(
+	v.number(),
+	v.transform((value) => new Date(value).getTime()),
+	v.check((ts) => !Number.isNaN(ts), 'invalid date'),
+);
 
-	if (Number.isNaN(ts)) {
-		return v.err(`invalid date`);
-	}
+export interface BareDocument {
+	lexicon: number;
+	id: Nsid;
+}
 
-	return v.ok(ts);
-});
-
-export const bareDocSchema = v.object({
+export const bareDocSchema: v.GenericSchema<unknown, BareDocument> = v.looseObject({
 	lexicon: int,
 	id: nsidString,
 });
 
-export type BareDocument = v.Infer<typeof bareDocSchema>;
-
 export const scrapedEntrySchema = v.object({
-	authority: didString.nullable(),
-	schema: bareDocSchema.nullable(),
+	authority: v.nullable(didString),
+	schema: v.nullable(bareDocSchema),
 	meta: v.object({
-		indexedAt: dateInt.optional(),
-		errorAt: dateInt.optional(),
+		indexedAt: v.optional(dateInt),
+		errorAt: v.optional(dateInt),
 	}),
 });
 
-export type ScrapedEntry = v.Infer<typeof scrapedEntrySchema>;
+export type ScrapedEntry = v.InferOutput<typeof scrapedEntrySchema>;
