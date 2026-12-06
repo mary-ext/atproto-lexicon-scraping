@@ -15,12 +15,12 @@ const dateInt = v.pipe(
 	v.check((ts) => !Number.isNaN(ts), 'invalid date'),
 );
 
-export interface BareDocument {
+interface BareDocument {
 	lexicon: number;
 	id: Nsid;
 }
 
-export const bareDocSchema: v.GenericSchema<unknown, BareDocument> = v.looseObject({
+const bareDocSchema: v.GenericSchema<unknown, BareDocument> = v.looseObject({
 	lexicon: int,
 	id: nsidString,
 });

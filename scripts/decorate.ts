@@ -5,12 +5,8 @@ import type { Nsid } from '@atcute/lexicons/syntax';
 import { dequal } from 'dequal';
 import * as v from 'valibot';
 
+import { nsidToPath } from '../io.ts';
 import { type ScrapedEntry, scrapedEntrySchema } from '../types.ts';
-
-/** Convert NSID to file path */
-const nsidToPath = (nsid: string): string => {
-	return `lexicons/${nsid.replaceAll('.', '/')}.json`;
-};
 
 /** Recursively crawl all transitive dependencies for a given reference */
 async function* crawlReferences(ref: string, visited: Set<string>): AsyncGenerator<string> {

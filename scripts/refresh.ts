@@ -1,3 +1,4 @@
+import assert from 'node:assert/strict';
 import { glob, readFile, rm, writeFile } from 'node:fs/promises';
 
 import { refineLexiconDoc } from '@atcute/lexicon-doc';
@@ -21,14 +22,6 @@ const authorityResolver = new DohJsonLexiconAuthorityResolver({
 const schemaResolver = new LexiconSchemaResolver({
 	didDocumentResolver: didDocumentResolver,
 });
-
-const assert: {
-	(condition: boolean, message?: string): asserts condition;
-} = (condition, message) => {
-	if (!condition) {
-		throw new Error(message ? `Assertion failed: ${message}` : `Assertion failed`);
-	}
-};
 
 /** If now and `errorAt` has passed this amount of days, it should stop tracking. */
 const MAX_FAILURE_DAYS = 14;

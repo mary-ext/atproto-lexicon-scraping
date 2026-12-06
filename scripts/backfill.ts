@@ -1,5 +1,3 @@
-import { mkdir, writeFile } from 'node:fs/promises';
-
 import '@atcute/atproto';
 import { Client, ClientResponseError, ok, simpleFetchHandler } from '@atcute/client';
 import { type DidDocument, getAtprotoHandle, getPdsEndpoint, isAtprotoDid } from '@atcute/identity';
@@ -7,7 +5,7 @@ import { type Nsid, parseCanonicalResourceUri } from '@atcute/lexicons';
 import { isNsid } from '@atcute/lexicons/syntax';
 
 import { didDocumentResolver } from '../doc.ts';
-import type { ScrapedEntry } from '../types.ts';
+import { writeStubEntry } from '../io.ts';
 
 const relayClient = new Client({
 	handler: simpleFetchHandler({ service: 'https://relay1.us-west.bsky.network' }),
@@ -104,34 +102,9 @@ do {
 
 					foundNsids.add(nsid);
 
-					const doc: ScrapedEntry = {
-						authority: null,
-						schema: null,
-						meta: {},
-					};
-
-					const segments = nsid.split('.');
-
-					const dirname = `lexicons/${segments.slice(0, -1).join('/')}`;
-					const filename = `${dirname}/${segments.at(-1)!}.json`;
-
-					const json = JSON.stringify(doc, null, '\t');
-
 					// oxlint-disable-next-line no-await-in-loop -- write discovered entries sequentially
-					await mkdir(dirname, { recursive: true });
-
-					try {
-						// oxlint-disable-next-line no-await-in-loop -- write discovered entries sequentially
-						await writeFile(filename, json, { flag: 'wx' });
-						console.log(`  found ${nsid} [new]`);
-					} catch (err) {
-						if (err instanceof Error && 'code' in err && err.code === 'EEXIST') {
-							console.log(`  found ${nsid}`);
-							continue;
-						}
-
-						throw err;
-					}
+					const created = await writeStubEntry(nsid);
+					console.log(created ? `  found ${nsid} [new]` : `  found ${nsid}`);
 				}
 			} while (cursor !== undefined);
 		} catch (err) {
@@ -145,6 +118,4 @@ do {
 			continue;
 		}
 	}
-
-	repoCursor = backfills.cursor;
 } while (repoCursor !== undefined);
