@@ -1,6 +1,7 @@
 import { glob, readFile, writeFile } from 'node:fs/promises';
 
 import { findExternalReferences, lexiconDoc, parseLexiconRef } from '@atcute/lexicon-doc';
+import type { Nsid } from '@atcute/lexicons/syntax';
 import { dequal } from 'dequal';
 import * as v from 'valibot';
 
@@ -90,7 +91,7 @@ for (const relname of sortedEntries) {
 	}
 
 	// Build references for each def
-	const references: Record<string, string[]> = {};
+	const references: Record<string, Nsid[]> = {};
 
 	// Parse schema as LexiconDoc
 	const schema = v.parse(lexiconDoc, doc.schema);
@@ -100,7 +101,7 @@ for (const relname of sortedEntries) {
 
 		// Collect all transitive dependencies (unique NSIDs only)
 		const visited = new Set<string>();
-		const allRefs = new Set<string>();
+		const allRefs = new Set<Nsid>();
 
 		for (const directRef of directRefs) {
 			// oxlint-disable-next-line no-await-in-loop -- share visited set across reference crawls
@@ -118,7 +119,7 @@ for (const relname of sortedEntries) {
 	}
 
 	// Add references to document
-	(doc as Record<string, unknown>).references = references;
+	doc.references = references;
 
 	// Only write if changed
 	if (!dequal(originalDoc, doc)) {

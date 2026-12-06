@@ -32,6 +32,7 @@ export const scrapedEntrySchema = v.object({
 		indexedAt: v.optional(dateInt),
 		errorAt: v.optional(dateInt),
 	}),
+	references: v.optional(v.record(v.string(), v.array(nsidString))),
 });
 
 export type ScrapedEntry = v.InferOutput<typeof scrapedEntrySchema>;
