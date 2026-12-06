@@ -1,0 +1,131 @@
+{
+	"authority": "did:plc:yqsg7znbbhfmj3a2nrpnaerk",
+	"schema": {
+		"lexicon": 1,
+		"id": "dev.knotless.site",
+		"description": "A repository's website: the static files served at `https://<owner>.knotless.page/<repo>/`, and the commit they were built from.",
+		"defs": {
+			"file": {
+				"type": "object",
+				"description": "One file of a site.",
+				"required": [
+					"path",
+					"size",
+					"sha256",
+					"parts"
+				],
+				"properties": {
+					"path": {
+						"type": "string",
+						"description": "Where it is served under the site's root: `/`-separated, with no leading `/` and no `.` or `..` segment. `x/index.html` is served at `x/` too.",
+						"minLength": 1,
+						"maxLength": 512
+					},
+					"size": {
+						"type": "integer",
+						"description": "Bytes in the file.",
+						"minimum": 0
+					},
+					"parts": {
+						"type": "array",
+						"description": "The file, split over blobs in order, each no larger than its PDS takes. None for an empty file.",
+						"items": {
+							"type": "ref",
+							"ref": "#part"
+						},
+						"maxLength": 1000
+					},
+					"sha256": {
+						"type": "string",
+						"description": "The lowercase hex SHA-256 of the file.",
+						"minLength": 64,
+						"maxLength": 64
+					},
+					"contentType": {
+						"type": "string",
+						"description": "The `Content-Type` it is served with, such as `text/html; charset=utf-8`, or else the type its path's extension names. Its blobs are `application/octet-stream` whatever it holds.",
+						"minLength": 1,
+						"maxLength": 255
+					}
+				}
+			},
+			"main": {
+				"type": "record",
+				"description": "Kept in the repository owner's account, keyed by the `key` of the dev.knotless.repo whose site it is, so a repository has one site. Each deploy replaces it, and the blobs only the old one named are freed. Deleting it takes the site down. Readers check every file against its `sha256`.",
+				"key": "tid",
+				"record": {
+					"type": "object",
+					"required": [
+						"files",
+						"createdAt"
+					],
+					"properties": {
+						"check": {
+							"type": "string",
+							"format": "at-uri",
+							"description": "The dev.knotless.check, in its runner's account, of the run that built and deployed it. A reader trusts it only from a runner the repository names, and only once it has passed at `commit`."
+						},
+						"files": {
+							"type": "array",
+							"description": "What the site serves, by distinct paths.",
+							"items": {
+								"type": "ref",
+								"ref": "#file"
+							},
+							"minLength": 1,
+							"maxLength": 2000
+						},
+						"commit": {
+							"type": "string",
+							"description": "The hex object ID of the commit the files were built from.",
+							"minLength": 40,
+							"maxLength": 64
+						},
+						"fallback": {
+							"type": "string",
+							"description": "The path of a file in `files` served, with status 200, for a page no file has, as a single-page app routes in the browser: a request asking for `text/html`, or for a path whose last segment has no extension. Taken before `notFound`; anything else missing gets `notFound`.",
+							"minLength": 1,
+							"maxLength": 512
+						},
+						"notFound": {
+							"type": "string",
+							"description": "The path of a file in `files` served, with status 404, for a path no file has.",
+							"minLength": 1,
+							"maxLength": 512
+						},
+						"createdAt": {
+							"type": "string",
+							"format": "datetime",
+							"description": "When this deploy was made."
+						}
+					}
+				}
+			},
+			"part": {
+				"type": "object",
+				"description": "One blob of a file, in order.",
+				"required": [
+					"blob"
+				],
+				"properties": {
+					"blob": {
+						"type": "blob",
+						"accept": [
+							"application/octet-stream"
+						]
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreierotxxy7cibbat3x75fz47oih2pjkwpedq566xq447edqi3uapxe",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"file": [],
+		"main": [],
+		"part": []
+	}
+}

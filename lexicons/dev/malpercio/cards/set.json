@@ -1,0 +1,356 @@
+{
+	"authority": "did:plc:kmg2eqexpdefljft34crzesc",
+	"schema": {
+		"lexicon": 1,
+		"id": "dev.malpercio.cards.set",
+		"defs": {
+			"main": {
+				"type": "record",
+				"description": "A card set manifest, published by a provider. Declares every card in the set with its rarity, supply cap, and canonical art. Print runs are auditable against this record.",
+				"key": "tid",
+				"record": {
+					"type": "object",
+					"required": [
+						"name",
+						"cards",
+						"createdAt"
+					],
+					"properties": {
+						"code": {
+							"type": "string",
+							"description": "Short set code printed on every card, e.g. 'EXM'. Uppercase letters and digits. A reissue is a new set record with a new code, tied to the original by series.",
+							"maxLength": 8
+						},
+						"name": {
+							"type": "string",
+							"maxLength": 128
+						},
+						"cards": {
+							"type": "array",
+							"items": {
+								"type": "ref",
+								"ref": "#cardDef"
+							},
+							"minLength": 1
+						},
+						"series": {
+							"type": "string",
+							"description": "Optional grouping across sets (e.g. a season or year).",
+							"maxLength": 128
+						},
+						"packDefs": {
+							"type": "array",
+							"items": {
+								"type": "ref",
+								"ref": "#packDef"
+							}
+						},
+						"createdAt": {
+							"type": "string",
+							"format": "datetime"
+						},
+						"description": {
+							"type": "string",
+							"maxLength": 2048
+						}
+					}
+				}
+			},
+			"odds": {
+				"type": "object",
+				"required": [
+					"rarity",
+					"weight"
+				],
+				"properties": {
+					"rarity": {
+						"type": "ref",
+						"ref": "#rarity"
+					},
+					"weight": {
+						"type": "integer",
+						"minimum": 1
+					},
+					"variantId": {
+						"type": "string",
+						"description": "Weights this variant of cards of this rarity. Omit to weight the base cards.",
+						"maxLength": 64
+					}
+				}
+			},
+			"credit": {
+				"type": "object",
+				"description": "Attribution for card art. Give did when the artist has an atproto identity, name otherwise (at least one). Listed by the provider, so it is a claim until the artist confirms it from their own repo.",
+				"properties": {
+					"did": {
+						"type": "string",
+						"format": "did"
+					},
+					"name": {
+						"type": "string",
+						"description": "Display name, for artists without a DID or as a fallback.",
+						"maxLength": 256,
+						"maxGraphemes": 64
+					},
+					"role": {
+						"type": "string",
+						"description": "What they did, when a card has more than one artist.",
+						"maxLength": 64,
+						"knownValues": [
+							"art",
+							"animation",
+							"color"
+						]
+					}
+				}
+			},
+			"rarity": {
+				"type": "string",
+				"knownValues": [
+					"common",
+					"uncommon",
+					"rare",
+					"legendary",
+					"unique"
+				]
+			},
+			"cardDef": {
+				"type": "object",
+				"required": [
+					"cardId",
+					"title",
+					"rarity",
+					"asset",
+					"assetCid"
+				],
+				"properties": {
+					"icon": {
+						"type": "blob",
+						"accept": [
+							"image/*"
+						],
+						"maxSize": 1000000
+					},
+					"asset": {
+						"type": "blob",
+						"description": "Canonical full-size art, stored in the provider repo so the PDS retains the blob. assetCid is its fingerprint.",
+						"accept": [
+							"image/*"
+						],
+						"maxSize": 5000000
+					},
+					"title": {
+						"type": "string",
+						"maxLength": 128
+					},
+					"cardId": {
+						"type": "string",
+						"description": "Stable identifier within this set, e.g. 'the_one_ring'.",
+						"maxLength": 64
+					},
+					"flavor": {
+						"type": "string",
+						"description": "Flavor text shown with the card. Separate from description, which is reserved for rules text.",
+						"maxLength": 2000,
+						"maxGraphemes": 200
+					},
+					"number": {
+						"type": "integer",
+						"description": "Collector number within the set, printed with the set code (e.g. EXM 001). Explicit so editing the cards array never renumbers cards.",
+						"minimum": 1
+					},
+					"rarity": {
+						"type": "ref",
+						"ref": "#rarity"
+					},
+					"artists": {
+						"type": "array",
+						"description": "Who made the art. A provider's claim; see #credit.",
+						"items": {
+							"type": "ref",
+							"ref": "#credit"
+						},
+						"maxLength": 8
+					},
+					"iconCid": {
+						"type": "string",
+						"format": "cid"
+					},
+					"assetCid": {
+						"type": "string",
+						"format": "cid",
+						"description": "CID of the canonical full-size art. Owner copies must match."
+					},
+					"variants": {
+						"type": "array",
+						"description": "Optional finishes (foil, etc). Each may carry its own cap and art.",
+						"items": {
+							"type": "ref",
+							"ref": "#variantDef"
+						}
+					},
+					"maxSupply": {
+						"type": "integer",
+						"description": "Hard cap on gives for this cardId across all variants. Omit for unlimited.",
+						"minimum": 1
+					},
+					"attributes": {
+						"type": "array",
+						"description": "Free-form stats or flavor fields (team, position, year...).",
+						"items": {
+							"type": "ref",
+							"ref": "#attribute"
+						}
+					},
+					"description": {
+						"type": "string",
+						"maxLength": 2048
+					}
+				}
+			},
+			"packDef": {
+				"type": "object",
+				"required": [
+					"packId",
+					"title",
+					"cardCount"
+				],
+				"properties": {
+					"odds": {
+						"type": "array",
+						"description": "Weights for drawing pack contents, per rarity and optionally per variant. Printings not listed have weight 0. Omit for a uniform draw over base cards.",
+						"items": {
+							"type": "ref",
+							"ref": "#odds"
+						}
+					},
+					"asset": {
+						"type": "blob",
+						"description": "Sealed pack art.",
+						"accept": [
+							"image/*"
+						],
+						"maxSize": 5000000
+					},
+					"title": {
+						"type": "string",
+						"maxLength": 128
+					},
+					"packId": {
+						"type": "string",
+						"maxLength": 64
+					},
+					"assetCid": {
+						"type": "string",
+						"format": "cid",
+						"description": "Sealed pack art."
+					},
+					"cardCount": {
+						"type": "integer",
+						"minimum": 1
+					},
+					"maxSupply": {
+						"type": "integer",
+						"minimum": 1
+					},
+					"description": {
+						"type": "string",
+						"maxLength": 2048
+					}
+				}
+			},
+			"attribute": {
+				"type": "object",
+				"required": [
+					"name",
+					"value"
+				],
+				"properties": {
+					"name": {
+						"type": "string",
+						"maxLength": 64
+					},
+					"value": {
+						"type": "string",
+						"maxLength": 256
+					}
+				}
+			},
+			"variantDef": {
+				"type": "object",
+				"required": [
+					"variantId"
+				],
+				"properties": {
+					"icon": {
+						"type": "blob",
+						"accept": [
+							"image/*"
+						],
+						"maxSize": 1000000
+					},
+					"asset": {
+						"type": "blob",
+						"description": "Overrides the card art for this variant.",
+						"accept": [
+							"image/*"
+						],
+						"maxSize": 5000000
+					},
+					"title": {
+						"type": "string",
+						"maxLength": 128
+					},
+					"flavor": {
+						"type": "string",
+						"description": "Overrides the card's flavor for this variant.",
+						"maxLength": 2000,
+						"maxGraphemes": 200
+					},
+					"artists": {
+						"type": "array",
+						"description": "Overrides the card's artists for this variant, e.g. when an animated version has its own animator.",
+						"items": {
+							"type": "ref",
+							"ref": "#credit"
+						},
+						"maxLength": 8
+					},
+					"iconCid": {
+						"type": "string",
+						"format": "cid"
+					},
+					"assetCid": {
+						"type": "string",
+						"format": "cid",
+						"description": "Overrides the card's assetCid for this variant."
+					},
+					"maxSupply": {
+						"type": "integer",
+						"minimum": 1
+					},
+					"variantId": {
+						"type": "string",
+						"description": "e.g. 'foil', 'signed'.",
+						"maxLength": 64
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreiga4ogn3gz4cbpilnkiitr36p5tmba3wnzhtodyfvakqqjbdi25a4",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"main": [],
+		"odds": [],
+		"credit": [],
+		"rarity": [],
+		"cardDef": [],
+		"packDef": [],
+		"attribute": [],
+		"variantDef": []
+	}
+}

@@ -1,0 +1,306 @@
+{
+	"authority": "did:plc:yqsg7znbbhfmj3a2nrpnaerk",
+	"schema": {
+		"lexicon": 1,
+		"id": "dev.knotless.release",
+		"description": "One version of a package a repository publishes: its files, and the commit they were built from.",
+		"defs": {
+			"npm": {
+				"type": "object",
+				"description": "A release as an npm package.",
+				"required": [
+					"manifest"
+				],
+				"properties": {
+					"manifest": {
+						"type": "string",
+						"description": "Its version's manifest, as JSON, as `npm publish` sent it, the package's `package.json` with `dist.integrity` and `dist.shasum`, its tarball's SHA-512 and SHA-1, but without its `readme`, or `dist.tarball`, which a reader adds where it serves the file, and `deprecated`, which it adds from the dev.knotless.releaseYank of its key. Kept as npm's format has it, which is npm's to change, and passed on as it is.",
+						"maxLength": 100000
+					}
+				}
+			},
+			"file": {
+				"type": "object",
+				"description": "One file of a release.",
+				"required": [
+					"name",
+					"size",
+					"sha256",
+					"parts"
+				],
+				"properties": {
+					"name": {
+						"type": "string",
+						"description": "Its name, as it is downloaded: letters, digits, `.`, `_`, `+` and `-`, not first a `.`.",
+						"minLength": 1,
+						"maxLength": 255
+					},
+					"size": {
+						"type": "integer",
+						"description": "Bytes in the file.",
+						"minimum": 1
+					},
+					"parts": {
+						"type": "array",
+						"description": "The file, split over blobs in order, each no larger than its PDS takes.",
+						"items": {
+							"type": "ref",
+							"ref": "#part"
+						},
+						"minLength": 1
+					},
+					"sha256": {
+						"type": "string",
+						"description": "The lowercase hex SHA-256 of the file.",
+						"minLength": 64,
+						"maxLength": 64
+					}
+				}
+			},
+			"main": {
+				"type": "record",
+				"description": "Kept in the repository owner's account, keyed `<repo key>.<package hash>.<version hash>`, where each hash is the first 26 characters of the lowercase unpadded base32 SHA-256 of `package` or `version`, so a listing from the cursor `<repo key>/` walks one repository's releases, and from `<repo key>.<package hash>/` one package's. Created and never updated: creating it fails if that version was published, so a version's files never change. Deleting it unpublishes the version; to withdraw one that others may have pinned, a dev.knotless.releaseYank leaves it to read. Readers check every file against its `sha256`.",
+				"key": "any",
+				"record": {
+					"type": "object",
+					"required": [
+						"repo",
+						"package",
+						"version",
+						"files",
+						"createdAt"
+					],
+					"properties": {
+						"npm": {
+							"type": "ref",
+							"description": "What npm's registry says of it, when it is an npm package: its one file then is `<name>-<version>.tgz`, `<name>` without its `@scope/`.",
+							"ref": "#npm"
+						},
+						"repo": {
+							"type": "string",
+							"format": "tid",
+							"description": "The `key` of the dev.knotless.repo that publishes it."
+						},
+						"cargo": {
+							"type": "ref",
+							"description": "What Cargo's registry says of it, when it is a crate: its one file then is `<name>-<version>.crate`.",
+							"ref": "#cargo"
+						},
+						"check": {
+							"type": "string",
+							"format": "at-uri",
+							"description": "The dev.knotless.check, in its runner's account, of the run that built and published it. A reader trusts it only from a runner the repository names, and only once it has passed at `commit`."
+						},
+						"files": {
+							"type": "array",
+							"description": "What it publishes, by distinct names.",
+							"items": {
+								"type": "ref",
+								"ref": "#file"
+							},
+							"minLength": 1,
+							"maxLength": 64
+						},
+						"maven": {
+							"type": "ref",
+							"description": "What a Maven repository says of it, when it is a version of a Maven artifact: its files then are those of the version's directory, each `<artifact>-<version>` then an optional `-<classifier>` and its extension, and `package` is `<group>.<artifact>`.",
+							"ref": "#maven"
+						},
+						"notes": {
+							"type": "string",
+							"description": "What changed since the version before, in Markdown, as the changelog says.",
+							"maxLength": 20000,
+							"maxGraphemes": 5000
+						},
+						"swift": {
+							"type": "ref",
+							"description": "What the Swift Package Registry says of it, when it is a Swift package: its one file then is `<name>-<version>.zip`, its source archive, and `package` its identifier, `<scope>.<name>`, lowercased.",
+							"ref": "#swift"
+						},
+						"commit": {
+							"type": "string",
+							"description": "The hex object ID of the commit the files were built from.",
+							"minLength": 40,
+							"maxLength": 64
+						},
+						"package": {
+							"type": "string",
+							"description": "The package's name, as npm's rules have it: lowercase letters, digits, `-`, `.`, `_` and `~`, after an optional `@scope/`. A repository can publish several.",
+							"minLength": 1,
+							"maxLength": 214
+						},
+						"version": {
+							"type": "string",
+							"description": "A Semantic Versioning 2.0 version, such as 1.4.0 or 2.0.0-rc.1. The highest version without a pre-release part that no dev.knotless.releaseYank withdraws is the package's latest.",
+							"minLength": 5,
+							"maxLength": 256
+						},
+						"createdAt": {
+							"type": "string",
+							"format": "datetime"
+						}
+					}
+				}
+			},
+			"part": {
+				"type": "object",
+				"description": "One blob of a file, in order.",
+				"required": [
+					"blob"
+				],
+				"properties": {
+					"blob": {
+						"type": "blob",
+						"accept": [
+							"application/octet-stream"
+						]
+					}
+				}
+			},
+			"cargo": {
+				"type": "object",
+				"description": "A release as a crate.",
+				"required": [
+					"index"
+				],
+				"properties": {
+					"index": {
+						"type": "string",
+						"description": "Its line of Cargo's registry index, as JSON, but for `yanked`, which a reader adds from the dev.knotless.releaseYank of its key. Kept as Cargo's format has it, which is Cargo's to change, and passed on as it is, since an index's line never changes.",
+						"maxLength": 100000
+					},
+					"description": {
+						"type": "string",
+						"description": "What the crate says it is.",
+						"maxLength": 10000,
+						"maxGraphemes": 1000
+					}
+				}
+			},
+			"maven": {
+				"type": "object",
+				"description": "A release as a version of a Maven artifact.",
+				"required": [
+					"group",
+					"artifact",
+					"hashes"
+				],
+				"properties": {
+					"group": {
+						"type": "string",
+						"description": "Its groupId, such as `com.example`: lowercase letters, digits, `-` and `_`, in parts joined by `.`.",
+						"maxLength": 200
+					},
+					"hashes": {
+						"type": "array",
+						"description": "Each file's SHA-1 and SHA-512, which Maven's clients read beside it as `.sha1` and `.sha512`, beside the SHA-256 its `file` holds.",
+						"items": {
+							"type": "ref",
+							"ref": "#mavenHashes"
+						},
+						"maxLength": 64
+					},
+					"artifact": {
+						"type": "string",
+						"description": "Its artifactId, of the same letters, and `.`.",
+						"maxLength": 100
+					}
+				}
+			},
+			"swift": {
+				"type": "object",
+				"description": "A release as a Swift package.",
+				"required": [
+					"identifier",
+					"manifests"
+				],
+				"properties": {
+					"metadata": {
+						"type": "string",
+						"description": "What the publish said of the release, as JSON, as the Swift Package Registry's release metadata has it, which is the registry's to change, passed on as it is.",
+						"maxLength": 100000
+					},
+					"manifests": {
+						"type": "array",
+						"description": "`Package.swift`, first, and each `Package@swift-<version>.swift` beside it in the source archive, which the registry answers without reading the archive.",
+						"items": {
+							"type": "ref",
+							"ref": "#swiftManifest"
+						},
+						"minLength": 1,
+						"maxLength": 32
+					},
+					"identifier": {
+						"type": "string",
+						"description": "Its identifier as it was published, `<scope>.<name>` in its case, as the registry answers it: the release's `package` is the same, lowercased.",
+						"maxLength": 141
+					}
+				}
+			},
+			"mavenHashes": {
+				"type": "object",
+				"description": "Hashes of one file of a Maven artifact's release.",
+				"required": [
+					"name",
+					"sha1",
+					"sha512"
+				],
+				"properties": {
+					"name": {
+						"type": "string",
+						"description": "The file's name, as in `files`.",
+						"maxLength": 255
+					},
+					"sha1": {
+						"type": "string",
+						"description": "The lowercase hex SHA-1 of the file.",
+						"minLength": 40,
+						"maxLength": 40
+					},
+					"sha512": {
+						"type": "string",
+						"description": "The lowercase hex SHA-512 of the file.",
+						"minLength": 128,
+						"maxLength": 128
+					}
+				}
+			},
+			"swiftManifest": {
+				"type": "object",
+				"description": "A manifest of a Swift package's release.",
+				"required": [
+					"name",
+					"content"
+				],
+				"properties": {
+					"name": {
+						"type": "string",
+						"description": "Its file's name, `Package.swift` or `Package@swift-<version>.swift`.",
+						"maxLength": 64
+					},
+					"content": {
+						"type": "string",
+						"description": "The file, as it is in the source archive.",
+						"maxLength": 100000
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreidnegricjvl34dhdpqdmnm3lpycr77vbs3jap5cmojfoyeir57fri",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"npm": [],
+		"file": [],
+		"main": [],
+		"part": [],
+		"cargo": [],
+		"maven": [],
+		"swift": [],
+		"mavenHashes": [],
+		"swiftManifest": []
+	}
+}

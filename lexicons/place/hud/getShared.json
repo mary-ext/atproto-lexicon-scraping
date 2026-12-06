@@ -1,0 +1,186 @@
+{
+	"authority": "did:plc:3tzbz4pml36u4mkresb6pdhv",
+	"schema": {
+		"lexicon": 1,
+		"id": "place.hud.getShared",
+		"description": "What a link shares.",
+		"defs": {
+			"chat": {
+				"type": "object",
+				"description": "A chat's answer, as it was shared.",
+				"required": [
+					"question",
+					"text",
+					"steps",
+					"tiles"
+				],
+				"properties": {
+					"text": {
+						"type": "string",
+						"description": "The model's words, Markdown.",
+						"maxLength": 10000
+					},
+					"steps": {
+						"type": "array",
+						"description": "The tool calls the model made: each its tool and how it went, a query's method its one argument kept, never what the call answered.",
+						"items": {
+							"type": "ref",
+							"ref": "place.hud.chatDefs#step"
+						}
+					},
+					"tiles": {
+						"type": "array",
+						"description": "What the answer drew, in order.",
+						"items": {
+							"type": "ref",
+							"ref": "place.hud.defs#sharedCall"
+						}
+					},
+					"question": {
+						"type": "string",
+						"description": "What the person asked.",
+						"maxLength": 10000
+					}
+				}
+			},
+			"main": {
+				"type": "query",
+				"description": "What a link shares, for anyone who has it: a canvas's name and tiles as they are now; a tile's call; or a chat's answer as it was shared, its question, words, steps and tiles' calls. Never a tile's result: the page calls each tile as whoever opens it (callTool signed in, callSharedTool signed out). Nothing but what was shared: no member, no canvas's or chat's id. No auth required (a web session it carries is read only to say whether it is enough to see the page as the person); each address asks at most 120 times a minute, with callSharedTool.",
+				"parameters": {
+					"type": "params",
+					"required": [
+						"link"
+					],
+					"properties": {
+						"link": {
+							"type": "string",
+							"description": "The link's key, as its URL names it.",
+							"minLength": 26,
+							"maxLength": 26
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"key",
+							"kind",
+							"by",
+							"title",
+							"createdAt"
+						],
+						"properties": {
+							"by": {
+								"type": "ref",
+								"description": "Who shared it.",
+								"ref": "place.hud.defs#actor"
+							},
+							"key": {
+								"type": "string",
+								"description": "The link's key, as its URL names it.",
+								"minLength": 26,
+								"maxLength": 26
+							},
+							"chat": {
+								"type": "ref",
+								"ref": "#chat"
+							},
+							"kind": {
+								"type": "string",
+								"description": "What it shares: canvas, tile or chat, whose field holds it.",
+								"knownValues": [
+									"canvas",
+									"tile",
+									"chat"
+								]
+							},
+							"tile": {
+								"type": "ref",
+								"ref": "place.hud.defs#sharedCall"
+							},
+							"title": {
+								"type": "string",
+								"description": "The canvas's name, the tile's title, or the question.",
+								"maxLength": 200
+							},
+							"canvas": {
+								"type": "ref",
+								"ref": "#canvas"
+							},
+							"createdAt": {
+								"type": "string",
+								"format": "datetime",
+								"description": "When it was shared."
+							},
+							"servesChat": {
+								"type": "boolean",
+								"description": "Whether this HUD serves the chat to the caller, at /chat: with no model to chat with it does not, nor where the operator names the accounts it answers and the caller, signed in or not, is none of them; then the page offers no Ask your own nor Ask about this."
+							},
+							"signInAgain": {
+								"type": "boolean",
+								"description": "Whether the web session the request carries is short of what seeing a shared page as the person needs: the page asks to sign in again. Left out signed out."
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "NotFound",
+						"description": "No link of this id: never one, or deleted, or what it shared was."
+					},
+					{
+						"name": "InvalidRequest",
+						"description": "The input is not what the method takes."
+					},
+					{
+						"name": "RateLimitExceeded",
+						"description": "This address asked for shared pages and their tiles too often in the last minute: ask again in a minute."
+					}
+				]
+			},
+			"canvas": {
+				"type": "object",
+				"description": "A canvas, as it is now.",
+				"required": [
+					"name",
+					"tiles"
+				],
+				"properties": {
+					"name": {
+						"type": "string",
+						"maxLength": 80
+					},
+					"tiles": {
+						"type": "array",
+						"description": "Its tiles in strip order: each column's head, then the tiles stacked under it.",
+						"items": {
+							"type": "ref",
+							"ref": "place.hud.defs#sharedTile"
+						},
+						"maxLength": 200
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreidbowd6uzayw4v5dblavinihjznp6wize4gfytiha65hqo5jkxewy",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"chat": [
+			"place.hud.chatDefs",
+			"place.hud.defs"
+		],
+		"main": [
+			"place.hud.chatDefs",
+			"place.hud.defs"
+		],
+		"canvas": [
+			"place.hud.defs"
+		]
+	}
+}

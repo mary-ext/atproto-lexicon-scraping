@@ -1,0 +1,224 @@
+{
+	"authority": "did:plc:akhgi4ekkeaupiqsis6g2gqg",
+	"schema": {
+		"lexicon": 1,
+		"id": "garden.lexicon.validateSet",
+		"defs": {
+			"main": {
+				"type": "procedure",
+				"description": "Validate a set of lexicon schemas and check records against the first one. References resolve in order from the same schema, the other pasted schemas, then lexicons Lexicon Garden has indexed. At most 50 schemas, 100 records and 1 MiB of body.",
+				"input": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"schemas"
+						],
+						"properties": {
+							"flags": {
+								"type": "ref",
+								"ref": "#flags"
+							},
+							"records": {
+								"type": "array",
+								"description": "Records to check against the first schema's main record.",
+								"items": {
+									"type": "unknown"
+								},
+								"maxLength": 100
+							},
+							"schemas": {
+								"type": "array",
+								"description": "Lexicon documents. Records are checked against the first; the rest resolve its references.",
+								"items": {
+									"type": "unknown"
+								},
+								"minLength": 1,
+								"maxLength": 50
+							}
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"schemas",
+							"references",
+							"records"
+						],
+						"properties": {
+							"records": {
+								"type": "array",
+								"items": {
+									"type": "ref",
+									"ref": "#recordResult"
+								}
+							},
+							"schemas": {
+								"type": "array",
+								"items": {
+									"type": "ref",
+									"ref": "#schemaResult"
+								}
+							},
+							"references": {
+								"type": "array",
+								"items": {
+									"type": "ref",
+									"ref": "#referenceResult"
+								}
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "InvalidRequest",
+						"description": "Too many schemas or records, or none."
+					}
+				]
+			},
+			"flags": {
+				"type": "object",
+				"properties": {
+					"allowLegacyBlob": {
+						"type": "boolean",
+						"description": "Accept blobs with a cid field.",
+						"default": false
+					},
+					"skipExternalRefs": {
+						"type": "boolean",
+						"description": "Count references that are neither pasted nor indexed as valid.",
+						"default": false
+					},
+					"allowLenientDatetime": {
+						"type": "boolean",
+						"description": "Accept datetimes beyond strict RFC 3339.",
+						"default": false
+					}
+				}
+			},
+			"recordError": {
+				"type": "object",
+				"required": [
+					"path",
+					"message"
+				],
+				"properties": {
+					"path": {
+						"type": "string",
+						"maxLength": 1024
+					},
+					"message": {
+						"type": "string",
+						"maxLength": 2000
+					}
+				}
+			},
+			"recordResult": {
+				"type": "object",
+				"required": [
+					"index",
+					"valid",
+					"errors"
+				],
+				"properties": {
+					"type": {
+						"type": "string",
+						"maxLength": 512
+					},
+					"index": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"valid": {
+						"type": "boolean"
+					},
+					"errors": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#recordError"
+						}
+					}
+				}
+			},
+			"schemaResult": {
+				"type": "object",
+				"required": [
+					"index",
+					"defCount",
+					"valid",
+					"issues"
+				],
+				"properties": {
+					"id": {
+						"type": "string",
+						"format": "nsid"
+					},
+					"index": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"valid": {
+						"type": "boolean"
+					},
+					"issues": {
+						"type": "array",
+						"items": {
+							"type": "string",
+							"maxLength": 2000
+						}
+					},
+					"defCount": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"mainType": {
+						"type": "string",
+						"maxLength": 32
+					}
+				}
+			},
+			"referenceResult": {
+				"type": "object",
+				"required": [
+					"ref",
+					"source"
+				],
+				"properties": {
+					"ref": {
+						"type": "string",
+						"description": "The full nsid#def form, or the NSID alone for a main definition.",
+						"maxLength": 512
+					},
+					"source": {
+						"type": "string",
+						"knownValues": [
+							"this-schema",
+							"pasted",
+							"index",
+							"unresolved",
+							"skipped"
+						]
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreiatdwjb4mkbnsvykeilkhbjxky7sm7ufskmbyj57s33rcryh3offq",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"main": [],
+		"flags": [],
+		"recordError": [],
+		"recordResult": [],
+		"schemaResult": [],
+		"referenceResult": []
+	}
+}

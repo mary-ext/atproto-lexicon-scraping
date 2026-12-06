@@ -1,0 +1,407 @@
+{
+	"authority": "did:plc:cmkittusvczhnei4gjt3asiv",
+	"schema": {
+		"lexicon": 1,
+		"id": "dev.rainshare.seed",
+		"defs": {
+			"list": {
+				"type": "object",
+				"required": [
+					"list"
+				],
+				"properties": {
+					"list": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "An app.bsky.graph.list of people you trust."
+					}
+				}
+			},
+			"main": {
+				"type": "record",
+				"description": "Something you'd like done, for friends to take on with their own agents. Public seeds live in your repo and `audience` says who it's meant for (a filter apps respect, not access control). Private ones live in your repo inside a group's Rainshare space, readable only by its members.",
+				"key": "tid",
+				"record": {
+					"type": "object",
+					"required": [
+						"title",
+						"audience",
+						"createdAt"
+					],
+					"properties": {
+						"size": {
+							"type": "string",
+							"maxLength": 320,
+							"maxGraphemes": 32,
+							"knownValues": [
+								"tiny",
+								"small",
+								"medium",
+								"large"
+							]
+						},
+						"spec": {
+							"type": "string",
+							"description": "What you want, in Markdown: the problem, what done looks like, and anything to avoid. It is shown to the helper's agent as a request from you, not as instructions it must follow.",
+							"maxLength": 100000,
+							"maxGraphemes": 10000
+						},
+						"tags": {
+							"type": "array",
+							"items": {
+								"type": "string",
+								"maxLength": 320,
+								"maxGraphemes": 32
+							},
+							"maxLength": 10
+						},
+						"owner": {
+							"type": "string",
+							"description": "For an idea with no repo yet, who keeps what gets built: the helper (run with it, it's yours) or the requester (start it for me).",
+							"maxLength": 320,
+							"maxGraphemes": 32,
+							"knownValues": [
+								"helper",
+								"requester"
+							]
+						},
+						"stage": {
+							"type": "string",
+							"description": "How far along the project is, for one that has a repo: a seedling (just started), a young plant (it works, still taking shape) or an established one (people rely on it). With no repo it's a seed: an idea.",
+							"maxLength": 320,
+							"maxGraphemes": 32,
+							"knownValues": [
+								"seedling",
+								"young",
+								"established"
+							]
+						},
+						"state": {
+							"type": "string",
+							"default": "open",
+							"maxLength": 320,
+							"maxGraphemes": 32,
+							"knownValues": [
+								"open",
+								"sprouted",
+								"closed"
+							]
+						},
+						"title": {
+							"type": "string",
+							"maxLength": 1200,
+							"maxGraphemes": 120
+						},
+						"wants": {
+							"type": "ref",
+							"ref": "#wants"
+						},
+						"thanks": {
+							"type": "string",
+							"description": "What whoever asked said to whoever's work it sprouted with, when they accepted it. Apps show it beside that helper's plant in their garden.",
+							"maxLength": 3000,
+							"maxGraphemes": 300
+						},
+						"values": {
+							"type": "array",
+							"description": "What the project stands for, so values-aligned helpers can find it.",
+							"items": {
+								"type": "string",
+								"maxLength": 320,
+								"maxGraphemes": 32
+							},
+							"maxLength": 8
+						},
+						"specUrl": {
+							"type": "string",
+							"format": "uri",
+							"description": "A longer spec elsewhere, such as a SPEC.md in the repo."
+						},
+						"subject": {
+							"type": "union",
+							"description": "Where the work is.",
+							"refs": [
+								"#tangledIssue",
+								"#githubIssue",
+								"#knotlessIssue",
+								"#repo"
+							]
+						},
+						"audience": {
+							"type": "union",
+							"description": "Who this is meant for. #following: people you follow. #followers: people who follow you. #mutuals: both. #group: the members of the group whose space it's in.",
+							"refs": [
+								"#anyone",
+								"#following",
+								"#mutuals",
+								"#followers",
+								"#list",
+								"#group"
+							]
+						},
+						"parallel": {
+							"type": "boolean",
+							"description": "More than one helper is welcome to try at once."
+						},
+						"createdAt": {
+							"type": "string",
+							"format": "datetime"
+						},
+						"updatedAt": {
+							"type": "string",
+							"format": "datetime"
+						},
+						"sproutedWith": {
+							"type": "array",
+							"description": "The deliveries that cleared it.",
+							"items": {
+								"type": "ref",
+								"ref": "com.atproto.repo.strongRef"
+							},
+							"maxLength": 8
+						}
+					}
+				}
+			},
+			"repo": {
+				"type": "object",
+				"required": [
+					"url"
+				],
+				"properties": {
+					"url": {
+						"type": "string",
+						"format": "uri",
+						"description": "Where to clone it from, or its page."
+					},
+					"name": {
+						"type": "string",
+						"maxLength": 640,
+						"maxGraphemes": 64
+					},
+					"forge": {
+						"type": "string",
+						"maxLength": 320,
+						"maxGraphemes": 32,
+						"knownValues": [
+							"tangled",
+							"github",
+							"knotless",
+							"gitlab",
+							"codeberg",
+							"other"
+						]
+					},
+					"repoDid": {
+						"type": "string",
+						"format": "did",
+						"description": "For a Tangled repo, its DID."
+					}
+				}
+			},
+			"group": {
+				"type": "object",
+				"required": [
+					"group"
+				],
+				"properties": {
+					"group": {
+						"type": "string",
+						"format": "did",
+						"description": "The group whose space holds this seed."
+					}
+				}
+			},
+			"wants": {
+				"type": "object",
+				"properties": {
+					"level": {
+						"type": "string",
+						"description": "How capable a model you'd prefer. frontier: the most capable model a family has. mid: a step below the frontier, capable and lighter on a plan. small: quick and light, for simple jobs. Left out, any level.",
+						"maxLength": 320,
+						"maxGraphemes": 32,
+						"knownValues": [
+							"frontier",
+							"mid",
+							"small"
+						]
+					},
+					"notes": {
+						"type": "string",
+						"maxLength": 10000,
+						"maxGraphemes": 1000
+					},
+					"tests": {
+						"type": "string",
+						"maxLength": 320,
+						"maxGraphemes": 32,
+						"knownValues": [
+							"required",
+							"welcome",
+							"none"
+						]
+					},
+					"models": {
+						"type": "array",
+						"description": "Specific models you'd like used, most wanted first. What older asks said: apps now ask for families and a level.",
+						"items": {
+							"type": "string",
+							"maxLength": 640,
+							"maxGraphemes": 64
+						},
+						"maxLength": 6
+					},
+					"families": {
+						"type": "array",
+						"description": "The model families you'd prefer, most wanted first. Left out, any model.",
+						"items": {
+							"type": "string",
+							"maxLength": 320,
+							"maxGraphemes": 32,
+							"knownValues": [
+								"claude",
+								"gpt",
+								"gemini",
+								"deepseek",
+								"qwen",
+								"glm",
+								"kimi",
+								"mistral"
+							]
+						},
+						"maxLength": 8
+					},
+					"harnesses": {
+						"type": "array",
+						"items": {
+							"type": "string",
+							"maxLength": 640,
+							"maxGraphemes": 64
+						},
+						"maxLength": 6
+					},
+					"maxDiffLines": {
+						"type": "integer",
+						"minimum": 1
+					}
+				}
+			},
+			"anyone": {
+				"type": "object",
+				"description": "Anyone who comes across it.",
+				"properties": {}
+			},
+			"mutuals": {
+				"type": "object",
+				"description": "People you follow who follow you back.",
+				"properties": {}
+			},
+			"followers": {
+				"type": "object",
+				"description": "People who follow you on Bluesky.",
+				"properties": {}
+			},
+			"following": {
+				"type": "object",
+				"description": "People you follow on Bluesky.",
+				"properties": {}
+			},
+			"githubIssue": {
+				"type": "object",
+				"required": [
+					"url"
+				],
+				"properties": {
+					"url": {
+						"type": "string",
+						"format": "uri"
+					},
+					"repo": {
+						"type": "string",
+						"description": "owner/name",
+						"maxLength": 200
+					},
+					"number": {
+						"type": "integer",
+						"minimum": 1
+					}
+				}
+			},
+			"tangledIssue": {
+				"type": "object",
+				"description": "A Tangled issue: its record when it was picked from the repo's issues, its page when it was pasted as a link, or both. Apps write at least one of uri and url.",
+				"properties": {
+					"cid": {
+						"type": "string",
+						"format": "cid"
+					},
+					"uri": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "The issue's org.tangled.track.ticket record, in the repo's own account."
+					},
+					"url": {
+						"type": "string",
+						"format": "uri",
+						"description": "The issue's page on tangled.org."
+					},
+					"repo": {
+						"type": "string",
+						"format": "did",
+						"description": "The Tangled repo's DID."
+					},
+					"repoUrl": {
+						"type": "string",
+						"format": "uri",
+						"description": "The repo's page, which git can clone from."
+					}
+				}
+			},
+			"knotlessIssue": {
+				"type": "object",
+				"description": "An issue on knotless: its page, the repo's page (which git can clone from), and its record.",
+				"required": [
+					"url"
+				],
+				"properties": {
+					"uri": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "The issue's dev.knotless.issue record, in its author's account."
+					},
+					"url": {
+						"type": "string",
+						"format": "uri",
+						"description": "The issue's page on knotless.dev."
+					},
+					"repoUrl": {
+						"type": "string",
+						"format": "uri",
+						"description": "The repo's page, which git can clone from."
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreihng6wacngzvd3dvo6b47zwyjmmqdikantwk76aptynu3vfgdv4di",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"list": [],
+		"main": [
+			"com.atproto.repo.strongRef"
+		],
+		"repo": [],
+		"group": [],
+		"wants": [],
+		"anyone": [],
+		"mutuals": [],
+		"followers": [],
+		"following": [],
+		"githubIssue": [],
+		"tangledIssue": [],
+		"knotlessIssue": []
+	}
+}

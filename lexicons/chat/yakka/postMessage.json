@@ -1,0 +1,78 @@
+{
+	"authority": "did:plc:wpjoy2orkqq5m65vq7gg7liz",
+	"schema": {
+		"lexicon": 1,
+		"id": "chat.yakka.postMessage",
+		"defs": {
+			"main": {
+				"type": "procedure",
+				"description": "Write a message to the author's own repo, under their OAuth grant (Law 4: write admission belongs to the author's PDS, never to the appview).\n\nThe appview is the caller's agent here, not an authority — a refusal from the PDS is reported as one rather than absorbed. Resolves once the record is ingested and sequenced, by which time the client has already shown a provisional copy and will reconcile on (uri, cid) (ADR 0011).",
+				"input": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "ref",
+						"ref": "#input"
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "ref",
+						"ref": "chat.yakka.defs#messageView"
+					}
+				},
+				"errors": [
+					{
+						"name": "ChannelNotFound"
+					},
+					{
+						"name": "ChannelForbidden",
+						"description": "The mint declined for this viewer (ADR 0007)."
+					},
+					{
+						"name": "WriteRefused",
+						"description": "The author's own PDS refused the write. Theirs to explain, not ours to override."
+					},
+					{
+						"name": "WriteUnconfirmed",
+						"description": "The record was written and the appview has not yet seen it come back through the sync path.\n\nThe write SUCCEEDED. Do not retry it — a retry writes a second record, and the two are different messages with different URIs, not one message sent twice. The message will arrive over the socket or on the next timeline read; a client should leave its provisional copy in place rather than marking it failed.\n\nThis is separate from WriteRefused because the two call for opposite responses, and a client that conflated them would double-post every time ingest ran slow."
+					}
+				]
+			},
+			"input": {
+				"type": "object",
+				"required": [
+					"channel",
+					"body"
+				],
+				"properties": {
+					"body": {
+						"type": "string",
+						"description": "The message text, in the same spelling the view returns it (chat.yakka.defs#messageView). The record it becomes calls the field `text`.",
+						"maxLength": 10000,
+						"maxGraphemes": 2000
+					},
+					"channel": {
+						"type": "string"
+					},
+					"replyTo": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "The message being replied to. Display order of a thread still comes from the view sequence."
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreih3bxzy26ykefkvlpoedsakp5oewleazipozhi5rostw33hu77xua",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"main": [
+			"chat.yakka.defs"
+		],
+		"input": []
+	}
+}

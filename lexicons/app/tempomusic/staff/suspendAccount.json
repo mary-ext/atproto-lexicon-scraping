@@ -1,0 +1,92 @@
+{
+	"authority": "did:plc:pxsuqmultto34oks44m2lgxm",
+	"schema": {
+		"lexicon": 1,
+		"id": "app.tempomusic.staff.suspendAccount",
+		"defs": {
+			"main": {
+				"type": "procedure",
+				"description": "Suspend an account: all of its content disappears from the public read surface (feeds, single fetches, threads, notifications) while the row is active. Reversible via unsuspendAccount; optionally time-boxed via `until` (evaluated at read time — a lapsed suspension readmits content with no further action). Re-suspending replaces the current suspension (new reason/expiry, new audit row). Requires the `moderator` role. Writes an `accountSuspended` audit row.",
+				"input": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"did",
+							"reason"
+						],
+						"properties": {
+							"did": {
+								"type": "string",
+								"format": "did"
+							},
+							"until": {
+								"type": "string",
+								"format": "datetime",
+								"description": "Suspension expiry. Omitted = indefinite (until explicitly unsuspended). Must be in the future."
+							},
+							"reason": {
+								"type": "string",
+								"minLength": 1,
+								"maxLength": 2000
+							},
+							"notifyUser": {
+								"type": "boolean",
+								"description": "When true, persist a moderation notice addressed to the affected user (content author or account holder). Delivery is out of scope.",
+								"default": false
+							},
+							"closeAttachedReports": {
+								"type": "boolean",
+								"description": "When true, all reports against the ACCOUNT subject still in `open` or `underReview` are marked `actioned` in the same transaction; each closed report gets a `reportClosedByCascade` audit row linked to this sanction's audit id. Reports against individual posts/replies of the account are left open — the moderator has not examined them.",
+								"default": false
+							}
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"auditEntryId",
+							"attachedReportsClosed"
+						],
+						"properties": {
+							"auditEntryId": {
+								"type": "integer",
+								"minimum": 1
+							},
+							"attachedReportsClosed": {
+								"type": "integer",
+								"description": "Number of account-subject reports auto-closed in this transaction. Zero when closeAttachedReports=false or none were open.",
+								"minimum": 0
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "Forbidden",
+						"description": "The caller is not an active moderator."
+					},
+					{
+						"name": "InvalidRequest",
+						"description": "Malformed DID or `until` not in the future."
+					},
+					{
+						"name": "AccountBanned",
+						"description": "The account is banned — a ban is permanent and stricter than a suspension."
+					}
+				]
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreifoaknhwta2lg6sgs3shyrpilgvcytqj7jyleraiteqpxm3ryw6hu",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"main": []
+	}
+}

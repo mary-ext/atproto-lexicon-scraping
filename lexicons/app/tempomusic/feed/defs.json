@@ -1,0 +1,399 @@
+{
+	"authority": "did:plc:pxsuqmultto34oks44m2lgxm",
+	"schema": {
+		"lexicon": 1,
+		"id": "app.tempomusic.feed.defs",
+		"defs": {
+			"songRef": {
+				"type": "object",
+				"description": "A specific song. Used as a post subject and as an inline music facet target.",
+				"required": [
+					"title",
+					"artist"
+				],
+				"properties": {
+					"did": {
+						"type": "string",
+						"format": "did",
+						"description": "Optional DID of a verified Tempo record for this song (e.g. owned by a verified artist account)."
+					},
+					"title": {
+						"type": "string",
+						"maxLength": 512
+					},
+					"artist": {
+						"type": "ref",
+						"description": "The performing artist. Carries display name plus optional DID and external identifiers.",
+						"ref": "#artistInfo"
+					},
+					"albumTitle": {
+						"type": "string",
+						"description": "Display hint for the album this song is from. Optional. For posts about the album itself as a subject, use albumRef instead.",
+						"maxLength": 512
+					},
+					"artworkUrl": {
+						"type": "string",
+						"format": "uri",
+						"description": "Fallback artwork URL. AppViews should prefer artwork resolved via platformIds against the music-catalogue when available."
+					},
+					"platformIds": {
+						"type": "array",
+						"description": "Commercial platform identifiers (Spotify track ID, Apple Music ID, etc.).",
+						"items": {
+							"type": "ref",
+							"ref": "#platformId"
+						}
+					},
+					"releaseYear": {
+						"type": "integer",
+						"description": "Year of release. For finer precision (full date, time), AppViews should resolve via platformIds against the music-catalogue rather than encoding it here.",
+						"minimum": 1860,
+						"maximum": 2100
+					},
+					"standardIds": {
+						"type": "array",
+						"description": "Canonical identifiers (ISRC, MusicBrainz recording MBID, etc.).",
+						"items": {
+							"type": "ref",
+							"ref": "#standardId"
+						}
+					}
+				}
+			},
+			"albumRef": {
+				"type": "object",
+				"description": "An album, EP, single, or any long-form release.",
+				"required": [
+					"title",
+					"artist"
+				],
+				"properties": {
+					"did": {
+						"type": "string",
+						"format": "did",
+						"description": "Optional DID of a verified Tempo record for this album."
+					},
+					"title": {
+						"type": "string",
+						"maxLength": 512
+					},
+					"artist": {
+						"type": "ref",
+						"ref": "#artistInfo"
+					},
+					"artworkUrl": {
+						"type": "string",
+						"format": "uri",
+						"description": "Fallback artwork URL. AppViews should prefer artwork resolved via platformIds against the music-catalogue when available."
+					},
+					"platformIds": {
+						"type": "array",
+						"description": "Commercial platform identifiers (Spotify album ID, Apple Music album ID, etc.).",
+						"items": {
+							"type": "ref",
+							"ref": "#platformId"
+						}
+					},
+					"releaseYear": {
+						"type": "integer",
+						"description": "Year of release. For finer precision (full date, time), AppViews should resolve via platformIds against the music-catalogue rather than encoding it here.",
+						"minimum": 1860,
+						"maximum": 2100
+					},
+					"standardIds": {
+						"type": "array",
+						"description": "Canonical identifiers (UPC, MusicBrainz release MBID, etc.).",
+						"items": {
+							"type": "ref",
+							"ref": "#standardId"
+						}
+					}
+				}
+			},
+			"postView": {
+				"type": "object",
+				"description": "AppView projection of an app.tempomusic.feed.post record.",
+				"required": [
+					"uri",
+					"cid",
+					"author",
+					"record",
+					"indexedAt"
+				],
+				"properties": {
+					"cid": {
+						"type": "string",
+						"format": "cid"
+					},
+					"uri": {
+						"type": "string",
+						"format": "at-uri"
+					},
+					"author": {
+						"type": "ref",
+						"ref": "#authorView"
+					},
+					"record": {
+						"type": "unknown",
+						"description": "The underlying app.tempomusic.feed.post record. Carried verbatim with its $type discriminator; lexicon-typed as unknown to match the AT Protocol convention for embedded records."
+					},
+					"viewer": {
+						"type": "ref",
+						"description": "Viewer-relative projection. Absent when the request omitted the viewer parameter.",
+						"ref": "#viewerState"
+					},
+					"indexedAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "Timestamp at which the AppView indexed this post."
+					},
+					"likeCount": {
+						"type": "integer",
+						"description": "Number of likes indexed against this post.",
+						"minimum": 0
+					},
+					"replyCount": {
+						"type": "integer",
+						"description": "Number of replies indexed against this post.",
+						"minimum": 0
+					}
+				}
+			},
+			"artistRef": {
+				"type": "object",
+				"description": "A music artist as the standalone subject of a post (no specific release referenced). For artist as an attribute of a song or album, see #artistInfo.",
+				"required": [
+					"name"
+				],
+				"properties": {
+					"did": {
+						"type": "string",
+						"format": "did",
+						"description": "Optional DID of the verified Tempo account for this artist."
+					},
+					"name": {
+						"type": "string",
+						"maxLength": 256
+					},
+					"artworkUrl": {
+						"type": "string",
+						"format": "uri",
+						"description": "Fallback artist photo or avatar URL. AppViews should prefer artwork resolved via platformIds against the music-catalogue when available."
+					},
+					"platformIds": {
+						"type": "array",
+						"description": "Commercial platform identifiers (Spotify artist ID, Apple Music artist ID, etc.).",
+						"items": {
+							"type": "ref",
+							"ref": "#platformId"
+						}
+					},
+					"standardIds": {
+						"type": "array",
+						"description": "Canonical identifiers (MusicBrainz artist MBID, etc.).",
+						"items": {
+							"type": "ref",
+							"ref": "#standardId"
+						}
+					}
+				}
+			},
+			"replyView": {
+				"type": "object",
+				"description": "AppView projection of an app.tempomusic.feed.reply record.",
+				"required": [
+					"uri",
+					"cid",
+					"author",
+					"record",
+					"indexedAt"
+				],
+				"properties": {
+					"cid": {
+						"type": "string",
+						"format": "cid"
+					},
+					"uri": {
+						"type": "string",
+						"format": "at-uri"
+					},
+					"author": {
+						"type": "ref",
+						"ref": "#authorView"
+					},
+					"record": {
+						"type": "unknown",
+						"description": "The underlying app.tempomusic.feed.reply record. Carried verbatim with its $type discriminator; lexicon-typed as unknown to match the AT Protocol convention for embedded records."
+					},
+					"viewer": {
+						"type": "ref",
+						"description": "Viewer-relative projection. Absent when the request omitted the viewer parameter.",
+						"ref": "#viewerState"
+					},
+					"indexedAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "Timestamp at which the AppView indexed this reply."
+					},
+					"likeCount": {
+						"type": "integer",
+						"description": "Number of likes indexed against this reply.",
+						"minimum": 0
+					}
+				}
+			},
+			"artistInfo": {
+				"type": "object",
+				"description": "Artist information embedded as an attribute of a song or album. Distinct from artistRef, which represents an artist as the standalone subject of a post. Notably omits artworkUrl, since artwork in this context belongs to the parent entity (the song or album).",
+				"required": [
+					"name"
+				],
+				"properties": {
+					"did": {
+						"type": "string",
+						"format": "did",
+						"description": "Optional DID of the verified Tempo account for this artist."
+					},
+					"name": {
+						"type": "string",
+						"maxLength": 256
+					},
+					"platformIds": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#platformId"
+						}
+					},
+					"standardIds": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#standardId"
+						}
+					}
+				}
+			},
+			"authorView": {
+				"type": "object",
+				"description": "AppView projection of an actor profile for use as a post or reply author.",
+				"required": [
+					"did"
+				],
+				"properties": {
+					"did": {
+						"type": "string",
+						"format": "did"
+					},
+					"avatar": {
+						"type": "string",
+						"description": "Avatar catalog identifier from the author's most recent actor.profile record. Bounds mirror app.tempomusic.actor.profile#catalogAvatar.id.",
+						"maxLength": 64
+					},
+					"handle": {
+						"type": "string",
+						"format": "handle",
+						"description": "The account's handle as verified by the relay, or by the Tempo PDS for an account hosted elsewhere (TEM-772). Absent until the AppView has projected one."
+					},
+					"displayName": {
+						"type": "string",
+						"description": "Display name from the author's most recent actor.profile record. Bounds mirror app.tempomusic.actor.profile#displayName.",
+						"maxLength": 180,
+						"maxGraphemes": 18
+					},
+					"avatarBackgroundColor": {
+						"type": "string",
+						"description": "Avatar background color palette token from the author's most recent actor.profile record. Bounds mirror app.tempomusic.actor.profile#catalogAvatar.backgroundColor.",
+						"maxLength": 32
+					}
+				}
+			},
+			"platformId": {
+				"type": "object",
+				"description": "An identifier issued by a commercial music platform. May change or disappear over time; multiple per entity are possible (regional variants, re-releases, remasters).",
+				"required": [
+					"provider",
+					"id"
+				],
+				"properties": {
+					"id": {
+						"type": "string",
+						"maxLength": 256
+					},
+					"uri": {
+						"type": "string",
+						"format": "uri",
+						"description": "Optional deep-link URI (e.g. spotify:track:xxx, https://music.apple.com/...)."
+					},
+					"provider": {
+						"type": "string",
+						"description": "The platform issuing the identifier. knownValues is informational; AppViews should accept unknown providers and skip them.",
+						"maxLength": 100,
+						"knownValues": [
+							"spotify",
+							"appleMusic",
+							"deezer",
+							"tidal",
+							"amazonMusic",
+							"youtubeMusic"
+						]
+					}
+				}
+			},
+			"standardId": {
+				"type": "object",
+				"description": "A canonical, normative identifier issued by a standards body or community-curated database. Stable across platforms; intended for cross-service resolution and deduplication.",
+				"required": [
+					"format",
+					"value"
+				],
+				"properties": {
+					"value": {
+						"type": "string",
+						"maxLength": 128
+					},
+					"format": {
+						"type": "string",
+						"description": "The identifier format. knownValues is informational; AppViews should accept unknown formats and skip them.",
+						"maxLength": 100,
+						"knownValues": [
+							"isrc",
+							"iswc",
+							"upc",
+							"ean",
+							"musicBrainz"
+						]
+					}
+				}
+			},
+			"viewerState": {
+				"type": "object",
+				"description": "Per-viewer projection on a post or reply view.",
+				"properties": {
+					"like": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "AT-URI of the viewer's like record on this subject, when one exists."
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreiatnbyfrbvjpjxqfyeac26zxrpjocuqdce72n6edzcz6h2unoyglm",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"songRef": [],
+		"albumRef": [],
+		"postView": [],
+		"artistRef": [],
+		"replyView": [],
+		"artistInfo": [],
+		"authorView": [],
+		"platformId": [],
+		"standardId": [],
+		"viewerState": []
+	}
+}

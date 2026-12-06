@@ -1,0 +1,264 @@
+{
+	"authority": "did:plc:vhycfha6sjn44hxepb5bmjax",
+	"schema": {
+		"lexicon": 1,
+		"id": "app.matakite.question",
+		"defs": {
+			"main": {
+				"type": "record",
+				"description": "A resolvable forecasting question. Immutability contract: editing this record after forecasts exist changes its CID; forecasts reference the question by strongRef (uri+cid), so appviews detect and flag post-forecast edits.",
+				"key": "tid",
+				"record": {
+					"type": "object",
+					"required": [
+						"text",
+						"resolutionCriteria",
+						"questionType",
+						"closesAt",
+						"resolvesAt",
+						"resolver",
+						"createdAt"
+					],
+					"properties": {
+						"date": {
+							"type": "ref",
+							"description": "Required iff questionType is 'date'.",
+							"ref": "#dateParams"
+						},
+						"tags": {
+							"type": "array",
+							"description": "Free-form topic tags for discovery and filtering.",
+							"items": {
+								"type": "string",
+								"maxLength": 640,
+								"maxGraphemes": 64
+							},
+							"maxLength": 8
+						},
+						"text": {
+							"type": "string",
+							"description": "The headline question. Convention: 'Will X happen by DATE per SOURCE?'",
+							"maxLength": 3000,
+							"maxGraphemes": 300
+						},
+						"multi": {
+							"type": "ref",
+							"description": "Required iff questionType is 'multi'.",
+							"ref": "#multiParams"
+						},
+						"domain": {
+							"type": "string",
+							"description": "Optional curated top-level subject area (author-selected). Feeds per-domain reputation and filtering. Open set: clients may encounter values they don't recognize and should tolerate them.",
+							"knownValues": [
+								"politics",
+								"geopolitics",
+								"economics",
+								"finance",
+								"crypto",
+								"tech",
+								"science",
+								"health",
+								"climate",
+								"sports",
+								"culture"
+							]
+						},
+						"numeric": {
+							"type": "ref",
+							"description": "Required iff questionType is 'numeric'.",
+							"ref": "#numericParams"
+						},
+						"closesAt": {
+							"type": "string",
+							"format": "datetime",
+							"description": "Last moment forecasts count for scoring. All datetimes are UTC (ISO 8601)."
+						},
+						"resolver": {
+							"type": "string",
+							"format": "did",
+							"description": "DID designated to resolve this question. v1: typically the question creator. Appviews apply their own trust policy to resolutions."
+						},
+						"createdAt": {
+							"type": "string",
+							"format": "datetime"
+						},
+						"finePrint": {
+							"type": "string",
+							"description": "Optional edge cases: source-unavailable fallbacks, rescheduling, tie-breaks, timezone specifics.",
+							"maxLength": 30000,
+							"maxGraphemes": 3000
+						},
+						"background": {
+							"type": "string",
+							"description": "Optional context for forecasters. Not part of the resolution rule.",
+							"maxLength": 30000,
+							"maxGraphemes": 3000
+						},
+						"inspiredBy": {
+							"type": "string",
+							"format": "at-uri",
+							"description": "Optional AT-URI of the post that prompted this question (the 'formalize this take' flow). Weak ref by design: the referenced post may be edited or deleted."
+						},
+						"resolvesAt": {
+							"type": "string",
+							"format": "datetime",
+							"description": "Expected resolution time. Must be >= closesAt. Informational; actual resolution is a separate record."
+						},
+						"questionType": {
+							"type": "string",
+							"description": "One of 'binary', 'multi', 'numeric', or 'date'. Clients that don't understand a value should skip the record, not reject it.",
+							"knownValues": [
+								"binary",
+								"multi",
+								"numeric",
+								"date"
+							]
+						},
+						"resolutionSources": {
+							"type": "array",
+							"description": "Authoritative sources for resolution, in priority order. First is primary; the rest are fallbacks.",
+							"items": {
+								"type": "ref",
+								"ref": "#source"
+							},
+							"maxLength": 10
+						},
+						"resolutionCriteria": {
+							"type": "string",
+							"description": "The precise rule determining the outcome. Must pass the Clairvoyance Test: a reader at resolution time can determine the outcome definitively from this text plus the sources.",
+							"maxLength": 30000,
+							"maxGraphemes": 3000
+						}
+					}
+				}
+			},
+			"source": {
+				"type": "object",
+				"required": [
+					"name"
+				],
+				"properties": {
+					"url": {
+						"type": "string",
+						"format": "uri"
+					},
+					"name": {
+						"type": "string",
+						"maxLength": 640,
+						"maxGraphemes": 64
+					}
+				}
+			},
+			"dateParams": {
+				"type": "object",
+				"description": "Date question parameters — 'when will X happen?'. Resolves to the datetime the event occurred.",
+				"required": [
+					"min",
+					"max"
+				],
+				"properties": {
+					"max": {
+						"type": "string",
+						"format": "datetime",
+						"description": "Latest representable resolution datetime (UTC ISO 8601). Must be >= min."
+					},
+					"min": {
+						"type": "string",
+						"format": "datetime",
+						"description": "Earliest representable resolution datetime (UTC ISO 8601)."
+					},
+					"openLower": {
+						"type": "boolean",
+						"description": "If true, resolution before min is representable."
+					},
+					"openUpper": {
+						"type": "boolean",
+						"description": "If true, resolution after max is representable."
+					}
+				}
+			},
+			"multiParams": {
+				"type": "object",
+				"description": "Multiple-choice question parameters. New questions that accept forecasts include optionIds aligned one-to-one with options; appviews require the ids to be unique and stable within the cid-pinned question version.",
+				"required": [
+					"options"
+				],
+				"properties": {
+					"options": {
+						"type": "array",
+						"items": {
+							"type": "string",
+							"maxLength": 1000,
+							"maxGraphemes": 100
+						},
+						"minLength": 2,
+						"maxLength": 50
+					},
+					"sumToOne": {
+						"type": "boolean",
+						"description": "If true, options are mutually exclusive and exactly one resolves yes (Kalshi mutually_exclusive / Polymarket negRisk semantics)."
+					},
+					"optionIds": {
+						"type": "array",
+						"description": "Opaque stable identifiers aligned by index with options. Required by the reference app for forecastable multi questions; optional in the Lexicon so previously published records remain valid. Labels may change in a new question version, but forecasts refer to these ids and pin the version by cid.",
+						"items": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 640,
+							"minGraphemes": 1,
+							"maxGraphemes": 64
+						},
+						"minLength": 2,
+						"maxLength": 50
+					}
+				}
+			},
+			"numericParams": {
+				"type": "object",
+				"description": "Numeric range question parameters.",
+				"required": [
+					"min",
+					"max"
+				],
+				"properties": {
+					"max": {
+						"type": "string",
+						"description": "Decimal string. Upper bound."
+					},
+					"min": {
+						"type": "string",
+						"description": "Decimal string. Lower bound."
+					},
+					"unit": {
+						"type": "string",
+						"maxLength": 320,
+						"maxGraphemes": 32
+					},
+					"logScale": {
+						"type": "boolean"
+					},
+					"openLower": {
+						"type": "boolean",
+						"description": "If true, resolution below min is representable."
+					},
+					"openUpper": {
+						"type": "boolean",
+						"description": "If true, resolution above max is representable."
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreifgptl5dyza56m7g6up6oabma5e3machaviywoknz7qxgaqoughiq",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"main": [],
+		"source": [],
+		"dateParams": [],
+		"multiParams": [],
+		"numericParams": []
+	}
+}

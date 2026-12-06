@@ -1,0 +1,401 @@
+{
+	"authority": "did:plc:yqsg7znbbhfmj3a2nrpnaerk",
+	"schema": {
+		"lexicon": 1,
+		"id": "dev.knotless.getFeed",
+		"description": "What happened on the public repositories an appview has indexed, and on the private ones the account asking may read, newest first.",
+		"defs": {
+			"main": {
+				"type": "query",
+				"description": "What happened on the public repositories an appview has indexed, newest first: repositories created and forked, refs pushed and deleted, pulls and issues opened, discussed and moved between states, and repositories starred. With filter `following`, what the account asking and those it follows did, and anything done on its repositories and those it starred; without, the same for anyone, but no stars. Without `actor`, what a repository's bots said or pushed on it is left out: the runners and triagers its record names, but its owner and collaborators. A pull a runner merged landing the merge queue is shown as merged by whoever queued it. Optional authentication: asked as an account, with a service token or the pages' session cookie, what happened on the private repositories it may read too, its own and those it was proven a member of, as the server's index of their spaces has it, whoever did it, whom it follows or not; and the answer is that account's alone.",
+				"parameters": {
+					"type": "params",
+					"properties": {
+						"kind": {
+							"type": "string",
+							"description": "Only what is of this kind: refs pushed and deleted, pulls or issues opened and moved between states, comments, repositories starred, repositories created and forked but gists, or gists created and forked. A kind the appview does not know answers nothing.",
+							"knownValues": [
+								"pushes",
+								"pulls",
+								"issues",
+								"comments",
+								"stars",
+								"repos",
+								"gists"
+							]
+						},
+						"actor": {
+							"type": "string",
+							"format": "did",
+							"description": "Only what this account did: the repositories it created, the refs it pushed, the pulls, issues, comments and changes of state it wrote, and the repositories it starred."
+						},
+						"limit": {
+							"type": "integer",
+							"default": 40,
+							"minimum": 1,
+							"maximum": 100
+						},
+						"cursor": {
+							"type": "string",
+							"description": "Where the page starts: a previous page's cursor."
+						},
+						"filter": {
+							"type": "string",
+							"description": "Whose doings: `everyone`'s, or with `following`, those of the account asking and whom it follows, which needs an account to ask.",
+							"default": "everyone",
+							"knownValues": [
+								"everyone",
+								"following"
+							]
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"events"
+						],
+						"properties": {
+							"cursor": {
+								"type": "string",
+								"description": "Where the next page starts, when there may be one."
+							},
+							"events": {
+								"type": "array",
+								"items": {
+									"type": "ref",
+									"ref": "#eventView"
+								}
+							}
+						}
+					}
+				}
+			},
+			"opened": {
+				"type": "object",
+				"description": "A pull or an issue opened.",
+				"required": [
+					"subject",
+					"title"
+				],
+				"properties": {
+					"title": {
+						"type": "string"
+					},
+					"subject": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "The dev.knotless.pull or dev.knotless.issue record."
+					},
+					"subjectState": {
+						"type": "string",
+						"description": "Where the subject stands now, whoever moved it there.",
+						"knownValues": [
+							"open",
+							"closed",
+							"merged"
+						]
+					}
+				}
+			},
+			"pushed": {
+				"type": "object",
+				"description": "A ref created or moved, or moved again and again by one account, each move within an hour of the last, as one. A new ref brings what the repository's default branch did not reach just before, nor its fork source's; a fork's copies of its source's refs are not events.",
+				"required": [
+					"ref",
+					"created",
+					"count",
+					"new",
+					"commits"
+				],
+				"properties": {
+					"to": {
+						"type": "string",
+						"description": "The commit the ref was left at, in hex: what the push brought, which a page can link to after the ref is gone."
+					},
+					"new": {
+						"type": "integer",
+						"description": "Of those, the commits no other ref of the repository had before, and no event before it on the same page lists; the rest are only counted.",
+						"minimum": 0,
+						"maximum": 100
+					},
+					"ref": {
+						"type": "string",
+						"description": "The full ref name, such as refs/heads/main."
+					},
+					"count": {
+						"type": "integer",
+						"description": "Commits the push brought; 100 means at least that many. A forced push's leave out those it brought again: the same author, at the same time, with the same message as a commit it left behind.",
+						"minimum": 0,
+						"maximum": 100
+					},
+					"forced": {
+						"type": "boolean",
+						"description": "Whether the ref moved to where it no longer reaches some of what it did, as a rebase or a rewrite does. Absent when not."
+					},
+					"commits": {
+						"type": "array",
+						"description": "The newest of the new ones, newest first.",
+						"items": {
+							"type": "ref",
+							"ref": "#commitView"
+						},
+						"maxLength": 10
+					},
+					"created": {
+						"type": "boolean",
+						"description": "Whether the ref was new."
+					}
+				}
+			},
+			"changed": {
+				"type": "object",
+				"description": "A pull or an issue moved to another state.",
+				"required": [
+					"subject",
+					"title",
+					"state"
+				],
+				"properties": {
+					"state": {
+						"type": "string",
+						"knownValues": [
+							"open",
+							"closed",
+							"merged"
+						]
+					},
+					"title": {
+						"type": "string",
+						"description": "The subject's title."
+					},
+					"subject": {
+						"type": "string",
+						"format": "at-uri"
+					},
+					"subjectState": {
+						"type": "string",
+						"description": "Where the subject stands now, whoever moved it there.",
+						"knownValues": [
+							"open",
+							"closed",
+							"merged"
+						]
+					}
+				}
+			},
+			"created": {
+				"type": "object",
+				"description": "A repository or a gist created, or forked from another.",
+				"properties": {
+					"kind": {
+						"type": "string",
+						"description": "gist for a gist, a repository whose record says it is one. Absent for any other repository.",
+						"knownValues": [
+							"gist"
+						]
+					},
+					"forkOf": {
+						"type": "ref",
+						"ref": "#repoView"
+					},
+					"description": {
+						"type": "string",
+						"maxLength": 3000,
+						"maxGraphemes": 300
+					}
+				}
+			},
+			"deleted": {
+				"type": "object",
+				"description": "A ref deleted.",
+				"required": [
+					"ref"
+				],
+				"properties": {
+					"ref": {
+						"type": "string"
+					}
+				}
+			},
+			"starred": {
+				"type": "object",
+				"description": "The event's repository starred.",
+				"properties": {
+					"subject": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "The dev.knotless.repo record starred."
+					}
+				}
+			},
+			"repoView": {
+				"type": "object",
+				"description": "A repository, under the name it has now.",
+				"required": [
+					"did",
+					"handle",
+					"name"
+				],
+				"properties": {
+					"did": {
+						"type": "string",
+						"format": "did",
+						"description": "The repository's owner."
+					},
+					"name": {
+						"type": "string",
+						"maxLength": 100
+					},
+					"handle": {
+						"type": "string",
+						"description": "The owner's handle, as in #actorView."
+					}
+				}
+			},
+			"actorView": {
+				"type": "object",
+				"required": [
+					"did",
+					"handle"
+				],
+				"properties": {
+					"bot": {
+						"type": "boolean",
+						"description": "Whether its knotless profile says it is a bot, as in dev.knotless.defs#actorView."
+					},
+					"did": {
+						"type": "string",
+						"format": "did"
+					},
+					"avatar": {
+						"type": "string",
+						"format": "uri",
+						"description": "The account's picture, as in dev.knotless.getProfile#profileView."
+					},
+					"handle": {
+						"type": "string",
+						"description": "The handle the account claims, when it resolves back to it; else the DID."
+					}
+				}
+			},
+			"commented": {
+				"type": "object",
+				"description": "A comment or review on a pull or an issue, or a comment on a gist.",
+				"required": [
+					"subject",
+					"title",
+					"text"
+				],
+				"properties": {
+					"text": {
+						"type": "string",
+						"description": "The comment, as Markdown."
+					},
+					"title": {
+						"type": "string",
+						"description": "The subject's title: for a gist, its description, else its name."
+					},
+					"subject": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "The pull or issue, or the gist's own dev.knotless.repo record."
+					},
+					"verdict": {
+						"type": "string",
+						"knownValues": [
+							"approve",
+							"changes"
+						]
+					},
+					"subjectState": {
+						"type": "string",
+						"description": "Where the subject stands now, whoever moved it there.",
+						"knownValues": [
+							"open",
+							"closed",
+							"merged"
+						]
+					}
+				}
+			},
+			"eventView": {
+				"type": "object",
+				"description": "Something an account did to a repository.",
+				"required": [
+					"createdAt",
+					"actor",
+					"repo",
+					"action"
+				],
+				"properties": {
+					"repo": {
+						"type": "ref",
+						"ref": "#repoView"
+					},
+					"actor": {
+						"type": "ref",
+						"ref": "#actorView"
+					},
+					"action": {
+						"type": "union",
+						"refs": [
+							"#created",
+							"#pushed",
+							"#deleted",
+							"#opened",
+							"#commented",
+							"#changed",
+							"#starred"
+						]
+					},
+					"createdAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "When the record saying so was made."
+					}
+				}
+			},
+			"commitView": {
+				"type": "object",
+				"required": [
+					"sha",
+					"message"
+				],
+				"properties": {
+					"sha": {
+						"type": "string"
+					},
+					"merge": {
+						"type": "boolean",
+						"description": "Whether the commit has more than one parent. Absent when not."
+					},
+					"message": {
+						"type": "string"
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreid3puqiwfwg7ouqkrmwsul4ylbrzzdbpu24ndy2f73ubkiebxvpmi",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"main": [],
+		"opened": [],
+		"pushed": [],
+		"changed": [],
+		"created": [],
+		"deleted": [],
+		"starred": [],
+		"repoView": [],
+		"actorView": [],
+		"commented": [],
+		"eventView": [],
+		"commitView": []
+	}
+}

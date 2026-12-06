@@ -1,0 +1,146 @@
+{
+	"authority": "did:plc:fpi7mvknwqh264gz6kug7pmk",
+	"schema": {
+		"lexicon": 1,
+		"id": "com.gamethesky.skyvortex.run",
+		"defs": {
+			"face": {
+				"type": "object",
+				"description": "One of the player's own faces, as the enemies wore it in a run: its place among the run's faces, the part it was cast in (if any), the name under it, and the picture.",
+				"required": [
+					"slot",
+					"name",
+					"image"
+				],
+				"properties": {
+					"name": {
+						"type": "string",
+						"description": "The face's name, 40 characters at most.",
+						"maxLength": 160,
+						"maxGraphemes": 40
+					},
+					"role": {
+						"type": "string",
+						"description": "Cast in the Foe Booth as one part: every enemy of that kind wears this face (flipper, tanker, spiker), or, for the boss, every enemy on the last web of each world. Absent, the face is on the ladder, one web at a time. One face a part.",
+						"knownValues": [
+							"flipper",
+							"tanker",
+							"spiker",
+							"boss"
+						]
+					},
+					"slot": {
+						"type": "integer",
+						"description": "The face's place among the run's faces, 0 first. The faces without a `role` are the ladder, in slot order: web n wears the ladder's slot (n - 1) mod its length, and the last web of each world wears them all. A ladder slot with no face in the record is worn as the plain enemy.",
+						"minimum": 0,
+						"maximum": 5
+					},
+					"image": {
+						"type": "blob",
+						"description": "The face: a 256×256 JPEG, 64 KB at most, cropped to the middle of the photo. Readers refuse a bigger one.",
+						"accept": [
+							"image/jpeg"
+						],
+						"maxSize": 65536
+					}
+				}
+			},
+			"main": {
+				"type": "record",
+				"description": "One Sky Vortex run, published by the player into their own repo. The record stores every input rather than trusting a score: the sim is deterministic, so replaying the log on the same seed reproduces the run exactly. Owning the record is the identity proof, and replaying it is the score proof; score, ticks, level and the rest are advisory and never trusted by a board.",
+				"key": "tid",
+				"record": {
+					"type": "object",
+					"required": [
+						"simVersion",
+						"seed",
+						"log",
+						"ticks",
+						"score",
+						"level",
+						"createdAt"
+					],
+					"properties": {
+						"log": {
+							"type": "string",
+							"description": "The whole run as the only input the game takes. Comma-separated `<dtick>.<k>.<a>` entries: dtick is 60 Hz ticks since the previous entry; k 1 holds (a 1) or lets go (a 0) of the trigger; k 2 fires the superzapper (a 0); k 4 gives up; k 5 spins the claw (a -1, 0 or 1, held); k 6 sends the claw to lane a (or -1 for none). Only inputs the sim accepted are logged. Example: `100.6.3,2.1.1,40.5.-1`.",
+							"maxLength": 400000
+						},
+						"won": {
+							"type": "boolean",
+							"description": "Advisory: all sixteen webs cleared."
+						},
+						"seed": {
+							"type": "string",
+							"description": "The vortex: `arcade` (the same for everyone), or a UTC date `YYYY-MM-DD` for that day's waves. Each has its own board.",
+							"maxLength": 16
+						},
+						"faces": {
+							"type": "array",
+							"description": "The player's own photo faces the enemies wore, included on purpose (the game asks, off by default) so a replay anywhere shows them; each photo is a public blob in the player's repo. Looks only: the enemies' play is the sim's, and a verifier ignores this field entirely. Faces with a `role` were cast in the Foe Booth as a kind of enemy or the boss; the rest are the ladder. Six at most.",
+							"items": {
+								"type": "ref",
+								"ref": "#face"
+							},
+							"maxLength": 6
+						},
+						"kills": {
+							"type": "integer",
+							"description": "Advisory: enemies shot down.",
+							"minimum": 0
+						},
+						"level": {
+							"type": "integer",
+							"description": "Advisory: the web the run ended on, 1 to 16, four a world.",
+							"minimum": 1,
+							"maximum": 16
+						},
+						"score": {
+							"type": "integer",
+							"description": "Advisory: points. Higher ranks higher.",
+							"minimum": 0
+						},
+						"ticks": {
+							"type": "integer",
+							"description": "Advisory: 60 Hz ticks from the first count to the end of the run.",
+							"minimum": 1
+						},
+						"cleared": {
+							"type": "integer",
+							"description": "Advisory: webs cleared.",
+							"minimum": 0,
+							"maximum": 16
+						},
+						"createdAt": {
+							"type": "string",
+							"format": "datetime"
+						},
+						"difficulty": {
+							"type": "string",
+							"description": "The difficulty the run was played at; absent means normal. A verifier must replay at it, and each has its own board.",
+							"knownValues": [
+								"easy",
+								"normal",
+								"hard"
+							]
+						},
+						"simVersion": {
+							"type": "integer",
+							"description": "Which rules produced this log. A verifier must replay under the matching version or refuse the run.",
+							"minimum": 1
+						}
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreidjfrhjog2pmmlrby5tq2lmdju27ru6j6o3pwalnnyeaneefnc5ne",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"face": [],
+		"main": []
+	}
+}

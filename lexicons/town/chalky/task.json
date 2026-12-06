@@ -1,0 +1,225 @@
+{
+	"authority": "did:plc:mthv22lb4hhaxupzjnqvijwk",
+	"schema": {
+		"lexicon": 1,
+		"id": "town.chalky.task",
+		"defs": {
+			"main": {
+				"type": "record",
+				"description": "A single task in a chalky.town weekly planner. Stored in the author's repo. Field names mirror app.attodo.task where the concept is shared (title/description/completed/completedAt and the rec* recurrence fields); chalky-specific fields (day, order, color, subtasks, updatedAt) extend it. A recurring task is a template that projects occurrences onto later matching days; per-occurrence state (done/skipped) lives in separate town.chalky.occurrence records that reference this one.",
+				"key": "tid",
+				"record": {
+					"type": "object",
+					"required": [
+						"title",
+						"completed",
+						"order",
+						"createdAt",
+						"updatedAt"
+					],
+					"properties": {
+						"day": {
+							"type": "string",
+							"description": "Local calendar day the task sits on, as YYYY-MM-DD. Omit for the Someday bucket."
+						},
+						"rank": {
+							"type": "integer",
+							"description": "The malleable sort strategy's pinned position, on the same numeric axis as color rank scaled by RANK_SCALE (1024) — see the app's config.ts. Set when the user drags this task while that strategy is active; cleared when its color changes, rejoining the color grouping. Supersedes the legacy `movedRank` field, which used an unscaled axis with no integer headroom to halve into."
+						},
+						"color": {
+							"type": "string",
+							"description": "Id of a color in the author's editable palette (town.chalky.config#colors). knownValues lists the five built-in defaults; any other palette color id is also valid since the field is open.",
+							"knownValues": [
+								"salmon",
+								"chardonnay",
+								"witch-haze",
+								"mint-green",
+								"melrose"
+							]
+						},
+						"order": {
+							"type": "integer",
+							"description": "Sort key within a day; lower sorts higher. Integer, atproto's data model allows no other numeric type — clients must never write a fractional value here."
+						},
+						"title": {
+							"type": "string",
+							"description": "The task title. May contain inline Markdown (links and emphasis); clients that don't render Markdown can show it as plain text.",
+							"maxLength": 500
+						},
+						"stamps": {
+							"type": "ref",
+							"ref": "#stamps"
+						},
+						"movedAt": {
+							"type": "string",
+							"format": "datetime",
+							"description": "When rank (or, on a legacy record, movedRank) was last set."
+						},
+						"recCount": {
+							"type": "integer",
+							"description": "Optional: end the series after this many occurrences, counted from the anchor (inclusive).",
+							"minimum": 1
+						},
+						"recUntil": {
+							"type": "string",
+							"description": "Optional last occurrence day (YYYY-MM-DD), inclusive. Set directly or kept in sync as the concrete stop date when recCount is used."
+						},
+						"subtasks": {
+							"type": "array",
+							"items": {
+								"type": "ref",
+								"ref": "#subtask"
+							}
+						},
+						"completed": {
+							"type": "boolean",
+							"default": false
+						},
+						"createdAt": {
+							"type": "string",
+							"format": "datetime"
+						},
+						"movedRank": {
+							"type": "integer",
+							"description": "Legacy, read-only: the malleable sort strategy's pinned position on the small unscaled color-rank axis, written by clients built before `rank` existed. Current clients read this (scaled up) only when `rank` is absent, and never write it — write `rank` instead."
+						},
+						"updatedAt": {
+							"type": "string",
+							"format": "datetime",
+							"description": "Last local edit; used as the whole-record last-write-wins clock during sync. The physical component of a hybrid logical clock, so it is monotonic per device."
+						},
+						"recByMonth": {
+							"type": "integer",
+							"description": "Yearly only: the month (1=January … 12=December). Omitted means the anchor's month.",
+							"minimum": 1,
+							"maximum": 12
+						},
+						"recMonthly": {
+							"type": "string",
+							"description": "Monthly & yearly: land on the calendar date-of-month (\"day\") or the anchor's nth weekday (\"weekday\", e.g. the 2nd Friday). Omitted means \"day\".",
+							"enum": [
+								"day",
+								"weekday"
+							]
+						},
+						"completedAt": {
+							"type": "string",
+							"format": "datetime",
+							"description": "When `completed` last flipped to true (non-recurring tasks only; recurring tasks track per-occurrence completion in completedDates)."
+						},
+						"description": {
+							"type": "string",
+							"description": "Optional longer notes. May contain block-level Markdown (headings, lists, links, code, etc.); clients that don't render Markdown can show it as plain text.",
+							"maxLength": 3000
+						},
+						"isRecurring": {
+							"type": "boolean",
+							"description": "Whether this task is a recurring template.",
+							"default": false
+						},
+						"recInterval": {
+							"type": "integer",
+							"description": "Recur every N frequency units (e.g. every 2 weeks).",
+							"minimum": 1
+						},
+						"recByWeekday": {
+							"type": "array",
+							"description": "Weekly only: weekdays the series lands on (0=Sunday … 6=Saturday). Omitted means just the anchor day's weekday.",
+							"items": {
+								"type": "integer",
+								"minimum": 0,
+								"maximum": 6
+							}
+						},
+						"recFrequency": {
+							"type": "string",
+							"description": "How often the task recurs.",
+							"enum": [
+								"daily",
+								"weekly",
+								"monthly",
+								"yearly"
+							]
+						},
+						"recByMonthDay": {
+							"type": "integer",
+							"description": "Monthly & yearly \"day\" mode: the date-of-month. Omitted means the anchor's date. Months without this day are skipped.",
+							"minimum": 1,
+							"maximum": 31
+						}
+					}
+				}
+			},
+			"stamps": {
+				"type": "object",
+				"description": "Per-field-group hybrid-logical-clock stamps (an approach borrowed from the CRDT ideas behind automerge.org), enabling field-level last-write-wins merges: two devices editing different groups of the same task both keep their edits. Each value is '<ISO datetime>.<counter hex4>.<device id>', totally ordered by plain string comparison. Absent on a group (or entirely, on records from before stamps existed) means updatedAt stands in for it. Clients that don't merge field-wise can ignore this and compare updatedAt whole-record.",
+				"properties": {
+					"done": {
+						"type": "string",
+						"description": "Covers completed and completedAt."
+					},
+					"text": {
+						"type": "string",
+						"description": "Covers title."
+					},
+					"color": {
+						"type": "string",
+						"description": "Covers color."
+					},
+					"notes": {
+						"type": "string",
+						"description": "Covers description."
+					},
+					"place": {
+						"type": "string",
+						"description": "Covers day, order, movedRank, and movedAt, which move together."
+					},
+					"subtasks": {
+						"type": "string",
+						"description": "Covers subtasks."
+					},
+					"recurrence": {
+						"type": "string",
+						"description": "Covers isRecurring and every rec* field."
+					}
+				}
+			},
+			"subtask": {
+				"type": "object",
+				"required": [
+					"id",
+					"text",
+					"done"
+				],
+				"properties": {
+					"id": {
+						"type": "string"
+					},
+					"done": {
+						"type": "boolean",
+						"default": false
+					},
+					"text": {
+						"type": "string",
+						"maxLength": 500
+					},
+					"completedAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "When `done` last flipped to true. Used to order completed subtasks by completion time."
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreiewccccxff7jn4ei4nmx5digmvgfzzcvn3mqlvucoahh2kd7tugri",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"main": [],
+		"stamps": [],
+		"subtask": []
+	}
+}

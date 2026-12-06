@@ -1,0 +1,89 @@
+{
+	"authority": "did:plc:yqsg7znbbhfmj3a2nrpnaerk",
+	"schema": {
+		"lexicon": 1,
+		"id": "dev.knotless.putRunOutput",
+		"description": "A runner's word to the appview of what a check it runs is printing, as it prints it.",
+		"defs": {
+			"main": {
+				"type": "procedure",
+				"description": "Sends the appview what a check's steps printed since the runner last sent, for the pages following the check while it runs: the dev.knotless.check record says nothing of a run until it ends. Only whole lines are sent, with the run's secrets masked as its log's are. The appview keeps the tail of each run in memory, never for good: the record's log is what is kept. Only the runner that files the check may send its output, and an appview holding as many runs as it keeps, or as many of the caller's, refuses more until some end. Requires a service token from the caller's PDS, audience the appview's DID, for this method.",
+				"input": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"check",
+							"offset"
+						],
+						"properties": {
+							"text": {
+								"type": "string",
+								"description": "What the steps printed since the last send, as UTF-8.",
+								"maxLength": 20000
+							},
+							"check": {
+								"type": "string",
+								"format": "at-uri",
+								"description": "The dev.knotless.check record the run files, in the caller's repo."
+							},
+							"ended": {
+								"type": "boolean",
+								"description": "Set on the last send: the run's steps are over, and its record is about to be filed."
+							},
+							"going": {
+								"type": "string",
+								"description": "The name of the step running now, sent with `steps`: none between steps.",
+								"maxLength": 512
+							},
+							"steps": {
+								"type": "array",
+								"description": "The steps that ended so far, as the check's record will say.",
+								"items": {
+									"type": "ref",
+									"ref": "dev.knotless.check#step"
+								},
+								"maxLength": 256
+							},
+							"offset": {
+								"type": "integer",
+								"description": "Where `text` starts in all the run has sent, in bytes: text sent again is passed over, and a gap, from output the runner let go, starts what is kept anew.",
+								"minimum": 0
+							},
+							"startedAt": {
+								"type": "string",
+								"format": "datetime",
+								"description": "When the run started, as its check record says. A run of the same check that started at another time, as a rerun at the same commit is, starts what is kept anew."
+							}
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"watched"
+						],
+						"properties": {
+							"watched": {
+								"type": "boolean",
+								"description": "Whether a page follows the run now: a runner may send less often when none does."
+							}
+						}
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreigvwtyrnwf4ascdvgr56wzzsogv5pp4weuqfslqq544rjzyneanie",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"main": [
+			"dev.knotless.check"
+		]
+	}
+}

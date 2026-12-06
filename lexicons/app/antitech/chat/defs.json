@@ -1,0 +1,428 @@
+{
+	"authority": "did:plc:lwtzgsmuobt2tyatdfqy6bz3",
+	"schema": {
+		"lexicon": 1,
+		"id": "app.antitech.chat.defs",
+		"description": "Views shared by the atChat read endpoints and the realtime WebSocket.",
+		"defs": {
+			"spaceView": {
+				"type": "object",
+				"description": "A space the caller is an active member of.",
+				"required": [
+					"uri",
+					"type"
+				],
+				"properties": {
+					"uri": {
+						"type": "string",
+						"format": "uri",
+						"description": "at:space URI."
+					},
+					"kind": {
+						"type": "string",
+						"description": "Rooms only.",
+						"knownValues": [
+							"channel",
+							"dm"
+						]
+					},
+					"name": {
+						"type": "string"
+					},
+					"type": {
+						"type": "string",
+						"knownValues": [
+							"workspace",
+							"room"
+						]
+					},
+					"topic": {
+						"type": "string"
+					},
+					"creator": {
+						"type": "string",
+						"format": "did",
+						"description": "Rooms only: the member who created the room (may add people to a private channel)."
+					},
+					"workspace": {
+						"type": "string",
+						"format": "uri",
+						"description": "Rooms only: at:space URI of the workspace the room belongs to, if any."
+					}
+				}
+			},
+			"inviteView": {
+				"type": "object",
+				"required": [
+					"id",
+					"kind",
+					"createdBy",
+					"createdAt",
+					"expiresAt",
+					"maxUses",
+					"uses",
+					"revoked"
+				],
+				"properties": {
+					"id": {
+						"type": "string"
+					},
+					"url": {
+						"type": "string",
+						"format": "uri",
+						"description": "Only returned by createInvite."
+					},
+					"kind": {
+						"type": "string",
+						"description": "existing: any atproto account signs in and joins. newAccount: also carries a one-use PDS invite code to create handle.antitech.app.",
+						"knownValues": [
+							"existing",
+							"newAccount"
+						]
+					},
+					"note": {
+						"type": "string"
+					},
+					"uses": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"token": {
+						"type": "string",
+						"description": "Only returned by createInvite."
+					},
+					"maxUses": {
+						"type": "integer",
+						"minimum": 1
+					},
+					"revoked": {
+						"type": "boolean"
+					},
+					"createdAt": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"createdBy": {
+						"type": "string",
+						"format": "did"
+					},
+					"expiresAt": {
+						"type": "string",
+						"format": "datetime"
+					}
+				}
+			},
+			"memberView": {
+				"type": "object",
+				"description": "An active member of a space or channel. Clients resolve handles from the DID.",
+				"required": [
+					"did"
+				],
+				"properties": {
+					"did": {
+						"type": "string",
+						"format": "did"
+					},
+					"role": {
+						"type": "string",
+						"knownValues": [
+							"admin",
+							"member"
+						]
+					},
+					"isAdmin": {
+						"type": "boolean",
+						"description": "Admin of the space authority (org)."
+					},
+					"isCreator": {
+						"type": "boolean",
+						"description": "Rooms only: created this room."
+					},
+					"isBootstrapAdmin": {
+						"type": "boolean",
+						"description": "Admin from service config; cannot be demoted in the app."
+					}
+				}
+			},
+			"channelView": {
+				"type": "object",
+				"description": "A channel of a workspace space.",
+				"required": [
+					"rkey",
+					"name",
+					"archived"
+				],
+				"properties": {
+					"name": {
+						"type": "string"
+					},
+					"rkey": {
+						"type": "string",
+						"format": "record-key"
+					},
+					"topic": {
+						"type": "string"
+					},
+					"joined": {
+						"type": "boolean",
+						"description": "Whether the caller has joined this channel."
+					},
+					"archived": {
+						"type": "boolean"
+					},
+					"isDefault": {
+						"type": "boolean"
+					},
+					"memberCount": {
+						"type": "integer",
+						"description": "Active workspace members who joined this channel.",
+						"minimum": 0
+					}
+				}
+			},
+			"messageView": {
+				"type": "object",
+				"description": "A message as indexed by the space's sync hub. Also the payload of WebSocket 'message' frames.",
+				"required": [
+					"seq",
+					"uri",
+					"cid",
+					"author",
+					"rkey",
+					"record",
+					"status"
+				],
+				"properties": {
+					"cid": {
+						"type": "string",
+						"format": "cid"
+					},
+					"seq": {
+						"type": "integer",
+						"description": "Per-space, strictly increasing, assigned once per uri and never changed.",
+						"minimum": 0
+					},
+					"uri": {
+						"type": "string",
+						"format": "uri"
+					},
+					"rkey": {
+						"type": "string",
+						"format": "record-key"
+					},
+					"author": {
+						"type": "string",
+						"format": "did"
+					},
+					"record": {
+						"type": "unknown",
+						"description": "The app.antitech.chat.message record. Blobs in embeds are served to members by the API at GET /blob?space=&repo=<author>&cid=."
+					},
+					"status": {
+						"type": "string",
+						"knownValues": [
+							"pending",
+							"confirmed",
+							"failed"
+						]
+					},
+					"channel": {
+						"type": "string",
+						"format": "record-key",
+						"description": "Workspace spaces only."
+					},
+					"deleted": {
+						"type": "boolean"
+					},
+					"editedAt": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"reactions": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#reactionGroup"
+						}
+					},
+					"replyCount": {
+						"type": "integer",
+						"description": "Thread roots only: number of replies.",
+						"minimum": 0
+					},
+					"lastReplyAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "Thread roots only."
+					},
+					"replyAuthors": {
+						"type": "array",
+						"description": "Thread roots only: up to 5 most recent distinct reply authors.",
+						"items": {
+							"type": "string",
+							"format": "did"
+						},
+						"maxLength": 5
+					}
+				}
+			},
+			"unreadCount": {
+				"type": "object",
+				"required": [
+					"space",
+					"unread",
+					"mentions",
+					"latestSeq"
+				],
+				"properties": {
+					"space": {
+						"type": "string",
+						"format": "uri"
+					},
+					"unread": {
+						"type": "integer",
+						"description": "Top-level messages and replies after lastReadSeq not written by the caller, capped at 100.",
+						"minimum": 0
+					},
+					"channel": {
+						"type": "string",
+						"format": "record-key"
+					},
+					"mentions": {
+						"type": "integer",
+						"description": "Of those, messages mentioning the caller (capped at 100). In DMs every unread message counts as a mention.",
+						"minimum": 0
+					},
+					"latestSeq": {
+						"type": "integer",
+						"minimum": 0
+					}
+				}
+			},
+			"searchResult": {
+				"type": "object",
+				"required": [
+					"space",
+					"message"
+				],
+				"properties": {
+					"space": {
+						"type": "string",
+						"format": "uri"
+					},
+					"channel": {
+						"type": "string",
+						"format": "record-key"
+					},
+					"message": {
+						"type": "ref",
+						"ref": "#messageView"
+					},
+					"snippet": {
+						"type": "string",
+						"description": "Matched text with matches wrapped in [[ and ]]."
+					}
+				}
+			},
+			"unreadCursor": {
+				"type": "object",
+				"required": [
+					"space",
+					"lastReadSeq"
+				],
+				"properties": {
+					"space": {
+						"type": "string",
+						"format": "uri"
+					},
+					"channel": {
+						"type": "string",
+						"format": "record-key"
+					},
+					"lastReadSeq": {
+						"type": "integer",
+						"minimum": 0
+					}
+				}
+			},
+			"reactionGroup": {
+				"type": "object",
+				"description": "All reactions with one emoji on a message.",
+				"required": [
+					"emoji",
+					"dids"
+				],
+				"properties": {
+					"dids": {
+						"type": "array",
+						"description": "Reactors, oldest first. Clients compute mine and count.",
+						"items": {
+							"type": "string",
+							"format": "did"
+						}
+					},
+					"emoji": {
+						"type": "string",
+						"maxLength": 64,
+						"maxGraphemes": 1
+					}
+				}
+			},
+			"workspaceView": {
+				"type": "object",
+				"required": [
+					"uri",
+					"name",
+					"memberCount",
+					"channelCount",
+					"isAdmin"
+				],
+				"properties": {
+					"uri": {
+						"type": "string",
+						"format": "uri"
+					},
+					"name": {
+						"type": "string"
+					},
+					"iconUrl": {
+						"type": "string",
+						"format": "uri",
+						"description": "API URL serving the icon to members."
+					},
+					"isAdmin": {
+						"type": "boolean"
+					},
+					"description": {
+						"type": "string"
+					},
+					"memberCount": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"channelCount": {
+						"type": "integer",
+						"minimum": 0
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreihn4jmzc44cf3ku7dvby62kdkz65zay5vp3qbiglh7lh76qyjciqe",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"spaceView": [],
+		"inviteView": [],
+		"memberView": [],
+		"channelView": [],
+		"messageView": [],
+		"unreadCount": [],
+		"searchResult": [],
+		"unreadCursor": [],
+		"reactionGroup": [],
+		"workspaceView": []
+	}
+}

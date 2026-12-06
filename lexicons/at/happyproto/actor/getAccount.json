@@ -1,0 +1,372 @@
+{
+	"authority": "did:plc:mo7vq4jbioxwafy5zkcc3eux",
+	"schema": {
+		"lexicon": 1,
+		"id": "at.happyproto.actor.getAccount",
+		"defs": {
+			"hold": {
+				"type": "object",
+				"description": "The account's instances are stopped until a card is added or fixed.",
+				"required": [
+					"reason"
+				],
+				"properties": {
+					"at": {
+						"type": "string",
+						"format": "datetime",
+						"description": "When the hold began. The instances' data is kept for 30 days from then."
+					},
+					"reason": {
+						"type": "string",
+						"description": "trial_paused: the trial ended without a card. payment_failed: payments failed past the retries. canceled: the subscription ended; a new Checkout restarts it. closed_beta_ended: a closed-beta account reached its billing start without subscribing; a Checkout restarts it.",
+						"knownValues": [
+							"trial_paused",
+							"payment_failed",
+							"canceled",
+							"closed_beta_ended"
+						]
+					}
+				}
+			},
+			"main": {
+				"type": "query",
+				"description": "Whether the caller is a HappyProto customer, and how many instances they have of how many allowed. Any signed-in caller; a non-customer gets zeros.",
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"isCustomer",
+							"instanceCount",
+							"instanceLimit"
+						],
+						"properties": {
+							"billing": {
+								"type": "ref",
+								"ref": "#billing"
+							},
+							"suspended": {
+								"type": "boolean",
+								"description": "Whether staff have suspended the account."
+							},
+							"isCustomer": {
+								"type": "boolean",
+								"description": "Whether the caller may use the customer endpoints."
+							},
+							"capacityWait": {
+								"type": "ref",
+								"ref": "#capacityWait"
+							},
+							"instanceCount": {
+								"type": "integer",
+								"description": "Instances counting against the limit. 0 for a non-customer."
+							},
+							"instanceLimit": {
+								"type": "integer",
+								"description": "The most instances the caller may have. 0 for a non-customer."
+							},
+							"trialPoolFull": {
+								"type": "boolean",
+								"description": "Every trial place without a card is taken, so a new trial has to start with a card."
+							},
+							"deletedInstances": {
+								"type": "array",
+								"description": "The deleted instances deletedInstanceCount counts, oldest first, which the caller can delete now (server.deleteInstanceNow).",
+								"items": {
+									"type": "ref",
+									"ref": "#deletedInstance"
+								}
+							},
+							"deletedInstanceCount": {
+								"type": "integer",
+								"description": "Deleted instances still in their grace period that also count against the limit. 0 unless the provisioner counts them."
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "AuthRequired",
+						"description": "This endpoint requires an authenticated caller."
+					},
+					{
+						"name": "Forbidden",
+						"description": "Passed through from the provisioner."
+					},
+					{
+						"name": "InvalidRequest",
+						"description": "The provisioner refused the request as malformed. Not expected from this read; declared because every provisioner refusal is mapped the same way."
+					},
+					{
+						"name": "NotFound",
+						"description": "Passed through from the provisioner."
+					},
+					{
+						"name": "InvalidSlug",
+						"description": "Passed through from the provisioner."
+					},
+					{
+						"name": "SlugTaken",
+						"description": "Passed through from the provisioner."
+					},
+					{
+						"name": "NotEntitled",
+						"description": "Passed through from the provisioner."
+					},
+					{
+						"name": "InstanceLimit",
+						"description": "Passed through from the provisioner."
+					},
+					{
+						"name": "NoCapacity",
+						"description": "Passed through from the provisioner."
+					},
+					{
+						"name": "OperationInProgress",
+						"description": "Passed through from the provisioner."
+					},
+					{
+						"name": "AccountSuspended",
+						"description": "Passed through from the provisioner: staff have suspended the account."
+					},
+					{
+						"name": "PlanNotOffered",
+						"description": "Passed through from the provisioner: owners may not pick that plan themselves; it is available on request."
+					},
+					{
+						"name": "Upstream",
+						"description": "The provisioner is unreachable, not configured, or answered with an error it does not explain to callers."
+					}
+				]
+			},
+			"billing": {
+				"type": "object",
+				"description": "The account's subscription. Absent while billing is off, or doesn't apply to the account.",
+				"required": [
+					"status",
+					"exempt",
+					"hasPaymentMethod",
+					"cancelAtPeriodEnd",
+					"plans",
+					"clamped"
+				],
+				"properties": {
+					"hold": {
+						"type": "ref",
+						"ref": "#hold"
+					},
+					"plans": {
+						"type": "array",
+						"description": "The plans the subscription bills, with a quantity each.",
+						"items": {
+							"type": "ref",
+							"ref": "#billedPlan"
+						}
+					},
+					"cohort": {
+						"type": "string",
+						"description": "Which beta the account joined in.",
+						"knownValues": [
+							"closed_beta",
+							"open_beta"
+						]
+					},
+					"exempt": {
+						"type": "boolean",
+						"description": "Staff exempted the account from billing."
+					},
+					"status": {
+						"type": "string",
+						"description": "The subscription's status; none before the first Checkout.",
+						"knownValues": [
+							"none",
+							"incomplete",
+							"trialing",
+							"active",
+							"past_due",
+							"paused",
+							"unpaid",
+							"canceled"
+						]
+					},
+					"clamped": {
+						"type": "boolean",
+						"description": "A trial without a card: the account's instances run at Hobby's resources, seats and log retention until a card is added."
+					},
+					"creditCode": {
+						"type": "ref",
+						"ref": "#creditCode"
+					},
+					"trialEndsAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "When the trial ends and the first invoice is due."
+					},
+					"discountStage": {
+						"type": "string",
+						"description": "Where the account is in its closed-beta discount, when it has one."
+					},
+					"actionRequired": {
+						"type": "ref",
+						"ref": "#actionRequired"
+					},
+					"billingStartsAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "When the first charge is due, for a closed-beta account whose billing starts later."
+					},
+					"currentPeriodEnd": {
+						"type": "string",
+						"format": "datetime",
+						"description": "When the current billing period ends: the subscription renews then, or ends if cancelAtPeriodEnd."
+					},
+					"hasPaymentMethod": {
+						"type": "boolean",
+						"description": "A usable card is on file. While a trial has none, the account's instances run at Hobby resources."
+					},
+					"cancelAtPeriodEnd": {
+						"type": "boolean",
+						"description": "The subscription ends at currentPeriodEnd."
+					},
+					"recoveryAvailable": {
+						"type": "boolean",
+						"description": "A failed payment on a pinned card that a new Checkout can fix (billing.recover): the owner re-enters a card, and the failed period is written off."
+					},
+					"cardOnSubscription": {
+						"type": "boolean",
+						"description": "The card is pinned on the subscription, so the Customer Portal can't change it: a failed payment is fixed with billing.recover, or through support when recoveryAvailable is false."
+					},
+					"closedBetaBillingStarts": {
+						"type": "string",
+						"format": "datetime",
+						"description": "When closed-beta accounts start paying. Absent until it's set; closed-beta accounts can't subscribe until then."
+					}
+				}
+			},
+			"billedPlan": {
+				"type": "object",
+				"required": [
+					"plan",
+					"quantity"
+				],
+				"properties": {
+					"plan": {
+						"type": "string",
+						"description": "The plan's id."
+					},
+					"quantity": {
+						"type": "integer",
+						"minimum": 0
+					}
+				}
+			},
+			"creditCode": {
+				"type": "object",
+				"description": "The account's waitlist code.",
+				"required": [
+					"reserved",
+					"applied"
+				],
+				"properties": {
+					"applied": {
+						"type": "boolean",
+						"description": "Its credit is on the account."
+					},
+					"reserved": {
+						"type": "boolean",
+						"description": "Held for the account by a Checkout."
+					}
+				}
+			},
+			"capacityWait": {
+				"type": "object",
+				"description": "The caller's place in the capacity queue: their create found no room for plan.",
+				"required": [
+					"plan",
+					"queuedAt",
+					"notified"
+				],
+				"properties": {
+					"kind": {
+						"type": "string",
+						"description": "create: no room for the plan. trial: waiting for a trial place without a card.",
+						"knownValues": [
+							"create",
+							"trial"
+						]
+					},
+					"plan": {
+						"type": "string"
+					},
+					"room": {
+						"type": "boolean",
+						"description": "Whether their plan has room now. An owner with no contact address learns it only here."
+					},
+					"notified": {
+						"type": "boolean",
+						"description": "Whether they have been told there's room."
+					},
+					"queuedAt": {
+						"type": "string",
+						"format": "datetime"
+					}
+				}
+			},
+			"actionRequired": {
+				"type": "object",
+				"description": "A payment the bank wants confirmed (3D Secure). The subscription stays paused until it's paid.",
+				"required": [
+					"invoiceUrl"
+				],
+				"properties": {
+					"invoiceUrl": {
+						"type": "string",
+						"format": "uri",
+						"description": "Stripe's page for the open invoice, where the owner confirms the payment."
+					}
+				}
+			},
+			"deletedInstance": {
+				"type": "object",
+				"required": [
+					"id",
+					"slug",
+					"deletedAt",
+					"purgeAfter"
+				],
+				"properties": {
+					"id": {
+						"type": "string"
+					},
+					"slug": {
+						"type": "string"
+					},
+					"deletedAt": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"purgeAfter": {
+						"type": "string",
+						"format": "datetime",
+						"description": "When it is purged unless deleted now; until then it can be restored on request."
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreieipzwwker3usw2hstlgyy3gj75ywfgtxb3c3zsoypuh4d3ljuhzi",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"hold": [],
+		"main": [],
+		"billing": [],
+		"billedPlan": [],
+		"creditCode": [],
+		"capacityWait": [],
+		"actionRequired": [],
+		"deletedInstance": []
+	}
+}

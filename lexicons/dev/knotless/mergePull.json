@@ -1,0 +1,106 @@
+{
+	"authority": "did:plc:yqsg7znbbhfmj3a2nrpnaerk",
+	"schema": {
+		"lexicon": 1,
+		"id": "dev.knotless.mergePull",
+		"description": "Merges a pull as the account logged in to this appview's pages.",
+		"defs": {
+			"main": {
+				"type": "procedure",
+				"description": "Merges an open pull as `knotless pull merge` does, as the account logged in to this appview's web pages, with the session the appview keeps for it: a fast-forward when the base has not moved, else a merge commit, or one squashed commit into a branch protected as linear. Refused on conflicts, into a branch that takes pulls only through the merge queue (dev.knotless.queuePull queues it), and, in a repository that names runners, until each workflow that runs on it passed at its head merged with its base as it is now; it does not wait. The owner and collaborators may. Its head branch, when in the repository, goes with it unless kept or named by another open pull. Into the default branch, it closes the issues the pull names to close. Requires the session cookie the pages' login sets.",
+				"input": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"repo",
+							"pull"
+						],
+						"properties": {
+							"pull": {
+								"type": "string",
+								"format": "at-uri",
+								"description": "The dev.knotless.pull record."
+							},
+							"repo": {
+								"type": "string",
+								"format": "at-uri",
+								"description": "The repository's dev.knotless.repo record, as dev.knotless.getRepo takes it."
+							},
+							"keepBranch": {
+								"type": "boolean",
+								"description": "Keep its head branch.",
+								"default": false
+							}
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"commit",
+							"closed"
+						],
+						"properties": {
+							"closed": {
+								"type": "array",
+								"description": "The issues it closed.",
+								"items": {
+									"type": "ref",
+									"ref": "#closedIssue"
+								}
+							},
+							"commit": {
+								"type": "string",
+								"description": "The commit the target branch now points at, in hex."
+							},
+							"deleted": {
+								"type": "string",
+								"description": "The head branch the merge deleted."
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "NotFound",
+						"description": "No such repository."
+					},
+					{
+						"name": "AuthenticationRequired",
+						"description": "No account is logged in to the pages, or its session has ended."
+					},
+					{
+						"name": "UpstreamFailure",
+						"description": "It did not merge, as the reason says: it conflicts, its checks have not passed, its branch takes pulls only through the merge queue, or the account may not merge it."
+					}
+				]
+			},
+			"closedIssue": {
+				"type": "object",
+				"description": "An issue the merge closed.",
+				"required": [
+					"uri"
+				],
+				"properties": {
+					"uri": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "The dev.knotless.issue record."
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreigfavpbkjkuqjzzwv64q3m36xk4khrkxcbyqaa2pxlzhcf7zaltc4",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"main": [],
+		"closedIssue": []
+	}
+}

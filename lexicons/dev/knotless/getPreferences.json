@@ -1,0 +1,254 @@
+{
+	"authority": "did:plc:yqsg7znbbhfmj3a2nrpnaerk",
+	"schema": {
+		"lexicon": 1,
+		"id": "dev.knotless.getPreferences",
+		"description": "The asking account's preferences, of how knotless is shown to it.",
+		"defs": {
+			"main": {
+				"type": "query",
+				"description": "The asking account's preferences, as the appview keeps them, apart from any record: one of each kind, of those it has set, and always its notifications, which dev.knotless.listNotifications and getUnreadCount follow. A kind it has not set a reader takes as its default. The pages' login copies what they act on into the browser. Requires authentication: a service token, or the session cookie the pages' login sets.",
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "ref",
+						"ref": "#preferences"
+					}
+				},
+				"errors": [
+					{
+						"name": "AuthenticationRequired",
+						"description": "No account asks."
+					},
+					{
+						"name": "NotFound",
+						"description": "This appview keeps no index, so it keeps no preferences."
+					}
+				]
+			},
+			"addedTheme": {
+				"type": "object",
+				"description": "A theme someone made, as the account added it.",
+				"required": [
+					"uri",
+					"palette"
+				],
+				"properties": {
+					"uri": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "The dev.knotless.theme it was copied from."
+					},
+					"name": {
+						"type": "string",
+						"description": "What the theme was called when it was added.",
+						"maxLength": 640,
+						"maxGraphemes": 64
+					},
+					"addedAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "When the account added it, which orders its themes, the latest first, beside those it made."
+					},
+					"creator": {
+						"type": "string",
+						"format": "did",
+						"description": "The account that made it."
+					},
+					"palette": {
+						"type": "ref",
+						"ref": "dev.knotless.theme#palette"
+					}
+				}
+			},
+			"themesPref": {
+				"type": "object",
+				"description": "The themes people made that the account added to its own, to choose from on Appearance: each a copy, so a theme changed or deleted later leaves the account's as it was. Set whole, as each kind is.",
+				"required": [
+					"themes"
+				],
+				"properties": {
+					"themes": {
+						"type": "array",
+						"description": "The themes added, the latest first.",
+						"items": {
+							"type": "ref",
+							"ref": "#addedTheme"
+						},
+						"maxLength": 50
+					}
+				}
+			},
+			"preferences": {
+				"type": "object",
+				"description": "An account's preferences, each of a kind.",
+				"required": [
+					"preferences"
+				],
+				"properties": {
+					"preferences": {
+						"type": "array",
+						"description": "At most one of each kind. Kinds unknown to a reader are passed over.",
+						"items": {
+							"type": "union",
+							"refs": [
+								"#appearancePref",
+								"#notificationPref",
+								"#themesPref"
+							]
+						},
+						"maxLength": 32
+					}
+				}
+			},
+			"themeChoice": {
+				"type": "object",
+				"description": "A theme the pages are drawn in, as appearancePref names its own.",
+				"properties": {
+					"theme": {
+						"type": "string",
+						"description": "The colours the pages are drawn in, as their Appearance settings name them: custom for those of palette. Absent, or one the pages do not know, they follow the system's light or dark.",
+						"maxLength": 64,
+						"knownValues": [
+							"light",
+							"dark",
+							"latte",
+							"mocha",
+							"dracula",
+							"pckt",
+							"plyr",
+							"blacksky",
+							"custom"
+						]
+					},
+					"source": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "The dev.knotless.theme palette was copied from, if it was."
+					},
+					"palette": {
+						"type": "ref",
+						"description": "The colours theme custom draws the pages in.",
+						"ref": "dev.knotless.theme#palette"
+					}
+				}
+			},
+			"appearancePref": {
+				"type": "object",
+				"description": "How the pages are drawn for the account: in one theme, or with night, in this one by day and night's at night, as the system's light or dark says.",
+				"properties": {
+					"night": {
+						"type": "ref",
+						"description": "The theme the pages are drawn in at night, while the system is dark; this preference's own theme by day. Absent, the pages are drawn in one theme.",
+						"ref": "#themeChoice"
+					},
+					"theme": {
+						"type": "string",
+						"description": "The colours the pages are drawn in, as their Appearance settings name them: custom for those of palette. Absent, or one the pages do not know, they follow the system's light or dark.",
+						"maxLength": 64,
+						"knownValues": [
+							"light",
+							"dark",
+							"latte",
+							"mocha",
+							"dracula",
+							"pckt",
+							"plyr",
+							"blacksky",
+							"custom"
+						]
+					},
+					"source": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "The dev.knotless.theme palette was copied from, if it was."
+					},
+					"palette": {
+						"type": "ref",
+						"description": "The colours of a theme of the account's own, which theme custom draws the pages in: a copy of a dev.knotless.theme's, or made only for itself.",
+						"ref": "dev.knotless.theme#palette"
+					}
+				}
+			},
+			"notificationPref": {
+				"type": "object",
+				"description": "Which notifications the account hears of. Until it says, every reason, from anyone.",
+				"properties": {
+					"reasons": {
+						"type": "array",
+						"description": "Reasons a notification is given for, each on or off. Given back, every one dev.knotless.listNotifications gives; set, one not named is on.",
+						"items": {
+							"type": "ref",
+							"ref": "#notificationReason"
+						},
+						"maxLength": 64
+					},
+					"followedOnly": {
+						"type": "boolean",
+						"description": "Whether it hears only of what accounts it follows on knotless did. Not, when absent."
+					}
+				}
+			},
+			"notificationReason": {
+				"type": "object",
+				"description": "Whether an account hears of one reason's notifications.",
+				"required": [
+					"reason",
+					"enabled"
+				],
+				"properties": {
+					"reason": {
+						"type": "string",
+						"description": "A reason, as dev.knotless.listNotifications#notification gives it.",
+						"maxLength": 64,
+						"knownValues": [
+							"star",
+							"follow",
+							"pull",
+							"issue",
+							"comment",
+							"mention",
+							"review-requested",
+							"assigned",
+							"checks-failed",
+							"ejected",
+							"subscribed",
+							"watching"
+						]
+					},
+					"enabled": {
+						"type": "boolean",
+						"description": "Whether it hears of them."
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreigxzvdnnxighpkwf6pmdba3arzhq656uc2xd6b75j4xxugq3rvxie",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"main": [
+			"dev.knotless.theme"
+		],
+		"addedTheme": [
+			"dev.knotless.theme"
+		],
+		"themesPref": [
+			"dev.knotless.theme"
+		],
+		"preferences": [
+			"dev.knotless.theme"
+		],
+		"themeChoice": [
+			"dev.knotless.theme"
+		],
+		"appearancePref": [
+			"dev.knotless.theme"
+		],
+		"notificationPref": [],
+		"notificationReason": []
+	}
+}

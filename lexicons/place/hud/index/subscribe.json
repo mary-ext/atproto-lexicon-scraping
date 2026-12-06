@@ -1,0 +1,63 @@
+{
+	"authority": "did:plc:3tzbz4pml36u4mkresb6pdhv",
+	"schema": {
+		"lexicon": 1,
+		"id": "place.hud.index.subscribe",
+		"description": "Word of the writes a spec's answer may change by, from HUD's index, as server-sent events.",
+		"defs": {
+			"main": {
+				"type": "query",
+				"description": "A spec's collection and conditions, live: an open stream of server-sent events (text/event-stream) from HUD's index (`hud index`), one whenever a record that could match the spec is written or deleted, by its live stream or a backfill, at most one every 250 milliseconds. No record is sent: read the spec's answer again (place.hud.index.query). Its collection is taken in as a query's would be. Of its conditions, eq and in on a record's values and by as a list of DIDs pick the records heard of; the rest hear of every record of the collection. Each event's data is one JSON object, typed by its $type: #changedEvent. A comment, ping, comes every 25 seconds when nothing else does. It is a query, not an XRPC subscription, as HUD's own event streams are: it keeps no history to backfill from, and what changed while no stream was open is read again. Each address holds a bounded number of streams, and the index a bounded number in all. No auth required.",
+				"parameters": {
+					"type": "params",
+					"required": [
+						"spec"
+					],
+					"properties": {
+						"spec": {
+							"type": "string",
+							"description": "The spec, as JSON, as place.hud.index.query takes it: its collection, by and where are heard; the rest is read and checked, and changes nothing.",
+							"maxLength": 4096
+						}
+					}
+				},
+				"output": {
+					"encoding": "text/event-stream"
+				},
+				"errors": [
+					{
+						"name": "InvalidSpec",
+						"description": "The spec is malformed: the message says how."
+					},
+					{
+						"name": "LimitReached",
+						"description": "This address, or the index in all, holds as many streams as it may: hear by asking place.hud.index.query again in a while."
+					}
+				]
+			},
+			"changedEvent": {
+				"type": "object",
+				"description": "A record that could match the spec was written or deleted: read its answer again.",
+				"required": [
+					"version"
+				],
+				"properties": {
+					"version": {
+						"type": "string",
+						"description": "A mark of what the spec's answer reads, as it stood once the write was in: as place.hud.index.query's version of a complete answer. Opaque.",
+						"maxLength": 128
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreidtbrf7a654tb3vmzynqrpz6f3bxr572av6bxxpjzringcefbo374",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"main": [],
+		"changedEvent": []
+	}
+}

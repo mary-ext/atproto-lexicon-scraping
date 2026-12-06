@@ -1,0 +1,199 @@
+{
+	"authority": "did:plc:vhycfha6sjn44hxepb5bmjax",
+	"schema": {
+		"lexicon": 1,
+		"id": "app.matakite.forecast",
+		"defs": {
+			"main": {
+				"type": "record",
+				"description": "A forecast on a binary, multi, numeric, or date question. Revisions are new records with the same subject uri; the full trail is retained and used for time-weighted scoring. Appviews select the payload matching the cid-pinned question type and reject records with conflicting typed payloads.",
+				"key": "tid",
+				"record": {
+					"type": "object",
+					"required": [
+						"subject",
+						"probability",
+						"createdAt"
+					],
+					"properties": {
+						"date": {
+							"type": "ref",
+							"description": "Point and optional quantile forecast for a date question.",
+							"ref": "#dateForecast"
+						},
+						"multi": {
+							"type": "ref",
+							"description": "Probability mass for a multi question. Appviews require one entry per question option id, unique ids, and a total of 100.",
+							"ref": "#multiForecast"
+						},
+						"numeric": {
+							"type": "ref",
+							"description": "Point and optional quantile forecast for a numeric question.",
+							"ref": "#numericForecast"
+						},
+						"subject": {
+							"type": "ref",
+							"description": "The question being forecast (uri + cid). The cid pins the exact question version this forecast was made against.",
+							"ref": "com.atproto.repo.strongRef"
+						},
+						"createdAt": {
+							"type": "string",
+							"format": "datetime"
+						},
+						"rationale": {
+							"type": "string",
+							"description": "Optional short reasoning. Public, attached to the forecaster's track record.",
+							"maxLength": 3000,
+							"maxGraphemes": 300
+						},
+						"probability": {
+							"type": "integer",
+							"description": "Percent probability of YES for binary questions. 0 and 100 are permitted but brave. Integer by design (matches Metaculus/Manifold/Kalshi UX; calibration math is fine at integer precision; nuance lives in the forecast trail over time, not in a single value). If extreme-tail precision is ever needed, add an optional logOdds field; do not change this one. The field remains required for Lexicon evolution compatibility. Writers of multi, numeric, and date forecasts MUST set it to 50; appviews MUST ignore it when a typed payload is present. See docs/lexicon-evolution.md.",
+							"minimum": 0,
+							"maximum": 100
+						}
+					}
+				}
+			},
+			"dateForecast": {
+				"type": "object",
+				"required": [
+					"point"
+				],
+				"properties": {
+					"point": {
+						"type": "string",
+						"format": "datetime",
+						"description": "UTC datetime point estimate. Appviews validate it against the question's date bounds."
+					},
+					"quantiles": {
+						"type": "array",
+						"description": "Optional uncertainty distribution. Appviews require unique ascending levels and nondecreasing datetimes.",
+						"items": {
+							"type": "ref",
+							"ref": "#dateQuantile"
+						},
+						"maxLength": 99
+					}
+				}
+			},
+			"dateQuantile": {
+				"type": "object",
+				"required": [
+					"level",
+					"value"
+				],
+				"properties": {
+					"level": {
+						"type": "integer",
+						"description": "Percentile level, for example 10, 50, or 90.",
+						"minimum": 1,
+						"maximum": 99
+					},
+					"value": {
+						"type": "string",
+						"format": "datetime",
+						"description": "UTC datetime at this percentile."
+					}
+				}
+			},
+			"multiForecast": {
+				"type": "object",
+				"required": [
+					"probabilities"
+				],
+				"properties": {
+					"probabilities": {
+						"type": "array",
+						"description": "Probability mass by stable option id. Entries sum to 100 under reference appview policy.",
+						"items": {
+							"type": "ref",
+							"ref": "#optionProbability"
+						},
+						"minLength": 2,
+						"maxLength": 50
+					}
+				}
+			},
+			"numericForecast": {
+				"type": "object",
+				"required": [
+					"point"
+				],
+				"properties": {
+					"point": {
+						"type": "string",
+						"description": "Decimal-string point estimate. Appviews validate it against the question's numeric bounds."
+					},
+					"quantiles": {
+						"type": "array",
+						"description": "Optional uncertainty distribution. Appviews require unique ascending levels and nondecreasing values.",
+						"items": {
+							"type": "ref",
+							"ref": "#numericQuantile"
+						},
+						"maxLength": 99
+					}
+				}
+			},
+			"numericQuantile": {
+				"type": "object",
+				"required": [
+					"level",
+					"value"
+				],
+				"properties": {
+					"level": {
+						"type": "integer",
+						"description": "Percentile level, for example 10, 50, or 90.",
+						"minimum": 1,
+						"maximum": 99
+					},
+					"value": {
+						"type": "string",
+						"description": "Decimal-string value at this percentile."
+					}
+				}
+			},
+			"optionProbability": {
+				"type": "object",
+				"required": [
+					"optionId",
+					"probability"
+				],
+				"properties": {
+					"optionId": {
+						"type": "string",
+						"description": "Stable id from the subject question's multi.optionIds array.",
+						"minLength": 1,
+						"maxLength": 640,
+						"minGraphemes": 1,
+						"maxGraphemes": 64
+					},
+					"probability": {
+						"type": "integer",
+						"description": "Percent probability assigned to this option.",
+						"minimum": 0,
+						"maximum": 100
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreieuvgdazzlfw62ppwzru6b7x3lzjo2ymkh6pyka6f2rwbevdwrpv4",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"main": [
+			"com.atproto.repo.strongRef"
+		],
+		"dateForecast": [],
+		"dateQuantile": [],
+		"multiForecast": [],
+		"numericForecast": [],
+		"numericQuantile": [],
+		"optionProbability": []
+	}
+}

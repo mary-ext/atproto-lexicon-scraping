@@ -1,0 +1,200 @@
+{
+	"authority": "did:plc:7prvtl4j6wsfmkrfrnwknuxj",
+	"schema": {
+		"lexicon": 1,
+		"id": "community.gifthood.listing",
+		"defs": {
+			"main": {
+				"type": "record",
+				"description": "An offer or request for a free item, discoverable by approximate location.",
+				"key": "tid",
+				"record": {
+					"type": "object",
+					"required": [
+						"title",
+						"intent",
+						"description",
+						"geohash",
+						"createdAt"
+					],
+					"properties": {
+						"mode": {
+							"type": "string",
+							"description": "How the item changes hands. 'gift' (the default when absent) transfers ownership; 'lend' expects the item back — the listing behaves as a standing offer and each exchange gains a return leg (see exchange.returnedAt). Readers MUST treat unknown or missing values as 'gift'.",
+							"enum": [
+								"gift",
+								"lend"
+							]
+						},
+						"langs": {
+							"type": "array",
+							"description": "Language(s) the content is written in, as BCP-47 language tags. Author-asserted; clients default from the composer's locale.",
+							"items": {
+								"type": "string",
+								"format": "language"
+							},
+							"maxLength": 3
+						},
+						"title": {
+							"type": "string",
+							"description": "Required short title for the item being offered or requested.",
+							"minLength": 1,
+							"maxLength": 200,
+							"minGraphemes": 1,
+							"maxGraphemes": 100
+						},
+						"facets": {
+							"type": "array",
+							"description": "Annotations over `description` (mentions, links) keyed by UTF-8 byte range. Reuses app.bsky.richtext.facet for atmosphere-wide interop. Author-asserted at compose time; clients MUST treat them as display hints, re-validate ranges, and never trust a facet URI over the visible text. Addresses and phone numbers are deliberately NOT faceted here — those affordances are private-message-only.",
+							"items": {
+								"type": "ref",
+								"ref": "app.bsky.richtext.facet"
+							}
+						},
+						"images": {
+							"type": "array",
+							"description": "Up to 4 images of the item, stored as blobs in the poster's repo.",
+							"items": {
+								"type": "blob",
+								"accept": [
+									"image/jpeg",
+									"image/png",
+									"image/webp"
+								],
+								"maxSize": 1000000
+							},
+							"maxLength": 4
+						},
+						"intent": {
+							"type": "string",
+							"description": "Whether the poster is giving away an item or looking for one.",
+							"enum": [
+								"offer",
+								"request"
+							]
+						},
+						"labels": {
+							"type": "union",
+							"description": "Self-labels set by the author. Used to flag mature/adult content (e.g. the global 'sexual' value), which the AppView gates behind an opt-in.",
+							"refs": [
+								"com.atproto.label.defs#selfLabels"
+							]
+						},
+						"paused": {
+							"type": "boolean",
+							"description": "Owner-set temporary unavailability (using the item themselves, away for a while). AppViews hide paused listings from feeds but keep the detail view reachable with interest disabled. Absent means active. Orthogonal to status; 'gone' still wins."
+						},
+						"status": {
+							"type": "string",
+							"description": "Current availability. Clients should treat a missing value as 'available'.",
+							"enum": [
+								"available",
+								"pending",
+								"gone"
+							]
+						},
+						"geohash": {
+							"type": "string",
+							"description": "Approximate location as a geohash, precision 6 (~1.2km cell). This is a privacy floor: indexers MUST truncate any finer-precision value to 6 characters before indexing or display.",
+							"minLength": 1,
+							"maxLength": 6
+						},
+						"category": {
+							"type": "string",
+							"description": "Optional single-level category for opt-out feed filtering. Additive-only enum (values may be inserted, never removed or renamed); unknown or missing values index as 'other'. Never used for proximity or safety logic.",
+							"enum": [
+								"furniture",
+								"kitchen",
+								"clothing",
+								"baby",
+								"books",
+								"instruments",
+								"electronics",
+								"tools",
+								"garden",
+								"health",
+								"pets",
+								"hobbies",
+								"food",
+								"animals",
+								"service",
+								"office",
+								"other"
+							]
+						},
+						"standing": {
+							"type": "boolean",
+							"description": "Standing (renewing) offer: the owner can run exchange chains with multiple neighbors over time. Absent or false means the listing is exhausted by a single exchange. AppViews keep a standing listing available while chains run; only the owner's manual 'gone' ends it."
+						},
+						"createdAt": {
+							"type": "string",
+							"format": "datetime"
+						},
+						"imageAlts": {
+							"type": "array",
+							"description": "Alt text for images, parallel to the images array by index.",
+							"items": {
+								"type": "string",
+								"maxGraphemes": 1000
+							},
+							"maxLength": 4
+						},
+						"description": {
+							"type": "string",
+							"description": "Required free text describing the item being offered or requested.",
+							"minLength": 1,
+							"maxLength": 3000,
+							"minGraphemes": 1,
+							"maxGraphemes": 1500
+						},
+						"locationName": {
+							"type": "string",
+							"description": "Optional human-readable area name. App-populated via reverse geocoding of the geohash cell. Display only; MUST NOT be used for proximity matching or filtering.",
+							"maxLength": 300,
+							"maxGraphemes": 100
+						},
+						"imageAspectRatios": {
+							"type": "array",
+							"description": "Aspect ratio of each image, parallel to the images array by index. Written by the composer from the encoded upload so viewers can size the image box before the bytes arrive. Absent on listings posted before the field existed.",
+							"items": {
+								"type": "ref",
+								"ref": "#aspectRatio"
+							},
+							"maxLength": 4
+						}
+					}
+				}
+			},
+			"aspectRatio": {
+				"type": "object",
+				"description": "width:height represents an aspect ratio. It may be approximate, and may not correspond to absolute dimensions in any given unit.",
+				"required": [
+					"width",
+					"height"
+				],
+				"properties": {
+					"width": {
+						"type": "integer",
+						"minimum": 1
+					},
+					"height": {
+						"type": "integer",
+						"minimum": 1
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreibfody5dtpw6orioyerfn4vfb7ddxywjnzxybyf72pf64ee67b2jq",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"main": [
+			"app.bsky.richtext.facet",
+			"com.atproto.label.defs"
+		],
+		"aspectRatio": []
+	}
+}

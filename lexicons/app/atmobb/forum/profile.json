@@ -1,0 +1,317 @@
+{
+	"authority": "did:plc:dqnwiguwsbb6uwrm7a2rsff2",
+	"schema": {
+		"lexicon": 1,
+		"id": "app.atmobb.forum.profile",
+		"defs": {
+			"font": {
+				"type": "object",
+				"required": [
+					"family",
+					"weight",
+					"style",
+					"source"
+				],
+				"properties": {
+					"style": {
+						"type": "string",
+						"maxLength": 16,
+						"knownValues": [
+							"normal",
+							"italic"
+						]
+					},
+					"family": {
+						"type": "string",
+						"maxLength": 640,
+						"maxGraphemes": 64
+					},
+					"source": {
+						"type": "blob",
+						"accept": [
+							"font/woff",
+							"font/woff2"
+						],
+						"maxSize": 2000000
+					},
+					"weight": {
+						"type": "integer",
+						"minimum": 100,
+						"maximum": 900
+					}
+				}
+			},
+			"main": {
+				"type": "record",
+				"description": "A forum's identity and configuration. Lives in the forum account's repo; the forum's DID is the forum's identity.",
+				"key": "literal:self",
+				"record": {
+					"type": "object",
+					"required": [
+						"name"
+					],
+					"properties": {
+						"name": {
+							"type": "string",
+							"maxLength": 1000,
+							"maxGraphemes": 100
+						},
+						"intro": {
+							"type": "array",
+							"description": "Rich welcome shown in the home page hero under the description. Absent means the hero shows the name and description only.",
+							"items": {
+								"type": "union",
+								"refs": [
+									"app.atmobb.richtext.block#text",
+									"app.atmobb.richtext.block#quote",
+									"app.atmobb.richtext.block#code"
+								]
+							},
+							"maxLength": 50
+						},
+						"links": {
+							"type": "array",
+							"items": {
+								"type": "string",
+								"format": "uri"
+							},
+							"maxLength": 20
+						},
+						"ranks": {
+							"type": "array",
+							"description": "Deprecated and no longer rendered: post-count ranks gave way to stamps (app.atmobb.forum.stamp). Kept so older records still validate.",
+							"items": {
+								"type": "ref",
+								"ref": "#rank"
+							},
+							"maxLength": 50
+						},
+						"rules": {
+							"type": "array",
+							"items": {
+								"type": "union",
+								"refs": [
+									"app.atmobb.richtext.block#text",
+									"app.atmobb.richtext.block#quote",
+									"app.atmobb.richtext.block#code"
+								]
+							},
+							"maxLength": 50
+						},
+						"theme": {
+							"type": "string",
+							"description": "Built-in color theme preset. Absent means the classic atmobb skin. Custom CSS loads after the preset and may override it.",
+							"maxLength": 32,
+							"knownValues": [
+								"classic",
+								"sky",
+								"bubblegum",
+								"midnight",
+								"forest"
+							]
+						},
+						"avatar": {
+							"type": "blob",
+							"accept": [
+								"image/png",
+								"image/jpeg",
+								"image/webp"
+							],
+							"maxSize": 1000000
+						},
+						"banner": {
+							"type": "blob",
+							"accept": [
+								"image/png",
+								"image/jpeg",
+								"image/webp"
+							],
+							"maxSize": 2000000
+						},
+						"favicon": {
+							"type": "blob",
+							"description": "Forum-owned browser icon.",
+							"accept": [
+								"image/png",
+								"image/jpeg",
+								"image/webp"
+							],
+							"maxSize": 1000000
+						},
+						"ogImage": {
+							"type": "blob",
+							"description": "Forum-owned 1200 by 630 PNG used as the forum landing page's social preview image.",
+							"accept": [
+								"image/png"
+							],
+							"maxSize": 2000000
+						},
+						"ogTheme": {
+							"type": "string",
+							"description": "Visual preset used by the generated forum landing page social preview.",
+							"maxLength": 32,
+							"knownValues": [
+								"classic",
+								"midnight",
+								"ocean",
+								"forest",
+								"plum"
+							]
+						},
+						"homepage": {
+							"type": "ref",
+							"description": "Optional forum homepage presentation. Absent values retain the classic board index.",
+							"ref": "#homepage"
+						},
+						"createdAt": {
+							"type": "string",
+							"format": "datetime"
+						},
+						"customCss": {
+							"type": "string",
+							"description": "Forum-owned CSS applied to public pages. Admin pages deliberately ignore it so a broken stylesheet can always be repaired.",
+							"maxLength": 100000
+						},
+						"hideCredit": {
+							"type": "boolean",
+							"description": "Hide the 'powered by atmobb' badge in the page footer. Absent means shown."
+						},
+						"membership": {
+							"type": "ref",
+							"description": "How people join. Absent means open: declaring membership is joining.",
+							"ref": "#membership"
+						},
+						"customFonts": {
+							"type": "array",
+							"description": "Forum-owned webfont faces available to customCss.",
+							"items": {
+								"type": "ref",
+								"ref": "#font"
+							},
+							"maxLength": 12
+						},
+						"description": {
+							"type": "string",
+							"maxLength": 10000,
+							"maxGraphemes": 1000
+						},
+						"hideProfileSkins": {
+							"type": "boolean",
+							"description": "Show every member profile page in the forum's own colors, ignoring members' profile skins. Banner patterns and headlines still show. Absent means skins show."
+						},
+						"hideDefaultStamps": {
+							"type": "boolean",
+							"description": "Hide the board and arrival default stamps on member rails. The 'here since' line always shows. Absent means shown."
+						}
+					}
+				}
+			},
+			"rank": {
+				"type": "object",
+				"required": [
+					"title",
+					"minPosts"
+				],
+				"properties": {
+					"title": {
+						"type": "string",
+						"maxLength": 640,
+						"maxGraphemes": 64
+					},
+					"minPosts": {
+						"type": "integer",
+						"minimum": 0
+					}
+				}
+			},
+			"homepage": {
+				"type": "object",
+				"properties": {
+					"layout": {
+						"type": "string",
+						"maxLength": 32,
+						"knownValues": [
+							"boards",
+							"latest",
+							"categories-latest"
+						]
+					},
+					"sidebar": {
+						"type": "boolean"
+					},
+					"welcome": {
+						"type": "string",
+						"maxLength": 32,
+						"knownValues": [
+							"classic",
+							"compact",
+							"hidden"
+						]
+					},
+					"featuredThreads": {
+						"type": "array",
+						"items": {
+							"type": "string",
+							"format": "at-uri"
+						},
+						"maxLength": 3
+					}
+				}
+			},
+			"membership": {
+				"type": "object",
+				"description": "Join policy for a forum. In the apply and invite modes only accounts the forum has accepted (an acceptMember moderation action) may post; reading stays public.",
+				"properties": {
+					"mode": {
+						"type": "string",
+						"maxLength": 32,
+						"knownValues": [
+							"open",
+							"apply",
+							"invite"
+						]
+					},
+					"prompt": {
+						"type": "string",
+						"description": "The one question shown on the application form in apply mode.",
+						"maxLength": 3000,
+						"maxGraphemes": 300
+					},
+					"inviteCap": {
+						"type": "integer",
+						"description": "Open invites an ordinary member may hold at once. 0 means only staff mint invites.",
+						"minimum": 0,
+						"maximum": 100
+					},
+					"gatedSince": {
+						"type": "string",
+						"format": "datetime",
+						"description": "When the forum last entered a gated mode. Posts written while the forum was open are served regardless of membership."
+					},
+					"inviteDays": {
+						"type": "integer",
+						"description": "Days before an unredeemed invite expires.",
+						"minimum": 1,
+						"maximum": 365
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreifspsdwjy4acan7tbakulittsd2vwo5fftdqhuumextqjjktvnkza",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"font": [],
+		"main": [
+			"app.atmobb.richtext.block",
+			"app.atmobb.richtext.facet",
+			"com.atproto.repo.strongRef"
+		],
+		"rank": [],
+		"homepage": [],
+		"membership": []
+	}
+}

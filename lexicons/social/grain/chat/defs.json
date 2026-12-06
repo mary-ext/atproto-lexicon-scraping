@@ -1,0 +1,335 @@
+{
+	"authority": "did:plc:e7rftrdyz5e2rw4y6ocszew2",
+	"schema": {
+		"lexicon": 1,
+		"id": "social.grain.chat.defs",
+		"defs": {
+			"logRead": {
+				"type": "object",
+				"description": "The viewer marked a conversation read, on any of their clients: an entry of social.grain.getLog.",
+				"required": [
+					"convo",
+					"rev"
+				],
+				"properties": {
+					"rev": {
+						"type": "string",
+						"description": "This entry's place in the log."
+					},
+					"convo": {
+						"type": "string",
+						"description": "The conversation's space, as an at:space/ URI."
+					}
+				}
+			},
+			"convoRef": {
+				"type": "object",
+				"description": "A conversation, or one account's messages in it, as an admin takes them down (com.atproto.admin.updateSubjectStatus's subject).",
+				"required": [
+					"convo"
+				],
+				"properties": {
+					"convo": {
+						"type": "string",
+						"description": "The conversation's space, as an at:space/ URI.",
+						"maxLength": 2048
+					},
+					"author": {
+						"type": "string",
+						"format": "did",
+						"description": "An account in it, whose messages there alone are meant; the whole conversation where absent."
+					}
+				}
+			},
+			"convoView": {
+				"type": "object",
+				"description": "A conversation as the viewer sees it.",
+				"required": [
+					"convo",
+					"members",
+					"unreadCount"
+				],
+				"properties": {
+					"convo": {
+						"type": "string",
+						"description": "The conversation's space, as an at:space/ URI: at:space/<authority>/social.grain.chat.convo/<key>."
+					},
+					"muted": {
+						"type": "boolean",
+						"description": "True where the viewer muted it (muteConvo): it pushes nothing to them and is left out of their getUnreadCount. Absent where not."
+					},
+					"members": {
+						"type": "array",
+						"description": "Both accounts in it, the viewer among them, by their Grain profiles: the people, not Grain's appview or Grain's moderation account (getConvoAvailability's moderation), which its member list names too.",
+						"items": {
+							"type": "ref",
+							"ref": "social.grain.actor.defs#profileView"
+						}
+					},
+					"lastMessage": {
+						"type": "ref",
+						"description": "Its newest message. Absent while it has none Grain shows.",
+						"ref": "#messageView"
+					},
+					"unreadCount": {
+						"type": "integer",
+						"description": "How many of the other member's messages are newer than what the viewer last read (updateRead).",
+						"minimum": 0
+					}
+				}
+			},
+			"logHidden": {
+				"type": "object",
+				"description": "One of the viewer's conversations, or a message in it, was hidden or shown again (a takedown, a block, an account gone): an entry of social.grain.getLog.",
+				"required": [
+					"convo",
+					"rev"
+				],
+				"properties": {
+					"rev": {
+						"type": "string",
+						"description": "This entry's place in the log."
+					},
+					"convo": {
+						"type": "string",
+						"description": "The conversation's space, as an at:space/ URI."
+					}
+				}
+			},
+			"logMembers": {
+				"type": "object",
+				"description": "Who is in one of the viewer's conversations changed, or it began: an entry of social.grain.getLog.",
+				"required": [
+					"convo",
+					"rev"
+				],
+				"properties": {
+					"rev": {
+						"type": "string",
+						"description": "This entry's place in the log."
+					},
+					"convo": {
+						"type": "string",
+						"description": "The conversation's space, as an at:space/ URI."
+					}
+				}
+			},
+			"logMessage": {
+				"type": "object",
+				"description": "A message sent, or unsent, in one of the viewer's conversations: an entry of social.grain.getLog, a hint to read the conversation, the list and the count again, never its content.",
+				"required": [
+					"convo",
+					"rev"
+				],
+				"properties": {
+					"rev": {
+						"type": "string",
+						"description": "This entry's place in the log."
+					},
+					"convo": {
+						"type": "string",
+						"description": "The conversation's space, as an at:space/ URI."
+					},
+					"author": {
+						"type": "string",
+						"format": "did",
+						"description": "The message's author."
+					},
+					"deleted": {
+						"type": "boolean",
+						"description": "True where the message was unsent."
+					}
+				}
+			},
+			"messageRef": {
+				"type": "object",
+				"description": "A message in a conversation, as a report names it (com.atproto.moderation.createReport's subject), as chat.bsky.convo.defs#messageRef is Bluesky's: its record's space address and the version reported.",
+				"required": [
+					"uri"
+				],
+				"properties": {
+					"cid": {
+						"type": "string",
+						"format": "cid",
+						"description": "The version of it reported (a messageView's cid): a report names one, a takedown need not."
+					},
+					"uri": {
+						"type": "string",
+						"description": "The message's record, as an at:space/ URI (a messageView's uri).",
+						"maxLength": 4096
+					}
+				}
+			},
+			"messageView": {
+				"type": "object",
+				"description": "A message as Grain shows it.",
+				"required": [
+					"uri",
+					"cid",
+					"author",
+					"text",
+					"sentAt"
+				],
+				"properties": {
+					"cid": {
+						"type": "string",
+						"format": "cid",
+						"description": "The version of its record Grain holds, which a report of it names (#messageRef)."
+					},
+					"uri": {
+						"type": "string",
+						"description": "The message's record, as an at:space/ URI: its conversation's, then <author DID>/social.grain.chat.message/<rkey>."
+					},
+					"text": {
+						"type": "string"
+					},
+					"embed": {
+						"type": "union",
+						"refs": [
+							"#galleryEmbedView"
+						]
+					},
+					"author": {
+						"type": "string",
+						"format": "did",
+						"description": "Who sent it: one of the conversation's members, whose profile its convoView carries."
+					},
+					"facets": {
+						"type": "array",
+						"description": "Its text's links, mentions and tags, as its record has them. Absent where it has none: a reader finds them in its text.",
+						"items": {
+							"type": "ref",
+							"ref": "app.bsky.richtext.facet"
+						}
+					},
+					"sentAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "When it was sent: its createdAt, or when Grain first held it where that is earlier, so a clock set ahead orders nothing."
+					}
+				}
+			},
+			"logMuteConvo": {
+				"type": "object",
+				"description": "The viewer muted a conversation (muteConvo), on any of their clients: an entry of social.grain.getLog.",
+				"required": [
+					"convo",
+					"rev"
+				],
+				"properties": {
+					"rev": {
+						"type": "string",
+						"description": "This entry's place in the log."
+					},
+					"convo": {
+						"type": "string",
+						"description": "The conversation's space, as an at:space/ URI."
+					}
+				}
+			},
+			"logLeaveConvo": {
+				"type": "object",
+				"description": "The viewer left a conversation (leaveConvo), on any of their clients: an entry of social.grain.getLog.",
+				"required": [
+					"convo",
+					"rev"
+				],
+				"properties": {
+					"rev": {
+						"type": "string",
+						"description": "This entry's place in the log."
+					},
+					"convo": {
+						"type": "string",
+						"description": "The conversation's space, as an at:space/ URI."
+					}
+				}
+			},
+			"logUnmuteConvo": {
+				"type": "object",
+				"description": "The viewer unmuted a conversation (unmuteConvo), on any of their clients: an entry of social.grain.getLog.",
+				"required": [
+					"convo",
+					"rev"
+				],
+				"properties": {
+					"rev": {
+						"type": "string",
+						"description": "This entry's place in the log."
+					},
+					"convo": {
+						"type": "string",
+						"description": "The conversation's space, as an at:space/ URI."
+					}
+				}
+			},
+			"galleryEmbedView": {
+				"type": "object",
+				"description": "A gallery a message shares.",
+				"required": [
+					"uri"
+				],
+				"properties": {
+					"uri": {
+						"type": "string",
+						"format": "at-uri"
+					},
+					"gallery": {
+						"type": "ref",
+						"description": "The gallery, where the viewer may see it. Absent where it is deleted, taken down, or its author blocks the viewer or is blocked by them.",
+						"ref": "social.grain.gallery.defs#galleryView"
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreicno7dnb7mctlqjqspdtxkw6mzkmtvwgq77noj22lpk7gir6ob3ae",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"logRead": [],
+		"convoRef": [],
+		"convoView": [
+			"app.bsky.richtext.facet",
+			"com.atproto.label.defs",
+			"community.lexicon.location.address",
+			"community.lexicon.location.hthree",
+			"social.grain.actor.defs",
+			"social.grain.defs",
+			"social.grain.gallery.defs",
+			"social.grain.group.defs",
+			"social.grain.photo.defs"
+		],
+		"logHidden": [],
+		"logMembers": [],
+		"logMessage": [],
+		"messageRef": [],
+		"messageView": [
+			"app.bsky.richtext.facet",
+			"com.atproto.label.defs",
+			"community.lexicon.location.address",
+			"community.lexicon.location.hthree",
+			"social.grain.actor.defs",
+			"social.grain.defs",
+			"social.grain.gallery.defs",
+			"social.grain.group.defs",
+			"social.grain.photo.defs"
+		],
+		"logMuteConvo": [],
+		"logLeaveConvo": [],
+		"logUnmuteConvo": [],
+		"galleryEmbedView": [
+			"app.bsky.richtext.facet",
+			"com.atproto.label.defs",
+			"community.lexicon.location.address",
+			"community.lexicon.location.hthree",
+			"social.grain.actor.defs",
+			"social.grain.defs",
+			"social.grain.gallery.defs",
+			"social.grain.group.defs",
+			"social.grain.photo.defs"
+		]
+	}
+}

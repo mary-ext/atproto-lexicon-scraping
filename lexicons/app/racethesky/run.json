@@ -1,0 +1,98 @@
+{
+	"authority": "did:plc:37slmbx2v4gh6sa4ncfz7yid",
+	"schema": {
+		"lexicon": 1,
+		"id": "app.racethesky.run",
+		"defs": {
+			"main": {
+				"type": "record",
+				"description": "A single Race the Sky time-trial run, published by the player into their own repo. The record stores the raw input log rather than a result: the game's physics are deterministic, so re-simulating the log reproduces the run exactly. Owning the record is the identity proof, and replaying it is the time proof — the claimed time in this record is advisory and is never trusted by a leaderboard.",
+				"key": "tid",
+				"record": {
+					"type": "object",
+					"required": [
+						"trackId",
+						"simVersion",
+						"events",
+						"createdAt"
+					],
+					"properties": {
+						"laps": {
+							"type": "integer",
+							"description": "Laps the session ran. Session length is a player preference, not a fairness variable — circuits rank best single lap — but the replay must run the same number of laps to reproduce it.",
+							"minimum": 1,
+							"maximum": 9
+						},
+						"style": {
+							"type": "string",
+							"description": "Opaque encoding of the player's ship livery, so a replayed ghost looks like the ship that set the time.",
+							"maxLength": 64
+						},
+						"track": {
+							"type": "integer",
+							"description": "DEPRECATED. The course's index in the client's built-in roster, which is a display-order detail and may change. Present only so a client and server deployed minutes apart still agree. Readers must prefer trackId and ignore this whenever trackId is present.",
+							"minimum": 0
+						},
+						"bestMs": {
+							"type": "integer",
+							"description": "The client's own best-lap figure in milliseconds, for display before a run is verified. Advisory only — the authoritative time is whatever replaying `events` produces.",
+							"minimum": 0
+						},
+						"events": {
+							"type": "string",
+							"description": "The whole run, as the only input the game takes: when the tether was held. Comma-separated `<delta><d|u>` pairs, where delta is ticks since the previous event at a fixed 120 Hz step, `d` is press and `u` is release. Example: `43d,17u,29d`.",
+							"maxLength": 20000
+						},
+						"trackId": {
+							"type": "string",
+							"description": "Permanent identity of the course raced. An id is never renamed, reused, or pointed at different geometry; a retired course keeps its id (solar-loop, quasar-gp, photon-oval, aurora-run and eclipse retired in October 2026) and its runs simply stop ranking.",
+							"maxLength": 64,
+							"knownValues": [
+								"nebula-weave",
+								"solar-loop",
+								"quasar-gp",
+								"photon-oval",
+								"aurora-run",
+								"eclipse",
+								"baja",
+								"comet-rail",
+								"pulsar-switchback",
+								"gravity-well",
+								"umbra-crossing",
+								"odyssey"
+							]
+						},
+						"weather": {
+							"type": "string",
+							"description": "Conditions the run was set under. Non-clear conditions change the physics and are ranked separately from clear times.",
+							"knownValues": [
+								"clear",
+								"rain",
+								"fog",
+								"night"
+							]
+						},
+						"createdAt": {
+							"type": "string",
+							"format": "datetime",
+							"description": "Client-reported time the run was set."
+						},
+						"simVersion": {
+							"type": "integer",
+							"description": "Which physics produced this log. A verifier must replay under the matching version or refuse the run — replaying under different physics yields a plausible wrong time rather than an error.",
+							"minimum": 1
+						}
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreihjx3jjg6hn7r5jh4fdri55oip2ighkbz5ynljqey3vcl6wj2g4xa",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"main": []
+	}
+}

@@ -1,0 +1,200 @@
+{
+	"authority": "did:plc:brvu7akhdvsqcomb67pafw25",
+	"schema": {
+		"lexicon": 1,
+		"id": "ink.branchline.listNotifications",
+		"defs": {
+			"main": {
+				"type": "query",
+				"description": "List unread notifications for the authenticated viewer. Requires a valid session cookie; responds 401 otherwise. Notifications are derived from indexed records (no separate notification table) and grouped by subject; a group counts as unread when its latestAt is newer than the viewer's stored readAt for that group (see ink.branchline.markNotificationsRead). Three kinds are emitted: 'continuation' (someone grew one of the viewer's buds), 'seedGrant' (someone gave the viewer a seed), and 'bookmarkGrowth' (new buds on a story the viewer bookmarked).",
+				"parameters": {
+					"type": "params",
+					"properties": {
+						"limit": {
+							"type": "integer",
+							"default": 20,
+							"minimum": 1,
+							"maximum": 50
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"notifications"
+						],
+						"properties": {
+							"notifications": {
+								"type": "array",
+								"items": {
+									"type": "union",
+									"refs": [
+										"#continuationView",
+										"#seedGrantView",
+										"#bookmarkGrowthView"
+									],
+									"closed": true
+								}
+							}
+						}
+					}
+				}
+			},
+			"actor": {
+				"type": "object",
+				"required": [
+					"did"
+				],
+				"properties": {
+					"did": {
+						"type": "string",
+						"format": "did"
+					},
+					"handle": {
+						"type": "string",
+						"format": "handle"
+					},
+					"displayName": {
+						"type": "string"
+					}
+				}
+			},
+			"seedGrantView": {
+				"type": "object",
+				"description": "Someone granted the viewer a seed.",
+				"required": [
+					"groupKey",
+					"latestAt",
+					"seedUri",
+					"grantor"
+				],
+				"properties": {
+					"grantor": {
+						"type": "ref",
+						"ref": "#actor"
+					},
+					"seedUri": {
+						"type": "string",
+						"format": "at-uri"
+					},
+					"groupKey": {
+						"type": "string",
+						"description": "Format: 'seedGrant:{seedUri}'."
+					},
+					"latestAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "createdAt of the seed."
+					}
+				}
+			},
+			"continuationView": {
+				"type": "object",
+				"description": "One of the viewer's buds received at least one child bud since the group was last read.",
+				"required": [
+					"groupKey",
+					"latestAt",
+					"parentUri",
+					"parentTitle",
+					"actors",
+					"actorCount"
+				],
+				"properties": {
+					"actors": {
+						"type": "array",
+						"description": "Up to 10 unique actors who wrote qualifying child buds, most-recent actor first.",
+						"items": {
+							"type": "ref",
+							"ref": "#actor"
+						},
+						"maxLength": 10
+					},
+					"groupKey": {
+						"type": "string",
+						"description": "Stable identifier used with ink.branchline.markNotificationsRead. Format: 'continuation:{parentUri}'."
+					},
+					"latestAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "Timestamp of the most recent child bud in this group. Drives sort order."
+					},
+					"parentUri": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "AT-URI of the viewer's bud that was extended."
+					},
+					"actorCount": {
+						"type": "integer",
+						"minimum": 1
+					},
+					"parentTitle": {
+						"type": "string"
+					}
+				}
+			},
+			"bookmarkGrowthView": {
+				"type": "object",
+				"description": "A story the viewer bookmarked received new buds past the viewer's last dismissal.",
+				"required": [
+					"groupKey",
+					"latestAt",
+					"rootUri",
+					"rootTitle",
+					"newBudCount",
+					"actors",
+					"actorCount"
+				],
+				"properties": {
+					"actors": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#actor"
+						},
+						"maxLength": 10
+					},
+					"rootUri": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "Root bud AT-URI of the bookmarked story."
+					},
+					"groupKey": {
+						"type": "string",
+						"description": "Format: 'bookmarkGrowth:{rootUri}'."
+					},
+					"latestAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "createdAt of the most recent qualifying new bud on this story."
+					},
+					"rootTitle": {
+						"type": "string"
+					},
+					"actorCount": {
+						"type": "integer",
+						"minimum": 1
+					},
+					"newBudCount": {
+						"type": "integer",
+						"description": "Number of new buds since the viewer last dismissed this group (bounded for display).",
+						"minimum": 1
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreibovkohqs7acurigypldz633xypmnp4szqwxj3c3ufip3ujjjzpsa",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"main": [],
+		"actor": [],
+		"seedGrantView": [],
+		"continuationView": [],
+		"bookmarkGrowthView": []
+	}
+}

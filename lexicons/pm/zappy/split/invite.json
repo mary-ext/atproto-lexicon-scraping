@@ -1,0 +1,71 @@
+{
+	"authority": "did:plc:c2kkvxhvwfo5uaisd2rmntls",
+	"schema": {
+		"lexicon": 1,
+		"id": "pm.zappy.split.invite",
+		"defs": {
+			"main": {
+				"type": "record",
+				"description": "A pending invitation to a shared group, written by the host (rkey: random); the link (https://split.zappy.pm/join#<host DID>.<rkey>) carries no secret. The group's keys are sealed to the invitee's identity public key (pm.zappy.split.identity) once they have one. Deleted once used, cancelled, or after 7 days.",
+				"key": "any",
+				"record": {
+					"type": "object",
+					"required": [
+						"did",
+						"createdAt"
+					],
+					"properties": {
+						"did": {
+							"type": "string",
+							"format": "did",
+							"description": "The invited account, in clear: the app says whom an invitation is for (only their private key opens the payload anyway)"
+						},
+						"payload": {
+							"type": "ref",
+							"description": "The JSON {group, host, tag0, name, currency, keys: [{epoch, key}]} sealed to the invitee's public key (ECDH P-256 with an ephemeral key, HKDF-SHA256 info \"split/share/seal-to\", AES-256-GCM; additional data \"<collection>/<rkey>#<invitee DID>\"). Absent while the invitee has no identity yet.",
+							"ref": "#sealedTo"
+						},
+						"createdAt": {
+							"type": "integer",
+							"description": "ms since 1970 (expires after 7 days)"
+						}
+					}
+				}
+			},
+			"sealedTo": {
+				"type": "object",
+				"required": [
+					"epk",
+					"iv",
+					"ct"
+				],
+				"properties": {
+					"ct": {
+						"type": "string",
+						"description": "AES-256-GCM ciphertext + tag, base64",
+						"maxLength": 20000
+					},
+					"iv": {
+						"type": "string",
+						"description": "AES-GCM nonce, base64 (12 bytes)",
+						"maxLength": 32
+					},
+					"epk": {
+						"type": "string",
+						"description": "The ephemeral P-256 public key (uncompressed point, 65 bytes), base64",
+						"maxLength": 100
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreibbo4o3vofaikcxbrjgmsr2aixi365273mppbme3oewt3tkwo734e",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"main": [],
+		"sealedTo": []
+	}
+}

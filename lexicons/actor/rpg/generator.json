@@ -1,0 +1,342 @@
+{
+	"authority": "did:plc:kwgllf365cwmxbnxitx4pjdj",
+	"schema": {
+		"lexicon": 1,
+		"id": "actor.rpg.generator",
+		"description": "Generator metadata and decomposed layers for a sprite built with the rpg.actor sprite generator.",
+		"defs": {
+			"eyes": {
+				"type": "object",
+				"description": "Eye color configuration.",
+				"properties": {
+					"hex": {
+						"type": "string",
+						"maxLength": 7
+					},
+					"mode": {
+						"type": "string",
+						"maxLength": 10
+					},
+					"tone": {
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 100
+					}
+				}
+			},
+			"main": {
+				"type": "record",
+				"description": "Stores the recolored layers and configuration used to rebuild a generated sprite.",
+				"key": "literal:self",
+				"record": {
+					"type": "object",
+					"required": [
+						"bodyType",
+						"skin",
+						"eyes",
+						"layers",
+						"createdAt"
+					],
+					"properties": {
+						"eyes": {
+							"type": "ref",
+							"ref": "#eyes"
+						},
+						"skin": {
+							"type": "ref",
+							"ref": "#skin"
+						},
+						"items": {
+							"type": "array",
+							"items": {
+								"type": "string",
+								"maxLength": 50
+							},
+							"maxLength": 20
+						},
+						"layers": {
+							"type": "array",
+							"description": "Ordered recolored layers, back-to-front.",
+							"items": {
+								"type": "ref",
+								"ref": "#layer"
+							},
+							"maxLength": 32
+						},
+						"bodyType": {
+							"type": "string",
+							"maxLength": 20
+						},
+						"faceMode": {
+							"type": "string",
+							"description": "Whether face layers are selected intentionally. Omission is reserved for legacy records pending migration.",
+							"knownValues": [
+								"standard",
+								"faceless"
+							]
+						},
+						"createdAt": {
+							"type": "string",
+							"format": "datetime"
+						},
+						"updatedAt": {
+							"type": "string",
+							"format": "datetime"
+						}
+					}
+				}
+			},
+			"skin": {
+				"type": "object",
+				"description": "Skin color configuration.",
+				"properties": {
+					"hex": {
+						"type": "string",
+						"maxLength": 7
+					},
+					"mode": {
+						"type": "string",
+						"maxLength": 10
+					},
+					"tone": {
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 100
+					}
+				}
+			},
+			"layer": {
+				"type": "object",
+				"description": "A rendered generator layer and its recomposition metadata.",
+				"required": [
+					"id",
+					"blob"
+				],
+				"properties": {
+					"id": {
+						"type": "string",
+						"maxLength": 30
+					},
+					"blob": {
+						"type": "blob",
+						"accept": [
+							"image/png"
+						],
+						"maxSize": 1000000
+					},
+					"title": {
+						"type": "string",
+						"maxLength": 100
+					},
+					"zSlot": {
+						"type": "integer",
+						"description": "Legacy all-direction draw-order slot. zSlotByDir takes precedence.",
+						"minimum": 0,
+						"maximum": 30
+					},
+					"colors": {
+						"type": "ref",
+						"ref": "#colors"
+					},
+					"disabled": {
+						"type": "boolean"
+					},
+					"suppress": {
+						"type": "ref",
+						"ref": "#suppressionRules"
+					},
+					"assetName": {
+						"type": "string",
+						"maxLength": 100
+					},
+					"behindRows": {
+						"type": "array",
+						"description": "Rows rendered behind the body. Empty explicitly means all rows render in front.",
+						"items": {
+							"type": "integer",
+							"minimum": 0,
+							"maximum": 3
+						},
+						"maxLength": 4
+					},
+					"layerClass": {
+						"type": "string",
+						"description": "Class assigned to this layer, such as hind.cloak.",
+						"maxLength": 90
+					},
+					"suppressAs": {
+						"type": "ref",
+						"ref": "#fallback"
+					},
+					"zSlotByDir": {
+						"type": "unknown",
+						"description": "Per-direction draw-order slots [down, left, right, up]. Entries are non-negative integers or null when the category default applies."
+					},
+					"submaskRule": {
+						"type": "string",
+						"description": "Controls which external subtractive masks may affect this layer. Omission means respect-all.",
+						"maxLength": 24,
+						"knownValues": [
+							"respect-all",
+							"ignore-all",
+							"ignore-layers-above",
+							"ignore-layers-below"
+						]
+					},
+					"subtractMask": {
+						"type": "blob",
+						"accept": [
+							"image/png"
+						],
+						"maxSize": 50000
+					},
+					"suppressSpecific": {
+						"type": "unknown",
+						"description": "Map from suppressor layerClass to either a structured fallback matching #fallback or a rule with default and bodyTypeAlt fallbacks. The active body-specific value takes priority over the class default, then suppressAs."
+					},
+					"submaskExclusions": {
+						"type": "ref",
+						"description": "Target-side exceptions to submaskRule. The layers array contains exact canonical source layer IDs and the classes array contains exact source layerClass or fitClass values; matching source masks are skipped before submaskRule is evaluated. Omission or empty arrays means no source-specific exclusions.",
+						"ref": "#submaskExclusions"
+					}
+				}
+			},
+			"colors": {
+				"type": "object",
+				"description": "Selected recolor channels.",
+				"properties": {
+					"main": {
+						"type": "string",
+						"maxLength": 7
+					},
+					"sub1": {
+						"type": "string",
+						"maxLength": 7
+					},
+					"sub2": {
+						"type": "string",
+						"maxLength": 7
+					},
+					"sub3": {
+						"type": "string",
+						"maxLength": 7
+					}
+				}
+			},
+			"fallback": {
+				"type": "object",
+				"description": "Rendered replacement used when a layer is class-suppressed.",
+				"required": [
+					"assetName",
+					"blob"
+				],
+				"properties": {
+					"blob": {
+						"type": "blob",
+						"accept": [
+							"image/png"
+						],
+						"maxSize": 1000000
+					},
+					"title": {
+						"type": "string",
+						"maxLength": 100
+					},
+					"zSlot": {
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 30
+					},
+					"colors": {
+						"type": "ref",
+						"ref": "#colors"
+					},
+					"assetName": {
+						"type": "string",
+						"maxLength": 100
+					},
+					"behindRows": {
+						"type": "array",
+						"items": {
+							"type": "integer",
+							"minimum": 0,
+							"maximum": 3
+						},
+						"maxLength": 4
+					},
+					"zSlotByDir": {
+						"type": "unknown"
+					},
+					"subtractMask": {
+						"type": "blob",
+						"accept": [
+							"image/png"
+						],
+						"maxSize": 50000
+					}
+				}
+			},
+			"suppressionRules": {
+				"type": "object",
+				"description": "Layer IDs and classes hidden while this layer is active.",
+				"properties": {
+					"layers": {
+						"type": "array",
+						"items": {
+							"type": "string",
+							"maxLength": 30
+						},
+						"maxLength": 20
+					},
+					"classes": {
+						"type": "array",
+						"items": {
+							"type": "string",
+							"maxLength": 90
+						},
+						"maxLength": 20
+					}
+				}
+			},
+			"submaskExclusions": {
+				"type": "object",
+				"description": "Target-side exceptions for subtractive masks. List exact canonical source layer IDs in layers, or exact source layerClass or fitClass values in classes; matching source masks must not erase the target layer. Omission or empty arrays means no source-specific exclusions.",
+				"properties": {
+					"layers": {
+						"type": "array",
+						"description": "Exact canonical source layer IDs whose subtractive masks must be skipped.",
+						"items": {
+							"type": "string",
+							"maxLength": 30
+						},
+						"maxLength": 32
+					},
+					"classes": {
+						"type": "array",
+						"description": "Exact source layerClass or fitClass values whose subtractive masks must be skipped.",
+						"items": {
+							"type": "string",
+							"maxLength": 90
+						},
+						"maxLength": 64
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreianalehdfwlakfry7ohafwz3wotzs64wvojg7f4job54eono7xshe",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"eyes": [],
+		"main": [],
+		"skin": [],
+		"layer": [],
+		"colors": [],
+		"fallback": [],
+		"suppressionRules": [],
+		"submaskExclusions": []
+	}
+}

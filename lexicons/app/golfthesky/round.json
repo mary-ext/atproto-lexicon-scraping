@@ -1,0 +1,168 @@
+{
+	"authority": "did:plc:4ukvmcc7pscat4djemk4ckfl",
+	"schema": {
+		"lexicon": 1,
+		"id": "app.golfthesky.round",
+		"defs": {
+			"hole": {
+				"type": "object",
+				"required": [
+					"holeId",
+					"shots",
+					"strokes"
+				],
+				"properties": {
+					"shots": {
+						"type": "string",
+						"description": "The whole hole as the only input the game takes. Comma-separated `<dtick>.<angle>.<mod>.<power>` entries: dtick is 120 Hz ticks since the previous entry, angle is milliradians counter-clockwise from +x (0–6283), mod is the ball type applied to that swing (0 none, 1 sticky, 2 super, 3 nitro, 4 air brakes, 5 sniper), power 1–100. An entry with power 0 is an event, not a swing: mod 4 is an Air Brakes tap, mod 5 a Mulligan. Power-ups cost energy; a verifier recomputes energy from the clock (starts at 4, +1 every 360 ticks, max 10; costs sticky 4, super 3, nitro 4, brakes 5, mulligan 6, sniper 6) and refuses a log that overspends. Example: `360.785.0.80,540.0.4.0`.",
+						"maxLength": 8000
+					},
+					"ticks": {
+						"type": "integer",
+						"description": "Advisory: the tick the ball dropped. Absent if the hole was never finished.",
+						"minimum": 1
+					},
+					"holeId": {
+						"type": "string",
+						"description": "Permanent identity of the hole within the course.",
+						"maxLength": 64,
+						"knownValues": [
+							"opening-drive",
+							"dogleg",
+							"sky-ramp",
+							"slick-slope",
+							"bunker-alley",
+							"island-hop",
+							"first-light",
+							"sticky-situation",
+							"ice-cave",
+							"archipelago",
+							"clockwork",
+							"mill-race",
+							"skyhook",
+							"paddle-alley",
+							"crater"
+						]
+					},
+					"strokes": {
+						"type": "integer",
+						"description": "Advisory stroke count, including out-of-bounds penalties.",
+						"minimum": 0
+					}
+				}
+			},
+			"main": {
+				"type": "record",
+				"description": "One Golf the Sky round, published by the player into their own repo. The record stores every shot rather than a score: the game's ball physics are deterministic, so re-simulating the shots reproduces the round exactly. Owning the record is the identity proof, and replaying it is the score proof — strokes and ticks in this record are advisory and never trusted by a leaderboard.",
+				"key": "tid",
+				"record": {
+					"type": "object",
+					"required": [
+						"courseId",
+						"simVersion",
+						"holes",
+						"createdAt"
+					],
+					"properties": {
+						"mode": {
+							"type": "string",
+							"description": "solo: against local bots. live: against other players on a synced clock — the only mode in which placing means anything.",
+							"knownValues": [
+								"solo",
+								"live"
+							]
+						},
+						"field": {
+							"type": "integer",
+							"description": "How many players were in that live round.",
+							"minimum": 1
+						},
+						"holes": {
+							"type": "array",
+							"items": {
+								"type": "ref",
+								"ref": "#hole"
+							},
+							"maxLength": 18
+						},
+						"target": {
+							"type": "integer",
+							"description": "The pills (hole wins) the round was played to.",
+							"minimum": 1,
+							"maximum": 9
+						},
+						"placing": {
+							"type": "integer",
+							"description": "Advisory finishing position in a live round, 1 = won.",
+							"minimum": 1
+						},
+						"players": {
+							"type": "array",
+							"description": "Everyone else who played this round, each with their own shot logs, so a replay of this one record shows the whole field. Bots carry a did of the form bot:N. Advisory, like placing: only the owner's own holes are theirs to prove.",
+							"items": {
+								"type": "ref",
+								"ref": "#player"
+							},
+							"maxLength": 7
+						},
+						"courseId": {
+							"type": "string",
+							"description": "Permanent identity of the course played. Append-only: ids are never reordered, renamed, or reused.",
+							"maxLength": 64,
+							"knownValues": [
+								"skyline-links"
+							]
+						},
+						"createdAt": {
+							"type": "string",
+							"format": "datetime"
+						},
+						"simVersion": {
+							"type": "integer",
+							"description": "Which physics produced these shots. A verifier must replay under the matching version or refuse the round.",
+							"minimum": 1
+						}
+					}
+				}
+			},
+			"player": {
+				"type": "object",
+				"required": [
+					"did",
+					"handle",
+					"holes"
+				],
+				"properties": {
+					"did": {
+						"type": "string",
+						"description": "Their DID, or bot:N for a local bot.",
+						"maxLength": 300
+					},
+					"holes": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#hole"
+						},
+						"maxLength": 18
+					},
+					"handle": {
+						"type": "string",
+						"description": "Their handle when the round was played (advisory).",
+						"maxLength": 100
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreidl45ckrihr53hji7bxyrifxmxficltzv47qflm6tmuioihwkymxy",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"hole": [],
+		"main": [],
+		"player": []
+	}
+}

@@ -1,0 +1,496 @@
+{
+	"authority": "did:plc:dqnwiguwsbb6uwrm7a2rsff2",
+	"schema": {
+		"lexicon": 1,
+		"id": "app.atmobb.actor.profile",
+		"defs": {
+			"main": {
+				"type": "record",
+				"description": "A user's atmoBB account defaults and per-forum overrides. Lives in the user's repo.",
+				"key": "literal:self",
+				"record": {
+					"type": "object",
+					"properties": {
+						"about": {
+							"type": "array",
+							"description": "Long-form About me on the profile page, separate from the short bio in description.",
+							"items": {
+								"type": "union",
+								"refs": [
+									"app.atmobb.richtext.block#text",
+									"app.atmobb.richtext.block#quote",
+									"app.atmobb.richtext.block#code",
+									"app.atmobb.richtext.block#image"
+								]
+							},
+							"maxLength": 20
+						},
+						"theme": {
+							"type": "string",
+							"description": "Personal color theme across forums. Omit to follow each forum's default styling.",
+							"maxLength": 64,
+							"knownValues": [
+								"classic",
+								"sky",
+								"bubblegum",
+								"midnight",
+								"forest"
+							]
+						},
+						"title": {
+							"type": "string",
+							"description": "Self-chosen user title, shown under the username where the forum allows it.",
+							"maxLength": 640,
+							"maxGraphemes": 64
+						},
+						"avatar": {
+							"type": "blob",
+							"accept": [
+								"image/png",
+								"image/jpeg",
+								"image/webp",
+								"image/gif"
+							],
+							"maxSize": 1000000
+						},
+						"banner": {
+							"type": "ref",
+							"description": "Patterned banner across the top of the profile page.",
+							"ref": "#banner"
+						},
+						"panels": {
+							"type": "array",
+							"description": "Profile page panels in display order. Panels missing from the list follow in the default order; unknown ids are ignored.",
+							"items": {
+								"type": "ref",
+								"ref": "#panel"
+							},
+							"maxLength": 32
+						},
+						"website": {
+							"type": "string",
+							"format": "uri"
+						},
+						"headline": {
+							"type": "string",
+							"description": "Short line shown under the member's name on their profile page.",
+							"maxLength": 800,
+							"maxGraphemes": 80
+						},
+						"pronouns": {
+							"type": "string",
+							"maxLength": 640,
+							"maxGraphemes": 64
+						},
+						"createdAt": {
+							"type": "string",
+							"format": "datetime"
+						},
+						"currently": {
+							"type": "string",
+							"description": "What the member is up to right now, shown under the headline.",
+							"maxLength": 800,
+							"maxGraphemes": 80
+						},
+						"signature": {
+							"type": "array",
+							"description": "Rendered under every post, phpBB style. Keep it short; clients may truncate.",
+							"items": {
+								"type": "union",
+								"refs": [
+									"app.atmobb.richtext.block#text",
+									"app.atmobb.richtext.block#quote",
+									"app.atmobb.richtext.block#code",
+									"app.atmobb.richtext.block#image"
+								]
+							},
+							"maxLength": 3
+						},
+						"description": {
+							"type": "string",
+							"description": "Default free-text bio, shown on the profile's About panel unless overridden for a forum.",
+							"maxLength": 2560,
+							"maxGraphemes": 256
+						},
+						"displayName": {
+							"type": "string",
+							"maxLength": 640,
+							"maxGraphemes": 64
+						},
+						"forumThemes": {
+							"type": "array",
+							"description": "Per-forum personal theme overrides. Omit a forum to use the global theme; an empty theme preserves that forum's own styling.",
+							"items": {
+								"type": "ref",
+								"ref": "#forumTheme"
+							}
+						},
+						"profileSkin": {
+							"type": "string",
+							"description": "Color skin visitors see on this member's profile page. Omit to use the forum's look; forums may turn skins off.",
+							"maxLength": 64,
+							"knownValues": [
+								"classic",
+								"sky",
+								"bubblegum",
+								"midnight",
+								"forest"
+							]
+						},
+						"avatarBuilder": {
+							"type": "ref",
+							"description": "Legacy layered-avatar recipe from an earlier builder. atmobb ignores it; clients should read the `avatar` blob.",
+							"ref": "#avatarBuilder"
+						},
+						"forumProfiles": {
+							"type": "array",
+							"description": "Per-forum overrides for profile fields and notification preferences. Other fields inherit account defaults.",
+							"items": {
+								"type": "ref",
+								"ref": "#forumProfile"
+							}
+						},
+						"notifications": {
+							"type": "boolean",
+							"description": "Whether connected forums may notify this account. Defaults to true; never grants relay permission."
+						}
+					}
+				}
+			},
+			"part": {
+				"type": "object",
+				"description": "A part choice: a shape id and, where the part is colourable, a palette colour id.",
+				"required": [
+					"shape"
+				],
+				"properties": {
+					"color": {
+						"type": "string"
+					},
+					"shape": {
+						"type": "string"
+					}
+				}
+			},
+			"panel": {
+				"type": "object",
+				"required": [
+					"id"
+				],
+				"properties": {
+					"id": {
+						"type": "string",
+						"maxLength": 32,
+						"knownValues": [
+							"about",
+							"pinned",
+							"stamps",
+							"regulars",
+							"activity",
+							"guestbook",
+							"bluesky",
+							"signature"
+						]
+					},
+					"hidden": {
+						"type": "boolean",
+						"description": "Hidden from visitors. Absent means shown."
+					}
+				}
+			},
+			"banner": {
+				"type": "object",
+				"description": "A CSS-drawn banner: a pattern over a color swatch.",
+				"properties": {
+					"swatch": {
+						"type": "string",
+						"maxLength": 32,
+						"knownValues": [
+							"coral",
+							"rust",
+							"plum",
+							"berry",
+							"navy",
+							"teal",
+							"pine",
+							"slate"
+						]
+					},
+					"pattern": {
+						"type": "string",
+						"maxLength": 32,
+						"knownValues": [
+							"plain",
+							"stars",
+							"scanlines",
+							"checker"
+						]
+					}
+				}
+			},
+			"garment": {
+				"type": "object",
+				"description": "A garment choice: which type (e.g. jacket, tie) in which colour.",
+				"required": [
+					"type",
+					"color"
+				],
+				"properties": {
+					"type": {
+						"type": "string"
+					},
+					"color": {
+						"type": "string"
+					}
+				}
+			},
+			"forumTheme": {
+				"type": "object",
+				"required": [
+					"forum",
+					"theme"
+				],
+				"properties": {
+					"forum": {
+						"type": "string",
+						"format": "did"
+					},
+					"theme": {
+						"type": "string",
+						"maxLength": 64,
+						"knownValues": [
+							"",
+							"classic",
+							"sky",
+							"bubblegum",
+							"midnight",
+							"forest"
+						]
+					}
+				}
+			},
+			"forumProfile": {
+				"type": "object",
+				"required": [
+					"forum",
+					"fields"
+				],
+				"properties": {
+					"about": {
+						"type": "array",
+						"items": {
+							"type": "union",
+							"refs": [
+								"app.atmobb.richtext.block#text",
+								"app.atmobb.richtext.block#quote",
+								"app.atmobb.richtext.block#code",
+								"app.atmobb.richtext.block#image"
+							]
+						},
+						"maxLength": 20
+					},
+					"forum": {
+						"type": "string",
+						"format": "did"
+					},
+					"title": {
+						"type": "string",
+						"maxLength": 640,
+						"maxGraphemes": 64
+					},
+					"avatar": {
+						"type": "blob",
+						"accept": [
+							"image/png",
+							"image/jpeg",
+							"image/webp",
+							"image/gif"
+						],
+						"maxSize": 1000000
+					},
+					"banner": {
+						"type": "ref",
+						"ref": "#banner"
+					},
+					"fields": {
+						"type": "array",
+						"description": "Only listed fields override defaults. A listed field with no value explicitly clears it (avatar falls back to Bluesky); remove it from this list to inherit again.",
+						"items": {
+							"type": "string",
+							"knownValues": [
+								"displayName",
+								"description",
+								"pronouns",
+								"website",
+								"signature",
+								"avatar",
+								"title",
+								"notifications",
+								"profileSkin",
+								"banner",
+								"headline",
+								"currently",
+								"about",
+								"panels"
+							]
+						}
+					},
+					"panels": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#panel"
+						},
+						"maxLength": 32
+					},
+					"website": {
+						"type": "string",
+						"format": "uri"
+					},
+					"headline": {
+						"type": "string",
+						"maxLength": 800,
+						"maxGraphemes": 80
+					},
+					"pronouns": {
+						"type": "string",
+						"maxLength": 640,
+						"maxGraphemes": 64
+					},
+					"currently": {
+						"type": "string",
+						"maxLength": 800,
+						"maxGraphemes": 80
+					},
+					"signature": {
+						"type": "array",
+						"items": {
+							"type": "union",
+							"refs": [
+								"app.atmobb.richtext.block#text",
+								"app.atmobb.richtext.block#quote",
+								"app.atmobb.richtext.block#code",
+								"app.atmobb.richtext.block#image"
+							]
+						},
+						"maxLength": 3
+					},
+					"description": {
+						"type": "string",
+						"maxLength": 2560,
+						"maxGraphemes": 256
+					},
+					"displayName": {
+						"type": "string",
+						"maxLength": 640,
+						"maxGraphemes": 64
+					},
+					"profileSkin": {
+						"type": "string",
+						"maxLength": 64,
+						"knownValues": [
+							"classic",
+							"sky",
+							"bubblegum",
+							"midnight",
+							"forest"
+						]
+					},
+					"notifications": {
+						"type": "boolean"
+					}
+				}
+			},
+			"avatarBuilder": {
+				"type": "object",
+				"description": "Legacy built avatar as part + colour choices. Kept so existing records stay valid.",
+				"required": [
+					"v",
+					"skin"
+				],
+				"properties": {
+					"v": {
+						"type": "integer",
+						"description": "Recipe schema version.",
+						"minimum": 1
+					},
+					"hat": {
+						"type": "ref",
+						"ref": "#part"
+					},
+					"top": {
+						"type": "ref",
+						"ref": "#garment"
+					},
+					"eyes": {
+						"type": "ref",
+						"ref": "#part"
+					},
+					"nose": {
+						"type": "ref",
+						"ref": "#part"
+					},
+					"skin": {
+						"type": "string",
+						"description": "Skin tone id; drives body, head, nose and facial-feature colouring."
+					},
+					"mouth": {
+						"type": "ref",
+						"ref": "#part"
+					},
+					"eyebrows": {
+						"type": "ref",
+						"ref": "#part"
+					},
+					"hairBack": {
+						"type": "ref",
+						"ref": "#part"
+					},
+					"neckwear": {
+						"type": "ref",
+						"ref": "#garment"
+					},
+					"accessory": {
+						"type": "ref",
+						"ref": "#part"
+					},
+					"hairFront": {
+						"type": "ref",
+						"ref": "#part"
+					},
+					"facialHair": {
+						"type": "ref",
+						"ref": "#part"
+					},
+					"facialFeature": {
+						"type": "ref",
+						"ref": "#part"
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreihifpmqhfl7kkfg5vzbuoczr6vw6cajo343igh6jfzm4kqbhstbzu",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"main": [
+			"app.atmobb.richtext.block",
+			"app.atmobb.richtext.facet",
+			"com.atproto.repo.strongRef"
+		],
+		"part": [],
+		"panel": [],
+		"banner": [],
+		"garment": [],
+		"forumTheme": [],
+		"forumProfile": [
+			"app.atmobb.richtext.block",
+			"app.atmobb.richtext.facet",
+			"com.atproto.repo.strongRef"
+		],
+		"avatarBuilder": []
+	}
+}

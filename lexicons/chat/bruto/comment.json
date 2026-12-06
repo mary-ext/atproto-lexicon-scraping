@@ -1,0 +1,133 @@
+{
+	"authority": "did:plc:nkvvzkx7ccvr54wdzvid2kir",
+	"schema": {
+		"lexicon": 1,
+		"id": "chat.bruto.comment",
+		"defs": {
+			"main": {
+				"type": "record",
+				"description": "A public comment in a Bruto discussion about a web page. To edit, update the record in place (same record key) and set editedAt. subject and reply must not change; AppViews ignore updates that change them.",
+				"key": "tid",
+				"record": {
+					"type": "object",
+					"required": [
+						"subject",
+						"text",
+						"createdAt"
+					],
+					"properties": {
+						"text": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 10000,
+							"maxGraphemes": 1000
+						},
+						"langs": {
+							"type": "array",
+							"description": "Languages of the text, most important first.",
+							"items": {
+								"type": "string",
+								"format": "language"
+							},
+							"maxLength": 3
+						},
+						"reply": {
+							"type": "ref",
+							"ref": "#replyRef"
+						},
+						"facets": {
+							"type": "array",
+							"description": "Mentions, links and tags, using Bluesky's rich-text format.",
+							"items": {
+								"type": "ref",
+								"ref": "app.bsky.richtext.facet"
+							}
+						},
+						"labels": {
+							"type": "union",
+							"description": "Content warnings applied by the author.",
+							"refs": [
+								"com.atproto.label.defs#selfLabels"
+							]
+						},
+						"subject": {
+							"type": "ref",
+							"ref": "#subject"
+						},
+						"editedAt": {
+							"type": "string",
+							"format": "datetime",
+							"description": "When the author last edited the text. Absent if never edited."
+						},
+						"createdAt": {
+							"type": "string",
+							"format": "datetime"
+						}
+					}
+				}
+			},
+			"subject": {
+				"type": "object",
+				"description": "The web page being discussed.",
+				"required": [
+					"url",
+					"normalizedUrl"
+				],
+				"properties": {
+					"url": {
+						"type": "string",
+						"format": "uri",
+						"description": "The page URL as the author visited it. Link to this, not to normalizedUrl."
+					},
+					"title": {
+						"type": "string",
+						"description": "The page title when the author commented.",
+						"maxLength": 3000,
+						"maxGraphemes": 300
+					},
+					"normalizedUrl": {
+						"type": "string",
+						"format": "uri",
+						"description": "The thread key: url normalized with version 1 of the Bruto URL normalization rules (spec/url-normalization.md in the Bruto repo). AppViews recompute it from url rather than trusting it, and may map it further (canonical links, AMP)."
+					}
+				}
+			},
+			"replyRef": {
+				"type": "object",
+				"description": "Both comments must be about the same page (same thread key). AppViews drop replies whose parent is in another thread.",
+				"required": [
+					"root",
+					"parent"
+				],
+				"properties": {
+					"root": {
+						"type": "ref",
+						"description": "The top-level comment of the reply chain.",
+						"ref": "com.atproto.repo.strongRef"
+					},
+					"parent": {
+						"type": "ref",
+						"description": "The comment being replied to.",
+						"ref": "com.atproto.repo.strongRef"
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreihnyfnqew3otfdkhcel6wgtolpfth25whq45kovtdhje4y6toi5ke",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"main": [
+			"app.bsky.richtext.facet",
+			"com.atproto.label.defs",
+			"com.atproto.repo.strongRef"
+		],
+		"subject": [],
+		"replyRef": [
+			"com.atproto.repo.strongRef"
+		]
+	}
+}

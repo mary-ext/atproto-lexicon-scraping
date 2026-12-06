@@ -1,0 +1,374 @@
+{
+	"authority": "did:plc:5dwcnpy3p6afki4rwv7gqegd",
+	"schema": {
+		"lexicon": 1,
+		"id": "nyc.noirot.cad.defs",
+		"description": "Shared definitions for CAD project records in the noirot.nyc prototype namespace.",
+		"defs": {
+			"tag": {
+				"type": "object",
+				"description": "A short user-supplied project tag.",
+				"required": [
+					"value"
+				],
+				"properties": {
+					"value": {
+						"type": "string",
+						"maxLength": 320,
+						"maxGraphemes": 32
+					}
+				}
+			},
+			"license": {
+				"type": "object",
+				"description": "License metadata for project files.",
+				"properties": {
+					"url": {
+						"type": "string",
+						"format": "uri"
+					},
+					"name": {
+						"type": "string",
+						"maxLength": 1024,
+						"maxGraphemes": 128
+					},
+					"spdxId": {
+						"type": "string",
+						"description": "SPDX license identifier, when applicable.",
+						"maxLength": 128
+					}
+				}
+			},
+			"point3d": {
+				"type": "object",
+				"description": "A point in three-dimensional model space.",
+				"properties": {
+					"x": {
+						"type": "ref",
+						"ref": "#quantity"
+					},
+					"y": {
+						"type": "ref",
+						"ref": "#quantity"
+					},
+					"z": {
+						"type": "ref",
+						"ref": "#quantity"
+					}
+				}
+			},
+			"quantity": {
+				"type": "object",
+				"description": "Decimal quantity encoded as a string because atproto records do not use floating point numbers.",
+				"required": [
+					"value",
+					"unit"
+				],
+				"properties": {
+					"unit": {
+						"type": "string",
+						"maxLength": 32,
+						"knownValues": [
+							"g",
+							"kg",
+							"mm",
+							"cm",
+							"m",
+							"mm2",
+							"cm2",
+							"m2",
+							"mm3",
+							"cm3",
+							"m3"
+						]
+					},
+					"value": {
+						"type": "string",
+						"description": "Decimal value without the unit.",
+						"maxLength": 64
+					}
+				}
+			},
+			"projectRef": {
+				"type": "object",
+				"description": "A versioned reference to a CAD project or release record.",
+				"required": [
+					"uri",
+					"cid"
+				],
+				"properties": {
+					"cid": {
+						"type": "string",
+						"format": "cid",
+						"description": "CID of the referenced project or release record version."
+					},
+					"uri": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "AT URI of the referenced project or release record."
+					}
+				}
+			},
+			"sourceFile": {
+				"type": "object",
+				"description": "One file or artifact associated with a CAD project.",
+				"required": [
+					"path"
+				],
+				"properties": {
+					"cid": {
+						"type": "string",
+						"format": "cid",
+						"description": "CID for this file, if content-addressed."
+					},
+					"name": {
+						"type": "string",
+						"description": "Display filename, if different from the path basename.",
+						"maxLength": 2048,
+						"maxGraphemes": 256
+					},
+					"path": {
+						"type": "string",
+						"description": "Path within a project archive or source tree.",
+						"maxLength": 2048
+					},
+					"role": {
+						"type": "string",
+						"description": "Role this file plays in the CAD project.",
+						"maxLength": 64,
+						"knownValues": [
+							"source",
+							"archive",
+							"thumbnail",
+							"preview",
+							"derived",
+							"metadata"
+						]
+					},
+					"sha256": {
+						"type": "string",
+						"description": "Lowercase hex SHA-256 digest of the file bytes.",
+						"minLength": 64,
+						"maxLength": 64
+					},
+					"mimeType": {
+						"type": "string",
+						"maxLength": 256
+					},
+					"createdAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "Source creation time, if known."
+					},
+					"sizeBytes": {
+						"type": "integer",
+						"description": "Size of this file in bytes.",
+						"minimum": 0
+					}
+				}
+			},
+			"boundingBox": {
+				"type": "object",
+				"description": "Axis-aligned bounding box dimensions for a CAD model.",
+				"properties": {
+					"xLength": {
+						"type": "ref",
+						"ref": "#quantity"
+					},
+					"yLength": {
+						"type": "ref",
+						"ref": "#quantity"
+					},
+					"zLength": {
+						"type": "ref",
+						"ref": "#quantity"
+					}
+				}
+			},
+			"fileManifest": {
+				"type": "object",
+				"description": "Manifest of files associated with a project or release.",
+				"required": [
+					"files"
+				],
+				"properties": {
+					"files": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#sourceFile"
+						},
+						"maxLength": 512
+					},
+					"archiveCid": {
+						"type": "string",
+						"format": "cid",
+						"description": "CID of the complete project archive, if available."
+					},
+					"rootSha256": {
+						"type": "string",
+						"description": "Lowercase hex SHA-256 digest representing the normalized manifest.",
+						"minLength": 64,
+						"maxLength": 64
+					},
+					"generatedAt": {
+						"type": "string",
+						"format": "datetime"
+					}
+				}
+			},
+			"zooProjectRef": {
+				"type": "object",
+				"description": "Reference to a project managed by the Zoo API.",
+				"required": [
+					"id"
+				],
+				"properties": {
+					"id": {
+						"type": "string",
+						"description": "Zoo project identifier.",
+						"maxLength": 256
+					},
+					"shareUrl": {
+						"type": "string",
+						"format": "uri",
+						"description": "Share-link URL for the project, when available."
+					},
+					"publicUrl": {
+						"type": "string",
+						"format": "uri",
+						"description": "Public Zoo URL for the project, when available."
+					},
+					"visibility": {
+						"type": "string",
+						"description": "Zoo visibility or publication state when mirrored.",
+						"maxLength": 64,
+						"knownValues": [
+							"private",
+							"draft",
+							"published",
+							"unlisted"
+						]
+					},
+					"thumbnailUrl": {
+						"type": "string",
+						"format": "uri",
+						"description": "Zoo-hosted thumbnail URL, when available."
+					}
+				}
+			},
+			"analysisFinding": {
+				"type": "object",
+				"description": "A derived analysis finding that is not itself a moderation label.",
+				"required": [
+					"kind",
+					"name"
+				],
+				"properties": {
+					"kind": {
+						"type": "string",
+						"maxLength": 64,
+						"knownValues": [
+							"geometry",
+							"archive",
+							"metadata",
+							"render",
+							"security"
+						]
+					},
+					"name": {
+						"type": "string",
+						"maxLength": 1024,
+						"maxGraphemes": 128
+					},
+					"summary": {
+						"type": "string",
+						"maxLength": 4096,
+						"maxGraphemes": 512
+					},
+					"severity": {
+						"type": "string",
+						"maxLength": 64,
+						"knownValues": [
+							"info",
+							"warning",
+							"error"
+						]
+					}
+				}
+			},
+			"geometryMetrics": {
+				"type": "object",
+				"description": "Derived geometry and physical metrics for a CAD model.",
+				"properties": {
+					"mass": {
+						"type": "ref",
+						"ref": "#quantity"
+					},
+					"volume": {
+						"type": "ref",
+						"ref": "#quantity"
+					},
+					"density": {
+						"type": "ref",
+						"ref": "#quantity"
+					},
+					"boundingBox": {
+						"type": "ref",
+						"ref": "#boundingBox"
+					},
+					"surfaceArea": {
+						"type": "ref",
+						"ref": "#quantity"
+					},
+					"centerOfMass": {
+						"type": "ref",
+						"ref": "#point3d"
+					}
+				}
+			},
+			"moderationContext": {
+				"type": "object",
+				"description": "Author-supplied moderation hints. Labeler decisions should still be published as labels.",
+				"properties": {
+					"selfLabels": {
+						"type": "array",
+						"items": {
+							"type": "string",
+							"maxLength": 128,
+							"knownValues": [
+								"weapon",
+								"regulated-part",
+								"unsafe-manufacture",
+								"ip-risk",
+								"malware-archive",
+								"spam",
+								"needs-review"
+							]
+						},
+						"maxLength": 16
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreiedkzd6c2apvnvhpkuyrbsugpdd6i6gglikoa2554bst7nyk4petm",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"tag": [],
+		"license": [],
+		"point3d": [],
+		"quantity": [],
+		"projectRef": [],
+		"sourceFile": [],
+		"boundingBox": [],
+		"fileManifest": [],
+		"zooProjectRef": [],
+		"analysisFinding": [],
+		"geometryMetrics": [],
+		"moderationContext": []
+	}
+}

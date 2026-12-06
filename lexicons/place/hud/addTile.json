@@ -1,0 +1,136 @@
+{
+	"authority": "did:plc:3tzbz4pml36u4mkresb6pdhv",
+	"schema": {
+		"lexicon": 1,
+		"id": "place.hud.addTile",
+		"description": "Add a tile to a canvas.",
+		"defs": {
+			"main": {
+				"type": "procedure",
+				"description": "Add a tile to a canvas, placed by the server, its arguments made canonical; or, with the same call there already, answer that tile: with stack, at the end of that tile's column; else with from, right after the run of columns from from's that hold only what was opened from it; else with after, right after that tile's column; else at the end. A canvas holds 200 tiles: the oldest goes past that. Requires auth: the workspace's web session (its cookie, with X-HUD: 1 and the server's own Origin on a procedure) or a HUD access token as Bearer.",
+				"input": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"canvas",
+							"tool"
+						],
+						"properties": {
+							"from": {
+								"type": "string",
+								"description": "The tile it is opened from, which it is joined to. One not on the canvas places nothing.",
+								"minLength": 12,
+								"maxLength": 12
+							},
+							"tool": {
+								"type": "string",
+								"description": "The read tool whose result it shows, by its MCP name.",
+								"maxLength": 64,
+								"knownValues": [
+									"describe_repo",
+									"describe_app",
+									"describe_collection",
+									"describe_method",
+									"list_records",
+									"get_record",
+									"query",
+									"open_app"
+								]
+							},
+							"after": {
+								"type": "string",
+								"description": "The tile whose column it goes right of, as the page's focused one. One not on the canvas places nothing.",
+								"minLength": 12,
+								"maxLength": 12
+							},
+							"stack": {
+								"type": "string",
+								"description": "A tile whose column it is stacked into, at the end.",
+								"minLength": 12,
+								"maxLength": 12
+							},
+							"title": {
+								"type": "string",
+								"description": "By default, what it shows: a collection and its account, a feed's name.",
+								"maxLength": 2000,
+								"maxGraphemes": 200
+							},
+							"width": {
+								"type": "string",
+								"description": "Its column's width; by default from what it shows: half for documents and galleries, else third.",
+								"knownValues": [
+									"third",
+									"half",
+									"two-thirds",
+									"full"
+								]
+							},
+							"canvas": {
+								"type": "string",
+								"description": "A canvas's id: 12 hex digits, its space's key where it is kept in one.",
+								"minLength": 12,
+								"maxLength": 12
+							},
+							"arguments": {
+								"type": "unknown",
+								"description": "The tool's arguments, an object; at most 64 KiB as JSON."
+							}
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"tile"
+						],
+						"properties": {
+							"tile": {
+								"type": "ref",
+								"ref": "place.hud.defs#tileView"
+							},
+							"existing": {
+								"type": "boolean",
+								"description": "True when the same call, made canonical (its keys sorted, its empty values dropped, the accounts it names by handle named by DID), was on the canvas already: tile is that one, and none was added."
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "NotFound",
+						"description": "No canvas of this id that the person is in, or no tile stack names."
+					},
+					{
+						"name": "Forbidden",
+						"description": "The person's role does not allow it: a viewer changes no tile, and only the owner renames, deletes and shares."
+					},
+					{
+						"name": "InvalidRequest",
+						"description": "The input is not what the method takes, or what it asks cannot be done."
+					},
+					{
+						"name": "LimitReached",
+						"description": "A limit was reached: 50 canvases an owner, 20 members a canvas, 3 tiles a column."
+					},
+					{
+						"name": "AuthRequired",
+						"description": "No live web session or HUD access token: sign in."
+					}
+				]
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreidknataj27m5ttzusquz7ogmau5vvlpcxcxnyjhko5qqvxttk6ga4",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"main": [
+			"place.hud.defs"
+		]
+	}
+}

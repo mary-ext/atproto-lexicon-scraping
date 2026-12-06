@@ -1,0 +1,316 @@
+{
+	"authority": "did:plc:citulkqjdzbnf7wd5xb6lled",
+	"schema": {
+		"lexicon": 1,
+		"id": "page.cavu.book",
+		"defs": {
+			"goal": {
+				"type": "object",
+				"description": "A word-count target over a window of time. Progress is derived, not stored: the words in the book's linear body-matter documents whose publishedAt falls inside [startsAt, endsAt). A chapter revised later keeps its original publishedAt, so it counts at its current length; chapters published before the window don't count.",
+				"required": [
+					"words",
+					"startsAt",
+					"endsAt"
+				],
+				"properties": {
+					"label": {
+						"type": "string",
+						"description": "A short name for the goal, such as \"NaNoWriMo 2026\".",
+						"maxLength": 640,
+						"maxGraphemes": 64
+					},
+					"words": {
+						"type": "integer",
+						"description": "The target word count.",
+						"minimum": 1
+					},
+					"endsAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "When the goal closes, exclusive: usually local midnight after its last day."
+					},
+					"startsAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "When the goal opens, inclusive: usually local midnight on its first day."
+					}
+				}
+			},
+			"main": {
+				"type": "object",
+				"description": "Book extension object, embedded in a site.standard.publication record as a pass-through `book` property (the Leaflet `theme` pattern). Its presence marks the publication as a book; series publications omit it. The publication's standard fields remain the fallback identity (name = title, description = blurb, icon = square mark).",
+				"required": [
+					"spine"
+				],
+				"properties": {
+					"form": {
+						"type": "string",
+						"description": "The literary form the book is written in, which decides how it is set: `prose` for ordinary book typesetting, `screenplay` for a script set by screenplay convention (a monospaced face, the industry page layout in paginated exports, page.cavu.blocks.screenplay elements in the body). Absent means prose. It describes the work rather than a style preference, so it sits beside `styling` rather than inside it; screenplay setting overrides the styling fields that have no place on a script page.",
+						"maxLength": 100,
+						"knownValues": [
+							"prose",
+							"screenplay"
+						]
+					},
+					"goal": {
+						"type": "ref",
+						"description": "A public writing goal the author is serializing toward, such as a NaNoWriMo month. Readers show progress against it from the book's own published content; nothing here records a count.",
+						"ref": "#goal"
+					},
+					"cover": {
+						"type": "blob",
+						"description": "Book cover, typically portrait orientation. Share the same blob CID with the frontmatter document's coverImage.",
+						"accept": [
+							"image/*"
+						],
+						"maxSize": 1000000
+					},
+					"spine": {
+						"type": "array",
+						"description": "Ordered entries for the site.standard.document records holding the book's content, in reading order. Chunk boundaries are storage artifacts, invisible to the reader; a chunk is usually chapter-sized but not always.",
+						"items": {
+							"type": "ref",
+							"ref": "#spineEntry"
+						},
+						"maxLength": 10000
+					},
+					"series": {
+						"type": "ref",
+						"description": "The series this book belongs to, if any.",
+						"ref": "#seriesRef"
+					},
+					"listing": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "AT-URI of a pub.byline.book record carrying this book's catalog metadata (editions, ISBNs, retailer links, genres). The reading layer stays here; the listing layer stays there."
+					},
+					"styling": {
+						"type": "ref",
+						"description": "Author presentation preferences for the whole book — the floor of the theme layer. Optional; readers render legibly without it and ignore what they don't understand.",
+						"ref": "#styling"
+					},
+					"coverAlt": {
+						"type": "string",
+						"description": "Alt text describing the cover image, for accessibility.",
+						"maxLength": 5000,
+						"maxGraphemes": 1000
+					},
+					"language": {
+						"type": "string",
+						"format": "language",
+						"description": "Primary language of the book's content."
+					},
+					"contributors": {
+						"type": "array",
+						"description": "Credited contributors (author, translator, editor, illustrator, narrator). Reuses byline.pub's contributor shape: name required, AT Protocol DID optional, so off-protocol collaborators can be credited. The repo owner is presumed primary author unless roles say otherwise.",
+						"items": {
+							"type": "ref",
+							"ref": "pub.byline.defs#contributor"
+						},
+						"maxLength": 100
+					},
+					"allowDownloads": {
+						"type": "boolean",
+						"description": "Whether readers may download the whole book as a file (EPUB, PDF) rather than only reading it in place. Absent means false — the author opts in. Readers and appviews that offer exports check this flag before generating one; the records themselves are public regardless, so this is a statement of intent, not access control."
+					},
+					"pageProgression": {
+						"type": "string",
+						"description": "Direction pages progress in paginated and two-page-spread views, mirroring EPUB's spine-level page-progression-direction. Absent means ltr; rtl for right-to-left books (manga). Chiefly meaningful for pre-paginated page.cavu.pages content, where it decides which side of a spread comes first and which way pages turn.",
+						"knownValues": [
+							"ltr",
+							"rtl"
+						]
+					},
+					"completionStatus": {
+						"type": "string",
+						"description": "Whether the book is still being serialized.",
+						"knownValues": [
+							"ongoing",
+							"completed",
+							"hiatus"
+						]
+					}
+				}
+			},
+			"styling": {
+				"type": "object",
+				"description": "Presentation preferences the author sets once for the whole book. Readers apply what they understand and ignore the rest.",
+				"properties": {
+					"justify": {
+						"type": "boolean",
+						"description": "Whether body text is justified to both margins rather than set ragged-right. Absent means false. Renderers without hyphenation should weigh this against the rivers it opens in a narrow measure."
+					},
+					"bodyFace": {
+						"type": "string",
+						"description": "Typeface for running text, as a family name the renderer is expected to already have: `literata` (a screen-reading serif), `fraunces` (a display serif), `jost` (a geometric sans), or the generic `serif`/`sans` for the reader's own default. Absent means literata. A renderer that lacks the named face falls back to the nearest generic — this is a request, not an embedded font.",
+						"maxLength": 100,
+						"knownValues": [
+							"literata",
+							"fraunces",
+							"jost",
+							"serif",
+							"sans"
+						]
+					},
+					"pageSize": {
+						"type": "string",
+						"description": "Printed page size for paginated exports (PDF) and print stylesheets, as a paper name: ISO a4/a5/b5, North American letter/legal, and the book-trade sizes trade (6×9 in), digest (5.5×8.5 in), and pocket (4.25×6.87 in). Absent means the exporter's default (trade). Screen readers ignore it — on-screen pages are a viewport artifact.",
+						"maxLength": 100,
+						"knownValues": [
+							"a4",
+							"a5",
+							"b5",
+							"letter",
+							"legal",
+							"trade",
+							"digest",
+							"pocket"
+						]
+					},
+					"paragraphs": {
+						"type": "string",
+						"description": "How paragraphs are separated: `spaced` leaves vertical space between them and starts every one flush left (the web idiom); `indent` sets them solid with a first-line indent, opening paragraphs excepted (the book idiom). Absent means spaced.",
+						"maxLength": 100,
+						"knownValues": [
+							"spaced",
+							"indent"
+						]
+					},
+					"sceneBreak": {
+						"type": "string",
+						"description": "How a thematic break within a chapter (pub.leaflet.blocks.horizontalRule) is set: `rule` draws a short centred line, `asterism` prints ⁂, `asterisks` prints a spaced * * *, `fleuron` prints ❧, `blank` leaves vertical space alone. Absent means rule.",
+						"maxLength": 100,
+						"knownValues": [
+							"rule",
+							"asterism",
+							"asterisks",
+							"fleuron",
+							"blank"
+						]
+					},
+					"chapterDrop": {
+						"type": "string",
+						"description": "How far a chapter title is sunk from the top of its opening page, in the print tradition of the sunk chapter header: `none` sets it at the top, `shallow` about a fifth down, `half` about halfway, `deep` about two thirds. Absent means half. Meaningful wherever a chapter opens a page — paginated screen reading and exports; a continuous scroll approximates it.",
+						"maxLength": 100,
+						"knownValues": [
+							"none",
+							"shallow",
+							"half",
+							"deep"
+						]
+					},
+					"displayFace": {
+						"type": "string",
+						"description": "Typeface for chapter titles and headings, from the same set as bodyFace. Absent means fraunces.",
+						"maxLength": 100,
+						"knownValues": [
+							"literata",
+							"fraunces",
+							"jost",
+							"serif",
+							"sans"
+						]
+					},
+					"chapterBreak": {
+						"type": "string",
+						"description": "Whether each chapter opens on a fresh page (`page`) or runs on from the previous one after a break (`continuous`). Absent means page. Continuous suits short-chapter and serialized work where a page break per chapter wastes the reader's time.",
+						"maxLength": 100,
+						"knownValues": [
+							"page",
+							"continuous"
+						]
+					},
+					"chapterInitial": {
+						"type": "string",
+						"description": "Opening treatment of a chapter's first paragraph: `dropCap` sinks an enlarged first letter into the text, `raised` sets an enlarged first letter on the first baseline, `smallCaps` sets the first line in small capitals. Absent means none. Renderers that cannot flow text around a floated letter may render dropCap as raised.",
+						"maxLength": 100,
+						"knownValues": [
+							"none",
+							"dropCap",
+							"raised",
+							"smallCaps"
+						]
+					}
+				}
+			},
+			"seriesRef": {
+				"type": "object",
+				"required": [
+					"publication"
+				],
+				"properties": {
+					"name": {
+						"type": "string",
+						"description": "Series name, denormalized for display without fetching the series publication.",
+						"maxLength": 2560,
+						"maxGraphemes": 256
+					},
+					"index": {
+						"type": "integer",
+						"description": "Position of this book within the series reading order.",
+						"minimum": 0
+					},
+					"publication": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "AT-URI of the series' site.standard.publication record."
+					}
+				}
+			},
+			"spineEntry": {
+				"type": "object",
+				"required": [
+					"document"
+				],
+				"properties": {
+					"roles": {
+						"type": "array",
+						"description": "Structural roles of this chunk, inspired by the EPUB structural semantics vocabulary. Readers use these to find special documents without fetching them — notably `toc`, which marks the document containing the page.cavu.blocks.toc block (the role EPUB's properties=\"nav\" manifest flag plays). Untagged entries are ordinary body matter.",
+						"items": {
+							"type": "string",
+							"maxLength": 1000,
+							"maxGraphemes": 100,
+							"knownValues": [
+								"cover",
+								"frontmatter",
+								"toc",
+								"bodymatter",
+								"backmatter",
+								"acknowledgments",
+								"appendix",
+								"index",
+								"glossary",
+								"notes",
+								"colophon"
+							]
+						},
+						"maxLength": 10
+					},
+					"linear": {
+						"type": "boolean",
+						"description": "Whether this entry is part of the primary continuous reading flow; absent means true, mirroring EPUB's itemref linear attribute. False for supplementary material (appendices, indexes, notes) that should be reachable from the TOC but skipped when paginating straight through."
+					},
+					"document": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "AT-URI of the site.standard.document record holding this chunk's content."
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreihz5aqimc4vwe3glw4tcn34jb66teytj7iugibjcfcicfdnfhg5ya",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"goal": [],
+		"main": [
+			"pub.byline.defs"
+		],
+		"styling": [],
+		"seriesRef": [],
+		"spineEntry": []
+	}
+}

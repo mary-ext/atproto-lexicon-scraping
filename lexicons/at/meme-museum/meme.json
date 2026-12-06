@@ -1,0 +1,135 @@
+{
+	"authority": "did:plc:rerdjlp4sbpnw6m3t35m27zb",
+	"schema": {
+		"lexicon": 1,
+		"id": "at.meme-museum.meme",
+		"defs": {
+			"main": {
+				"type": "record",
+				"description": "A single meme asset (still image, animated image, or short video clip) in a user's library.",
+				"key": "tid",
+				"record": {
+					"type": "object",
+					"required": [
+						"alt",
+						"createdAt"
+					],
+					"properties": {
+						"alt": {
+							"type": "string",
+							"description": "Accessibility alt text. Required, same convention as app.bsky.embed.images.",
+							"maxLength": 2000,
+							"maxGraphemes": 1000
+						},
+						"tags": {
+							"type": "array",
+							"items": {
+								"type": "string",
+								"maxLength": 64
+							},
+							"maxLength": 25
+						},
+						"image": {
+							"type": "blob",
+							"description": "The asset, when this meme is an image. Exactly one of image/video is set -- a constraint Lexicon can't express, so it's enforced client-side. Neither is required here so that adding video didn't have to break records written before it existed. maxSize matches the atproto PDS default blob upload cap (5 MiB) rather than exceeding it: a larger ceiling here would only describe memes that are schema-valid and impossible to store, since the PDS refuses the blob with a 413 long before the record is ever written.",
+							"accept": [
+								"image/png",
+								"image/jpeg",
+								"image/webp",
+								"image/gif"
+							],
+							"maxSize": 5242880
+						},
+						"title": {
+							"type": "string",
+							"description": "Short human label for the meme, distinct from alt text (e.g. \"distracted boyfriend\").",
+							"maxLength": 300,
+							"maxGraphemes": 100
+						},
+						"video": {
+							"type": "blob",
+							"description": "The asset, when this meme is a video clip. Always mp4 regardless of what the user picked: the blob is the one Bluesky's video service transcodes and writes back to the PDS, and app.bsky.embed.video accepts nothing else.",
+							"accept": [
+								"video/mp4"
+							],
+							"maxSize": 100000000
+						},
+						"width": {
+							"type": "integer",
+							"minimum": 1
+						},
+						"height": {
+							"type": "integer",
+							"minimum": 1
+						},
+						"source": {
+							"type": "ref",
+							"ref": "#source"
+						},
+						"duration": {
+							"type": "integer",
+							"description": "Video memes only: clip length in milliseconds, read client-side at upload time. Omitted when the browser couldn't decode metadata for the picked file.",
+							"minimum": 1
+						},
+						"createdAt": {
+							"type": "string",
+							"format": "datetime"
+						},
+						"postVideo": {
+							"type": "blob",
+							"description": "Animated images only: an mp4 rendition of `image`, so posting an animated GIF doesn't lose its animation. Bluesky serves post image embeds through a CDN that re-encodes to JPEG, flattening any animation, so an animated image is posted as app.bsky.embed.video with presentation=gif instead -- and that embed only plays blobs Bluesky's own video service produced. Transcoded once at save time, like `video`. Not the asset: `image` remains what the library displays and what this meme fundamentally is.",
+							"accept": [
+								"video/mp4"
+							],
+							"maxSize": 100000000
+						},
+						"isAnimated": {
+							"type": "boolean",
+							"description": "Image memes only: set client-side from frame-count inspection at upload time, since it isn't reliably inferable from mimetype alone. Not written for video, where it would be trivially true."
+						},
+						"visibility": {
+							"type": "string",
+							"description": "Soft signal only, not access control -- see docs/data-model.md.",
+							"default": "public",
+							"maxLength": 64,
+							"knownValues": [
+								"public",
+								"unlisted"
+							]
+						}
+					}
+				}
+			},
+			"source": {
+				"type": "object",
+				"description": "Provenance/attribution for a meme, if known.",
+				"properties": {
+					"url": {
+						"type": "string",
+						"format": "uri",
+						"description": "A webpage the image came from, if relevant."
+					},
+					"note": {
+						"type": "string",
+						"description": "Free-text credit, e.g. \"via @someone.bsky.social\".",
+						"maxLength": 500
+					},
+					"importedFrom": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "If copied in from another ATProto app's or user's collection, the original record's at-uri."
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreigkp2unogwez6am2go2bft7uhtlawaajwta5pyuazsbpjkvpcsrpa",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"main": [],
+		"source": []
+	}
+}

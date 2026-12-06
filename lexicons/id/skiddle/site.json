@@ -1,0 +1,324 @@
+{
+	"authority": "did:plc:xaj6j6abvpgwps5v6k4t6clv",
+	"schema": {
+		"lexicon": 1,
+		"id": "id.skiddle.site",
+		"defs": {
+			"icon": {
+				"type": "object",
+				"description": "The site's icon, in the sizes pages use: the browser tab (32 px), iPhone home screens (180 px), Android (192 px) and search engines' picture of Jeff (512 px). The admin app makes them from one square image. Without it, the built-in icons in /public are used.",
+				"required": [
+					"png32",
+					"png180",
+					"png192",
+					"png512"
+				],
+				"properties": {
+					"png32": {
+						"type": "blob",
+						"description": "32 px square PNG.",
+						"accept": [
+							"image/png"
+						],
+						"maxSize": 1000000
+					},
+					"png180": {
+						"type": "blob",
+						"description": "180 px square PNG.",
+						"accept": [
+							"image/png"
+						],
+						"maxSize": 1000000
+					},
+					"png192": {
+						"type": "blob",
+						"description": "192 px square PNG.",
+						"accept": [
+							"image/png"
+						],
+						"maxSize": 1000000
+					},
+					"png512": {
+						"type": "blob",
+						"description": "512 px square PNG.",
+						"accept": [
+							"image/png"
+						],
+						"maxSize": 1000000
+					},
+					"source": {
+						"type": "blob",
+						"description": "The image they were made from.",
+						"accept": [
+							"image/png",
+							"image/jpeg",
+							"image/webp"
+						],
+						"maxSize": 5000000
+					}
+				}
+			},
+			"link": {
+				"type": "object",
+				"description": "A link in the site's frame.",
+				"required": [
+					"label",
+					"href"
+				],
+				"properties": {
+					"href": {
+						"type": "string",
+						"description": "A page on the site, starting with / (e.g. /posts/), or an https:// or mailto: address. The site leaves out a link that is none of these.",
+						"maxLength": 2000
+					},
+					"label": {
+						"type": "string",
+						"description": "What it says, e.g. 'posts'.",
+						"maxLength": 640,
+						"maxGraphemes": 64
+					}
+				}
+			},
+			"main": {
+				"type": "record",
+				"description": "The site's metadata, for search engines and link previews: its name, description and keywords, who it's by, their profiles, and per-page titles and descriptions; and the site's frame: the menu, the footer's links and what the sidebar shows; and what every post page shows. One record, key 'self'. A field left out uses the built-in value (src/data/site-meta.ts).",
+				"key": "literal:self",
+				"record": {
+					"type": "object",
+					"required": [
+						"updatedAt"
+					],
+					"properties": {
+						"icon": {
+							"type": "ref",
+							"ref": "#icon"
+						},
+						"menu": {
+							"type": "array",
+							"description": "The sidebar's links, in order. The search (Ctrl+K) lists them too. Left out, the sidebar has the built-in menu (src/data/frame.ts).",
+							"items": {
+								"type": "ref",
+								"ref": "#menuItem"
+							},
+							"maxLength": 50
+						},
+						"name": {
+							"type": "string",
+							"description": "The site's name, e.g. 'Skiddle': shown by link previews and search results.",
+							"maxLength": 640,
+							"maxGraphemes": 64
+						},
+						"pages": {
+							"type": "array",
+							"description": "A page's own title, description and keywords, over what the page says itself.",
+							"items": {
+								"type": "ref",
+								"ref": "#page"
+							},
+							"maxLength": 50
+						},
+						"author": {
+							"type": "ref",
+							"ref": "#author"
+						},
+						"keywords": {
+							"type": "array",
+							"description": "Keywords for every page; a post adds its tags, and a page's own keywords come first.",
+							"items": {
+								"type": "string",
+								"maxLength": 640,
+								"maxGraphemes": 64
+							},
+							"maxLength": 30
+						},
+						"profiles": {
+							"type": "array",
+							"description": "Jeff's profiles elsewhere, e.g. https://bsky.app/profile/skiddle.blue: each page links to them as his (rel=\"me\").",
+							"items": {
+								"type": "string",
+								"format": "uri"
+							},
+							"maxLength": 10
+						},
+						"hideMusic": {
+							"type": "boolean",
+							"description": "Hide the sidebar's music card (what Jeff is playing, or played last). Left out, or false, shows it, as today."
+						},
+						"updatedAt": {
+							"type": "string",
+							"format": "datetime"
+						},
+						"description": {
+							"type": "string",
+							"description": "What a page says about itself when it has no description of its own.",
+							"maxLength": 3000,
+							"maxGraphemes": 300
+						},
+						"footerLinks": {
+							"type": "array",
+							"description": "The footer's links, in order, after the version. Left out, the footer has the built-in links (src/data/frame.ts).",
+							"items": {
+								"type": "ref",
+								"ref": "#link"
+							},
+							"maxLength": 30
+						},
+						"hideComments": {
+							"type": "boolean",
+							"description": "Hide the Comments section at the end of every post (the replies to the post's Bluesky thread, or the line asking readers to start one). The post's link to its thread stays in its record. Left out, or false, shows it, as today."
+						},
+						"hideSeriesBox": {
+							"type": "boolean",
+							"description": "On a post that is part of a series, hide the series box (which part it is, the series' progress and its parts), at the top of the post and in its side column on wide screens. The 'Next in …' card at the end of the post stays. Left out, or false, shows it, as today."
+						},
+						"hideThemeButtons": {
+							"type": "boolean",
+							"description": "Hide the sidebar's light/dark and accent buttons, and their commands in the search. Left out, or false, shows them, as today."
+						}
+					}
+				}
+			},
+			"page": {
+				"type": "object",
+				"required": [
+					"path"
+				],
+				"properties": {
+					"path": {
+						"type": "string",
+						"description": "The page, e.g. /uses/ or /posts/lab-notes-3/.",
+						"maxLength": 1000
+					},
+					"title": {
+						"type": "string",
+						"description": "The whole title, as the browser tab and search results show it.",
+						"maxLength": 1000,
+						"maxGraphemes": 100
+					},
+					"noindex": {
+						"type": "boolean",
+						"description": "Ask search engines not to list it."
+					},
+					"keywords": {
+						"type": "array",
+						"items": {
+							"type": "string",
+							"maxLength": 640,
+							"maxGraphemes": 64
+						},
+						"maxLength": 20
+					},
+					"description": {
+						"type": "string",
+						"maxLength": 3000,
+						"maxGraphemes": 300
+					}
+				}
+			},
+			"author": {
+				"type": "object",
+				"description": "Who the site is by, for search engines' knowledge of him (schema.org Person).",
+				"properties": {
+					"name": {
+						"type": "string",
+						"description": "e.g. 'Laurensius Jeffrey'.",
+						"maxLength": 1000,
+						"maxGraphemes": 100
+					},
+					"location": {
+						"type": "string",
+						"description": "Where he's based, e.g. 'Bangkok, Thailand'.",
+						"maxLength": 1000,
+						"maxGraphemes": 100
+					},
+					"worksFor": {
+						"type": "string",
+						"description": "His company, e.g. 'Skiddle Labs Pte. Ltd.'.",
+						"maxLength": 1000,
+						"maxGraphemes": 100
+					},
+					"jobTitles": {
+						"type": "array",
+						"items": {
+							"type": "string",
+							"maxLength": 1000,
+							"maxGraphemes": 100
+						},
+						"maxLength": 5
+					},
+					"knowsAbout": {
+						"type": "array",
+						"description": "What he knows about, e.g. 'Protocol engineering'.",
+						"items": {
+							"type": "string",
+							"maxLength": 640,
+							"maxGraphemes": 64
+						},
+						"maxLength": 20
+					},
+					"alternateName": {
+						"type": "string",
+						"description": "Another name he goes by, e.g. 'Skiddle'.",
+						"maxLength": 1000,
+						"maxGraphemes": 100
+					}
+				}
+			},
+			"menuItem": {
+				"type": "object",
+				"description": "A link in the sidebar's menu.",
+				"required": [
+					"label",
+					"href"
+				],
+				"properties": {
+					"href": {
+						"type": "string",
+						"description": "A page on the site, starting with / (e.g. /posts/), or an https:// or mailto: address. The site leaves out a link that is none of these.",
+						"maxLength": 2000
+					},
+					"icon": {
+						"type": "string",
+						"description": "An icon from the site's set, before the label. Left out, none, as today.",
+						"maxLength": 64,
+						"knownValues": [
+							"github",
+							"bluesky",
+							"at",
+							"rss",
+							"sun",
+							"moon",
+							"search",
+							"music",
+							"menu",
+							"mail",
+							"instagram",
+							"copy",
+							"palette",
+							"print"
+						]
+					},
+					"label": {
+						"type": "string",
+						"description": "What it says, e.g. 'posts'.",
+						"maxLength": 640,
+						"maxGraphemes": 64
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreiegyxz5lsgs666pshebqdooy34wnsnvj7wevph2mznd4zinudcnji",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"icon": [],
+		"link": [],
+		"main": [],
+		"page": [],
+		"author": [],
+		"menuItem": []
+	}
+}

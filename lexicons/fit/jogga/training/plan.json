@@ -1,0 +1,161 @@
+{
+	"authority": "did:plc:4zpy75fr5f32lciz24feilam",
+	"schema": {
+		"lexicon": 1,
+		"id": "fit.jogga.training.plan",
+		"defs": {
+			"day": {
+				"type": "object",
+				"required": [
+					"weekday",
+					"routines"
+				],
+				"properties": {
+					"weekday": {
+						"type": "integer",
+						"description": "0 is Sunday.",
+						"minimum": 0,
+						"maximum": 6
+					},
+					"routines": {
+						"type": "array",
+						"description": "The positions of the routines of the day in routines, from 0.",
+						"items": {
+							"type": "integer",
+							"minimum": 0,
+							"maximum": 499
+						},
+						"minLength": 1,
+						"maxLength": 10
+					}
+				}
+			},
+			"main": {
+				"type": "record",
+				"description": "A training plan that an athlete shares: a list of fit.jogga.training.routine records, and when the athlete does them. The routines can be in the repository of a different athlete. The plan has no exercise data of its own. Each record is public.",
+				"key": "tid",
+				"record": {
+					"type": "object",
+					"required": [
+						"name",
+						"routines",
+						"createdAt"
+					],
+					"properties": {
+						"name": {
+							"type": "string",
+							"maxLength": 1000,
+							"maxGraphemes": 100
+						},
+						"basedOn": {
+							"type": "ref",
+							"description": "The plan of a different athlete that this record is a copy of.",
+							"ref": "com.atproto.repo.strongRef"
+						},
+						"routines": {
+							"type": "array",
+							"description": "The routines. A reader shows the last version of each routine. A CID that is different from the CID of the routine tells that the routine changed after the athlete put it into the plan.",
+							"items": {
+								"type": "ref",
+								"ref": "com.atproto.repo.strongRef"
+							},
+							"minLength": 1,
+							"maxLength": 500
+						},
+						"schedule": {
+							"type": "union",
+							"description": "When the athlete does the routines: a week or an order. A plan without a schedule is a list of routines with no days. The union is open. A reader uses a schedule of a type that it does not know as no schedule.",
+							"refs": [
+								"#week",
+								"#order"
+							]
+						},
+						"createdAt": {
+							"type": "string",
+							"format": "datetime",
+							"description": "The time when the athlete wrote the record, in UTC with a 'Z' suffix."
+						},
+						"description": {
+							"type": "string",
+							"description": "What the plan is for and who it is for. A post of the plan shows it.",
+							"maxLength": 10000,
+							"maxGraphemes": 1000
+						}
+					}
+				}
+			},
+			"step": {
+				"type": "object",
+				"properties": {
+					"routine": {
+						"type": "integer",
+						"description": "The position of the routine in routines, from 0. A step without a routine is a rest day.",
+						"minimum": 0,
+						"maximum": 499
+					}
+				}
+			},
+			"week": {
+				"type": "object",
+				"description": "The routines of each weekday.",
+				"required": [
+					"days"
+				],
+				"properties": {
+					"days": {
+						"type": "array",
+						"description": "The weekdays with routines, from the lowest. Each weekday is in the list one time at most. A weekday that is not in the list has no routine.",
+						"items": {
+							"type": "ref",
+							"ref": "#day"
+						},
+						"minLength": 1,
+						"maxLength": 7
+					}
+				}
+			},
+			"order": {
+				"type": "object",
+				"description": "The routines one after the other. After a workout, the next step comes. After the last step, the order starts again.",
+				"required": [
+					"steps"
+				],
+				"properties": {
+					"steps": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#step"
+						},
+						"minLength": 1,
+						"maxLength": 1000
+					},
+					"weekdays": {
+						"type": "array",
+						"description": "The training weekdays, from the lowest, 0 is Sunday. A step without a routine is not on a weekday. Without this field, each step is one day.",
+						"items": {
+							"type": "integer",
+							"minimum": 0,
+							"maximum": 6
+						},
+						"maxLength": 7
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreibhzm7xgkmrtlr7e5v7wx4i63p6musp7loguzlguqo4x56f5lpzpu",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"day": [],
+		"main": [
+			"com.atproto.repo.strongRef"
+		],
+		"step": [],
+		"week": [],
+		"order": []
+	}
+}

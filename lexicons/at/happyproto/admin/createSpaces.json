@@ -1,0 +1,104 @@
+{
+	"authority": "did:plc:mo7vq4jbioxwafy5zkcc3eux",
+	"schema": {
+		"lexicon": 1,
+		"id": "at.happyproto.admin.createSpaces",
+		"defs": {
+			"main": {
+				"type": "procedure",
+				"description": "Create HappyProto's admin and customers spaces, member-only, keeping either that already exists, and add each of staff to the admin space with write access, skipping existing members. Each space is looked up at the uri its script variable (HAPPYPROTO_ADMIN_SPACE, HAPPYPROTO_CUSTOMERS_SPACE) names, or, unset, under HAPPYPROTO_DID. A space created here has a DID of its own, and the uri answered is the one to set its variable to. Idempotent once the variables are set: a second call creates nothing and adds no one. Only HappyProto's own account may call it.",
+				"input": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"properties": {
+							"staff": {
+								"type": "array",
+								"description": "DIDs to add to the admin space with write access. A DID listed twice is added once. A DID that is already a member is left at its current access (a read-only member is not upgraded) and is not listed in staffAdded.",
+								"items": {
+									"type": "string",
+									"format": "did"
+								},
+								"maxLength": 50
+							}
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"adminSpace",
+							"customersSpace",
+							"staffAdded"
+						],
+						"properties": {
+							"adminSpace": {
+								"type": "ref",
+								"ref": "#space"
+							},
+							"staffAdded": {
+								"type": "array",
+								"description": "The DIDs this call added to the admin space; members already present are left out.",
+								"items": {
+									"type": "string",
+									"format": "did"
+								}
+							},
+							"customersSpace": {
+								"type": "ref",
+								"ref": "#space"
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "Conflict",
+						"description": "A space of this type already exists at a uri of its own that no variable names. The message names the variable to set to it."
+					},
+					{
+						"name": "Forbidden",
+						"description": "The caller is not HAPPYPROTO_DID, is signed out, or HAPPYPROTO_DID is unset or not a DID."
+					},
+					{
+						"name": "InvalidRequest",
+						"description": "staff is not a list of at most 50 DIDs."
+					},
+					{
+						"name": "Upstream",
+						"description": "A space could not be read, created or changed. A failure part-way through staff names, in its message, the DIDs already added. Retrying is safe."
+					}
+				]
+			},
+			"space": {
+				"type": "object",
+				"required": [
+					"uri",
+					"created"
+				],
+				"properties": {
+					"uri": {
+						"type": "string",
+						"format": "uri",
+						"description": "The space's at:// uri, at://<HAPPYPROTO_DID>/space/<type>/main. Not format at-uri: that format allows a collection NSID and a record key at most, and a space uri has four path segments and `space` where the NSID would be, so @atproto/lexicon refuses it."
+					},
+					"created": {
+						"type": "boolean",
+						"description": "Whether this call created the space; false when it already existed."
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreieijc3dbqictzi3q2thsgqhjdvizzjucqstd6qvxrbqdlnu27ifvm",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"main": [],
+		"space": []
+	}
+}

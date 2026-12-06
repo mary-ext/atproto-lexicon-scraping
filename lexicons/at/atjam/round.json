@@ -1,0 +1,133 @@
+{
+	"authority": "did:plc:b5bxdq5jyv3tvkyscu42xr7u",
+	"schema": {
+		"lexicon": 1,
+		"id": "at.atjam.round",
+		"description": "A single instance of a jam: an assignment with a deadline that participants sign up for and submit to. State (open / in-progress / closed) is derived from milestones, not stored as an enum.",
+		"defs": {
+			"main": {
+				"type": "record",
+				"description": "Declares a round under a parent jam.",
+				"key": "tid",
+				"record": {
+					"type": "object",
+					"required": [
+						"jam",
+						"assignment",
+						"acceptedSubmissionTypes",
+						"milestones",
+						"createdAt"
+					],
+					"properties": {
+						"jam": {
+							"type": "ref",
+							"description": "Strong-ref to the parent at.atjam.jam record.",
+							"ref": "com.atproto.repo.strongRef"
+						},
+						"name": {
+							"type": "string",
+							"description": "Human label for this round (e.g. 'Round 26', 'December 2025'). Optional.",
+							"maxLength": 640,
+							"maxGraphemes": 64
+						},
+						"subject": {
+							"type": "unknown",
+							"description": "Optional structured subject for the round. Records embedded here must include a $type discriminator. Example: a site.eptss.song record for an EPTSS round."
+						},
+						"joinMode": {
+							"type": "string",
+							"description": "How the round handles signups. Three named patterns: 'open' (default): anyone can sign up; no invitation required. 'hosted': only invitees can sign up, and only the jam organizer can invite — like a guest list. 'network': only invitees can sign up; the organizer can invite, and so can current participants (with the threshold set by networkGate) — like a friend-of-a-friend network. For 'hosted' and 'network', a signup is only valid for readers when its 'invitation' field strong-refs an at.atjam.invitation written by a valid inviter. Unknown values resolve to 'open' for forward compatibility.",
+							"maxLength": 640,
+							"maxGraphemes": 64,
+							"knownValues": [
+								"open",
+								"hosted",
+								"network"
+							]
+						},
+						"createdAt": {
+							"type": "string",
+							"format": "datetime"
+						},
+						"assignment": {
+							"type": "string",
+							"description": "The prompt or brief participants are working against.",
+							"maxLength": 30000,
+							"maxGraphemes": 3000
+						},
+						"milestones": {
+							"type": "array",
+							"description": "Dated milestones for this round. At minimum should include a submission deadline. State is derived by comparing now() to these dates.",
+							"items": {
+								"type": "ref",
+								"ref": "#milestone"
+							},
+							"minLength": 1,
+							"maxLength": 16
+						},
+						"networkGate": {
+							"type": "string",
+							"description": "Only meaningful when joinMode is 'network'. Defines the threshold a participant must cross before they're allowed to extend invitations. 'signup' (default): any DID with a valid signup can invite. 'contributed': only DIDs whose valid signup is accompanied by at least one at.atjam.submission to this round can invite. Ignored when joinMode is 'open' or 'hosted'. Unknown values resolve to 'signup' for forward compatibility.",
+							"maxLength": 640,
+							"maxGraphemes": 64,
+							"knownValues": [
+								"signup",
+								"contributed"
+							]
+						},
+						"closingEvent": {
+							"type": "unknown",
+							"description": "Optional structured closing event (e.g. a listening party, demo day). Records embedded here must include a $type discriminator."
+						},
+						"acceptedSubmissionTypes": {
+							"type": "array",
+							"description": "NSIDs of record types that can be submitted to this round (e.g. ['fm.plyr.track']).",
+							"items": {
+								"type": "string",
+								"format": "nsid"
+							},
+							"minLength": 1,
+							"maxLength": 32
+						}
+					}
+				}
+			},
+			"milestone": {
+				"type": "object",
+				"required": [
+					"label",
+					"date"
+				],
+				"properties": {
+					"date": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"label": {
+						"type": "string",
+						"description": "Short label. Known values get special UI treatment but unknown labels are accepted.",
+						"maxLength": 640,
+						"maxGraphemes": 64,
+						"knownValues": [
+							"signup-deadline",
+							"submission-deadline",
+							"closing-event",
+							"results"
+						]
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreiampbuvy6m5xdmv3pozrznqi5mqtgi7rcsnyfagy5iqaxdnu5q7za",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"main": [
+			"com.atproto.repo.strongRef"
+		],
+		"milestone": []
+	}
+}

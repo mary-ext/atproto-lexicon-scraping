@@ -1,0 +1,329 @@
+{
+	"authority": "did:plc:uifrtk7vej36miqtnbm3m5hv",
+	"schema": {
+		"lexicon": 1,
+		"id": "app.atloop.project",
+		"defs": {
+			"line": {
+				"type": "object",
+				"required": [
+					"id",
+					"role",
+					"points"
+				],
+				"properties": {
+					"id": {
+						"type": "string",
+						"maxLength": 64
+					},
+					"gain": {
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 1000
+					},
+					"role": {
+						"type": "string",
+						"knownValues": [
+							"melody",
+							"bass"
+						]
+					},
+					"color": {
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 16777215
+					},
+					"width": {
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 1000
+					},
+					"points": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#point"
+						},
+						"minLength": 1,
+						"maxLength": 512
+					},
+					"instrument": {
+						"type": "string",
+						"maxLength": 32,
+						"knownValues": [
+							"sine",
+							"triangle",
+							"piano",
+							"square",
+							"saw",
+							"glass",
+							"bass",
+							"sub",
+							"bsaw",
+							"bpluck",
+							"growl",
+							"pulse"
+						]
+					}
+				}
+			},
+			"main": {
+				"type": "record",
+				"description": "An ATLoop loop: the editable shape and line data for one belt project.",
+				"key": "tid",
+				"record": {
+					"type": "object",
+					"required": [
+						"formatVersion",
+						"title",
+						"createdAt",
+						"bpm",
+						"loopSteps",
+						"engineVersion",
+						"soundPack",
+						"scale"
+					],
+					"properties": {
+						"bpm": {
+							"type": "integer",
+							"minimum": 40,
+							"maximum": 240
+						},
+						"lines": {
+							"type": "array",
+							"items": {
+								"type": "ref",
+								"ref": "#line"
+							},
+							"maxLength": 256
+						},
+						"scale": {
+							"type": "ref",
+							"ref": "#scale"
+						},
+						"title": {
+							"type": "string",
+							"maxLength": 640,
+							"maxGraphemes": 64
+						},
+						"beltRate": {
+							"type": "ref",
+							"ref": "#beltRate"
+						},
+						"catalogue": {
+							"type": "string",
+							"format": "uri",
+							"description": "A fixed address shared by every published loop. Nothing lists a collection in atproto, but links are indexed network-wide, so a common link is what makes loops discoverable."
+						},
+						"createdAt": {
+							"type": "string",
+							"format": "datetime"
+						},
+						"generator": {
+							"type": "string",
+							"description": "Random generator that produced the loop, if any.",
+							"maxLength": 64,
+							"knownValues": [
+								"groove-v1"
+							]
+						},
+						"loopSteps": {
+							"type": "integer",
+							"minimum": 4,
+							"maximum": 128
+						},
+						"soundPack": {
+							"type": "string",
+							"maxLength": 64,
+							"knownValues": [
+								"core-v1"
+							]
+						},
+						"updatedAt": {
+							"type": "string",
+							"format": "datetime"
+						},
+						"percussion": {
+							"type": "array",
+							"items": {
+								"type": "ref",
+								"ref": "#percussion"
+							},
+							"maxLength": 1024
+						},
+						"previewAudio": {
+							"type": "blob",
+							"accept": [
+								"audio/mp4",
+								"audio/mpeg",
+								"audio/ogg"
+							],
+							"maxSize": 5000000
+						},
+						"previewImage": {
+							"type": "blob",
+							"accept": [
+								"image/webp",
+								"image/png",
+								"image/jpeg"
+							],
+							"maxSize": 1000000
+						},
+						"engineVersion": {
+							"type": "string",
+							"description": "Audio engine the loop was authored against. Open-ended: unknown values must not be rejected.",
+							"maxLength": 64,
+							"knownValues": [
+								"core-audio-v1"
+							]
+						},
+						"formatVersion": {
+							"type": "integer",
+							"minimum": 1,
+							"maximum": 1000
+						}
+					}
+				}
+			},
+			"point": {
+				"type": "object",
+				"required": [
+					"tick",
+					"pitch"
+				],
+				"properties": {
+					"tick": {
+						"type": "integer",
+						"description": "Normalised position in the loop; one loop is 65536 ticks. May exceed 65535 for a line that crosses the loop seam.",
+						"minimum": 0,
+						"maximum": 131071
+					},
+					"pitch": {
+						"type": "integer",
+						"description": "MIDI note number times 100, so it is device independent.",
+						"minimum": 0,
+						"maximum": 12700
+					}
+				}
+			},
+			"scale": {
+				"type": "object",
+				"required": [
+					"root",
+					"mode"
+				],
+				"properties": {
+					"mode": {
+						"type": "string",
+						"maxLength": 32,
+						"knownValues": [
+							"major-pentatonic",
+							"minor-pentatonic",
+							"major",
+							"minor"
+						]
+					},
+					"root": {
+						"type": "integer",
+						"description": "Pitch class of the tonic, 0 = C.",
+						"minimum": 0,
+						"maximum": 11
+					}
+				}
+			},
+			"beltRate": {
+				"type": "object",
+				"description": "Speed each belt holds, in hundredths of normal. Negative runs the belt backwards.",
+				"required": [
+					"line",
+					"rhythm"
+				],
+				"properties": {
+					"line": {
+						"type": "integer",
+						"minimum": -400,
+						"maximum": 400
+					},
+					"rhythm": {
+						"type": "integer",
+						"minimum": -400,
+						"maximum": 400
+					}
+				}
+			},
+			"percussion": {
+				"type": "object",
+				"required": [
+					"id",
+					"tick",
+					"shape"
+				],
+				"properties": {
+					"id": {
+						"type": "string",
+						"maxLength": 64
+					},
+					"size": {
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 1000
+					},
+					"tick": {
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 65535
+					},
+					"color": {
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 16777215
+					},
+					"shape": {
+						"type": "string",
+						"knownValues": [
+							"circle",
+							"square",
+							"triangle",
+							"star"
+						]
+					},
+					"voice": {
+						"type": "string",
+						"maxLength": 32,
+						"knownValues": [
+							"kick",
+							"tom",
+							"conga",
+							"boom",
+							"snare",
+							"clap",
+							"rim",
+							"block",
+							"closed-hat",
+							"open-hat",
+							"shaker",
+							"cowbell",
+							"crash",
+							"ride",
+							"zap",
+							"sweep"
+						]
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreiars7oldpnsje5v67i5pkknmtkxnzdczh4wxcn3kyur3bccurkf3y",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"line": [],
+		"main": [],
+		"point": [],
+		"scale": [],
+		"beltRate": [],
+		"percussion": []
+	}
+}

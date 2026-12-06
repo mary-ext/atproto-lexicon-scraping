@@ -1,0 +1,224 @@
+{
+	"authority": "did:plc:fpi7mvknwqh264gz6kug7pmk",
+	"schema": {
+		"lexicon": 1,
+		"id": "com.gamethesky.make.run",
+		"defs": {
+			"vs": {
+				"type": "object",
+				"required": [
+					"uri",
+					"cid",
+					"skill"
+				],
+				"properties": {
+					"cid": {
+						"type": "string",
+						"format": "cid",
+						"description": "Its version, as fought."
+					},
+					"uri": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "The com.gamethesky.make.fighter record fought."
+					},
+					"skill": {
+						"type": "integer",
+						"description": "How sharp its CPU was picked to fight.",
+						"minimum": 1,
+						"maximum": 10
+					},
+					"style": {
+						"type": "string",
+						"description": "Advisory: the fighter's style, copied from the record.",
+						"maxLength": 24
+					}
+				}
+			},
+			"main": {
+				"type": "record",
+				"description": "One play of a Make the Sky game, published by the player into their own repo. It stores every input rather than trusting a score: each chapter's engine is deterministic, so replaying its log on the same game reproduces the run exactly. Owning the record is the identity proof and replaying it is the score proof; score and the rest are advisory.",
+				"key": "tid",
+				"record": {
+					"type": "object",
+					"required": [
+						"makeVersion",
+						"game",
+						"logs",
+						"score",
+						"ticks",
+						"createdAt"
+					],
+					"properties": {
+						"vs": {
+							"type": "ref",
+							"description": "A ghost fight: the saved fighter fought, pinned to its version, and the skill it was fought at. A verifier fetches the fighter at that CID and replays against it; it never ranks.",
+							"ref": "#vs"
+						},
+						"day": {
+							"type": "string",
+							"description": "For a daily game's today's run: the day played (YYYY-MM-DD, UTC), whose seeds its chapters played on. A verifier refuses a day on a game that isn't daily, and one later than today. Absent: the run that's the same every time.",
+							"maxLength": 10
+						},
+						"won": {
+							"type": "boolean",
+							"description": "Advisory: every chapter cleared (every chapter on the path taken, and the end reached, in a game that branches)."
+						},
+						"game": {
+							"type": "ref",
+							"description": "The game (a com.gamethesky.make.game record), pinned to the version played. The game may be edited in place later; a verifier replays the logs on it as it stands, so a rename keeps the run and a change of chapters retires it.",
+							"ref": "com.atproto.repo.strongRef"
+						},
+						"logs": {
+							"type": "array",
+							"description": "One log a chapter played, in play order: comma-separated `<dtick>.<k>.<a>` entries, dtick being 60 Hz ticks since the previous entry and k (one digit or two) and a the input as that chapter's module takes it. Every chapter but the last played was cleared. In a game that branches, only the chapters on the path taken are played, so there may be fewer logs than chapters.",
+							"items": {
+								"type": "string",
+								"maxLength": 400000
+							},
+							"minLength": 1,
+							"maxLength": 60
+						},
+						"look": {
+							"type": "string",
+							"description": "Cosmetic: the colors the player's build wore (rrggbb.rrggbb.rrggbb: Fight the Sky's body, trim and gloves). Never read by the verifier.",
+							"maxLength": 40
+						},
+						"wore": {
+							"type": "ref",
+							"description": "Cosmetic: the face the player wore as Hero 1, so a replay and the run's card show it: a Bluesky handle, or a JPEG they chose to include. Never read by the verifier.",
+							"ref": "#wore"
+						},
+						"kills": {
+							"type": "integer",
+							"minimum": 0
+						},
+						"score": {
+							"type": "integer",
+							"description": "Advisory: points, all chapters together.",
+							"minimum": 0
+						},
+						"ticks": {
+							"type": "integer",
+							"description": "Advisory: 60 Hz ticks, all chapters together.",
+							"minimum": 1
+						},
+						"builds": {
+							"type": "array",
+							"description": "For a game whose players build their own: the build played with, one a chapter type that takes one. Part of play: a verifier replays with it, and refuses a build the chapter type wouldn't take (or any build on a game without builds). Absent on such a game: each type's default build.",
+							"items": {
+								"type": "ref",
+								"ref": "#build"
+							},
+							"maxLength": 8
+						},
+						"choices": {
+							"type": "array",
+							"description": "For a game whose story branches: the option picked at each choice scene the run reached, in order, counting from 0. With the game, they say which chapters the logs belong to; a verifier walks the path they give and refuses a run whose picks or logs don't fit it. Absent (or empty) for a game without choices.",
+							"items": {
+								"type": "integer",
+								"minimum": 0,
+								"maximum": 2
+							},
+							"maxLength": 60
+						},
+						"cleared": {
+							"type": "integer",
+							"description": "Advisory: chapters cleared (on the path taken, in a game that branches).",
+							"minimum": 0,
+							"maximum": 60
+						},
+						"createdAt": {
+							"type": "string",
+							"format": "datetime"
+						},
+						"difficulty": {
+							"type": "string",
+							"description": "For a game with levels: the level played (absent is normal; granny only on a game that offers it). A verifier refuses a level on a game without them.",
+							"maxLength": 8,
+							"knownValues": [
+								"granny",
+								"easy",
+								"normal",
+								"hard"
+							]
+						},
+						"makeVersion": {
+							"type": "integer",
+							"description": "The rules the run was played under, all told. A verifier must match it or refuse the run.",
+							"minimum": 1
+						}
+					}
+				}
+			},
+			"wore": {
+				"type": "object",
+				"required": [
+					"name"
+				],
+				"properties": {
+					"face": {
+						"type": "blob",
+						"description": "A photo face the player chose to include.",
+						"accept": [
+							"image/jpeg"
+						],
+						"maxSize": 196608
+					},
+					"name": {
+						"type": "string",
+						"maxLength": 40
+					},
+					"handle": {
+						"type": "string",
+						"format": "handle",
+						"description": "A Bluesky account whose avatar was worn."
+					}
+				}
+			},
+			"build": {
+				"type": "object",
+				"description": "A player's build for one chapter type (its SimModule.build): each stat's value in the type's own order, and the option picked.",
+				"required": [
+					"module",
+					"stats"
+				],
+				"properties": {
+					"pick": {
+						"type": "string",
+						"description": "The option picked (fight: the special, post, ratio or rush).",
+						"maxLength": 24
+					},
+					"stats": {
+						"type": "array",
+						"description": "Each stat's value, in the chapter type's order (fight: power, speed, reach, guts; 1–5 each, twelve points at most).",
+						"items": {
+							"type": "integer",
+							"minimum": 0,
+							"maximum": 99
+						},
+						"maxLength": 8
+					},
+					"module": {
+						"type": "string",
+						"description": "The chapter type (fight).",
+						"maxLength": 24
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreihp3ywstergn4yi5flankobnqzfwbb3c5exiuxccw6j5m4pn64umq",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"vs": [],
+		"main": [
+			"com.atproto.repo.strongRef"
+		],
+		"wore": [],
+		"build": []
+	}
+}

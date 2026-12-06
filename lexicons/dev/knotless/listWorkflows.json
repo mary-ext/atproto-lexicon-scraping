@@ -1,0 +1,124 @@
+{
+	"authority": "did:plc:yqsg7znbbhfmj3a2nrpnaerk",
+	"schema": {
+		"lexicon": 1,
+		"id": "dev.knotless.listWorkflows",
+		"description": "A repository's workflows at a ref, and what runs each there.",
+		"defs": {
+			"main": {
+				"type": "query",
+				"description": "The workflows under .knotless/workflows at a ref of a repository, in file name order, each with what runs it there, as `knotless workflow list` lists them: which its owner may ask for by name, with variables, through dev.knotless.requestRerun. No authentication; responses are not personalized.",
+				"parameters": {
+					"type": "params",
+					"required": [
+						"repo"
+					],
+					"properties": {
+						"ref": {
+							"type": "string",
+							"description": "A branch or a tag, by name or in full; the default branch if none.",
+							"maxLength": 1024
+						},
+						"repo": {
+							"type": "string",
+							"format": "at-uri",
+							"description": "The repository's dev.knotless.repo record, as dev.knotless.getRepo takes it."
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"ref",
+							"workflows"
+						],
+						"properties": {
+							"ref": {
+								"type": "string",
+								"description": "The ref, in full."
+							},
+							"workflows": {
+								"type": "array",
+								"items": {
+									"type": "ref",
+									"ref": "#workflowView"
+								}
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "NotFound",
+						"description": "No such repository, or no such ref."
+					}
+				]
+			},
+			"scheduleView": {
+				"type": "object",
+				"description": "One schedule a workflow runs on, at the default branch's tip.",
+				"required": [
+					"cron"
+				],
+				"properties": {
+					"cron": {
+						"type": "string",
+						"description": "A cron expression, in UTC: minute hour day month weekday, or @hourly, @daily, @weekly, @monthly or @yearly."
+					}
+				}
+			},
+			"workflowView": {
+				"type": "object",
+				"description": "A workflow at the ref, and what runs it there.",
+				"required": [
+					"name",
+					"push",
+					"pull",
+					"asked"
+				],
+				"properties": {
+					"name": {
+						"type": "string",
+						"description": "What its checks are filed as."
+					},
+					"pull": {
+						"type": "boolean",
+						"description": "A pull into the ref, a branch, runs it."
+					},
+					"push": {
+						"type": "boolean",
+						"description": "A push to the ref runs it."
+					},
+					"asked": {
+						"type": "boolean",
+						"description": "Its owner may ask for it at the ref by name: it runs on a push there, its asked trigger names the ref, or the ref is the default branch and it has a schedule."
+					},
+					"error": {
+						"type": "string",
+						"description": "Why it does not load: nothing runs it then."
+					},
+					"schedule": {
+						"type": "array",
+						"description": "The schedules it runs on at the ref, the default branch; none at any other ref.",
+						"items": {
+							"type": "ref",
+							"ref": "#scheduleView"
+						}
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreid2dufkxsx6yz73vhwpw2zaexmllmuafrjmegafrc6vejcudxg3nm",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"main": [],
+		"scheduleView": [],
+		"workflowView": []
+	}
+}

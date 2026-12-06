@@ -1,0 +1,185 @@
+{
+	"authority": "did:plc:3tzbz4pml36u4mkresb6pdhv",
+	"schema": {
+		"lexicon": 1,
+		"id": "place.hud.app",
+		"description": "A frame app someone published for HUD to run: an HTML document in a sandboxed frame, and the kinds of entry it saves.",
+		"defs": {
+			"kind": {
+				"type": "object",
+				"description": "A kind of entry an app saves (place.hud.app.entry).",
+				"required": [
+					"name",
+					"def"
+				],
+				"properties": {
+					"def": {
+						"type": "unknown",
+						"description": "A lexicon object def (type object, its properties and which are required) each entry's data is checked against. A bytes field names its maxLength, and a kind's bytes fields hold at most 700000 bytes together."
+					},
+					"name": {
+						"type": "string",
+						"description": "Its name, a def's in the app's lexicon: 1 to 64 letters and digits in lowerCamelCase, as lap or bestLap.",
+						"maxLength": 64
+					}
+				}
+			},
+			"main": {
+				"type": "record",
+				"description": "Kept in the account that published it, keyed by a name it picks (1 to 64 of a-z, 0-9 and -), its address /a/<handle>/<key>. HUD reads it, and its blobs by CID, from that account's PDS (place.hud.getFrameApp), and runs its document with no network, no cookies and nothing of the page's. Republishing replaces it: entries name the version that wrote them.",
+				"key": "any",
+				"record": {
+					"type": "object",
+					"required": [
+						"name",
+						"html",
+						"kinds",
+						"createdAt"
+					],
+					"properties": {
+						"html": {
+							"type": "blob",
+							"description": "Its document, UTF-8, everything it loads inline: framed sandboxed, allowed scripts and nothing else.",
+							"accept": [
+								"text/html"
+							],
+							"maxSize": 2000000
+						},
+						"icon": {
+							"type": "blob",
+							"description": "Its icon, square.",
+							"accept": [
+								"image/png",
+								"image/webp"
+							],
+							"maxSize": 256000
+						},
+						"name": {
+							"type": "string",
+							"description": "What the app is called.",
+							"maxLength": 640,
+							"maxGraphemes": 64
+						},
+						"kinds": {
+							"type": "array",
+							"description": "The kinds of entry it saves, each checked against its def before it is written.",
+							"items": {
+								"type": "ref",
+								"ref": "#kind"
+							},
+							"minLength": 1,
+							"maxLength": 16
+						},
+						"reads": {
+							"type": "array",
+							"description": "Public collections it reads beyond its entries (place.hud.listAppRecords, place.hud.getAppRecords): anyone's records of them, from HUD's index and their PDSes. Not place.hud.* collections.",
+							"items": {
+								"type": "ref",
+								"ref": "#collection"
+							},
+							"maxLength": 16
+						},
+						"words": {
+							"type": "blob",
+							"description": "Its words, as a JSON object by language (en among them): each language's words by key, as the app reads them.",
+							"accept": [
+								"application/json"
+							],
+							"maxSize": 512000
+						},
+						"writes": {
+							"type": "array",
+							"description": "Collections it writes in the person's own repository beyond its entries (place.hud.createAppRecord, place.hud.deleteAppRecord), once they allow it: each one whose record lexicon HUD bundles, never HUD's own, com.atproto.* or app.bsky.actor.profile.",
+							"items": {
+								"type": "ref",
+								"ref": "#collection"
+							},
+							"maxLength": 8
+						},
+						"origins": {
+							"type": "array",
+							"description": "The https origins its document may load pictures, audio and video from, each one a view HUD trusts names: its frame's policy lets them in img-src and media-src alone, never to fetch, script or frame. None, where it is left out.",
+							"items": {
+								"type": "ref",
+								"ref": "#origin"
+							},
+							"maxLength": 8
+						},
+						"summary": {
+							"type": "string",
+							"description": "What it is, in a sentence or two, as its page and its link's preview say.",
+							"maxLength": 3000,
+							"maxGraphemes": 300
+						},
+						"writers": {
+							"type": "array",
+							"description": "Who may write its entries, when given: place.hud.createAppEntry refuses anyone else, and place.hud.listAppEntries leaves out others' entries. Anyone, where it is left out.",
+							"items": {
+								"type": "ref",
+								"ref": "#writer"
+							},
+							"maxLength": 200
+						},
+						"createdAt": {
+							"type": "string",
+							"format": "datetime"
+						}
+					}
+				}
+			},
+			"origin": {
+				"type": "object",
+				"description": "An origin an app loads media from.",
+				"required": [
+					"url"
+				],
+				"properties": {
+					"url": {
+						"type": "string",
+						"format": "uri",
+						"description": "https://host, or https://host:port: no path.",
+						"maxLength": 256
+					}
+				}
+			},
+			"writer": {
+				"type": "object",
+				"description": "An account an app lets write its entries.",
+				"required": [
+					"did"
+				],
+				"properties": {
+					"did": {
+						"type": "string",
+						"format": "did"
+					}
+				}
+			},
+			"collection": {
+				"type": "object",
+				"description": "A collection an app reads or writes beyond its entries.",
+				"required": [
+					"collection"
+				],
+				"properties": {
+					"collection": {
+						"type": "string",
+						"format": "nsid"
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreigod6eh5zev6pyf3rmcsm443akq7dhbg5h4nf7pu4lrxv4qol7poe",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"kind": [],
+		"main": [],
+		"origin": [],
+		"writer": [],
+		"collection": []
+	}
+}

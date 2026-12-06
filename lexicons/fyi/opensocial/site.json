@@ -1,0 +1,566 @@
+{
+	"authority": "did:plc:2gqnilpksz2e7faj3bwvo6qc",
+	"schema": {
+		"lexicon": 1,
+		"id": "fyi.opensocial.site",
+		"defs": {
+			"tab": {
+				"type": "object",
+				"required": [
+					"slug"
+				],
+				"properties": {
+					"ns": {
+						"type": "string",
+						"description": "Its own namespace: `t` and twelve letters and digits, under fyi.opensocial, where the kinds of record and methods its page makes up are named. The host gives it when the tab is first saved; it never changes, and is never another tab's.",
+						"maxLength": 13
+					},
+					"held": {
+						"type": "string",
+						"description": "The CID of a version undone: the host doesn't bring it in by itself again. Taking it by hand clears it.",
+						"maxLength": 128
+					},
+					"news": {
+						"type": "array",
+						"description": "Which of what it reads counts as something new in it: what makes its channel stand out, and a count beside it when it's for you.",
+						"items": {
+							"type": "ref",
+							"ref": "#news"
+						},
+						"maxLength": 10
+					},
+					"page": {
+						"type": "string",
+						"description": "One of the site's files to show, which tabs alike share (every event's tab, say). Read before the tab's own file and its template.",
+						"maxLength": 256
+					},
+					"slug": {
+						"type": "string",
+						"maxLength": 64
+					},
+					"about": {
+						"type": "string",
+						"description": "The one thing it is for, which its page shows: an event's or a chat room's URI in one of the group's spaces, a board's space, or a member's DID. Its tab comes and goes with it.",
+						"maxLength": 512
+					},
+					"calls": {
+						"type": "array",
+						"description": "The methods it may call for the viewer: the host's, and an app server's, like Bluesky's.",
+						"items": {
+							"type": "string",
+							"format": "nsid"
+						},
+						"maxLength": 50
+					},
+					"reads": {
+						"type": "array",
+						"description": "How what it keeps reads, where only its own method knows: what an AI app reads it as.",
+						"items": {
+							"type": "ref",
+							"ref": "#reads"
+						},
+						"maxLength": 10
+					},
+					"title": {
+						"type": "string",
+						"maxLength": 640,
+						"maxGraphemes": 64
+					},
+					"labels": {
+						"type": "array",
+						"description": "Its words for what it lets people do, by record kind or method.",
+						"items": {
+							"type": "ref",
+							"ref": "fyi.opensocial.template#label"
+						}
+					},
+					"public": {
+						"type": "ref",
+						"description": "Its public page: what everyone sees, at one address on the group's site, beside the tab in its channel. Only for a tab whose template has one.",
+						"ref": "#publicPage"
+					},
+					"accepts": {
+						"type": "array",
+						"description": "Drafts it takes that only its page makes into what it keeps: what an AI app may leave in it, for a member to add.",
+						"items": {
+							"type": "ref",
+							"ref": "#accept"
+						},
+						"maxLength": 10
+					},
+					"records": {
+						"type": "array",
+						"description": "Every kind of record it reads or writes, and where: nothing else is answered or done.",
+						"items": {
+							"type": "ref",
+							"ref": "fyi.opensocial.template#recordUse"
+						},
+						"maxLength": 60
+					},
+					"version": {
+						"type": "ref",
+						"description": "With a published template: that version of it only, a fyi.opensocial.templateVersion. What a template says its tab does counts only for a tab that names its version.",
+						"ref": "com.atproto.repo.strongRef"
+					},
+					"appviews": {
+						"type": "array",
+						"description": "The app servers it reads for the viewer, by the start of their methods' names. Bluesky's, for app.bsky, needs no naming.",
+						"items": {
+							"type": "ref",
+							"ref": "fyi.opensocial.site#appview"
+						},
+						"maxLength": 10
+					},
+					"formerly": {
+						"type": "array",
+						"description": "The addresses it was at before, `<channel>/<tab>`, the latest last: links to them still find it, until another tab is given one. The host keeps it.",
+						"items": {
+							"type": "string",
+							"maxLength": 129
+						},
+						"maxLength": 10
+					},
+					"previous": {
+						"type": "ref",
+						"description": "The version it was on before the host brought the one it's on in by itself, and when: what Undo puts back.",
+						"ref": "#tabUpdate"
+					},
+					"settings": {
+						"type": "unknown",
+						"description": "Its answers to what its template asks, by each one's key: some members' DIDs, a choice's value, on or off, or words. What's left out is the default."
+					},
+					"template": {
+						"type": "string",
+						"description": "Drawn from a template when the site has no page of its own for it: a bundled one by name, a published one by its fyi.opensocial.template's URI.",
+						"maxLength": 512
+					},
+					"groupWriters": {
+						"type": "array",
+						"description": "The roles that may write as the group what its template lets whoever sees it write: those of them that can see it. Without it, everyone who can see it; admins always may.",
+						"items": {
+							"type": "string",
+							"maxLength": 64
+						},
+						"maxLength": 20
+					}
+				}
+			},
+			"main": {
+				"type": "record",
+				"description": "A group's site, in its members space: channels of tabs, shown one at a time, each a whole HTML document drawn in a sandboxed frame. Authored by the group DID; written through putSite by whoever holds group.configure. Anyone else is handed only its public part, by the host. A group without one is shown the starter.",
+				"key": "literal:self",
+				"record": {
+					"type": "object",
+					"required": [
+						"channels",
+						"files",
+						"updatedAt"
+					],
+					"properties": {
+						"menu": {
+							"type": "array",
+							"description": "The public site's menu, in order, by its pages' paths: a page not listed comes after, in the order its tab is.",
+							"items": {
+								"type": "string",
+								"maxLength": 200
+							},
+							"maxLength": 50
+						},
+						"files": {
+							"type": "array",
+							"description": "Everything the site is made of, by path. A tab's page is `<channel>/<tab>.html`, or `<channel>/<tab>/index.html` with what it uses beside it; `site.css` is put in front of every tab.",
+							"items": {
+								"type": "ref",
+								"ref": "fyi.opensocial.defs#file"
+							},
+							"maxLength": 500
+						},
+						"theme": {
+							"type": "ref",
+							"ref": "#theme"
+						},
+						"updates": {
+							"type": "string",
+							"description": "How long a new version of a template its tabs are made from waits before it comes into them by itself: straight away (now), a day (day, the default), a week (week), or until whoever may change the site takes it (ask). A version that would let people do more than the one before always waits for them.",
+							"maxLength": 16,
+							"knownValues": [
+								"now",
+								"day",
+								"week",
+								"ask"
+							]
+						},
+						"channels": {
+							"type": "array",
+							"items": {
+								"type": "ref",
+								"ref": "#channel"
+							},
+							"maxLength": 50
+						},
+						"updatedAt": {
+							"type": "string",
+							"format": "datetime"
+						}
+					}
+				}
+			},
+			"news": {
+				"type": "object",
+				"required": [
+					"collection"
+				],
+				"properties": {
+					"answers": {
+						"type": "array",
+						"description": "Its fields that say what it answers, each a strongRef or an at-uri: one answering a record of yours is for you, as one whose mentions name you is.",
+						"items": {
+							"type": "string",
+							"maxLength": 64
+						},
+						"maxLength": 4
+					},
+					"activity": {
+						"type": "boolean",
+						"description": "Each new one is a line in the Activity of whoever asked for everything new in its channel: an event, a thread. Without it, new ones only make the tab stand out, as a chat's messages do."
+					},
+					"collection": {
+						"type": "string",
+						"format": "nsid",
+						"description": "A kind of record the tab reads from its place, as a lexicon would name it: one written there by someone else after you last looked is new to you."
+					}
+				}
+			},
+			"reads": {
+				"type": "object",
+				"required": [
+					"collection",
+					"summary",
+					"method"
+				],
+				"properties": {
+					"method": {
+						"type": "string",
+						"description": "The tab's own method that answers them, by its name: called as the reader with limit and cursor, it returns { records, cursor }.",
+						"maxLength": 64
+					},
+					"record": {
+						"type": "unknown",
+						"description": "Its shape, as a record lexicon's record."
+					},
+					"summary": {
+						"type": "string",
+						"description": "What it is, in a line.",
+						"maxGraphemes": 500
+					},
+					"collection": {
+						"type": "string",
+						"format": "nsid",
+						"description": "The kind it reads as, as a lexicon would name it."
+					}
+				}
+			},
+			"theme": {
+				"type": "object",
+				"description": "Colours, fonts and corners as CSS values, and what sits behind the tabs.",
+				"properties": {
+					"bg": {
+						"type": "string",
+						"maxLength": 200
+					},
+					"ink": {
+						"type": "string",
+						"maxLength": 200
+					},
+					"dark": {
+						"type": "ref",
+						"description": "The colours dark, said outright.",
+						"ref": "#colours"
+					},
+					"line": {
+						"type": "string",
+						"maxLength": 200
+					},
+					"light": {
+						"type": "ref",
+						"description": "The colours light, said outright.",
+						"ref": "#colours"
+					},
+					"muted": {
+						"type": "string",
+						"maxLength": 200
+					},
+					"accent": {
+						"type": "string",
+						"maxLength": 200
+					},
+					"radius": {
+						"type": "string",
+						"maxLength": 200
+					},
+					"surface": {
+						"type": "string",
+						"maxLength": 200
+					},
+					"fontBody": {
+						"type": "string",
+						"maxLength": 200
+					},
+					"accentInk": {
+						"type": "string",
+						"maxLength": 200
+					},
+					"direction": {
+						"type": "string",
+						"description": "What the site looks like, in a few sentences: its type, colours, layout and signature detail, which every page keeps to.",
+						"maxLength": 3200,
+						"maxGraphemes": 800
+					},
+					"wallpaper": {
+						"type": "string",
+						"description": "A built-in wallpaper by name, `banner` for the group's banner, or the path of an image in the site's files.",
+						"maxLength": 512
+					},
+					"appearance": {
+						"type": "string",
+						"description": "Light or dark as each viewer has it (auto, the default), or always one. The colours above are for whichever their background is; the other's are worked out from them, or given in light or dark.",
+						"maxLength": 16,
+						"knownValues": [
+							"auto",
+							"light",
+							"dark"
+						]
+					},
+					"fontDisplay": {
+						"type": "string",
+						"maxLength": 200
+					}
+				}
+			},
+			"accept": {
+				"type": "object",
+				"required": [
+					"collection",
+					"summary"
+				],
+				"properties": {
+					"files": {
+						"type": "array",
+						"description": "Kinds of record the tab writes whose files a draft of it may bring (their blob fields' accept and maxSize), for its page to put where its summary says.",
+						"items": {
+							"type": "string",
+							"format": "nsid"
+						},
+						"maxLength": 8
+					},
+					"record": {
+						"type": "unknown",
+						"description": "Its shape, as a record lexicon's record."
+					},
+					"changes": {
+						"type": "boolean",
+						"description": "Its page changes or removes one it has, when a draft names which (replaces, remove), as its summary says to name one."
+					},
+					"summary": {
+						"type": "string",
+						"description": "What it is, in a line: what an AI app reads to make one.",
+						"maxGraphemes": 500
+					},
+					"collection": {
+						"type": "string",
+						"format": "nsid",
+						"description": "Its kind, as a lexicon would name it."
+					}
+				}
+			},
+			"appview": {
+				"type": "object",
+				"description": "An app server a tab reads for the viewer: what its methods' names start with, and the service, by DID and id.",
+				"required": [
+					"prefix",
+					"service"
+				],
+				"properties": {
+					"prefix": {
+						"type": "string",
+						"description": "social.grain",
+						"maxLength": 253
+					},
+					"spaces": {
+						"type": "boolean",
+						"description": "Read only in the group's spaces, each time with a delegation token for the space from the viewer's account, rather than through their account's server: signing in to the site asks nothing more of their account for it."
+					},
+					"service": {
+						"type": "string",
+						"description": "did:web:grain.social#grain_appview",
+						"maxLength": 2048
+					}
+				}
+			},
+			"channel": {
+				"type": "object",
+				"required": [
+					"slug",
+					"tabs"
+				],
+				"properties": {
+					"id": {
+						"type": "string",
+						"description": "`c` and twelve letters and digits. The host gives it when the channel is first saved; it never changes, whatever the channel is called or wherever its address is, and is never another channel's.",
+						"maxLength": 13
+					},
+					"name": {
+						"type": "string",
+						"maxLength": 640,
+						"maxGraphemes": 64
+					},
+					"slug": {
+						"type": "string",
+						"description": "Lowercase letters, digits and dashes; its address within the site.",
+						"maxLength": 64
+					},
+					"tabs": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#tab"
+						},
+						"maxLength": 50
+					},
+					"roles": {
+						"type": "array",
+						"description": "Only for members with one of these roles, by the group's role ids: a channel for those who run part of the group. Without, for every member. A channel is always for the group: what everyone sees is a tab's public page.",
+						"items": {
+							"type": "string",
+							"maxLength": 128
+						},
+						"maxLength": 20
+					},
+					"formerly": {
+						"type": "array",
+						"description": "The slugs it had before, the latest last: links to them still find it, until another channel is given one. The host keeps it.",
+						"items": {
+							"type": "string",
+							"maxLength": 64
+						},
+						"maxLength": 10
+					}
+				}
+			},
+			"colours": {
+				"type": "object",
+				"description": "A theme's colours, as CSS colours.",
+				"properties": {
+					"bg": {
+						"type": "string",
+						"maxLength": 200
+					},
+					"ink": {
+						"type": "string",
+						"maxLength": 200
+					},
+					"line": {
+						"type": "string",
+						"maxLength": 200
+					},
+					"muted": {
+						"type": "string",
+						"maxLength": 200
+					},
+					"accent": {
+						"type": "string",
+						"maxLength": 200
+					},
+					"surface": {
+						"type": "string",
+						"maxLength": 200
+					},
+					"accentInk": {
+						"type": "string",
+						"maxLength": 200
+					}
+				}
+			},
+			"tabUpdate": {
+				"type": "object",
+				"description": "A version a tab was on, before the host changed it by itself.",
+				"required": [
+					"version",
+					"at"
+				],
+				"properties": {
+					"at": {
+						"type": "string",
+						"format": "datetime",
+						"description": "When it changed."
+					},
+					"pulled": {
+						"type": "boolean",
+						"description": "It changed because the version it was on was taken back by whoever shared it: this is that version."
+					},
+					"unsafe": {
+						"type": "boolean",
+						"description": "With pulled: it changed because the version it was on was labelled unsafe, by this host's moderators or a labeler the host follows, rather than taken back."
+					},
+					"version": {
+						"type": "ref",
+						"ref": "com.atproto.repo.strongRef"
+					}
+				}
+			},
+			"publicPage": {
+				"type": "object",
+				"required": [
+					"path"
+				],
+				"properties": {
+					"menu": {
+						"type": "boolean",
+						"description": "In the public site's menu, unless false: a page only linked to."
+					},
+					"path": {
+						"type": "string",
+						"description": "Where on the group's address: \"/\" for what visitors see first, or \"/blog\"; and every path under it the page doesn't share with another. One tab to an address.",
+						"maxLength": 200
+					},
+					"label": {
+						"type": "string",
+						"description": "Its name in the public site's menu; the tab's title without one.",
+						"maxLength": 640,
+						"maxGraphemes": 64
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreiffqnmjkmslt6gqm3eorbh7pvmrcvfhkin6bmi3rfqp4dlgvdrrhe",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"tab": [
+			"com.atproto.repo.strongRef",
+			"fyi.opensocial.template"
+		],
+		"main": [
+			"com.atproto.repo.strongRef",
+			"fyi.opensocial.defs",
+			"fyi.opensocial.template"
+		],
+		"news": [],
+		"reads": [],
+		"theme": [],
+		"accept": [],
+		"appview": [],
+		"channel": [
+			"com.atproto.repo.strongRef",
+			"fyi.opensocial.template"
+		],
+		"colours": [],
+		"tabUpdate": [
+			"com.atproto.repo.strongRef"
+		],
+		"publicPage": []
+	}
+}

@@ -1,0 +1,335 @@
+{
+	"authority": "did:plc:o3zuar7kk2mrz7d4sqxdisy2",
+	"schema": {
+		"lexicon": 1,
+		"id": "page.mooring.site",
+		"description": "Configuration for a Mooring site. The record at rkey 'self' is the owner's default site; other rkeys are reserved for possible future multi-site support.",
+		"defs": {
+			"rgb": {
+				"type": "object",
+				"required": [
+					"r",
+					"g",
+					"b"
+				],
+				"properties": {
+					"b": {
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 255
+					},
+					"g": {
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 255
+					},
+					"r": {
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 255
+					}
+				}
+			},
+			"link": {
+				"type": "object",
+				"required": [
+					"label",
+					"uri"
+				],
+				"properties": {
+					"uri": {
+						"type": "string",
+						"format": "uri",
+						"description": "Where the link goes. Browsers open http(s) URLs; other schemes are the client's problem.",
+						"maxLength": 2048
+					},
+					"label": {
+						"type": "string",
+						"description": "Link text, like 'Follow me on Blacksky'.",
+						"maxLength": 640,
+						"maxGraphemes": 64
+					}
+				}
+			},
+			"main": {
+				"type": "record",
+				"description": "A Mooring site. Every field except createdAt is optional: an empty record is a valid site, and the renderer falls back to the owner's profile records and a default section order.",
+				"key": "any",
+				"record": {
+					"type": "object",
+					"required": [
+						"createdAt"
+					],
+					"properties": {
+						"icon": {
+							"type": "blob",
+							"description": "Square image used as the site icon/favicon. Should be at least 256x256.",
+							"accept": [
+								"image/*"
+							],
+							"maxSize": 1000000
+						},
+						"name": {
+							"type": "string",
+							"description": "Site title. When absent, renderers should fall back to the owner's profile displayName or handle.",
+							"maxLength": 5000,
+							"maxGraphemes": 500
+						},
+						"links": {
+							"type": "array",
+							"description": "Links rendered as the site's closing actions, in order: where a visitor can follow or reach the owner, on whichever apps the owner chooses. When absent, renderers should fall back to a link to the owner's profile that works from any client.",
+							"items": {
+								"type": "ref",
+								"ref": "#link"
+							},
+							"maxLength": 5
+						},
+						"theme": {
+							"type": "ref",
+							"ref": "#theme"
+						},
+						"labels": {
+							"type": "union",
+							"refs": [
+								"com.atproto.label.defs#selfLabels"
+							]
+						},
+						"signOff": {
+							"type": "string",
+							"description": "Valediction rendered before the owner's name in the site's closing sign-off, like 'Warmly,'. When absent, the sign-off shows the name alone.",
+							"maxLength": 640,
+							"maxGraphemes": 64
+						},
+						"sections": {
+							"type": "array",
+							"description": "Ordered sections of the site, rendered top to bottom; order is array position. When absent, renderers should use a sensible default order based on which sources have data.",
+							"items": {
+								"type": "union",
+								"refs": [
+									"#heroSection",
+									"#postsSection",
+									"#writingSection",
+									"#careerSection",
+									"#pagesSection"
+								],
+								"closed": false
+							},
+							"maxLength": 50
+						},
+						"createdAt": {
+							"type": "string",
+							"format": "datetime",
+							"description": "Client-declared timestamp when this record was created."
+						},
+						"description": {
+							"type": "string",
+							"description": "Short description of the site, used for meta tags and previews.",
+							"maxLength": 30000,
+							"maxGraphemes": 3000
+						},
+						"contactEmail": {
+							"type": "string",
+							"description": "Public contact email, rendered as a contact affordance on the site. Publishing an address here makes it world-readable.",
+							"maxLength": 2540,
+							"maxGraphemes": 254
+						},
+						"discoverable": {
+							"type": "boolean",
+							"description": "Default true when absent. When false, the renderer emits noindex directives for the site. Does not affect the public visibility of the underlying atproto records."
+						}
+					}
+				}
+			},
+			"theme": {
+				"type": "object",
+				"description": "Theme selection and overrides. All fields optional; renderer defaults apply.",
+				"properties": {
+					"colors": {
+						"type": "ref",
+						"ref": "#colors"
+					},
+					"preset": {
+						"type": "string",
+						"description": "Named theme preset. Unknown values should fall back to the renderer's default preset.",
+						"knownValues": [
+							"classic"
+						]
+					}
+				}
+			},
+			"colors": {
+				"type": "object",
+				"description": "Semantic color overrides, mirroring the role vocabulary of site.standard.theme.basic. Any subset may be set.",
+				"properties": {
+					"accent": {
+						"type": "union",
+						"description": "Color used for links and button backgrounds.",
+						"refs": [
+							"#rgb"
+						],
+						"closed": false
+					},
+					"background": {
+						"type": "union",
+						"description": "Color used for content background.",
+						"refs": [
+							"#rgb"
+						],
+						"closed": false
+					},
+					"foreground": {
+						"type": "union",
+						"description": "Color used for content text.",
+						"refs": [
+							"#rgb"
+						],
+						"closed": false
+					},
+					"accentForeground": {
+						"type": "union",
+						"description": "Color used for button text.",
+						"refs": [
+							"#rgb"
+						],
+						"closed": false
+					}
+				}
+			},
+			"heroSection": {
+				"type": "object",
+				"description": "Introductory section rendered from the owner's profile records (app.bsky.actor.profile, with id.sifa.profile.self as professional-context overlay when present).",
+				"properties": {
+					"style": {
+						"type": "string",
+						"description": "Banner treatment when the profile carries a banner: 'band' renders it full-width above the heading, 'postcard' renders it as a framed photograph beside the heading. Default 'band'. Without a banner both fall back to the avatar-led hero.",
+						"knownValues": [
+							"band",
+							"postcard"
+						]
+					},
+					"title": {
+						"type": "string",
+						"description": "Heading override. When absent, renderers should fall back to profile data.",
+						"maxLength": 1280,
+						"maxGraphemes": 128
+					},
+					"tagline": {
+						"type": "string",
+						"description": "Short line under the heading. When absent, renderers should fall back to the profile description or sifa headline.",
+						"maxLength": 3000,
+						"maxGraphemes": 300
+					},
+					"showAvatar": {
+						"type": "boolean",
+						"description": "Default true when absent."
+					}
+				}
+			},
+			"pagesSection": {
+				"type": "object",
+				"description": "Listing of the site's authored page.mooring.page records.",
+				"properties": {
+					"pages": {
+						"type": "array",
+						"description": "Explicit ordered list of page records (AT-URIs) to show. Renderers should skip dangling references. When absent, all public pages are listed in a renderer-defined order.",
+						"items": {
+							"type": "string",
+							"format": "at-uri"
+						},
+						"maxLength": 100
+					},
+					"title": {
+						"type": "string",
+						"maxLength": 1280,
+						"maxGraphemes": 128
+					}
+				}
+			},
+			"postsSection": {
+				"type": "object",
+				"description": "Recent microblog posts from the owner's app.bsky.feed.post collection.",
+				"properties": {
+					"limit": {
+						"type": "integer",
+						"description": "Maximum number of posts to display. Renderer default applies when absent.",
+						"minimum": 1,
+						"maximum": 50
+					},
+					"title": {
+						"type": "string",
+						"maxLength": 1280,
+						"maxGraphemes": 128
+					}
+				}
+			},
+			"careerSection": {
+				"type": "object",
+				"description": "Professional profile rendered from the owner's id.sifa.* records.",
+				"properties": {
+					"parts": {
+						"type": "array",
+						"description": "Which parts of the sifa profile to render, in order. When absent, renderers should show the parts that have data, in a default order.",
+						"items": {
+							"type": "string",
+							"knownValues": [
+								"positions",
+								"education",
+								"skills",
+								"projects",
+								"certifications",
+								"publications"
+							]
+						},
+						"maxLength": 10
+					},
+					"title": {
+						"type": "string",
+						"maxLength": 1280,
+						"maxGraphemes": 128
+					}
+				}
+			},
+			"writingSection": {
+				"type": "object",
+				"description": "Long-form writing from the owner's site.standard.document collection (with pub.leaflet.* legacy records as fallback).",
+				"properties": {
+					"limit": {
+						"type": "integer",
+						"description": "Maximum number of documents to display. Renderer default applies when absent.",
+						"minimum": 1,
+						"maximum": 50
+					},
+					"title": {
+						"type": "string",
+						"maxLength": 1280,
+						"maxGraphemes": 128
+					},
+					"publication": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "AT-URI of a site.standard.publication record to scope the listing to. When absent, renderers should list the owner's documents across publications."
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreibiw5jubytubofbeinz65tubgj533jyeczd25vcp3qmxnr5srw6fa",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"rgb": [],
+		"link": [],
+		"main": [
+			"com.atproto.label.defs"
+		],
+		"theme": [],
+		"colors": [],
+		"heroSection": [],
+		"pagesSection": [],
+		"postsSection": [],
+		"careerSection": [],
+		"writingSection": []
+	}
+}

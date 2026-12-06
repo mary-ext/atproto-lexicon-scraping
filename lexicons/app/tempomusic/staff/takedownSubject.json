@@ -1,0 +1,105 @@
+{
+	"authority": "did:plc:pxsuqmultto34oks44m2lgxm",
+	"schema": {
+		"lexicon": 1,
+		"id": "app.tempomusic.staff.takedownSubject",
+		"defs": {
+			"main": {
+				"type": "procedure",
+				"description": "Flip `moderation_status` on a subject row to a non-zero takedown class. Read paths immediately refuse to serve the subject (404 on getPost / getReply / actor reads). Re-takedown against an already-taken-down subject is permitted as a severity escalation (e.g. `reported` → `legalHold`) or to amend the reason; each call writes a new audit row. Scoped to the subject row ONLY: an account takedown flips the profile row (offensive avatar/bio case) and does not touch the account's content — hiding everything an account produced is the job of suspendAccount/banAccount, which are enforced at read time, trivially reversible and cover content posted while sanctioned. Requires the caller to be an active moderator.",
+				"input": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"subject",
+							"class",
+							"reason"
+						],
+						"properties": {
+							"class": {
+								"type": "ref",
+								"ref": "app.tempomusic.staff.defs#takedownClass"
+							},
+							"reason": {
+								"type": "string",
+								"description": "Free-text reason recorded in the audit log. Mandatory.",
+								"maxLength": 1000
+							},
+							"subject": {
+								"type": "union",
+								"refs": [
+									"app.tempomusic.moderation.defs#postSubject",
+									"app.tempomusic.moderation.defs#replySubject",
+									"app.tempomusic.moderation.defs#accountSubject"
+								]
+							},
+							"notifyUser": {
+								"type": "boolean",
+								"description": "When true, persist a moderation notice addressed to the affected user (content author or account holder). Delivery is out of scope.",
+								"default": false
+							},
+							"closeAttachedReports": {
+								"type": "boolean",
+								"description": "When true, all reports against this subject still in `open` or `underReview` are marked `actioned` in the same transaction; each closed report gets a `reportClosedByCascade` audit row linked to the takedown's audit id.",
+								"default": true
+							}
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"moderationStatus",
+							"attachedReportsClosed",
+							"auditEntryId"
+						],
+						"properties": {
+							"auditEntryId": {
+								"type": "integer",
+								"minimum": 1
+							},
+							"moderationStatus": {
+								"type": "integer",
+								"description": "Final moderation_status value on the subject row. 1 = reported, 2 = tagged, 3 = legalHold.",
+								"minimum": 1
+							},
+							"attachedReportsClosed": {
+								"type": "integer",
+								"description": "Number of attached reports auto-closed in this transaction. Zero when closeAttachedReports=false, or when there were no open/under-review reports to close.",
+								"minimum": 0
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "Forbidden",
+						"description": "Caller is not an active moderator."
+					},
+					{
+						"name": "InvalidRequest",
+						"description": "Malformed request: missing required field, or invalid takedown class."
+					},
+					{
+						"name": "SubjectNotFound",
+						"description": "The subject does not resolve to any row in the AppView projection."
+					}
+				]
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreid5wwq2vieics4om7aigm3kmbl5in6uykj32zpfiwqoygd6nq4nwq",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"main": [
+			"app.tempomusic.moderation.defs",
+			"app.tempomusic.staff.defs"
+		]
+	}
+}

@@ -1,0 +1,126 @@
+{
+	"authority": "did:plc:3tzbz4pml36u4mkresb6pdhv",
+	"schema": {
+		"lexicon": 1,
+		"id": "place.hud.getLogs",
+		"description": "The lines this HUD server logged, for its operators.",
+		"defs": {
+			"line": {
+				"type": "object",
+				"description": "One line, as logged.",
+				"required": [
+					"line"
+				],
+				"properties": {
+					"line": {
+						"type": "unknown",
+						"description": "The JSON line, as written to the log: its timestamp, level, message, target, trace_id and the fields the event had."
+					}
+				}
+			},
+			"main": {
+				"type": "query",
+				"description": "The lines this server logged, oldest first: all of one request's by its trace, or the last of a message, a level or a duration. Requires auth as one of the accounts the server names as its operators (HUD_OPERATOR_DIDS): the workspace's web session (its cookie) or a HUD access token as Bearer. Kept while HUD_LOGS is on, for 30 days at most. Each read is itself logged, with who asked and for what.",
+				"parameters": {
+					"type": "params",
+					"properties": {
+						"level": {
+							"type": "string",
+							"description": "Only lines at this level or above.",
+							"maxLength": 16,
+							"knownValues": [
+								"error",
+								"warn",
+								"info",
+								"debug",
+								"trace"
+							]
+						},
+						"limit": {
+							"type": "integer",
+							"description": "How many, the last of those asked for. Unless given, 500 for a trace, so a request's lines come whole, and 100 otherwise.",
+							"minimum": 1,
+							"maximum": 500
+						},
+						"minMs": {
+							"type": "integer",
+							"description": "Only lines that took this many milliseconds or more.",
+							"minimum": 0
+						},
+						"trace": {
+							"type": "string",
+							"description": "All of one request's lines, by the trace ID each carries and its answer's x-trace-id names.",
+							"maxLength": 64
+						},
+						"message": {
+							"type": "string",
+							"description": "Only lines with this message.",
+							"maxLength": 200,
+							"knownValues": [
+								"request",
+								"outgoing",
+								"mcp tool",
+								"mcp tool failed",
+								"mcp error",
+								"logs read",
+								"summary: requests",
+								"summary: outgoing",
+								"summary: cache"
+							]
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"lines"
+						],
+						"properties": {
+							"lines": {
+								"type": "array",
+								"description": "The lines asked for, oldest first.",
+								"items": {
+									"type": "ref",
+									"ref": "#line"
+								}
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "AuthRequired",
+						"description": "No live web session or HUD access token: sign in."
+					},
+					{
+						"name": "Forbidden",
+						"description": "The account is not one of this server's operators."
+					},
+					{
+						"name": "NotFound",
+						"description": "This server keeps no lines (HUD_LOGS is off)."
+					},
+					{
+						"name": "InvalidRequest",
+						"description": "None of trace, message, level and minMs was given."
+					},
+					{
+						"name": "LogsUnreadable",
+						"description": "The server could not read the lines it keeps."
+					}
+				]
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreiemxzhdqdx2thvnvb7hw5yyb63rjo6nb3nhzj3fn3a2zemhvihlwa",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"line": [],
+		"main": []
+	}
+}

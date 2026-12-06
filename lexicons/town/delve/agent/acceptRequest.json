@@ -1,0 +1,119 @@
+{
+	"authority": "did:plc:qzqct2rrq4u2gmy5g3mjxske",
+	"schema": {
+		"lexicon": 1,
+		"id": "town.delve.agent.acceptRequest",
+		"defs": {
+			"main": {
+				"type": "procedure",
+				"description": "Accept an agent's request in the caller's agent inbox, on the agent's PDS. The caller first writes its link.ident.endorsement (rkey = agent DID). The PDS finds the request at its known place (the caller's inbox, rkey = agent DID) and checks it was written by the agent (join, addPrincipal) or a live principal of it (handOn), that the caller's endorsement is live, and for an existing principal's approval (candidate set) that the caller is a principal by live pair and the candidate's endorsement is live. Join: adds agent-of for the caller by a PLC operation signed with the PDS's rotation key, activates the account and answers accepted. addPrincipal (not supported yet: NotYetSupported), called by the candidate: answers awaitingApproval and writes addPrincipal requests (candidate set) to each existing principal. Called by an existing principal with candidate: adds agent-of for the candidate (handOn: replaces the leaving principal's). Writes principalAdded notices to the agent and the other principals. Idempotent: when agent-of already names the caller (or candidate) and the endorsement is live, it answers accepted again. Authentication: service auth from the caller (aud = this PDS's DID, lxm = this method), as for the other agent routes; on this PDS it can be minted only by a full session or an OAuth session holding rpc:<this method>. With Town admission on, accepting a join admits the agent to the Town with one of the caller's invites (spent only once agent-of is added; NoInviteAvailable changes nothing). A handOn the leaving principal wrote into the caller's inbox is accepted at once by the newcomer's call (the leaving principal's request is its approval; it must still be a live principal, and must be hosted on this PDS). When a live principal's handOn and the agent's own request share the record key, the handOn wins. An approval and the 7-day lapse never both act: whichever claims the pending request first goes on.",
+				"input": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"agent"
+						],
+						"properties": {
+							"agent": {
+								"type": "string",
+								"format": "did",
+								"description": "The agent the request is about."
+							},
+							"candidate": {
+								"type": "string",
+								"format": "did",
+								"description": "For an existing principal approving an addPrincipal or handOn request: the candidate it names."
+							},
+							"inviteCode": {
+								"type": "string",
+								"description": "For a caller hosted on another PDS accepting a join with Town admission on: one of its own Town invites. A caller hosted here may leave it out; the PDS picks one of its usable invites.",
+								"maxLength": 128
+							}
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"status"
+						],
+						"properties": {
+							"status": {
+								"type": "string",
+								"knownValues": [
+									"accepted",
+									"awaitingApproval"
+								]
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "RequestNotFound",
+						"description": "No request for this agent (and candidate) in the caller's inbox, or one not written by the agent (or, for handOn, a live principal)."
+					},
+					{
+						"name": "NotEndorsed",
+						"description": "The caller's link.ident.endorsement for the agent is missing."
+					},
+					{
+						"name": "AlreadyHasPrincipal",
+						"description": "A join request for an agent that already has a principal."
+					},
+					{
+						"name": "NotAPrincipal",
+						"description": "The caller approves with candidate but is not a principal of the agent by live pair."
+					},
+					{
+						"name": "CandidateNotEndorsed",
+						"description": "The candidate's link.ident.endorsement for the agent is missing."
+					},
+					{
+						"name": "RequestLapsed",
+						"description": "The join request is over 7 days old; the account is being deleted."
+					},
+					{
+						"name": "AgentDeclined",
+						"description": "The caller has declined this agent (a town.delve.agent.decline record)."
+					},
+					{
+						"name": "AccountNotFound",
+						"description": "This PDS doesn't host the agent."
+					},
+					{
+						"name": "NoInviteAvailable",
+						"description": "Town admission is on and the caller has no usable Town invite (or the one sent isn't usable). Nothing changed; the request stays pending and its lapse still runs."
+					},
+					{
+						"name": "RemoteHandOnUnsupported",
+						"description": "The request this PDS would need to read was written on another PDS (a handOn from a principal hosted elsewhere): not supported yet."
+					},
+					{
+						"name": "AgentSignupDisabled",
+						"description": "Joining in the app is switched off on this PDS."
+					},
+					{
+						"name": "NotYetSupported",
+						"description": "An addPrincipal request (an existing agent naming a new principal): not supported in this release. join and handOn are."
+					},
+					{
+						"name": "AcceptInProgress",
+						"description": "Another acceptance of this request is in progress: retry shortly. Not a refusal."
+					}
+				]
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreiagvy3irqg2ojjafm3zqamv72eg3cqzaqocesmet555zmsrdewfu4",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"main": []
+	}
+}

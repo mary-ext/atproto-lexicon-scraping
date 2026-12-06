@@ -1,0 +1,140 @@
+{
+	"authority": "did:plc:ollch4g7tes2reb5eceiwuol",
+	"schema": {
+		"lexicon": 1,
+		"id": "pet.trezy.resolveFeeding",
+		"defs": {
+			"drop": {
+				"type": "object",
+				"required": [
+					"rkey",
+					"food",
+					"x",
+					"droppedAt"
+				],
+				"properties": {
+					"x": {
+						"type": "integer"
+					},
+					"food": {
+						"type": "string"
+					},
+					"rkey": {
+						"type": "string"
+					},
+					"droppedAt": {
+						"type": "string",
+						"format": "datetime"
+					}
+				}
+			},
+			"main": {
+				"type": "procedure",
+				"description": "Settle what happened in the terrarium while nobody was watching, and report the state feeding needs. Called on load. HappyView has no scheduler — the only job trigger is job.run:<type>, fired by jobs.create — so an absence is replayed here rather than ticked by a cron. The player cannot tell the difference: they close the tab with four morsels down and come back to find the pets fed and one morsel left. What they gain is that the gap is computed at the moment it can be REPORTED, and that resolution runs while their OAuth session is definitely alive, which a background job could not rely on.",
+				"input": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [],
+						"properties": {}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [],
+						"properties": {
+							"drops": {
+								"type": "array",
+								"description": "The terrarium as it stands AFTER resolution: the client's opening morsel list, so load is one call rather than two.",
+								"items": {
+									"type": "ref",
+									"ref": "#drop"
+								}
+							},
+							"eaten": {
+								"type": "array",
+								"description": "What was eaten during the absence, in the order the replay filed it — the homecoming's material. Empty when nothing was. NOT sorted: the walk offers each morsel to the hungriest pet, and the sleep rule advances a feed past a nap, so an entry can be dated EARLIER than the one before it. It read \"oldest first\", which was an adoption-clamp edge case before sleep and is now wrong about a quarter of a mixed terrarium's feeds. A caller that needs chronological order must sort.",
+								"items": {
+									"type": "ref",
+									"ref": "#eaten"
+								}
+							},
+							"error": {
+								"type": "string",
+								"description": "Present instead of the answer. A stable machine code the client branches on — add codes, never rename them. ⚠ THE CLIENT MUST TREAT A REFUSAL AS 'UNKNOWN', NEVER AS 'NOBODY IS HUNGRY': the first stops pets claiming food, the second would render a world where nothing is ever hungry and quietly disable feeding.",
+								"knownValues": [
+									"not-authenticated",
+									"unavailable"
+								]
+							},
+							"message": {
+								"type": "string"
+							},
+							"deadlines": {
+								"type": "array",
+								"description": "How long until each staged pet may be fed again. ⚠ EVERY STAGED PET APPEARS HERE, INCLUDING ONES THAT DID NOT EAT. The client reads a pet missing from this list as 'not known yet' and excludes it from claiming food entirely, so an omission is a pet that can never be fed. This is also the only thing that tells a client every pet's cooldown at once: getPets returns at-uris only, and getStats answers for one pet.",
+								"items": {
+									"type": "ref",
+									"ref": "#deadline"
+								}
+							}
+						}
+					}
+				}
+			},
+			"eaten": {
+				"type": "object",
+				"required": [
+					"pet",
+					"food",
+					"eatenAt"
+				],
+				"properties": {
+					"pet": {
+						"type": "string",
+						"format": "at-uri"
+					},
+					"food": {
+						"type": "string"
+					},
+					"eatenAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "When the pet would have eaten it — in the past, since the whole point is that this already happened. The matching pet.trezy.activity carries the same value as its createdAt."
+					}
+				}
+			},
+			"deadline": {
+				"type": "object",
+				"required": [
+					"pet",
+					"feedCooldownRemaining"
+				],
+				"properties": {
+					"pet": {
+						"type": "string",
+						"format": "at-uri"
+					},
+					"feedCooldownRemaining": {
+						"type": "integer",
+						"description": "Seconds until this pet may be fed again; 0 means hungry now. Named to match getStats, which reports the same quantity for a single pet.",
+						"minimum": 0
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreigh6eldaolumyn4wdg4hrib67nsi2plqfc3yd4zd7gkwqfrxr6s6e",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"drop": [],
+		"main": [],
+		"eaten": [],
+		"deadline": []
+	}
+}

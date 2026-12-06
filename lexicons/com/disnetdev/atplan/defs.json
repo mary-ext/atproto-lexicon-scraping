@@ -1,0 +1,138 @@
+{
+	"authority": "did:plc:4vjd3fe2cgzq5d24j4f3zvar",
+	"schema": {
+		"lexicon": 1,
+		"id": "com.disnetdev.atplan.defs",
+		"description": "Shared definitions for atplan records.",
+		"defs": {
+			"via": {
+				"type": "object",
+				"description": "Attribution for a write made by software on the repo owner's behalf (an agent, MCP server, CLI). Absent means the owner wrote it directly. Agents with their own DIDs don't need this: they write to their own repo and are listed in the plan's members.",
+				"required": [
+					"tool"
+				],
+				"properties": {
+					"tool": {
+						"type": "string",
+						"description": "The client that made the write, e.g. 'atplan-mcp', 'claude-code'.",
+						"maxLength": 640,
+						"maxGraphemes": 64
+					},
+					"model": {
+						"type": "string",
+						"description": "Model identifier, if an AI model drove the write.",
+						"maxLength": 640,
+						"maxGraphemes": 64
+					},
+					"session": {
+						"type": "string",
+						"format": "uri",
+						"description": "Link to the agent session or run that produced the write, if one exists."
+					}
+				}
+			},
+			"link": {
+				"type": "object",
+				"description": "A pointer to an external artifact: a repo, issue, PR, commit, doc, design, etc. Task-level work lives in these systems; atplan links to it rather than duplicating it.",
+				"required": [
+					"uri"
+				],
+				"properties": {
+					"uri": {
+						"type": "string",
+						"format": "uri",
+						"description": "https:// URL or at:// URI (e.g. a Tangled repo or issue record)."
+					},
+					"kind": {
+						"type": "string",
+						"maxLength": 64,
+						"knownValues": [
+							"repo",
+							"issue",
+							"pullRequest",
+							"commit",
+							"doc",
+							"design",
+							"discussion",
+							"other"
+						]
+					},
+					"title": {
+						"type": "string",
+						"maxLength": 1000,
+						"maxGraphemes": 100
+					}
+				}
+			},
+			"status": {
+				"type": "string",
+				"description": "Lifecycle of a goal. 'blocked' is intentionally absent: it is derived from dependencies, never stored.",
+				"maxLength": 32,
+				"knownValues": [
+					"proposed",
+					"planned",
+					"inProgress",
+					"done",
+					"dropped"
+				]
+			},
+			"dependency": {
+				"type": "object",
+				"description": "An outgoing edge: the containing goal cannot be completed until `subject` is done. Edges are owned by the dependent goal, so any author can depend on goals in any repo, including goals in other people's plans.",
+				"required": [
+					"subject"
+				],
+				"properties": {
+					"note": {
+						"type": "string",
+						"description": "Why this dependency exists.",
+						"maxLength": 3000,
+						"maxGraphemes": 300
+					},
+					"subject": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "The goal being depended on. A plain at-uri (not a strongRef) because the edge targets the live goal, not a specific version of it."
+					},
+					"strength": {
+						"type": "string",
+						"description": "hard (default): truly blocks. soft: should come first, but work can proceed.",
+						"maxLength": 32,
+						"knownValues": [
+							"hard",
+							"soft"
+						]
+					}
+				}
+			},
+			"statusChange": {
+				"type": "object",
+				"required": [
+					"to"
+				],
+				"properties": {
+					"to": {
+						"type": "ref",
+						"ref": "#status"
+					},
+					"from": {
+						"type": "ref",
+						"ref": "#status"
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreia6xiye4z57k6i4knw23ibf5gcw5re7lbwl2yftszvixas2goxsou",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"via": [],
+		"link": [],
+		"status": [],
+		"dependency": [],
+		"statusChange": []
+	}
+}

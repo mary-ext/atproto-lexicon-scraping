@@ -1,0 +1,177 @@
+{
+	"authority": "did:plc:4xoefmmbsulm4xns3kbb6mnk",
+	"schema": {
+		"lexicon": 1,
+		"id": "org.governedcrossing.temp.crossingRecord",
+		"defs": {
+			"main": {
+				"type": "record",
+				"description": "DRAFT in the temp namespace; may change without notice. A projection of a seam:CrossingRecord whose canonical copy lives on the emitting party's own substrate. Published publicly only when the crossing itself was public and, for a substrate crossing, only once it completed; records of blocked gate checks are never published. Private crossings publish at most an org.governedcrossing.temp.commitment. Crossing records are intentionally non-repudiable (every record carries the emitter's inline signature), a deliberate difference from permissioned-space deniability. They carry digests and references of what crossed, never the crossed content. Value lists are open; a record conforms only when it uses the registered values of the seam:CrossingRecord vocabulary. See CONFORMANCE.md.",
+				"key": "tid",
+				"record": {
+					"type": "object",
+					"required": [
+						"recordId",
+						"recordType",
+						"emittedAt",
+						"emittedBy",
+						"provenanceStatus",
+						"governanceEvent",
+						"boundType"
+					],
+					"properties": {
+						"salt": {
+							"type": "bytes",
+							"description": "Random salt, at least 16 bytes, generated fresh for each record at emission. Every conformant record carries one (see CONFORMANCE.md), so that a predictable record, or a reference to it, cannot be confirmed by guessing.",
+							"minLength": 16,
+							"maxLength": 64
+						},
+						"recordId": {
+							"type": "string",
+							"format": "uri",
+							"description": "Substrate-independent identifier of the canonical record; not the AT-URI of this projection.",
+							"maxLength": 2048
+						},
+						"boundType": {
+							"type": "string",
+							"description": "Exposure claim. Ordered by admissible claim strength: exposure-unbounded < exposure-upper-bound < confirmation < attestation. The value must match the architecture's actual enforcement; overclaiming is inadmissible.",
+							"maxLength": 64,
+							"knownValues": [
+								"exposure-unbounded",
+								"exposure-upper-bound",
+								"confirmation",
+								"attestation"
+							]
+						},
+						"emittedAt": {
+							"type": "string",
+							"format": "datetime",
+							"description": "Author-declared."
+						},
+						"emittedBy": {
+							"type": "string",
+							"format": "did",
+							"description": "Emitting party; also the `$sig.repository` value for every signature on this record."
+						},
+						"chainDepth": {
+							"type": "integer",
+							"description": "Required when chainReference is present.",
+							"minimum": 0
+						},
+						"recordType": {
+							"type": "string",
+							"maxLength": 64,
+							"knownValues": [
+								"gate-check",
+								"lineage",
+								"provenance",
+								"verification",
+								"term-amendment",
+								"objection",
+								"consent",
+								"resolution",
+								"standing-registry-entry",
+								"delegation",
+								"crossing-intent",
+								"crossing-completion"
+							]
+						},
+						"signatures": {
+							"type": "array",
+							"description": "Attestation Specification v1.0 signatures array. A conformant crossing record carries the emitter's inline signature (role emitter). On private crossings countersignatures are inline only; remote strongRef countersignatures only on public crossings. A strongRef to the emitter's own commitment is permitted.",
+							"items": {
+								"type": "union",
+								"refs": [
+									"org.governedcrossing.temp.defs#signature",
+									"com.atproto.repo.strongRef"
+								]
+							},
+							"maxLength": 16
+						},
+						"supersededBy": {
+							"type": "string",
+							"format": "uri",
+							"description": "Required when provenanceStatus is superseded.",
+							"maxLength": 2048
+						},
+						"evidenceDecay": {
+							"type": "string",
+							"description": "ISO 8601 date after which the record's claims require re-verification.",
+							"maxLength": 64
+						},
+						"chainReference": {
+							"type": "ref",
+							"description": "Immediately upstream record, by recordId and link CID. Required on a crossing-completion, naming its crossing-intent.",
+							"ref": "org.governedcrossing.temp.defs#recordRef"
+						},
+						"crossingIntent": {
+							"type": "ref",
+							"description": "Required when recordType is crossing-intent.",
+							"ref": "org.governedcrossing.temp.defs#crossingIntent"
+						},
+						"governanceEvent": {
+							"type": "string",
+							"maxLength": 64,
+							"knownValues": [
+								"gate-check",
+								"schema-change",
+								"action-provenance",
+								"code-change-verification",
+								"term-amendment-proposal",
+								"term-amendment-objection",
+								"term-amendment-consent",
+								"term-amendment-resolution",
+								"standing-constitution",
+								"standing-amendment",
+								"delegation-grant",
+								"substrate-crossing"
+							]
+						},
+						"provenanceStatus": {
+							"type": "string",
+							"maxLength": 32,
+							"knownValues": [
+								"asserted",
+								"confirmed",
+								"contested",
+								"superseded"
+							]
+						},
+						"lineageAnchorType": {
+							"type": "string",
+							"description": "Required when chainReference is present. witness-signed and timestamp-signed are locked pending infrastructure; countersignatures do not unlock them.",
+							"maxLength": 32,
+							"knownValues": [
+								"author-declared",
+								"witness-signed",
+								"timestamp-signed"
+							]
+						},
+						"crossingCompletion": {
+							"type": "ref",
+							"description": "Required when recordType is crossing-completion.",
+							"ref": "org.governedcrossing.temp.defs#crossingCompletion"
+						},
+						"provenanceStatusBasis": {
+							"type": "string",
+							"description": "Required when provenanceStatus is not asserted.",
+							"maxLength": 1000,
+							"maxGraphemes": 300
+						}
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreiep5h3xg74l7lbewb7yaoepguap7vsf3hmpdtgggk7obyhturakwe",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"main": [
+			"com.atproto.repo.strongRef",
+			"org.governedcrossing.temp.defs"
+		]
+	}
+}

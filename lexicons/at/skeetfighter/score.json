@@ -1,0 +1,257 @@
+{
+	"authority": "did:plc:xa2u22z7m4qgaaxxy3kjyqs4",
+	"schema": {
+		"lexicon": 1,
+		"id": "at.skeetfighter.score",
+		"description": "One saved scoring attempt in Skeet Fighter II arcade mode, by the account that owns the record.",
+		"defs": {
+			"cpu": {
+				"type": "object",
+				"required": [
+					"behaviour",
+					"archetype",
+					"level"
+				],
+				"properties": {
+					"level": {
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 10
+					},
+					"archetype": {
+						"type": "string",
+						"maxLength": 32,
+						"knownValues": [
+							"rushdown",
+							"zoner",
+							"turtle",
+							"wildcard"
+						]
+					},
+					"behaviour": {
+						"type": "string",
+						"maxLength": 32,
+						"knownValues": [
+							"normal",
+							"still",
+							"block"
+						]
+					}
+				}
+			},
+			"main": {
+				"type": "record",
+				"description": "A scoring attempt: a run's score up to a game over, a clear, a quit, or the moment a continue reset the score.",
+				"key": "tid",
+				"record": {
+					"type": "object",
+					"required": [
+						"score",
+						"outcome",
+						"runId",
+						"fighter",
+						"matches",
+						"gameVersion",
+						"replay",
+						"createdAt"
+					],
+					"properties": {
+						"runId": {
+							"type": "string",
+							"description": "A TID shared by every attempt in one arcade run.",
+							"maxLength": 32
+						},
+						"score": {
+							"type": "integer",
+							"description": "Points scored in this attempt.",
+							"minimum": 0,
+							"maximum": 99999999
+						},
+						"replay": {
+							"type": "blob",
+							"description": "Player 1's button presses for every match, in the SF2R format (see lexicons/README.md).",
+							"accept": [
+								"application/octet-stream"
+							],
+							"maxSize": 1000000
+						},
+						"fighter": {
+							"type": "string",
+							"format": "did",
+							"description": "The account whose fighter the player used."
+						},
+						"matches": {
+							"type": "array",
+							"description": "Every match fought in this attempt, in order.",
+							"items": {
+								"type": "ref",
+								"ref": "#match"
+							},
+							"maxLength": 16
+						},
+						"outcome": {
+							"type": "string",
+							"description": "How the attempt ended: beat the final boss, game over, banked just before a continue reset the score, or quit from the pause menu.",
+							"knownValues": [
+								"cleared",
+								"gameOver",
+								"continued",
+								"quit"
+							]
+						},
+						"segment": {
+							"type": "integer",
+							"description": "Which attempt within the run (0 = first).",
+							"minimum": 0
+						},
+						"perfects": {
+							"type": "integer",
+							"description": "Rounds won without taking damage.",
+							"minimum": 0
+						},
+						"createdAt": {
+							"type": "string",
+							"format": "datetime",
+							"description": "When the attempt ended."
+						},
+						"gameVersion": {
+							"type": "string",
+							"description": "Game version and short commit, e.g. 1.0.0+e5d5c42. A replay checker runs the game code at that commit.",
+							"maxLength": 32
+						},
+						"supersLanded": {
+							"type": "integer",
+							"description": "Supers that hit.",
+							"minimum": 0
+						},
+						"continuesUsed": {
+							"type": "integer",
+							"description": "Continues used so far in the run.",
+							"minimum": 0
+						},
+						"durationSeconds": {
+							"type": "integer",
+							"description": "Fight time in this attempt.",
+							"minimum": 0
+						}
+					}
+				}
+			},
+			"match": {
+				"type": "object",
+				"description": "One match in an attempt, with what is needed to replay it exactly.",
+				"required": [
+					"opponent",
+					"won",
+					"role",
+					"score",
+					"seed",
+					"frames",
+					"setup"
+				],
+				"properties": {
+					"won": {
+						"type": "boolean",
+						"description": "Whether the player won the match."
+					},
+					"role": {
+						"type": "string",
+						"description": "The opponent's place on the arcade ladder.",
+						"knownValues": [
+							"regular",
+							"boss",
+							"finalBoss"
+						]
+					},
+					"seed": {
+						"type": "integer",
+						"description": "The match's random seed (32-bit).",
+						"minimum": 0
+					},
+					"score": {
+						"type": "integer",
+						"description": "Points from this match.",
+						"minimum": 0
+					},
+					"setup": {
+						"type": "ref",
+						"ref": "#matchSetup"
+					},
+					"stage": {
+						"type": "string",
+						"description": "The stage's name.",
+						"maxLength": 64
+					},
+					"frames": {
+						"type": "integer",
+						"description": "Simulation steps the match took.",
+						"minimum": 0
+					},
+					"opponent": {
+						"type": "string",
+						"format": "did",
+						"description": "The account whose fighter was the opponent."
+					}
+				}
+			},
+			"matchSetup": {
+				"type": "object",
+				"description": "Everything besides player 1's presses that the fight simulation and the CPU read.",
+				"required": [
+					"introFrames",
+					"outroFrames",
+					"scales",
+					"stageW"
+				],
+				"properties": {
+					"cpu": {
+						"type": "ref",
+						"description": "The CPU opponent; absent means player 2 was human.",
+						"ref": "#cpu"
+					},
+					"scales": {
+						"type": "array",
+						"description": "Each fighter's size in percent.",
+						"items": {
+							"type": "integer",
+							"minimum": 1
+						},
+						"minLength": 2,
+						"maxLength": 2
+					},
+					"stageW": {
+						"type": "integer",
+						"description": "The stage's width in pixels.",
+						"minimum": 1
+					},
+					"roundTime": {
+						"type": "integer",
+						"description": "Seconds per round; absent means no time limit.",
+						"minimum": 1
+					},
+					"introFrames": {
+						"type": "integer",
+						"description": "Frames before inputs count each round.",
+						"minimum": 0
+					},
+					"outroFrames": {
+						"type": "integer",
+						"description": "Frames after a K.O. or time over.",
+						"minimum": 0
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreigvjb4vy3mdaxwlgat45evhfhageqd4fywibadiichpg6po6tgn7a",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"cpu": [],
+		"main": [],
+		"match": [],
+		"matchSetup": []
+	}
+}

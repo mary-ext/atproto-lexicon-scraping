@@ -1,0 +1,498 @@
+{
+	"authority": "did:plc:ilznslhspsvk6naatedr66pi",
+	"schema": {
+		"lexicon": 1,
+		"id": "com.emdashcms.experimental.package.releaseExtension",
+		"description": "EmDash-specific extension data embedded inside a release record under its `extensions` field. Carries the trust contract (declaredAccess) the sandbox enforces. EXPERIMENTAL: shape may change before stabilisation.",
+		"defs": {
+			"main": {
+				"type": "object",
+				"description": "Typed embedded object carrying the EmDash plugin's structured access manifest. Lives under the release record's `extensions` map keyed by this NSID. The `$type` field is required when embedded; clients use it to dispatch to this schema.",
+				"required": [
+					"declaredAccess"
+				],
+				"properties": {
+					"provenance": {
+						"type": "ref",
+						"description": "Optional reference to a provenance document for this release.",
+						"ref": "#provenance"
+					},
+					"declaredAccess": {
+						"type": "ref",
+						"description": "Structured per-category access manifest. The sandbox enforces every operation declared here at runtime.",
+						"ref": "#declaredAccess"
+					}
+				}
+			},
+			"pageAccess": {
+				"type": "object",
+				"description": "Operations under page (rendered-output participation).",
+				"properties": {
+					"fragments": {
+						"type": "ref",
+						"description": "Plugin injects script and/or style fragments into rendered pages.",
+						"ref": "#pageFragmentsConstraints"
+					}
+				}
+			},
+			"provenance": {
+				"type": "object",
+				"description": "Provenance document reference. Unknown predicate types are retained as present-but-unverifiable; consumers understand https://slsa.dev/provenance/v1 in v1. Lexicon validates URI syntax and field lengths; consumers validate multibase-multihash syntax and source and builder canonicalization.",
+				"required": [
+					"predicateType",
+					"url",
+					"checksum",
+					"sourceRepository",
+					"builderId"
+				],
+				"properties": {
+					"url": {
+						"type": "string",
+						"format": "uri",
+						"maxLength": 2048
+					},
+					"checksum": {
+						"type": "string",
+						"description": "Multibase-encoded multihash of the provenance document bytes. Consumers validate the multibase-multihash syntax and supported hash function.",
+						"maxLength": 256
+					},
+					"builderId": {
+						"type": "string",
+						"format": "uri",
+						"maxLength": 1024
+					},
+					"predicateType": {
+						"type": "string",
+						"maxLength": 1024
+					},
+					"sourceRepository": {
+						"type": "string",
+						"format": "uri",
+						"maxLength": 1024
+					}
+				}
+			},
+			"adminAccess": {
+				"type": "object",
+				"description": "Operations on unsaved editor content. Read and patch are independent authorities.",
+				"properties": {
+					"editorDraftRead": {
+						"type": "ref",
+						"description": "Plugin may receive selected unsaved field values after an explicit editor interaction.",
+						"ref": "#adminEditorDraftReadConstraints"
+					},
+					"editorDraftPatch": {
+						"type": "ref",
+						"description": "Plugin may propose selected unsaved field changes for host validation and review.",
+						"ref": "#adminEditorDraftPatchConstraints"
+					}
+				}
+			},
+			"emailAccess": {
+				"type": "object",
+				"description": "Operations under email.",
+				"properties": {
+					"send": {
+						"type": "ref",
+						"description": "Plugin may send mail.",
+						"ref": "#emailSendConstraints"
+					},
+					"events": {
+						"type": "ref",
+						"description": "Plugin observes and may mutate every outgoing message (before and/or after send), including mail from the host and other plugins.",
+						"ref": "#emailEventsConstraints"
+					},
+					"transport": {
+						"type": "ref",
+						"description": "Plugin becomes the host's mail transport; every message the site sends is delivered through it. Exclusive: installing replaces the current transport.",
+						"ref": "#emailTransportConstraints"
+					}
+				}
+			},
+			"mediaAccess": {
+				"type": "object",
+				"description": "Operations under media.",
+				"properties": {
+					"read": {
+						"type": "ref",
+						"description": "Plugin may read ready media metadata. Storage keys, author identity, content hashes, and file bytes are excluded.",
+						"ref": "#mediaReadConstraints"
+					},
+					"write": {
+						"type": "ref",
+						"description": "Plugin may upload, modify, or delete media. Implies `read`.",
+						"ref": "#mediaWriteConstraints"
+					},
+					"bytesRead": {
+						"type": "ref",
+						"description": "Plugin may read bounded bytes and content hashes for ready media.",
+						"ref": "#mediaBytesReadConstraints"
+					},
+					"metadataWrite": {
+						"type": "ref",
+						"description": "Plugin may change alt text, captions, and focal points on ready media.",
+						"ref": "#mediaMetadataWriteConstraints"
+					}
+				}
+			},
+			"usersAccess": {
+				"type": "object",
+				"description": "Operations under users.",
+				"properties": {
+					"read": {
+						"type": "ref",
+						"description": "Plugin may read site user records.",
+						"ref": "#usersReadConstraints"
+					}
+				}
+			},
+			"schemaAccess": {
+				"type": "object",
+				"description": "Operations under schema.",
+				"properties": {
+					"read": {
+						"type": "ref",
+						"description": "Plugin may read public collection and field definitions.",
+						"ref": "#schemaReadConstraints"
+					}
+				}
+			},
+			"bylinesAccess": {
+				"type": "object",
+				"description": "Operations under bylines. Read-only: there is no plugin-facing byline write operation.",
+				"properties": {
+					"read": {
+						"type": "ref",
+						"description": "Plugin may read public byline profiles and the bylines credited on content entries.",
+						"ref": "#bylinesReadConstraints"
+					}
+				}
+			},
+			"contentAccess": {
+				"type": "object",
+				"description": "Operations under content. Each operation value is a constraint object; an empty object grants the operation with no constraints applied.",
+				"properties": {
+					"read": {
+						"type": "ref",
+						"description": "Plugin may read content records.",
+						"ref": "#contentReadConstraints"
+					},
+					"write": {
+						"type": "ref",
+						"description": "Plugin may create, update, or delete content records. Implies `read`.",
+						"ref": "#contentWriteConstraints"
+					},
+					"policy": {
+						"type": "ref",
+						"description": "Plugin may inspect and reject publication, scheduling, and unpublication. Does not imply content read or write access.",
+						"ref": "#contentPolicyConstraints"
+					},
+					"publish": {
+						"type": "ref",
+						"description": "Plugin may publish, unpublish, schedule, and unschedule content. Implies `read`.",
+						"ref": "#contentPublishConstraints"
+					},
+					"restore": {
+						"type": "ref",
+						"description": "Plugin may read and restore trashed content.",
+						"ref": "#contentRestoreConstraints"
+					},
+					"revisionsRead": {
+						"type": "ref",
+						"description": "Plugin may read retained content revision history. Implies `read`.",
+						"ref": "#contentRevisionsReadConstraints"
+					}
+				}
+			},
+			"networkAccess": {
+				"type": "object",
+				"description": "Operations under network.",
+				"properties": {
+					"request": {
+						"type": "ref",
+						"description": "Plugin may make outbound HTTP requests. Constraints scope the access; an empty object grants unrestricted requests.",
+						"ref": "#networkRequestConstraints"
+					}
+				}
+			},
+			"commentsAccess": {
+				"type": "object",
+				"description": "Operations under comments. Reading exposes personal data: author names and email addresses, comment bodies, pseudonymous IP hashes, user agents, and moderation metadata. It does not expose the linked user-account ID.",
+				"properties": {
+					"read": {
+						"type": "ref",
+						"description": "Plugin may read non-trashed comments and their personal and moderation data.",
+						"ref": "#commentsReadConstraints"
+					},
+					"moderate": {
+						"type": "ref",
+						"description": "Plugin may change comment status with an expected-state precondition. Implies `read`.",
+						"ref": "#commentsModerateConstraints"
+					}
+				}
+			},
+			"declaredAccess": {
+				"type": "object",
+				"description": "Map of access category to a per-category block of named operations. Categories not enumerated here cannot be declared today; clients MUST reject release records that include unrecognised top-level fields. Within a known category, an unrecognised operation key is also a hard reject. Within an operation's constraint object, unrecognised keys are advisory and surfaced verbatim in install-consent UI. Note that the bundled manifest may use boolean `true` as sugar for an empty constraint object; on-PDS records canonicalise this to `{}` because Lexicon validation does not accept boolean values for typed object fields.",
+				"properties": {
+					"page": {
+						"type": "ref",
+						"description": "Participation in rendered page output.",
+						"ref": "#pageAccess"
+					},
+					"admin": {
+						"type": "ref",
+						"description": "Access to selected unsaved content in the authenticated editor.",
+						"ref": "#adminAccess"
+					},
+					"email": {
+						"type": "ref",
+						"description": "Sending mail through the host's mail service, and participating in its delivery pipeline.",
+						"ref": "#emailAccess"
+					},
+					"media": {
+						"type": "ref",
+						"description": "Access to uploaded media assets.",
+						"ref": "#mediaAccess"
+					},
+					"users": {
+						"type": "ref",
+						"description": "Access to site user records.",
+						"ref": "#usersAccess"
+					},
+					"schema": {
+						"type": "ref",
+						"description": "Read access to collection and field definitions.",
+						"ref": "#schemaAccess"
+					},
+					"bylines": {
+						"type": "ref",
+						"description": "Read access to public byline profiles and the bylines credited on content entries.",
+						"ref": "#bylinesAccess"
+					},
+					"content": {
+						"type": "ref",
+						"description": "Access to site content (posts, pages, custom collections).",
+						"ref": "#contentAccess"
+					},
+					"network": {
+						"type": "ref",
+						"description": "Outbound HTTP requests.",
+						"ref": "#networkAccess"
+					},
+					"comments": {
+						"type": "ref",
+						"description": "Access to comment text, author contact and request metadata, and moderation state.",
+						"ref": "#commentsAccess"
+					},
+					"redirects": {
+						"type": "ref",
+						"description": "Access to visitor redirect rules.",
+						"ref": "#redirectsAccess"
+					},
+					"taxonomies": {
+						"type": "ref",
+						"description": "Access to taxonomy definitions and terms.",
+						"ref": "#taxonomiesAccess"
+					}
+				}
+			},
+			"redirectsAccess": {
+				"type": "object",
+				"description": "Operations under redirects.",
+				"properties": {
+					"read": {
+						"type": "ref",
+						"description": "Plugin may read redirect rules.",
+						"ref": "#redirectsReadConstraints"
+					},
+					"write": {
+						"type": "ref",
+						"description": "Plugin may create, update, or delete redirect rules and change where visitors are sent. Implies `read`.",
+						"ref": "#redirectsWriteConstraints"
+					}
+				}
+			},
+			"taxonomiesAccess": {
+				"type": "object",
+				"description": "Operations under taxonomies.",
+				"properties": {
+					"read": {
+						"type": "ref",
+						"description": "Plugin may read taxonomy definitions, their terms, and the terms assigned to content entries.",
+						"ref": "#taxonomiesReadConstraints"
+					},
+					"write": {
+						"type": "ref",
+						"description": "Plugin may create terms and add or remove term assignments. Implies `read`.",
+						"ref": "#taxonomiesWriteConstraints"
+					}
+				}
+			},
+			"emailSendConstraints": {
+				"type": "object",
+				"description": "Constraint object for email.send. No constraint keys are normatively defined here; vocabulary for rate limits and recipient allow-lists is reserved for a follow-on RFC."
+			},
+			"mediaReadConstraints": {
+				"type": "object",
+				"description": "Constraint object for media.read. No constraint keys are normatively defined here."
+			},
+			"usersReadConstraints": {
+				"type": "object",
+				"description": "Constraint object for users.read. No constraint keys are normatively defined here."
+			},
+			"mediaWriteConstraints": {
+				"type": "object",
+				"description": "Constraint object for media.write. No constraint keys are normatively defined here."
+			},
+			"schemaReadConstraints": {
+				"type": "object",
+				"description": "Constraint object for schema.read. No constraint keys are normatively defined here."
+			},
+			"bylinesReadConstraints": {
+				"type": "object",
+				"description": "Constraint object for bylines.read. No constraint keys are normatively defined here."
+			},
+			"contentReadConstraints": {
+				"type": "object",
+				"description": "Constraint object for content.read. No constraint keys are normatively defined here; the object is open to additional unrecognised keys that future runtimes may interpret."
+			},
+			"emailEventsConstraints": {
+				"type": "object",
+				"description": "Constraint object for email.events. No constraint keys are normatively defined here; phase scoping (beforeSend/afterSend) is reserved for a follow-on RFC and surfaced advisorily until then."
+			},
+			"commentsReadConstraints": {
+				"type": "object",
+				"description": "Constraint object for comments.read. No constraint keys are normatively defined here."
+			},
+			"contentWriteConstraints": {
+				"type": "object",
+				"description": "Constraint object for content.write. No constraint keys are normatively defined here; the object is open to additional unrecognised keys that future runtimes may interpret."
+			},
+			"contentPolicyConstraints": {
+				"type": "object",
+				"description": "Constraint object for content.policy. No constraint keys are normatively defined here; the operation grants only registration of synchronous publication policy hooks."
+			},
+			"pageFragmentsConstraints": {
+				"type": "object",
+				"description": "Constraint object for page.fragments. No constraint keys are normatively defined here; position/placement scoping is reserved for a follow-on RFC."
+			},
+			"redirectsReadConstraints": {
+				"type": "object",
+				"description": "Constraint object for redirects.read. No constraint keys are normatively defined here."
+			},
+			"contentPublishConstraints": {
+				"type": "object",
+				"description": "Constraint object for content.publish. No constraint keys are normatively defined here."
+			},
+			"contentRestoreConstraints": {
+				"type": "object",
+				"description": "Constraint object for content.restore. No constraint keys are normatively defined here."
+			},
+			"emailTransportConstraints": {
+				"type": "object",
+				"description": "Constraint object for email.transport. No constraint keys are normatively defined here. Exclusivity is a property of the host extension point: clients treat email.transport as exclusive regardless of record contents."
+			},
+			"mediaBytesReadConstraints": {
+				"type": "object",
+				"description": "Constraint object for media.bytesRead. No constraint keys are normatively defined here."
+			},
+			"networkRequestConstraints": {
+				"type": "object",
+				"description": "Constraint object for network.request. Open shape — additional constraint keys (rate limits, etc.) may be declared and will be surfaced advisorily until normatively defined by a follow-on RFC.",
+				"properties": {
+					"allowedHosts": {
+						"type": "array",
+						"description": "Allow-list of outbound host patterns. Each entry is a hostname pattern with no scheme, path, or port; a leading '*.' wildcard is permitted for subdomains. Field absent means no host restriction; an empty array MUST NOT appear in records.",
+						"items": {
+							"type": "string",
+							"maxLength": 256
+						},
+						"minLength": 1,
+						"maxLength": 64
+					}
+				}
+			},
+			"redirectsWriteConstraints": {
+				"type": "object",
+				"description": "Constraint object for redirects.write. No constraint keys are normatively defined here."
+			},
+			"taxonomiesReadConstraints": {
+				"type": "object",
+				"description": "Constraint object for taxonomies.read. No constraint keys are normatively defined here."
+			},
+			"taxonomiesWriteConstraints": {
+				"type": "object",
+				"description": "Constraint object for taxonomies.write. No constraint keys are normatively defined here."
+			},
+			"commentsModerateConstraints": {
+				"type": "object",
+				"description": "Constraint object for comments.moderate. No constraint keys are normatively defined here."
+			},
+			"mediaMetadataWriteConstraints": {
+				"type": "object",
+				"description": "Constraint object for media.metadataWrite. No constraint keys are normatively defined here."
+			},
+			"adminEditorDraftReadConstraints": {
+				"type": "object",
+				"description": "Constraint object for admin.editorDraftRead. Extension declarations provide enforced field and collection narrowing."
+			},
+			"contentRevisionsReadConstraints": {
+				"type": "object",
+				"description": "Constraint object for content.revisionsRead. No constraint keys are normatively defined here."
+			},
+			"adminEditorDraftPatchConstraints": {
+				"type": "object",
+				"description": "Constraint object for admin.editorDraftPatch. Extension declarations provide enforced field and collection narrowing."
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreid34lol47rjna3y7pdkt64dsmgek2j3lam6garfdzuvfldat3f5uu",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"main": [],
+		"pageAccess": [],
+		"provenance": [],
+		"adminAccess": [],
+		"emailAccess": [],
+		"mediaAccess": [],
+		"usersAccess": [],
+		"schemaAccess": [],
+		"bylinesAccess": [],
+		"contentAccess": [],
+		"networkAccess": [],
+		"commentsAccess": [],
+		"declaredAccess": [],
+		"redirectsAccess": [],
+		"taxonomiesAccess": [],
+		"emailSendConstraints": [],
+		"mediaReadConstraints": [],
+		"usersReadConstraints": [],
+		"mediaWriteConstraints": [],
+		"schemaReadConstraints": [],
+		"bylinesReadConstraints": [],
+		"contentReadConstraints": [],
+		"emailEventsConstraints": [],
+		"commentsReadConstraints": [],
+		"contentWriteConstraints": [],
+		"contentPolicyConstraints": [],
+		"pageFragmentsConstraints": [],
+		"redirectsReadConstraints": [],
+		"contentPublishConstraints": [],
+		"contentRestoreConstraints": [],
+		"emailTransportConstraints": [],
+		"mediaBytesReadConstraints": [],
+		"networkRequestConstraints": [],
+		"redirectsWriteConstraints": [],
+		"taxonomiesReadConstraints": [],
+		"taxonomiesWriteConstraints": [],
+		"commentsModerateConstraints": [],
+		"mediaMetadataWriteConstraints": [],
+		"adminEditorDraftReadConstraints": [],
+		"contentRevisionsReadConstraints": [],
+		"adminEditorDraftPatchConstraints": []
+	}
+}

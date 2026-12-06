@@ -1,0 +1,1153 @@
+{
+	"authority": "did:plc:2xrqztnmzlckb3xfuuukupso",
+	"schema": {
+		"lexicon": 1,
+		"id": "com.getorbyt.community.defs",
+		"defs": {
+			"rule": {
+				"type": "object",
+				"description": "One Community rule. An object rather than a bare string so a title, an ordinal or a createdAt can be added later without a schema break.",
+				"required": [
+					"text"
+				],
+				"properties": {
+					"text": {
+						"type": "string",
+						"maxLength": 500
+					}
+				}
+			},
+			"view": {
+				"type": "object",
+				"description": "A hydrated Community. Only the fields that identify the Community are required; counts and viewer state are optional so a cheaper view can omit them without a schema break.",
+				"required": [
+					"uri",
+					"cid",
+					"name",
+					"ownerDid",
+					"createdAt"
+				],
+				"properties": {
+					"cid": {
+						"type": "string",
+						"format": "cid"
+					},
+					"uri": {
+						"type": "string",
+						"format": "at-uri"
+					},
+					"name": {
+						"type": "string",
+						"minLength": 2,
+						"maxLength": 63
+					},
+					"rules": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#rule"
+						},
+						"maxLength": 20
+					},
+					"access": {
+						"type": "string",
+						"description": "How Community content is accessed. Public is the only enabled value; clients must fail closed for unknown values.",
+						"knownValues": [
+							"public"
+						]
+					},
+					"avatar": {
+						"type": "string",
+						"format": "uri",
+						"description": "The Community's artwork as an image. Animated where the source was, and the only artwork field a client without a video player should read."
+					},
+					"labels": {
+						"type": "array",
+						"description": "Labels applied to this Community. Clients moderate against these exactly as they do app.bsky.feed.defs#postView labels.",
+						"items": {
+							"type": "ref",
+							"ref": "com.atproto.label.defs#label"
+						}
+					},
+					"viewer": {
+						"type": "ref",
+						"ref": "#viewerState"
+					},
+					"activity": {
+						"type": "ref",
+						"description": "Who has been posting lately, as the service counts and words it. Only getCommunity sets it, and only when someone has posted in the last week.",
+						"ref": "#activity"
+					},
+					"ownerDid": {
+						"type": "string",
+						"format": "did",
+						"description": "The account whose repository holds the Community declaration record. Clients hydrate it to a profile through their authenticated Bluesky AppView."
+					},
+					"createdAt": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"postCount": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"updatedAt": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"postPolicy": {
+						"type": "string",
+						"description": "The raw value its owner wrote, not the value this service resolved. Absent means anyone, which is also how a server that predates this field behaves.",
+						"knownValues": [
+							"anyone",
+							"members",
+							"moderators"
+						]
+					},
+					"accentColor": {
+						"type": "string",
+						"maxLength": 32
+					},
+					"avatarVideo": {
+						"type": "string",
+						"format": "uri",
+						"description": "A looping, silent MP4 rendition of the same artwork, when the owner supplied one. Clients that can play video use it for a full-bleed header and fall back to `avatar`; clients that cannot ignore it. It never replaces `avatar`, which stays the still or animated image every surface that is not a video player renders."
+					},
+					"description": {
+						"type": "string",
+						"maxLength": 2000
+					},
+					"memberCount": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"announcement": {
+						"type": "ref",
+						"description": "The mod team's announcement for the Community page. Absent when none is set. Returned by getCommunity.",
+						"ref": "#announcementView"
+					},
+					"viewerActions": {
+						"type": "array",
+						"description": "Actions the authenticated viewer may perform, decided by the service. Clients render only recognized values and infer nothing from role. `manage-settings` sets the announcement, `manage-mail` opens the Modmail inbox, and `message-mods` offers \"Message the mods\".",
+						"items": {
+							"type": "string",
+							"knownValues": [
+								"edit",
+								"unpublish",
+								"publish",
+								"transfer",
+								"delete",
+								"view-reports",
+								"view-audit-log",
+								"moderate-posts",
+								"manage-members",
+								"manage-roles",
+								"manage-settings",
+								"manage-mail",
+								"message-mods"
+							]
+						},
+						"maxLength": 32
+					},
+					"avatarFallback": {
+						"type": "string",
+						"format": "uri",
+						"description": "A still JPEG or WebP rendition of avatar for constrained or reduced-data connections. Full-capability clients continue to prefer avatar for animated image surfaces."
+					},
+					"declarationUri": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "The live declaration record. Absent means it is the same as uri."
+					},
+					"publicationState": {
+						"type": "string",
+						"description": "Service-owned lifecycle state. Absent means published. Unknown values must be treated as unavailable.",
+						"knownValues": [
+							"published",
+							"unpublished",
+							"deleting",
+							"deleted"
+						]
+					}
+				}
+			},
+			"activity": {
+				"type": "object",
+				"description": "Recent activity in a Community, so its page can show the people in it and not only its counts.",
+				"required": [
+					"text",
+					"posters"
+				],
+				"properties": {
+					"text": {
+						"type": "string",
+						"description": "What to show beside the faces, for example \"12 people posted this week\".",
+						"maxLength": 200
+					},
+					"count": {
+						"type": "integer",
+						"description": "How many accounts posted in the window the text describes.",
+						"minimum": 0
+					},
+					"recent": {
+						"type": "array",
+						"description": "Each poster's latest post in the window, in the order of posters, so the page can show who posted beside what they posted.",
+						"items": {
+							"type": "ref",
+							"ref": "#activityPost"
+						},
+						"maxLength": 5
+					},
+					"posters": {
+						"type": "array",
+						"description": "The accounts that posted most recently, newest first. Clients hydrate them to profiles through their authenticated Bluesky AppView and leave out any the viewer blocks.",
+						"items": {
+							"type": "string",
+							"format": "did"
+						},
+						"maxLength": 5
+					}
+				}
+			},
+			"feedItem": {
+				"type": "object",
+				"required": [
+					"post"
+				],
+				"properties": {
+					"post": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "The linked app.bsky.feed.post URI. Clients hydrate it through their authenticated Bluesky AppView."
+					},
+					"pinned": {
+						"type": "boolean",
+						"default": false
+					},
+					"status": {
+						"type": "string",
+						"description": "Community-level state; absent means visible. `removed` is a moderator removal scoped to this Community; the underlying app.bsky.feed.post remains live on the network. Only the author and Community moderators receive removed items.",
+						"knownValues": [
+							"visible",
+							"removed"
+						]
+					},
+					"removedAt": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"removedBy": {
+						"type": "string",
+						"format": "did"
+					},
+					"playbackToken": {
+						"type": "string",
+						"description": "Server-issued, viewer-bound token proving this item was served to this viewer for this post. Clients pass it back to com.getorbyt.video.recordLoop after a completed playback."
+					},
+					"removedReason": {
+						"type": "string",
+						"description": "Present only for the post author and Community moderators.",
+						"maxLength": 1000
+					},
+					"removalActionId": {
+						"type": "string",
+						"description": "Stable identifier for this specific removal. Present to the author and moderators and used to bind one appeal to one removal.",
+						"maxLength": 128
+					},
+					"removedRuleIndex": {
+						"type": "integer",
+						"description": "The Community rule a removal cited, by position. Present only for the post author and Community moderators.",
+						"minimum": 0
+					}
+				}
+			},
+			"roleView": {
+				"type": "object",
+				"description": "One role and what it may do. Who may act on whom is still the role tier: every Community-defined role sits in the moderator tier.",
+				"required": [
+					"key",
+					"name",
+					"kind",
+					"permissions",
+					"memberCount"
+				],
+				"properties": {
+					"key": {
+						"type": "string",
+						"maxLength": 64
+					},
+					"kind": {
+						"type": "string",
+						"description": "owner and moderator are built in; custom roles are the Community's own.",
+						"knownValues": [
+							"owner",
+							"moderator",
+							"custom"
+						]
+					},
+					"name": {
+						"type": "string",
+						"maxLength": 320
+					},
+					"isDefault": {
+						"type": "boolean",
+						"description": "For moderator: true while it has the built-in permissions rather than the Community's own."
+					},
+					"memberCount": {
+						"type": "integer",
+						"description": "How many members hold this role, including any who are muted or banned.",
+						"minimum": 0
+					},
+					"permissions": {
+						"type": "array",
+						"items": {
+							"type": "string",
+							"knownValues": [
+								"manage-posts",
+								"manage-reports",
+								"manage-members",
+								"manage-roles",
+								"manage-settings",
+								"manage-mail",
+								"view-log"
+							]
+						},
+						"maxLength": 16
+					},
+					"viewerActions": {
+						"type": "array",
+						"description": "What this viewer may do to the role, decided by the service. For moderator, delete puts the default permissions back. assign means manageMember will let this viewer give the role.",
+						"items": {
+							"type": "string",
+							"knownValues": [
+								"edit",
+								"delete",
+								"assign"
+							]
+						},
+						"maxLength": 8
+					}
+				}
+			},
+			"attention": {
+				"type": "object",
+				"description": "What waits on a Community's mod team, as the service counts and words it, so a client can badge and list it without its own rules.",
+				"required": [
+					"total",
+					"items"
+				],
+				"properties": {
+					"items": {
+						"type": "array",
+						"description": "Each kind of waiting work with a count above zero, most urgent first.",
+						"items": {
+							"type": "ref",
+							"ref": "#attentionItem"
+						},
+						"maxLength": 16
+					},
+					"total": {
+						"type": "integer",
+						"description": "Everything waiting, across every item. A client badges its Manage entry when this is above zero.",
+						"minimum": 0
+					}
+				}
+			},
+			"appealView": {
+				"type": "object",
+				"required": [
+					"id",
+					"community",
+					"post",
+					"removalActionId",
+					"authorDid",
+					"text",
+					"status",
+					"createdAt"
+				],
+				"properties": {
+					"id": {
+						"type": "string",
+						"maxLength": 128
+					},
+					"post": {
+						"type": "string",
+						"format": "at-uri"
+					},
+					"text": {
+						"type": "string",
+						"maxLength": 2000
+					},
+					"status": {
+						"type": "string",
+						"knownValues": [
+							"open",
+							"resolved"
+						]
+					},
+					"authorDid": {
+						"type": "string",
+						"format": "did"
+					},
+					"community": {
+						"type": "string",
+						"format": "at-uri"
+					},
+					"createdAt": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"resolution": {
+						"type": "string",
+						"knownValues": [
+							"upheld",
+							"restored"
+						]
+					},
+					"resolvedAt": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"resolvedByDid": {
+						"type": "string",
+						"format": "did"
+					},
+					"resolutionNote": {
+						"type": "string",
+						"maxLength": 2000
+					},
+					"removalActionId": {
+						"type": "string",
+						"maxLength": 128
+					}
+				}
+			},
+			"auditEvent": {
+				"type": "object",
+				"required": [
+					"id",
+					"community",
+					"kind",
+					"actorDid",
+					"createdAt"
+				],
+				"properties": {
+					"id": {
+						"type": "string",
+						"maxLength": 128
+					},
+					"kind": {
+						"type": "string",
+						"knownValues": [
+							"published",
+							"unpublished",
+							"deletion-begun",
+							"deletion-cancelled",
+							"deleted",
+							"transfer-invited",
+							"transfer-accepted",
+							"transfer-cancelled",
+							"transfer-completed",
+							"member-role-changed",
+							"member-muted",
+							"member-unmuted",
+							"member-banned",
+							"member-unbanned",
+							"post-removed",
+							"post-restored",
+							"post-pinned",
+							"post-unpinned",
+							"report-created",
+							"report-resolved",
+							"appeal-created",
+							"appeal-resolved",
+							"announcement-set",
+							"announcement-cleared",
+							"role-created",
+							"role-updated",
+							"role-deleted"
+						]
+					},
+					"summary": {
+						"type": "string",
+						"maxLength": 2000
+					},
+					"actorDid": {
+						"type": "string",
+						"format": "did"
+					},
+					"community": {
+						"type": "string",
+						"format": "at-uri"
+					},
+					"createdAt": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"subjectDid": {
+						"type": "string",
+						"format": "did"
+					},
+					"subjectUri": {
+						"type": "string",
+						"format": "at-uri"
+					}
+				}
+			},
+			"memberView": {
+				"type": "object",
+				"required": [
+					"did"
+				],
+				"properties": {
+					"did": {
+						"type": "string",
+						"format": "did"
+					},
+					"role": {
+						"type": "string",
+						"description": "Absent means member.",
+						"knownValues": [
+							"owner",
+							"moderator",
+							"member"
+						]
+					},
+					"status": {
+						"type": "string",
+						"description": "Absent means active.",
+						"knownValues": [
+							"active",
+							"muted",
+							"banned"
+						]
+					},
+					"roleKey": {
+						"type": "string",
+						"description": "The Community-defined role a moderator holds, when they hold one. Absent means the built-in role named by role.",
+						"maxLength": 64
+					},
+					"joinedAt": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"roleName": {
+						"type": "string",
+						"description": "The name of the role named by roleKey.",
+						"maxLength": 320
+					},
+					"membershipUri": {
+						"type": "string",
+						"format": "at-uri"
+					},
+					"viewerActions": {
+						"type": "array",
+						"description": "The manageMember actions this viewer may take on this member, decided by the service. A client renders only the values it recognises and offers nothing else, so a change to who may do what reaches installed clients without a release. Absent means the service predates this field, not that no action is permitted — a client should fall back to its own rules only then.",
+						"items": {
+							"type": "string",
+							"knownValues": [
+								"setRole",
+								"mute",
+								"unmute",
+								"ban",
+								"unban"
+							]
+						},
+						"maxLength": 16
+					},
+					"restrictedUntil": {
+						"type": "string",
+						"format": "datetime",
+						"description": "When a timed mute or ban ends. Present only to viewers who may manage members."
+					},
+					"restrictionMessage": {
+						"type": "string",
+						"description": "What the moderator told the member when muting or banning them. Present only to viewers who may manage members.",
+						"maxLength": 2000
+					}
+				}
+			},
+			"reportView": {
+				"type": "object",
+				"required": [
+					"id",
+					"community",
+					"post",
+					"reporterDid",
+					"reason",
+					"status",
+					"createdAt"
+				],
+				"properties": {
+					"id": {
+						"type": "string",
+						"maxLength": 128
+					},
+					"post": {
+						"type": "string",
+						"format": "at-uri"
+					},
+					"reason": {
+						"type": "string",
+						"maxLength": 2000
+					},
+					"status": {
+						"type": "string",
+						"knownValues": [
+							"open",
+							"resolved"
+						]
+					},
+					"details": {
+						"type": "string",
+						"description": "Anything the reporter added.",
+						"maxLength": 2000
+					},
+					"community": {
+						"type": "string",
+						"format": "at-uri"
+					},
+					"createdAt": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"ruleIndex": {
+						"type": "integer",
+						"description": "With reasonType rule: the position of the broken rule in the Community's rules.",
+						"minimum": 0
+					},
+					"reasonType": {
+						"type": "string",
+						"description": "The kind of problem the reporter picked. Absent on reports from builds that only sent free text.",
+						"knownValues": [
+							"rule",
+							"spam",
+							"harassment",
+							"unsafe",
+							"other"
+						]
+					},
+					"resolution": {
+						"type": "string",
+						"knownValues": [
+							"removed",
+							"dismissed"
+						]
+					},
+					"resolvedAt": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"reporterDid": {
+						"type": "string",
+						"format": "did"
+					},
+					"resolvedByDid": {
+						"type": "string",
+						"format": "did"
+					},
+					"resolutionNote": {
+						"type": "string",
+						"maxLength": 2000
+					}
+				}
+			},
+			"viewerState": {
+				"type": "object",
+				"description": "The requesting account's relationship to a Community. Every field is optional; an absent field means the viewer holds no membership and no privilege.",
+				"properties": {
+					"role": {
+						"type": "string",
+						"knownValues": [
+							"owner",
+							"moderator",
+							"member"
+						]
+					},
+					"canPost": {
+						"type": "boolean",
+						"default": false
+					},
+					"canManage": {
+						"type": "boolean",
+						"default": false
+					},
+					"canModerate": {
+						"type": "boolean",
+						"default": false
+					},
+					"defaultSort": {
+						"type": "string",
+						"description": "The feed sort this viewer's page opens on until they pick one. Absent means top.",
+						"knownValues": [
+							"top",
+							"latest"
+						]
+					},
+					"permissions": {
+						"type": "array",
+						"description": "The Community permissions this viewer holds, decided by the service from their role. Absent means none. Roles may be defined per Community, so a client renders only the values it recognises and never infers permissions from a role name.",
+						"items": {
+							"type": "string",
+							"knownValues": [
+								"manage-posts",
+								"manage-reports",
+								"manage-members",
+								"manage-roles",
+								"manage-settings",
+								"manage-mail",
+								"view-log"
+							]
+						},
+						"maxLength": 32
+					},
+					"membershipUri": {
+						"type": "string",
+						"format": "at-uri"
+					},
+					"newSinceVisit": {
+						"type": "ref",
+						"description": "Videos posted since this viewer's last visit. Only getCommunity sets it, only for a member, and only when there is at least one.",
+						"ref": "#newSinceVisit"
+					},
+					"canAssignRoles": {
+						"type": "boolean",
+						"description": "Whether this viewer may promote or demote another member. Separate from canManage, which is authority over the declaration record itself and belongs only to the repository that holds it. A service may grant administration to an account that does not hold the record.",
+						"default": false
+					},
+					"needsAttention": {
+						"type": "ref",
+						"description": "Work waiting on this viewer as part of the mod team, counted by the service from the permissions they hold. Only getCommunity sets it, and only for a viewer who moderates. Absent means nothing to show.",
+						"ref": "#attention"
+					},
+					"membershipStatus": {
+						"type": "string",
+						"description": "Absent means none.",
+						"knownValues": [
+							"none",
+							"active",
+							"muted",
+							"banned"
+						]
+					},
+					"canListRestrictedMembers": {
+						"type": "boolean",
+						"description": "Whether listMembers will answer this viewer for a status other than active. Stated rather than inferred from canModerate so the rule can change without a client release; a client that predates this field may fall back to canModerate.",
+						"default": false
+					}
+				}
+			},
+			"writeStatus": {
+				"type": "object",
+				"description": "The fate of one record the caller wrote to their own repository.",
+				"required": [
+					"uri",
+					"status"
+				],
+				"properties": {
+					"uri": {
+						"type": "string",
+						"format": "at-uri"
+					},
+					"error": {
+						"type": "string",
+						"description": "Why the record was rejected. Present only for `rejected`.",
+						"maxLength": 1000
+					},
+					"status": {
+						"type": "string",
+						"description": "`pending` means the record has not reached this service yet, which is the normal state for a few seconds after a write. `rejected` means it will never be indexed as written.",
+						"knownValues": [
+							"indexed",
+							"pending",
+							"rejected",
+							"deleted"
+						]
+					},
+					"indexedAt": {
+						"type": "string",
+						"format": "datetime"
+					}
+				}
+			},
+			"activityPost": {
+				"type": "object",
+				"description": "One poster's latest post in a Community.",
+				"required": [
+					"author",
+					"post"
+				],
+				"properties": {
+					"post": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "The app.bsky.feed.post the poster shared to the Community."
+					},
+					"isNew": {
+						"type": "boolean",
+						"description": "True when it was posted since the viewer's last visit, by someone else. Only set for a signed-in member."
+					},
+					"author": {
+						"type": "string",
+						"format": "did"
+					}
+				}
+			},
+			"transferView": {
+				"type": "object",
+				"required": [
+					"id",
+					"community",
+					"fromDid",
+					"toDid",
+					"status",
+					"expiresAt",
+					"createdAt"
+				],
+				"properties": {
+					"id": {
+						"type": "string",
+						"maxLength": 128
+					},
+					"toDid": {
+						"type": "string",
+						"format": "did"
+					},
+					"status": {
+						"type": "string",
+						"knownValues": [
+							"pending",
+							"accepted",
+							"completed",
+							"cancelled",
+							"expired"
+						]
+					},
+					"fromDid": {
+						"type": "string",
+						"format": "did"
+					},
+					"community": {
+						"type": "string",
+						"format": "at-uri"
+					},
+					"createdAt": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"expiresAt": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"updatedAt": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"cancelledByDid": {
+						"type": "string",
+						"format": "did",
+						"description": "Who ended the invitation. Present only once status is cancelled, and the one thing that tells a withdrawal by the inviting account apart from a decline by the invited one."
+					},
+					"replacementDeclarationUri": {
+						"type": "string",
+						"format": "at-uri"
+					}
+				}
+			},
+			"attentionItem": {
+				"type": "object",
+				"required": [
+					"kind",
+					"count",
+					"text"
+				],
+				"properties": {
+					"kind": {
+						"type": "string",
+						"description": "Which queue holds the work. A client opens the queue it knows for a kind and shows an unknown kind as text only.",
+						"knownValues": [
+							"reports",
+							"appeals",
+							"modmail"
+						]
+					},
+					"text": {
+						"type": "string",
+						"description": "The row's words, written by the service (\"3 reported posts\").",
+						"maxLength": 200
+					},
+					"count": {
+						"type": "integer",
+						"minimum": 1
+					}
+				}
+			},
+			"newSinceVisit": {
+				"type": "object",
+				"description": "What a member missed since they last opened the Community, as the service counts and words it.",
+				"required": [
+					"count",
+					"text"
+				],
+				"properties": {
+					"text": {
+						"type": "string",
+						"description": "For example \"8 new since you were here\".",
+						"maxLength": 200
+					},
+					"count": {
+						"type": "integer",
+						"minimum": 1
+					}
+				}
+			},
+			"announcementView": {
+				"type": "object",
+				"description": "One short text announcement a Community's mod team sets with setAnnouncement. Service state, not part of the declaration record, so any holder of manage-settings may set it.",
+				"required": [
+					"text",
+					"updatedAt"
+				],
+				"properties": {
+					"text": {
+						"type": "string",
+						"minLength": 1,
+						"maxLength": 3000,
+						"maxGraphemes": 300
+					},
+					"updatedAt": {
+						"type": "string",
+						"format": "datetime"
+					}
+				}
+			},
+			"reportedPostView": {
+				"type": "object",
+				"description": "Every report about one post, grouped, as the moderation queue shows it. Clients hydrate the post itself through their Bluesky AppView.",
+				"required": [
+					"community",
+					"post",
+					"authorDid",
+					"status",
+					"reportCount",
+					"reasons",
+					"latestReportAt"
+				],
+				"properties": {
+					"post": {
+						"type": "string",
+						"format": "at-uri"
+					},
+					"status": {
+						"type": "string",
+						"description": "The post's Community-level state now.",
+						"knownValues": [
+							"visible",
+							"removed"
+						]
+					},
+					"reasons": {
+						"type": "array",
+						"description": "How many reports gave each reason, most first.",
+						"items": {
+							"type": "ref",
+							"ref": "#reportReasonCount"
+						},
+						"maxLength": 64
+					},
+					"authorDid": {
+						"type": "string",
+						"format": "did"
+					},
+					"community": {
+						"type": "string",
+						"format": "at-uri"
+					},
+					"resolution": {
+						"type": "string",
+						"description": "For resolved posts: how the latest report was resolved.",
+						"knownValues": [
+							"removed",
+							"dismissed"
+						]
+					},
+					"reportCount": {
+						"type": "integer",
+						"description": "Reports about this post in the requested status.",
+						"minimum": 0
+					},
+					"removedReason": {
+						"type": "string",
+						"maxLength": 1000
+					},
+					"viewerActions": {
+						"type": "array",
+						"description": "The resolveReportedPost actions this viewer may take now, decided by the service.",
+						"items": {
+							"type": "string",
+							"knownValues": [
+								"remove",
+								"dismiss"
+							]
+						},
+						"maxLength": 8
+					},
+					"latestReportAt": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"removedRuleIndex": {
+						"type": "integer",
+						"minimum": 0
+					}
+				}
+			},
+			"modmailThreadView": {
+				"type": "object",
+				"description": "One member's private thread with a Community's whole mod team. Each member has at most one per Community.",
+				"required": [
+					"community",
+					"member",
+					"status",
+					"messageCount",
+					"unread",
+					"lastMessageAt",
+					"createdAt"
+				],
+				"properties": {
+					"member": {
+						"type": "string",
+						"format": "did",
+						"description": "The member the thread is with."
+					},
+					"status": {
+						"type": "string",
+						"description": "Archived threads leave the mod team's open inbox. A new message from the member reopens the thread.",
+						"knownValues": [
+							"open",
+							"archived"
+						]
+					},
+					"unread": {
+						"type": "boolean",
+						"description": "For the member: the mod team wrote since the member last read. For the mod team: the member wrote since this moderator last read."
+					},
+					"community": {
+						"type": "string",
+						"format": "at-uri"
+					},
+					"createdAt": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"lastMessage": {
+						"type": "ref",
+						"ref": "#modmailMessageView"
+					},
+					"messageCount": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"lastMessageAt": {
+						"type": "string",
+						"format": "datetime"
+					}
+				}
+			},
+			"reportReasonCount": {
+				"type": "object",
+				"required": [
+					"count"
+				],
+				"properties": {
+					"count": {
+						"type": "integer",
+						"minimum": 1
+					},
+					"ruleIndex": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"reasonType": {
+						"type": "string",
+						"description": "Absent for free-text reports from older builds.",
+						"knownValues": [
+							"rule",
+							"spam",
+							"harassment",
+							"unsafe",
+							"other"
+						]
+					}
+				}
+			},
+			"modmailMessageView": {
+				"type": "object",
+				"required": [
+					"id",
+					"from",
+					"text",
+					"createdAt"
+				],
+				"properties": {
+					"id": {
+						"type": "string",
+						"maxLength": 128
+					},
+					"from": {
+						"type": "string",
+						"description": "`team` messages speak for the whole mod team.",
+						"knownValues": [
+							"member",
+							"team"
+						]
+					},
+					"text": {
+						"type": "string",
+						"minLength": 1,
+						"maxLength": 2000
+					},
+					"authorDid": {
+						"type": "string",
+						"format": "did",
+						"description": "Who wrote it. Only the mod team receives this for `team` messages; the member sees the team, not the moderator."
+					},
+					"createdAt": {
+						"type": "string",
+						"format": "datetime"
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreid2pepnpngjqnw5s5zz2k2yv73csci2y3numwmzcwkzemzjlwe77q",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"rule": [],
+		"view": [
+			"com.atproto.label.defs"
+		],
+		"activity": [],
+		"feedItem": [],
+		"roleView": [],
+		"attention": [],
+		"appealView": [],
+		"auditEvent": [],
+		"memberView": [],
+		"reportView": [],
+		"viewerState": [],
+		"writeStatus": [],
+		"activityPost": [],
+		"transferView": [],
+		"attentionItem": [],
+		"newSinceVisit": [],
+		"announcementView": [],
+		"reportedPostView": [],
+		"modmailThreadView": [],
+		"reportReasonCount": [],
+		"modmailMessageView": []
+	}
+}

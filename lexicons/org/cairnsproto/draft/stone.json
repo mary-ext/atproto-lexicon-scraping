@@ -1,0 +1,144 @@
+{
+	"authority": "did:plc:np7ezqujtsry4bkogisaabul",
+	"schema": {
+		"lexicon": 1,
+		"id": "org.cairnsproto.draft.stone",
+		"defs": {
+			"draw": {
+				"type": "object",
+				"description": "The draw that selected this retrace.",
+				"required": [
+					"beaconRound"
+				],
+				"properties": {
+					"beaconRound": {
+						"type": "integer",
+						"description": "drand quicknet round of the epoch's beacon.",
+						"minimum": 1
+					}
+				}
+			},
+			"main": {
+				"type": "record",
+				"description": "A signed claim at a site. A retrace is a stone at a site that already has one. A stone that amends another and has no result withdraws it.",
+				"key": "tid",
+				"record": {
+					"type": "object",
+					"required": [
+						"site",
+						"createdAt"
+					],
+					"properties": {
+						"draw": {
+							"type": "ref",
+							"ref": "#draw"
+						},
+						"site": {
+							"type": "ref",
+							"ref": "org.cairnsproto.draft.defs#site"
+						},
+						"state": {
+							"type": "ref",
+							"ref": "#segmentState"
+						},
+						"amends": {
+							"type": "ref",
+							"description": "An earlier stone by the same author at the same site.",
+							"ref": "com.atproto.repo.strongRef"
+						},
+						"inputs": {
+							"type": "array",
+							"description": "Exact input stones of a derived stone, or the segment stones of a stacked null in canonical order. The input graph is acyclic.",
+							"items": {
+								"type": "ref",
+								"ref": "com.atproto.repo.strongRef"
+							},
+							"maxLength": 10000
+						},
+						"method": {
+							"type": "ref",
+							"ref": "org.cairnsproto.draft.defs#method"
+						},
+						"result": {
+							"type": "string",
+							"description": "null only in closed-bound courses. attempt never counts as coverage. split reads the site as too large for one stone; its inline payload is an org.cairnsproto.draft.defs#split, and only a course with a composer takes one. converted reads the site's source through a transform; its inline payload is an org.cairnsproto.draft.defs#conversion, and only a site on a source takes one. Required unless the stone is a withdrawal.",
+							"maxLength": 32,
+							"knownValues": [
+								"found",
+								"null",
+								"attempt",
+								"split",
+								"converted"
+							]
+						},
+						"payload": {
+							"type": "union",
+							"description": "Validated against site.schema. Required unless the stone is a withdrawal.",
+							"refs": [
+								"org.cairnsproto.draft.defs#inlinePayload",
+								"org.cairnsproto.draft.defs#blobPayload",
+								"org.cairnsproto.draft.defs#externalPayload",
+								"org.cairnsproto.draft.defs#sealedPayload"
+							],
+							"closed": true
+						},
+						"evidence": {
+							"type": "union",
+							"refs": [
+								"org.cairnsproto.draft.defs#blobPayload",
+								"org.cairnsproto.draft.defs#externalPayload"
+							],
+							"closed": true
+						},
+						"createdAt": {
+							"type": "string",
+							"format": "datetime"
+						}
+					}
+				}
+			},
+			"segmentState": {
+				"type": "object",
+				"description": "Start and end state of a computation segment, so a sampled segment can be re-run from its published start.",
+				"required": [
+					"startHash",
+					"endHash"
+				],
+				"properties": {
+					"urls": {
+						"type": "array",
+						"items": {
+							"type": "string",
+							"format": "uri"
+						},
+						"maxLength": 32
+					},
+					"endHash": {
+						"type": "ref",
+						"ref": "org.cairnsproto.draft.defs#hash"
+					},
+					"startHash": {
+						"type": "ref",
+						"ref": "org.cairnsproto.draft.defs#hash"
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreihqnzkuuj6m6issfuolegbf2iftc4stqszlkpbgf7hq24dbdmy7oy",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"draw": [],
+		"main": [
+			"com.atproto.repo.strongRef",
+			"org.cairnsproto.draft.defs",
+			"org.cairnsproto.draft.mark"
+		],
+		"segmentState": [
+			"org.cairnsproto.draft.defs"
+		]
+	}
+}

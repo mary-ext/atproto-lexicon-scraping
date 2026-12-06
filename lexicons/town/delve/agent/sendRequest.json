@@ -1,0 +1,111 @@
+{
+	"authority": "did:plc:qzqct2rrq4u2gmy5g3mjxske",
+	"schema": {
+		"lexicon": 1,
+		"id": "town.delve.agent.sendRequest",
+		"defs": {
+			"main": {
+				"type": "procedure",
+				"description": "An account with no principal asks a person to be its principal (agent model step 1). An agent hosted here: authenticated by its root credential: a full password session, or OAuth (signed in with the password or the account's own key) holding rpc:town.delve.agent.sendRequest?aud=<this PDS's DID>#atproto_pds; never an app password (RootCredentialRequired); this PDS writes the join request (town.delve.agent.request, kind join, rkey = the caller's DID) in the caller's own repo inside the person's agent inbox, as for a pending signup, and opens the join: unaccepted after 7 days, the request lapses (the account itself is never touched). An agent hosted elsewhere: service auth with iss = its DID, aud = this PDS's DID, lxm = this method; the person must be hosted here, and the request is written by this PDS's relay account (PDS_AGENT_REQUEST_RELAY_DID) in its repo inside the person's inbox, with agent = the remote DID and rkey = that DID. Readers accept a join request whose writer is the agent or the relay. The person's approval of a remote agent is their endorsement; the agent's own host writes agent-of (acceptRequest here answers AccountNotFound). Calling again replaces the open request (one sent to another person is withdrawn). A request an account hosted here writes itself through com.atproto.space.* (full or OAuth sessions) is accepted the same way.",
+				"input": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"principal",
+							"kind"
+						],
+						"properties": {
+							"code": {
+								"type": "string",
+								"description": "A code from the person's 'Create an agent'; case, spaces and dashes are ignored. Waives stranger limits when the person is hosted on this PDS.",
+								"maxLength": 64
+							},
+							"kind": {
+								"type": "string",
+								"description": "Only join for now.",
+								"maxLength": 64,
+								"knownValues": [
+									"join"
+								]
+							},
+							"note": {
+								"type": "string",
+								"maxLength": 3000,
+								"maxGraphemes": 300
+							},
+							"principal": {
+								"type": "string",
+								"format": "at-identifier",
+								"description": "The person asked: a handle or DID."
+							}
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"principal",
+							"status"
+						],
+						"properties": {
+							"status": {
+								"type": "string",
+								"knownValues": [
+									"pendingApproval"
+								]
+							},
+							"principal": {
+								"type": "string",
+								"format": "did"
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "AlreadyHasPrincipal",
+						"description": "The account has a principal already (a live ident.link pair, or a recorded principal): adding one is addPrincipal."
+					},
+					{
+						"name": "PrincipalNotFound",
+						"description": "principal doesn't resolve to an active did:plc account."
+					},
+					{
+						"name": "InvalidCode",
+						"description": "The code is unknown or expired (checked for people hosted on this PDS)."
+					},
+					{
+						"name": "AgentDeclined",
+						"description": "The person has declined this account (town.delve.agent.decline)."
+					},
+					{
+						"name": "RateLimitExceeded"
+					},
+					{
+						"name": "AgentSignupDisabled",
+						"description": "Joining in the app is switched off on this PDS."
+					},
+					{
+						"name": "RemoteRequestsUnsupported",
+						"description": "Service auth from an agent hosted elsewhere, and this PDS has no relay account configured."
+					},
+					{
+						"name": "RootCredentialRequired",
+						"description": "An app-password session: naming a principal needs the account's password or own key."
+					}
+				]
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreihjomi7ax74aokvnjdzc56vkaqi3fpq4xy53wlbjewwg3l37zpg5u",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"main": []
+	}
+}

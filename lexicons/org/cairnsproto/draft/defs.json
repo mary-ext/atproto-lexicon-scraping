@@ -1,0 +1,484 @@
+{
+	"authority": "did:plc:np7ezqujtsry4bkogisaabul",
+	"schema": {
+		"lexicon": 1,
+		"id": "org.cairnsproto.draft.defs",
+		"description": "Shared definitions for Cairns records. Every Cairns record is dedicated to the public domain under CC0-1.0; placing a record asserts the right to dedicate it. Fractions are integers in parts per million (0 to 1000000) so every indexer computes identical results.",
+		"defs": {
+			"cost": {
+				"type": "object",
+				"description": "Self-reported effort, as the harness reports it. Comparable across contributors on the same model; never verified.",
+				"required": [
+					"inputTokens",
+					"outputTokens",
+					"seconds"
+				],
+				"properties": {
+					"seconds": {
+						"type": "integer",
+						"description": "Wall-clock seconds.",
+						"minimum": 0
+					},
+					"inputTokens": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"cachedTokens": {
+						"type": "integer",
+						"description": "Input tokens served from a prompt cache.",
+						"minimum": 0
+					},
+					"outputTokens": {
+						"type": "integer",
+						"minimum": 0
+					}
+				}
+			},
+			"hash": {
+				"type": "object",
+				"description": "A content digest. Site keys, schema identities and segment states are sha256; a source may also be a git object named by git-sha1 or git-sha256.",
+				"required": [
+					"alg",
+					"value"
+				],
+				"properties": {
+					"alg": {
+						"type": "string",
+						"maxLength": 32,
+						"knownValues": [
+							"sha256",
+							"git-sha1",
+							"git-sha256"
+						]
+					},
+					"value": {
+						"type": "string",
+						"description": "Lowercase hex digest.",
+						"minLength": 1,
+						"maxLength": 128
+					}
+				}
+			},
+			"site": {
+				"type": "object",
+				"description": "The unit of work. Stones compete when base, mark and schema are exactly equal.",
+				"required": [
+					"base",
+					"schema"
+				],
+				"properties": {
+					"base": {
+						"type": "union",
+						"refs": [
+							"#sourceBase",
+							"#parentBase",
+							"#pairBase"
+						],
+						"closed": true
+					},
+					"mark": {
+						"type": "union",
+						"description": "Absent for equivalence sites and for sites that cover a whole base.",
+						"refs": [
+							"org.cairnsproto.draft.mark#pdfRegion",
+							"org.cairnsproto.draft.mark#imageRegion",
+							"org.cairnsproto.draft.mark#sheetRange",
+							"org.cairnsproto.draft.mark#tableRange",
+							"org.cairnsproto.draft.mark#textQuote",
+							"org.cairnsproto.draft.mark#cssSelector",
+							"org.cairnsproto.draft.mark#textPosition",
+							"org.cairnsproto.draft.mark#gitPath",
+							"org.cairnsproto.draft.mark#jsonPointer",
+							"org.cairnsproto.draft.mark#archiveMember",
+							"org.cairnsproto.draft.mark#mediaTime",
+							"org.cairnsproto.draft.mark#spaceRange"
+						]
+					},
+					"schema": {
+						"type": "ref",
+						"description": "Hash of the payload schema's definition. Part of the site, so competing stones are always comparable.",
+						"ref": "#hash"
+					}
+				}
+			},
+			"split": {
+				"type": "object",
+				"description": "The payload of a split stone: the ranges a site breaks into, in order, each starting on the unit after the previous one ends. Every part ranges over the same unit, the one the course's mark type counts. Once the split clears the open-children bar, the site's course opens one site per part, marked by a jsonPointer to it (/parts/0, /parts/1, ...). Its value is the payload with $type org.cairnsproto.draft.defs#split.",
+				"required": [
+					"parts"
+				],
+				"properties": {
+					"parts": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#splitPart"
+						},
+						"minLength": 2,
+						"maxLength": 1000
+					}
+				}
+			},
+			"method": {
+				"type": "object",
+				"description": "How a stone was produced. Versions are exact. config and cost are self-reported.",
+				"required": [
+					"tool",
+					"toolVersion"
+				],
+				"properties": {
+					"env": {
+						"type": "string",
+						"maxLength": 1024
+					},
+					"cost": {
+						"type": "ref",
+						"ref": "#cost"
+					},
+					"tool": {
+						"type": "string",
+						"maxLength": 256
+					},
+					"agent": {
+						"type": "string",
+						"description": "A stable label the sponsor chooses for an agent writing to the sponsor's own repo.",
+						"maxLength": 64
+					},
+					"model": {
+						"type": "string",
+						"description": "Model family.",
+						"maxLength": 256
+					},
+					"config": {
+						"type": "ref",
+						"description": "Hash of the agent setup, so a recall can target a faulty configuration.",
+						"ref": "#hash"
+					},
+					"thinking": {
+						"type": "string",
+						"description": "Thinking or reasoning level.",
+						"maxLength": 64
+					},
+					"procedure": {
+						"type": "ref",
+						"description": "The procedure record the stone followed.",
+						"ref": "com.atproto.repo.strongRef"
+					},
+					"toolVersion": {
+						"type": "string",
+						"maxLength": 128
+					},
+					"modelVersion": {
+						"type": "string",
+						"maxLength": 128
+					}
+				}
+			},
+			"external": {
+				"type": "object",
+				"description": "Bytes stored outside the PDS. The hash is the identity; any copy matching it is valid.",
+				"required": [
+					"hash"
+				],
+				"properties": {
+					"hash": {
+						"type": "ref",
+						"ref": "#hash"
+					},
+					"urls": {
+						"type": "array",
+						"items": {
+							"type": "string",
+							"format": "uri"
+						},
+						"maxLength": 32
+					}
+				}
+			},
+			"pairBase": {
+				"type": "object",
+				"description": "Equivalence site: two site keys in canonical (sorted) order.",
+				"required": [
+					"sites"
+				],
+				"properties": {
+					"sites": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#hash"
+						},
+						"minLength": 2,
+						"maxLength": 2
+					}
+				}
+			},
+			"property": {
+				"type": "object",
+				"description": "A declared property of an equivalence cluster member's value: the JSON Pointer it sits at and the value there. A pooled candidate's digest is that of this object with $type org.cairnsproto.draft.defs#property, so it never shares a digest with a site's own value.",
+				"required": [
+					"pointer",
+					"value"
+				],
+				"properties": {
+					"value": {
+						"type": "unknown"
+					},
+					"pointer": {
+						"type": "string",
+						"maxLength": 1024
+					}
+				}
+			},
+			"splitPart": {
+				"type": "object",
+				"description": "One part of a split: exactly one of these keys, the unit the part ranges over.",
+				"properties": {
+					"ms": {
+						"type": "ref",
+						"description": "mediaTime milliseconds.",
+						"ref": "#unitRange"
+					},
+					"rows": {
+						"type": "ref",
+						"description": "tableRange or sheetRange rows.",
+						"ref": "#unitRange"
+					},
+					"lines": {
+						"type": "ref",
+						"description": "textPosition lines.",
+						"ref": "#unitRange"
+					},
+					"pages": {
+						"type": "ref",
+						"description": "pdfRegion pages, 1-based.",
+						"ref": "#unitRange"
+					},
+					"frames": {
+						"type": "ref",
+						"description": "imageRegion frames.",
+						"ref": "#unitRange"
+					},
+					"entries": {
+						"type": "ref",
+						"description": "jsonPointer array elements, or archiveMember entries in path order.",
+						"ref": "#unitRange"
+					}
+				}
+			},
+			"splitRule": {
+				"type": "object",
+				"description": "A course's split rule: a site larger than size units splits into consecutive parts of size units from its first unit, the last part taking what remains. A split that follows it is vouched for.",
+				"required": [
+					"unit",
+					"size"
+				],
+				"properties": {
+					"size": {
+						"type": "integer",
+						"minimum": 1
+					},
+					"unit": {
+						"type": "string",
+						"maxLength": 32,
+						"knownValues": [
+							"pages",
+							"frames",
+							"rows",
+							"lines",
+							"entries",
+							"ms"
+						]
+					}
+				}
+			},
+			"unitRange": {
+				"type": "object",
+				"description": "A range of one unit, first through last, as the course's mark type counts it.",
+				"required": [
+					"first",
+					"last"
+				],
+				"properties": {
+					"last": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"first": {
+						"type": "integer",
+						"minimum": 0
+					}
+				}
+			},
+			"conversion": {
+				"type": "object",
+				"description": "The payload of a converted stone: the derived source a transform produces from the site's source, by hash, and the transform. Once the conversion clears the open-children bar, each course built on this one opens one unmarked site on it, which works the derived source. Its value is the source hash alone with $type org.cairnsproto.draft.defs#conversion, so two transforms that produce the same output agree and build the same sites.",
+				"required": [
+					"source",
+					"transform"
+				],
+				"properties": {
+					"source": {
+						"type": "ref",
+						"description": "sha256 of the transform's output on the site's source.",
+						"ref": "#hash"
+					},
+					"transform": {
+						"type": "ref",
+						"description": "The transform record, at the version that produced the output. Provenance only: it tells a client what to re-run and is not part of the value.",
+						"ref": "com.atproto.repo.strongRef"
+					}
+				}
+			},
+			"parentBase": {
+				"type": "object",
+				"description": "Course k+1: the site marks into one candidate value of a parent site.",
+				"required": [
+					"parent",
+					"value"
+				],
+				"properties": {
+					"value": {
+						"type": "ref",
+						"description": "Digest of the canonical parent value this site builds on.",
+						"ref": "#hash"
+					},
+					"parent": {
+						"type": "ref",
+						"description": "Site key of the parent site.",
+						"ref": "#hash"
+					}
+				}
+			},
+			"sourceBase": {
+				"type": "object",
+				"description": "Course 0: the site marks into a source.",
+				"required": [
+					"source"
+				],
+				"properties": {
+					"source": {
+						"type": "ref",
+						"ref": "#hash"
+					}
+				}
+			},
+			"blobPayload": {
+				"type": "object",
+				"required": [
+					"blob"
+				],
+				"properties": {
+					"blob": {
+						"type": "blob",
+						"maxSize": 1000000
+					}
+				}
+			},
+			"inlinePayload": {
+				"type": "object",
+				"required": [
+					"data"
+				],
+				"properties": {
+					"data": {
+						"type": "unknown",
+						"description": "Validated against the site's schema."
+					}
+				}
+			},
+			"sealedPayload": {
+				"type": "object",
+				"description": "Timelock-encrypted to a drand quicknet round under blind policies.",
+				"required": [
+					"sealed",
+					"round"
+				],
+				"properties": {
+					"round": {
+						"type": "integer",
+						"minimum": 1
+					},
+					"sealed": {
+						"type": "blob",
+						"maxSize": 1000000
+					}
+				}
+			},
+			"methodSelector": {
+				"type": "object",
+				"description": "Matches stones by method. Absent fields match anything.",
+				"required": [
+					"tool",
+					"toolVersion"
+				],
+				"properties": {
+					"tool": {
+						"type": "string",
+						"maxLength": 256
+					},
+					"model": {
+						"type": "string",
+						"maxLength": 256
+					},
+					"config": {
+						"type": "ref",
+						"ref": "#hash"
+					},
+					"toolVersion": {
+						"type": "string",
+						"maxLength": 128
+					},
+					"modelVersion": {
+						"type": "string",
+						"maxLength": 128
+					}
+				}
+			},
+			"externalPayload": {
+				"type": "object",
+				"required": [
+					"external"
+				],
+				"properties": {
+					"external": {
+						"type": "ref",
+						"ref": "#external"
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreib3marjx25p4fkwze3mrsu2gcn6gzao2hocaaxrnljo6rkcqzl3c4",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"cost": [],
+		"hash": [],
+		"site": [
+			"org.cairnsproto.draft.mark"
+		],
+		"split": [],
+		"method": [
+			"com.atproto.repo.strongRef"
+		],
+		"external": [],
+		"pairBase": [],
+		"property": [],
+		"splitPart": [],
+		"splitRule": [],
+		"unitRange": [],
+		"conversion": [
+			"com.atproto.repo.strongRef"
+		],
+		"parentBase": [],
+		"sourceBase": [],
+		"blobPayload": [],
+		"inlinePayload": [],
+		"sealedPayload": [],
+		"methodSelector": [],
+		"externalPayload": []
+	}
+}

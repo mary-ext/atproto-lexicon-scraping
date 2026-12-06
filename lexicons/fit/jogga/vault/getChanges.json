@@ -1,0 +1,277 @@
+{
+	"authority": "did:plc:4zpy75fr5f32lciz24feilam",
+	"schema": {
+		"lexicon": 1,
+		"id": "fit.jogga.vault.getChanges",
+		"defs": {
+			"gym": {
+				"type": "object",
+				"description": "The gym of the athlete.",
+				"required": [
+					"gym",
+					"at"
+				],
+				"properties": {
+					"at": {
+						"type": "integer",
+						"description": "The time of the write of this change, in Unix seconds."
+					},
+					"gym": {
+						"type": "ref",
+						"ref": "fit.jogga.vault.defs#gym"
+					}
+				}
+			},
+			"main": {
+				"type": "query",
+				"description": "The rows of the vault that changed after the change since, the oldest change first, at most 50. Each row is in the answer one time, with its value after its last change. A device reads again from cursor until a page has fewer than 50 changes. since 0 gives each row of the vault.",
+				"parameters": {
+					"type": "params",
+					"properties": {
+						"since": {
+							"type": "integer",
+							"description": "The cursor of the last page that the device applied. 0 or not in the query: the start.",
+							"minimum": 0
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"changes",
+							"cursor"
+						],
+						"properties": {
+							"cursor": {
+								"type": "integer",
+								"description": "The number of the last change of the page. Without a change, it is the number of the newest change of the vault. A cursor that is smaller than since tells the device that the vault does not have all the changes. An example is a restore from an older backup.",
+								"minimum": 0
+							},
+							"changes": {
+								"type": "array",
+								"items": {
+									"type": "union",
+									"refs": [
+										"#draft",
+										"#draftRemoved",
+										"#plan",
+										"#planRemoved",
+										"#saved",
+										"#note",
+										"#workout",
+										"#workoutDeleted",
+										"#active",
+										"#gym"
+									]
+								},
+								"maxLength": 50
+							}
+						}
+					}
+				}
+			},
+			"note": {
+				"type": "object",
+				"description": "A note of the athlete. An empty text: the vault has no note on uri.",
+				"required": [
+					"uri",
+					"text",
+					"at"
+				],
+				"properties": {
+					"at": {
+						"type": "integer",
+						"description": "The time of the write of this change, in Unix seconds."
+					},
+					"uri": {
+						"type": "string",
+						"format": "at-uri"
+					},
+					"text": {
+						"type": "string",
+						"maxLength": 10000,
+						"maxGraphemes": 1000
+					}
+				}
+			},
+			"plan": {
+				"type": "object",
+				"description": "A plan that the athlete put or changed. The record is a fit.jogga.training.plan.",
+				"required": [
+					"plan",
+					"at"
+				],
+				"properties": {
+					"at": {
+						"type": "integer",
+						"description": "The time of the write of this change, in Unix seconds."
+					},
+					"plan": {
+						"type": "ref",
+						"ref": "fit.jogga.vault.defs#kept"
+					}
+				}
+			},
+			"draft": {
+				"type": "object",
+				"description": "A draft that the athlete put or changed.",
+				"required": [
+					"draft",
+					"at"
+				],
+				"properties": {
+					"at": {
+						"type": "integer",
+						"description": "The time of the write of this change, in Unix seconds."
+					},
+					"draft": {
+						"type": "ref",
+						"ref": "fit.jogga.vault.defs#kept"
+					}
+				}
+			},
+			"saved": {
+				"type": "object",
+				"description": "A save or an unsave.",
+				"required": [
+					"uri",
+					"on",
+					"at"
+				],
+				"properties": {
+					"at": {
+						"type": "integer",
+						"description": "The time of the write of this change, in Unix seconds."
+					},
+					"on": {
+						"type": "boolean",
+						"description": "The athlete saved uri."
+					},
+					"uri": {
+						"type": "string",
+						"format": "at-uri"
+					}
+				}
+			},
+			"active": {
+				"type": "object",
+				"description": "The plan that the athlete trains with. Without uri: no plan.",
+				"required": [
+					"at"
+				],
+				"properties": {
+					"at": {
+						"type": "integer",
+						"description": "The time of the write of this change, in Unix seconds."
+					},
+					"uri": {
+						"type": "string",
+						"format": "at-uri"
+					}
+				}
+			},
+			"workout": {
+				"type": "object",
+				"description": "A workout of the log, with a link for each photo.",
+				"required": [
+					"entry",
+					"at"
+				],
+				"properties": {
+					"at": {
+						"type": "integer",
+						"description": "The time of the write of this change, in Unix seconds."
+					},
+					"entry": {
+						"type": "ref",
+						"ref": "fit.jogga.vault.defs#logEntry"
+					}
+				}
+			},
+			"planRemoved": {
+				"type": "object",
+				"description": "The vault has no plan at uri.",
+				"required": [
+					"uri",
+					"at"
+				],
+				"properties": {
+					"at": {
+						"type": "integer",
+						"description": "The time of the write of this change, in Unix seconds."
+					},
+					"uri": {
+						"type": "string",
+						"format": "at-uri"
+					}
+				}
+			},
+			"draftRemoved": {
+				"type": "object",
+				"description": "The vault has no draft at uri.",
+				"required": [
+					"uri",
+					"at"
+				],
+				"properties": {
+					"at": {
+						"type": "integer",
+						"description": "The time of the write of this change, in Unix seconds."
+					},
+					"uri": {
+						"type": "string",
+						"format": "at-uri"
+					}
+				}
+			},
+			"workoutDeleted": {
+				"type": "object",
+				"description": "The log has no workout that starts at startedAt.",
+				"required": [
+					"startedAt",
+					"at"
+				],
+				"properties": {
+					"at": {
+						"type": "integer",
+						"description": "The time of the write of this change, in Unix seconds."
+					},
+					"startedAt": {
+						"type": "integer",
+						"description": "The start of the workout in Unix seconds."
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreifcsupyq6d5j3v5ccu7pkvonf3u5hvbvo272ax2n6mhyibglu7uqa",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"gym": [
+			"fit.jogga.vault.defs"
+		],
+		"main": [
+			"fit.jogga.vault.defs"
+		],
+		"note": [],
+		"plan": [
+			"fit.jogga.vault.defs"
+		],
+		"draft": [
+			"fit.jogga.vault.defs"
+		],
+		"saved": [],
+		"active": [],
+		"workout": [
+			"fit.jogga.vault.defs"
+		],
+		"planRemoved": [],
+		"draftRemoved": [],
+		"workoutDeleted": []
+	}
+}

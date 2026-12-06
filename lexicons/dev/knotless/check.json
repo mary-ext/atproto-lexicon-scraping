@@ -1,0 +1,247 @@
+{
+	"authority": "did:plc:yqsg7znbbhfmj3a2nrpnaerk",
+	"schema": {
+		"lexicon": 1,
+		"id": "dev.knotless.check",
+		"description": "What a workflow did at a commit a ref pointed at, or at the head of a pull, as the runner that ran it reports.",
+		"defs": {
+			"main": {
+				"type": "record",
+				"description": "Kept in the runner's account, keyed `<owner hash>.<repo key>.<ref hash>.<commit>.<workflow>`, where each hash is the first 26 characters of the lowercase unpadded base32 SHA-256 of the owner's DID or the full ref name (for a pull's run, the pull's AT-URI), so each commit keeps its own check of each workflow, replaced only when that commit runs again. A pull's run is keyed `<owner hash>.<repo key>.<pull hash>.<commit>.<baseCommit>.<workflow>`, so a run against a newer base is a check of its own. A merge queue's batch's run is keyed the same way, with the hash of `queue <branch>` (the branch's full ref name) in place of the pull's, its last commit and the branch's tip it was built on. A runner may delete checks of no more use: a batch's, a closed pull's, ones superseded by a newer run of the same workflow, and the default branch's after a while. Readers trust only a runner the repository names.",
+				"key": "any",
+				"record": {
+					"type": "object",
+					"required": [
+						"repo",
+						"ref",
+						"commit",
+						"workflow",
+						"status",
+						"startedAt"
+					],
+					"properties": {
+						"log": {
+							"type": "blob",
+							"description": "Every step's output, interleaved as it was written; the tail, when there was more. Absent when `logText` holds it.",
+							"accept": [
+								"text/plain"
+							],
+							"maxSize": 1000000
+						},
+						"ref": {
+							"type": "string",
+							"description": "The full ref name the run was for, such as refs/heads/main; for a pull's run, its head branch in the repository the pull brings it from.",
+							"maxLength": 1024
+						},
+						"pull": {
+							"type": "string",
+							"format": "at-uri",
+							"description": "The dev.knotless.pull record, for a run of the pull's head."
+						},
+						"repo": {
+							"type": "ref",
+							"description": "The repository whose ref moved, or the target of the pull.",
+							"ref": "dev.knotless.defs#repoRef"
+						},
+						"batch": {
+							"type": "array",
+							"description": "For a run of a merge queue's batch (dev.knotless.queue): the pulls it would land, in order, each squashed as a commit of its own onto `baseCommit`, the tip of the branch `ref` names, and `commit` the last of them. Once every run of the batch passes, the branch moves to `commit`.",
+							"items": {
+								"type": "ref",
+								"ref": "#batched"
+							},
+							"maxLength": 64
+						},
+						"error": {
+							"type": "string",
+							"description": "Why the workflow did not run: for `error`, or for a `failure` of a pull that does not merge, the paths that conflict.",
+							"maxLength": 4096
+						},
+						"queue": {
+							"type": "string",
+							"description": "For a pull's run, where its workflow runs in the merge queue, when not only on each batch: `first`, as the workflow's `queue: first` asks, is a pre-flight, which a queued pull must pass at its head before it goes into a batch.",
+							"maxLength": 64,
+							"knownValues": [
+								"first"
+							]
+						},
+						"steps": {
+							"type": "array",
+							"description": "Each step the workflow has, in order. Absent for `error`.",
+							"items": {
+								"type": "ref",
+								"ref": "#step"
+							},
+							"maxLength": 256
+						},
+						"commit": {
+							"type": "string",
+							"description": "The hex object ID the ref pointed at.",
+							"minLength": 40,
+							"maxLength": 64
+						},
+						"status": {
+							"type": "string",
+							"description": "`queued` is a run filed and waiting for a job on its runner, no step started yet: it is filed `running` once it starts, its `startedAt` then. `failure` is a step that exited non-zero or ran out of time, or a pull's head that conflicts with its base; `error` is the runner failing to run the workflow at all; `cancelled` is a run stopped before it finished: for a newer commit's run of the workflow on the same ref or pull, as its pull moved to another head or base or closed, as the merge queue dropped its batch, or as the runner stopped. A `success` with `skipped` ran no step, as the change touched none of the paths the workflow names, and passes as any `success` does.",
+							"maxLength": 64,
+							"knownValues": [
+								"queued",
+								"running",
+								"success",
+								"failure",
+								"error",
+								"cancelled"
+							]
+						},
+						"logText": {
+							"type": "string",
+							"description": "Every step's output, as `log` would hold it, when it is UTF-8 of at most 16384 bytes: kept in the record itself, so a small log takes no blob upload. A check has one of `log` and `logText`, or neither.",
+							"maxLength": 16384
+						},
+						"outputs": {
+							"type": "array",
+							"description": "What the run made to be looked at, such as screenshots of the pages a change moved, in the order of their names. Kinds unknown to a reader are passed over.",
+							"items": {
+								"type": "union",
+								"refs": [
+									"#image"
+								]
+							},
+							"maxLength": 32
+						},
+						"skipped": {
+							"type": "string",
+							"description": "For a `success` that ran no step: why, as people read it, such as the paths its workflow names, none of which the change touched. Its steps are then each `skipped`.",
+							"maxLength": 4000,
+							"maxGraphemes": 1000
+						},
+						"workflow": {
+							"type": "string",
+							"description": "The workflow's name, which is also the last part of the record key.",
+							"maxLength": 64
+						},
+						"startedAt": {
+							"type": "string",
+							"format": "datetime"
+						},
+						"baseCommit": {
+							"type": "string",
+							"description": "For a pull's run, the hex object ID of the tip of the branch the pull is into that its head was merged with: the run is of that merge, as merging the pull would make it, so it is current only while both the head and the base are where they were. For a batch's run, the tip of the branch the batch was built on.",
+							"minLength": 40,
+							"maxLength": 64
+						},
+						"finishedAt": {
+							"type": "string",
+							"format": "datetime"
+						},
+						"generation": {
+							"type": "integer",
+							"description": "The ref's generation at that commit.",
+							"minimum": 1
+						}
+					}
+				}
+			},
+			"step": {
+				"type": "object",
+				"required": [
+					"name",
+					"status"
+				],
+				"properties": {
+					"name": {
+						"type": "string",
+						"description": "The step's name in the workflow, or `step <n>` for one with none.",
+						"maxLength": 256
+					},
+					"status": {
+						"type": "string",
+						"description": "`cancelled` is the step running when its run was cancelled.",
+						"maxLength": 64,
+						"knownValues": [
+							"success",
+							"failure",
+							"skipped",
+							"cancelled"
+						]
+					},
+					"exitCode": {
+						"type": "integer",
+						"description": "Absent when the step was killed, for running out of time or as its run was cancelled."
+					},
+					"durationMs": {
+						"type": "integer",
+						"description": "How long the step ran, in milliseconds.",
+						"minimum": 0
+					}
+				}
+			},
+			"image": {
+				"type": "object",
+				"description": "A picture a run made, as an output.",
+				"required": [
+					"image",
+					"alt"
+				],
+				"properties": {
+					"alt": {
+						"type": "string",
+						"description": "What the picture shows, from its file's name, for whoever reads it without seeing it: a person or an agent.",
+						"maxLength": 3000,
+						"maxGraphemes": 300
+					},
+					"image": {
+						"type": "blob",
+						"accept": [
+							"image/png",
+							"image/jpeg",
+							"image/webp",
+							"image/gif"
+						],
+						"maxSize": 1000000
+					}
+				}
+			},
+			"batched": {
+				"type": "object",
+				"description": "A pull in a merge queue's batch, as the run squashed it.",
+				"required": [
+					"pull",
+					"commit"
+				],
+				"properties": {
+					"head": {
+						"type": "string",
+						"description": "The hex object ID of the pull's head that was squashed.",
+						"minLength": 40,
+						"maxLength": 64
+					},
+					"pull": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "The dev.knotless.pull record."
+					},
+					"commit": {
+						"type": "string",
+						"description": "The hex object ID of the pull's own commit in the batch.",
+						"minLength": 40,
+						"maxLength": 64
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreie3cyimjphett7nemzdhepy4hjh4ki657klsa42mjhmp5ndcye4km",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"main": [
+			"dev.knotless.defs"
+		],
+		"step": [],
+		"image": [],
+		"batched": []
+	}
+}

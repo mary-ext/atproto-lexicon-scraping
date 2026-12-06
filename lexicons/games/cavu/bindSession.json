@@ -1,0 +1,110 @@
+{
+	"authority": "did:plc:dp7v5b5kejmmzzpwmqyf5wj6",
+	"schema": {
+		"lexicon": 1,
+		"id": "games.cavu.bindSession",
+		"defs": {
+			"main": {
+				"type": "procedure",
+				"description": "Served by the game host named in a grant's hostService. The game server presents the grant and its attestation with a DPoP proof (DPoP header, ES256). The host verifies the attestation against the launch service's key, checks the grant is unexpired and names this host, checks `jkt` matches the proof key, consumes the nonce (which it minted for `player`), and binds a session to that key. Later calls (getCapabilities, com.atproto.repo.putRecord, ...) carry `Authorization: DPoP <session>` plus a fresh proof.",
+				"input": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"grant",
+							"attestation"
+						],
+						"properties": {
+							"grant": {
+								"type": "ref",
+								"ref": "games.cavu.defs#grant"
+							},
+							"attestation": {
+								"type": "ref",
+								"ref": "games.cavu.defs#attestation"
+							}
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"session",
+							"player",
+							"expiresAt",
+							"capabilities"
+						],
+						"properties": {
+							"handle": {
+								"type": "string",
+								"format": "handle"
+							},
+							"player": {
+								"type": "string",
+								"format": "did"
+							},
+							"session": {
+								"type": "string",
+								"description": "Opaque session token; only usable with the bound DPoP key.",
+								"maxLength": 256
+							},
+							"presence": {
+								"type": "boolean",
+								"description": "The player chose (at this host) to show what they're playing: the session may keep their games.atmosphere.status record (rkey 'self') naming this game's games.atmosphere.define record, and its capabilities include that write. Checked against the player's current choice on every write."
+							},
+							"expiresAt": {
+								"type": "string",
+								"format": "datetime",
+								"description": "Session lifetime, independent of (and longer than) the grant's."
+							},
+							"capabilities": {
+								"type": "array",
+								"items": {
+									"type": "ref",
+									"ref": "games.cavu.defs#capability"
+								}
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "AuthRequired",
+						"description": "Missing or invalid DPoP proof."
+					},
+					{
+						"name": "InvalidGrant",
+						"description": "Bad attestation, wrong host, or unknown launch service key."
+					},
+					{
+						"name": "GrantExpired"
+					},
+					{
+						"name": "NonceUsed"
+					},
+					{
+						"name": "KeyMismatch",
+						"description": "The DPoP key's thumbprint is not the grant's jkt."
+					},
+					{
+						"name": "PlayerSignedOut",
+						"description": "The host no longer holds a session for the grant's player."
+					}
+				]
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreifkbx2b4u6fbagfjv25silcdqr7pifwwjr2rnm7jyvos4sqe44fgu",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"main": [
+			"games.cavu.defs"
+		]
+	}
+}

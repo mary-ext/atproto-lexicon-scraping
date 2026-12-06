@@ -1,0 +1,1931 @@
+{
+	"authority": "did:plc:tevv7zpavtjtsvqrrwwipobt",
+	"schema": {
+		"lexicon": 1,
+		"id": "us.off-the-clock.defs",
+		"defs": {
+			"place": {
+				"type": "object",
+				"description": "A place a post's text names (a place facet, LEX-41) or an event's located location, as cards and drawers show it.",
+				"required": [
+					"name",
+					"latitude",
+					"longitude"
+				],
+				"properties": {
+					"url": {
+						"type": "string",
+						"format": "uri",
+						"description": "The place's identifier link: the OpenStreetMap element, or a Foursquare page."
+					},
+					"name": {
+						"type": "string",
+						"description": "The label the pin and the list show."
+					},
+					"address": {
+						"type": "ref",
+						"ref": "community.lexicon.location.address"
+					},
+					"latitude": {
+						"type": "string",
+						"description": "WGS84, a decimal string as written."
+					},
+					"longitude": {
+						"type": "string",
+						"description": "WGS84, a decimal string as written."
+					}
+				}
+			},
+			"feedInfo": {
+				"type": "object",
+				"description": "A feed of one pair as members see it, from its us.off-the-clock.feed.generator record (RD-8).",
+				"required": [
+					"rkey",
+					"displayName",
+					"text",
+					"sort",
+					"default"
+				],
+				"properties": {
+					"rkey": {
+						"type": "string",
+						"format": "record-key"
+					},
+					"sort": {
+						"type": "string",
+						"knownValues": [
+							"newest",
+							"startsAt"
+						]
+					},
+					"text": {
+						"type": "string"
+					},
+					"view": {
+						"type": "string",
+						"description": "How the feed is shown: cards (the default) or wall, a media wall of its posts' images and video (D93). Selects nothing.",
+						"maxLength": 64,
+						"knownValues": [
+							"cards",
+							"wall"
+						]
+					},
+					"default": {
+						"type": "boolean",
+						"description": "The feed the pair's space record names as defaultFeed."
+					},
+					"displayName": {
+						"type": "string"
+					}
+				}
+			},
+			"postView": {
+				"type": "object",
+				"description": "An app.bsky.feed.post in a community space, its image URLs signed for that space.",
+				"required": [
+					"uri",
+					"cid",
+					"author",
+					"record",
+					"indexedAt"
+				],
+				"properties": {
+					"cid": {
+						"type": "string",
+						"format": "cid"
+					},
+					"uri": {
+						"type": "string",
+						"format": "at-uri"
+					},
+					"embed": {
+						"type": "union",
+						"description": "The post's embed. A quoted post's app.bsky.embed.record#viewRecord also carries warnings, an array of #warningView, the quoted post's counting content warnings as its own view would carry them (LEX-77); that Bluesky lexicon does not declare the field, and its object admits it.",
+						"refs": [
+							"app.bsky.embed.images#view",
+							"app.bsky.embed.external#view",
+							"app.bsky.embed.video#view",
+							"us.off-the-clock.embed.defs#videoView",
+							"app.bsky.embed.gallery#view",
+							"us.off-the-clock.embed.defs#audioView",
+							"us.off-the-clock.embed.defs#mixedView",
+							"app.bsky.embed.record#view",
+							"app.bsky.embed.recordWithMedia#view"
+						]
+					},
+					"author": {
+						"type": "ref",
+						"ref": "app.bsky.actor.defs#profileViewBasic"
+					},
+					"labels": {
+						"type": "array",
+						"description": "Labels from the community's admins: on the record, its author, or its blobs. shadow never appears; those records are not shown.",
+						"items": {
+							"type": "ref",
+							"ref": "com.atproto.label.defs#label"
+						}
+					},
+					"linked": {
+						"type": "array",
+						"description": "The public posts the post links, backfilled from their authors' PDSes, in the order the links appear (D51). A failed or pending backfill is left out, so the link card stands.",
+						"items": {
+							"type": "ref",
+							"ref": "#publicPostView"
+						}
+					},
+					"mapUrl": {
+						"type": "string",
+						"format": "uri",
+						"description": "A signed, expiring map of the first ten places, when the AppView has a map provider."
+					},
+					"parent": {
+						"type": "union",
+						"description": "In a feed: the post, poll, document, listing or review a reply answers, when the viewer can see it. It carries no parent of its own.",
+						"refs": [
+							"#postView",
+							"us.off-the-clock.polls.pollView",
+							"#documentView",
+							"#listingView",
+							"#reviewView"
+						]
+					},
+					"places": {
+						"type": "array",
+						"description": "The places the text names, in text order.",
+						"items": {
+							"type": "ref",
+							"ref": "#place"
+						}
+					},
+					"reason": {
+						"type": "ref",
+						"description": "In a feed: the repost this post appears for.",
+						"ref": "app.bsky.feed.defs#reasonRepost"
+					},
+					"record": {
+						"type": "unknown"
+					},
+					"viewer": {
+						"type": "ref",
+						"ref": "#postViewerState"
+					},
+					"warnings": {
+						"type": "array",
+						"description": "The record's counting content warnings, the author's first, then the community's oldest first; present only while content-warning counts on the record and a warning counts beside it (LEX-77).",
+						"items": {
+							"type": "ref",
+							"ref": "us.off-the-clock.defs#warningView"
+						}
+					},
+					"indexedAt": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"likeCount": {
+						"type": "integer"
+					},
+					"quoteCount": {
+						"type": "integer"
+					},
+					"replyCount": {
+						"type": "integer"
+					},
+					"repostCount": {
+						"type": "integer"
+					},
+					"parentAuthor": {
+						"type": "ref",
+						"description": "For a reply whose parent the viewer can see: the parent's author.",
+						"ref": "app.bsky.actor.defs#profileViewBasic"
+					}
+				}
+			},
+			"rsvpView": {
+				"type": "object",
+				"description": "A community.lexicon.calendar.rsvp.",
+				"required": [
+					"uri",
+					"cid",
+					"author",
+					"record",
+					"indexedAt"
+				],
+				"properties": {
+					"cid": {
+						"type": "string",
+						"format": "cid"
+					},
+					"uri": {
+						"type": "string",
+						"format": "at-uri"
+					},
+					"event": {
+						"type": "union",
+						"description": "The event it answers, or the event's tombstone when it is gone.",
+						"refs": [
+							"#eventView",
+							"#tombstoneView"
+						]
+					},
+					"author": {
+						"type": "ref",
+						"ref": "app.bsky.actor.defs#profileViewBasic"
+					},
+					"labels": {
+						"type": "array",
+						"description": "Labels from the community's admins: on the record, its author, or its blobs. shadow never appears; those records are not shown.",
+						"items": {
+							"type": "ref",
+							"ref": "com.atproto.label.defs#label"
+						}
+					},
+					"record": {
+						"type": "unknown"
+					},
+					"warnings": {
+						"type": "array",
+						"description": "The record's counting content warnings, the author's first, then the community's oldest first; present only while content-warning counts on the record and a warning counts beside it (LEX-77).",
+						"items": {
+							"type": "ref",
+							"ref": "us.off-the-clock.defs#warningView"
+						}
+					},
+					"indexedAt": {
+						"type": "string",
+						"format": "datetime"
+					}
+				}
+			},
+			"eventView": {
+				"type": "object",
+				"description": "A community.lexicon.calendar.event.",
+				"required": [
+					"uri",
+					"cid",
+					"author",
+					"record",
+					"rsvpCounts",
+					"indexedAt"
+				],
+				"properties": {
+					"cid": {
+						"type": "string",
+						"format": "cid"
+					},
+					"uri": {
+						"type": "string",
+						"format": "at-uri"
+					},
+					"going": {
+						"type": "array",
+						"description": "Up to three members whose latest RSVP is going, oldest first.",
+						"items": {
+							"type": "ref",
+							"ref": "app.bsky.actor.defs#profileViewBasic"
+						},
+						"maxLength": 3
+					},
+					"author": {
+						"type": "ref",
+						"ref": "app.bsky.actor.defs#profileViewBasic"
+					},
+					"labels": {
+						"type": "array",
+						"description": "Labels from the community's admins: on the record, its author, or its blobs. shadow never appears; those records are not shown.",
+						"items": {
+							"type": "ref",
+							"ref": "com.atproto.label.defs#label"
+						}
+					},
+					"mapUrl": {
+						"type": "string",
+						"format": "uri",
+						"description": "A signed, expiring map of the first ten places, when the AppView has a map provider."
+					},
+					"places": {
+						"type": "array",
+						"description": "The located places, in the order of locations.",
+						"items": {
+							"type": "ref",
+							"ref": "#place"
+						}
+					},
+					"record": {
+						"type": "unknown"
+					},
+					"warnings": {
+						"type": "array",
+						"description": "The record's counting content warnings, the author's first, then the community's oldest first; present only while content-warning counts on the record and a warning counts beside it (LEX-77).",
+						"items": {
+							"type": "ref",
+							"ref": "us.off-the-clock.defs#warningView"
+						}
+					},
+					"indexedAt": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"rsvpCounts": {
+						"type": "ref",
+						"ref": "#rsvpCounts"
+					},
+					"viewerRsvp": {
+						"type": "string",
+						"description": "The viewer's own RSVP status, a community.lexicon.calendar.rsvp status token."
+					},
+					"viewerRsvpUri": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "The viewer's latest RSVP to the event, so a change updates it in place."
+					}
+				}
+			},
+			"spaceView": {
+				"type": "object",
+				"description": "A registered pair as members see it, from its us.off-the-clock.community.space record (RD-21).",
+				"required": [
+					"tid",
+					"displayName",
+					"defaultFeed",
+					"default"
+				],
+				"properties": {
+					"tid": {
+						"type": "string",
+						"format": "tid",
+						"description": "A pair's TID (D33)."
+					},
+					"policy": {
+						"type": "ref",
+						"description": "The space's current policy, when it has one (RD-33).",
+						"ref": "#spacePolicy"
+					},
+					"default": {
+						"type": "boolean",
+						"description": "The default pair: what D5 and D18 call general."
+					},
+					"profile": {
+						"type": "ref",
+						"description": "The space's profile in the directory, when it has one (RD-34).",
+						"ref": "#spaceProfileView"
+					},
+					"defaultFeed": {
+						"type": "string",
+						"format": "record-key"
+					},
+					"description": {
+						"type": "string"
+					},
+					"displayName": {
+						"type": "string"
+					},
+					"memberCount": {
+						"type": "integer",
+						"description": "The members holding its content space, the community identity included.",
+						"minimum": 0
+					},
+					"publication": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "The space's current site.standard.publication: the community identity's newest in its content half (D89)."
+					},
+					"contentTypes": {
+						"type": "array",
+						"description": "The kinds of records the space takes beyond posts, which it always takes, in the order event, poll, bookmark, document, listing, review: every kind for a pair with no settings record (SCT-8, D98).",
+						"items": {
+							"type": "string",
+							"maxLength": 64,
+							"knownValues": [
+								"event",
+								"poll",
+								"bookmark",
+								"document",
+								"listing",
+								"review"
+							]
+						},
+						"maxLength": 6
+					},
+					"parentAccess": {
+						"type": "string",
+						"description": "Everyone in the community reads (read), or reads and writes (write), the space without a member entry. Left out for a private space.",
+						"knownValues": [
+							"read",
+							"write"
+						]
+					},
+					"membersHidden": {
+						"type": "boolean",
+						"description": "The member list is for the pair's admins; memberCount is left out for anyone else."
+					},
+					"viewerCanWrite": {
+						"type": "boolean",
+						"description": "Whether the viewer can write the pair's content space."
+					}
+				}
+			},
+			"policyView": {
+				"type": "object",
+				"description": "A space's current policy (LEX-50, D49): the record, a signed URL of its Markdown body, when it was set, and the viewer's acceptance of this version or of an earlier one.",
+				"required": [
+					"uri",
+					"cid",
+					"record",
+					"setAt",
+					"accepted"
+				],
+				"properties": {
+					"cid": {
+						"type": "string",
+						"format": "cid"
+					},
+					"uri": {
+						"type": "string",
+						"format": "at-uri"
+					},
+					"setAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "The time in the record's TID."
+					},
+					"record": {
+						"type": "unknown",
+						"description": "The us.off-the-clock.community.policy record."
+					},
+					"bodyUrl": {
+						"type": "string",
+						"format": "uri",
+						"description": "The body blob, served signed and expiring like an image."
+					},
+					"accepted": {
+						"type": "boolean"
+					},
+					"acceptedAt": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"previousAcceptedAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "When the viewer accepted an earlier version, if their newest acceptance names one."
+					}
+				}
+			},
+			"recordView": {
+				"type": "object",
+				"description": "Any record without a view of its own.",
+				"required": [
+					"uri",
+					"cid",
+					"author",
+					"collection",
+					"value",
+					"indexedAt"
+				],
+				"properties": {
+					"cid": {
+						"type": "string",
+						"format": "cid"
+					},
+					"uri": {
+						"type": "string",
+						"format": "at-uri"
+					},
+					"value": {
+						"type": "unknown"
+					},
+					"author": {
+						"type": "ref",
+						"ref": "app.bsky.actor.defs#profileViewBasic"
+					},
+					"labels": {
+						"type": "array",
+						"description": "Labels from the community's admins: on the record, its author, or its blobs. shadow never appears; those records are not shown.",
+						"items": {
+							"type": "ref",
+							"ref": "com.atproto.label.defs#label"
+						}
+					},
+					"warnings": {
+						"type": "array",
+						"description": "The record's counting content warnings, the author's first, then the community's oldest first; present only while content-warning counts on the record and a warning counts beside it (LEX-77).",
+						"items": {
+							"type": "ref",
+							"ref": "us.off-the-clock.defs#warningView"
+						}
+					},
+					"indexedAt": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"collection": {
+						"type": "string",
+						"format": "nsid"
+					}
+				}
+			},
+			"reviewView": {
+				"type": "object",
+				"description": "A us.off-the-clock.review in a space (REV-3, D99): its record and fields, signed URLs of its photos (the thumbnail from its image set when there is one), and the reply and like counts a post carries.",
+				"required": [
+					"uri",
+					"cid",
+					"author",
+					"space",
+					"record",
+					"indexedAt",
+					"subject",
+					"rating",
+					"title",
+					"text",
+					"createdAt"
+				],
+				"properties": {
+					"cid": {
+						"type": "string",
+						"format": "cid"
+					},
+					"uri": {
+						"type": "string",
+						"format": "at-uri"
+					},
+					"text": {
+						"type": "string"
+					},
+					"links": {
+						"type": "array",
+						"items": {
+							"type": "string",
+							"format": "uri"
+						},
+						"maxLength": 5
+					},
+					"space": {
+						"type": "string",
+						"description": "The content space's key: the pair's TID.",
+						"maxLength": 512
+					},
+					"title": {
+						"type": "string"
+					},
+					"author": {
+						"type": "ref",
+						"ref": "app.bsky.actor.defs#profileViewBasic"
+					},
+					"facets": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "app.bsky.richtext.facet"
+						}
+					},
+					"images": {
+						"type": "array",
+						"description": "Signed URLs: thumb for cards, fullsize the view.",
+						"items": {
+							"type": "ref",
+							"ref": "app.bsky.embed.images#viewImage"
+						},
+						"maxLength": 10
+					},
+					"labels": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "com.atproto.label.defs#label"
+						}
+					},
+					"rating": {
+						"type": "integer",
+						"minimum": 1,
+						"maximum": 10
+					},
+					"record": {
+						"type": "unknown"
+					},
+					"viewer": {
+						"type": "ref",
+						"ref": "#postViewerState"
+					},
+					"subject": {
+						"type": "string"
+					},
+					"warnings": {
+						"type": "array",
+						"description": "The record's counting content warnings, the author's first, then the community's oldest first; present only while content-warning counts on the record and a warning counts beside it (LEX-77).",
+						"items": {
+							"type": "ref",
+							"ref": "us.off-the-clock.defs#warningView"
+						}
+					},
+					"createdAt": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"indexedAt": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"likeCount": {
+						"type": "integer"
+					},
+					"locations": {
+						"type": "array",
+						"description": "The record's locations, as written.",
+						"items": {
+							"type": "union",
+							"refs": [
+								"community.lexicon.location.address",
+								"community.lexicon.location.fsq",
+								"community.lexicon.location.geo",
+								"community.lexicon.location.hthree"
+							]
+						},
+						"maxLength": 10
+					},
+					"updatedAt": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"replyCount": {
+						"type": "integer"
+					}
+				}
+			},
+			"rsvpCounts": {
+				"type": "object",
+				"description": "Each member's latest RSVP, counted by status.",
+				"required": [
+					"going",
+					"interested",
+					"notgoing"
+				],
+				"properties": {
+					"going": {
+						"type": "integer"
+					},
+					"notgoing": {
+						"type": "integer"
+					},
+					"interested": {
+						"type": "integer"
+					}
+				}
+			},
+			"listingView": {
+				"type": "object",
+				"description": "A us.off-the-clock.listing in a space (LST-3, D97): its record and fields, signed URLs of its photos (the thumbnail from its image set when there is one), and the reply, like and repost counts a post carries.",
+				"required": [
+					"uri",
+					"cid",
+					"author",
+					"space",
+					"record",
+					"indexedAt",
+					"title",
+					"offer",
+					"status",
+					"createdAt"
+				],
+				"properties": {
+					"cid": {
+						"type": "string",
+						"format": "cid"
+					},
+					"uri": {
+						"type": "string",
+						"format": "at-uri"
+					},
+					"text": {
+						"type": "string"
+					},
+					"offer": {
+						"type": "union",
+						"refs": [
+							"us.off-the-clock.listing#free",
+							"us.off-the-clock.listing#price"
+						]
+					},
+					"space": {
+						"type": "string",
+						"description": "The content space's key: the pair's TID.",
+						"maxLength": 512
+					},
+					"title": {
+						"type": "string"
+					},
+					"author": {
+						"type": "ref",
+						"ref": "app.bsky.actor.defs#profileViewBasic"
+					},
+					"facets": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "app.bsky.richtext.facet"
+						}
+					},
+					"images": {
+						"type": "array",
+						"description": "Signed URLs: thumb for cards and tiles, fullsize the view.",
+						"items": {
+							"type": "ref",
+							"ref": "app.bsky.embed.images#viewImage"
+						},
+						"maxLength": 10
+					},
+					"labels": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "com.atproto.label.defs#label"
+						}
+					},
+					"record": {
+						"type": "unknown"
+					},
+					"status": {
+						"type": "string",
+						"knownValues": [
+							"available",
+							"claimed"
+						]
+					},
+					"viewer": {
+						"type": "ref",
+						"ref": "#postViewerState"
+					},
+					"warnings": {
+						"type": "array",
+						"description": "The record's counting content warnings, the author's first, then the community's oldest first; present only while content-warning counts on the record and a warning counts beside it (LEX-77).",
+						"items": {
+							"type": "ref",
+							"ref": "us.off-the-clock.defs#warningView"
+						}
+					},
+					"createdAt": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"indexedAt": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"likeCount": {
+						"type": "integer"
+					},
+					"updatedAt": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"replyCount": {
+						"type": "integer"
+					},
+					"repostCount": {
+						"type": "integer"
+					}
+				}
+			},
+			"profileView": {
+				"type": "object",
+				"description": "A member's us.off-the-clock.community.profile; only the handle when they have none.",
+				"required": [
+					"did",
+					"handle"
+				],
+				"properties": {
+					"did": {
+						"type": "string",
+						"format": "did"
+					},
+					"text": {
+						"type": "string",
+						"maxLength": 25600
+					},
+					"avatar": {
+						"type": "string",
+						"format": "uri"
+					},
+					"handle": {
+						"type": "string",
+						"format": "handle"
+					},
+					"header": {
+						"type": "string",
+						"format": "uri"
+					},
+					"labels": {
+						"type": "array",
+						"description": "Labels from the community's admins: on the record, its author, or its blobs. shadow never appears; those records are not shown.",
+						"items": {
+							"type": "ref",
+							"ref": "com.atproto.label.defs#label"
+						}
+					},
+					"record": {
+						"type": "unknown",
+						"description": "The us.off-the-clock.community.profile record itself; absent when the member has none."
+					},
+					"viewer": {
+						"type": "ref",
+						"description": "The viewer's relationship to this member: only muted is set, and only for the viewer who muted them (D90).",
+						"ref": "app.bsky.actor.defs#viewerState"
+					},
+					"warnings": {
+						"type": "array",
+						"description": "The record's counting content warnings, the author's first, then the community's oldest first; present only while content-warning counts on the record and a warning counts beside it (LEX-77).",
+						"items": {
+							"type": "ref",
+							"ref": "us.off-the-clock.defs#warningView"
+						}
+					},
+					"displayName": {
+						"type": "string",
+						"maxLength": 640
+					}
+				}
+			},
+			"spacePolicy": {
+				"type": "object",
+				"description": "A space's current policy as listSpaces names it: whether the viewer has accepted this version.",
+				"required": [
+					"uri",
+					"cid",
+					"summary",
+					"accepted"
+				],
+				"properties": {
+					"cid": {
+						"type": "string",
+						"format": "cid"
+					},
+					"uri": {
+						"type": "string",
+						"format": "at-uri"
+					},
+					"summary": {
+						"type": "string"
+					},
+					"accepted": {
+						"type": "boolean"
+					},
+					"acceptedAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "When the viewer accepted this version."
+					}
+				}
+			},
+			"warningView": {
+				"type": "object",
+				"description": "One content warning beside a record's content-warning label (D101): the types and note of a us.off-the-clock.content.warning, and whether its author or the community wrote it.",
+				"required": [
+					"from"
+				],
+				"properties": {
+					"from": {
+						"type": "string",
+						"description": "author for the record's author's own, community for an admin's or automod's.",
+						"maxLength": 64,
+						"knownValues": [
+							"author",
+							"community"
+						]
+					},
+					"note": {
+						"type": "string",
+						"maxLength": 3000,
+						"maxGraphemes": 300
+					},
+					"types": {
+						"type": "array",
+						"items": {
+							"type": "string",
+							"maxLength": 64
+						},
+						"maxLength": 12
+					}
+				}
+			},
+			"bookmarkView": {
+				"type": "object",
+				"description": "A community.lexicon.bookmarks.bookmark, with the host of its subject, its tags and the preview its card shows (D47).",
+				"required": [
+					"uri",
+					"cid",
+					"author",
+					"record",
+					"indexedAt",
+					"host",
+					"tags"
+				],
+				"properties": {
+					"cid": {
+						"type": "string",
+						"format": "cid"
+					},
+					"uri": {
+						"type": "string",
+						"format": "at-uri"
+					},
+					"host": {
+						"type": "string",
+						"description": "The subject's host, lower-cased, www. kept.",
+						"maxLength": 512
+					},
+					"tags": {
+						"type": "array",
+						"description": "The bookmark's tags as written.",
+						"items": {
+							"type": "string",
+							"maxLength": 320
+						}
+					},
+					"author": {
+						"type": "ref",
+						"ref": "app.bsky.actor.defs#profileViewBasic"
+					},
+					"labels": {
+						"type": "array",
+						"description": "Labels from the community's admins: on the record, its author, or its blobs. shadow never appears; those records are not shown.",
+						"items": {
+							"type": "ref",
+							"ref": "com.atproto.label.defs#label"
+						}
+					},
+					"record": {
+						"type": "unknown"
+					},
+					"preview": {
+						"type": "ref",
+						"ref": "#bookmarkPreview"
+					},
+					"warnings": {
+						"type": "array",
+						"description": "The record's counting content warnings, the author's first, then the community's oldest first; present only while content-warning counts on the record and a warning counts beside it (LEX-77).",
+						"items": {
+							"type": "ref",
+							"ref": "us.off-the-clock.defs#warningView"
+						}
+					},
+					"indexedAt": {
+						"type": "string",
+						"format": "datetime"
+					}
+				}
+			},
+			"documentView": {
+				"type": "object",
+				"description": "A site.standard.document in a space (D89): its record, its canonical URL under its space's publication, signed URLs of its cover, body and images, and the reply, like and repost counts a post carries.",
+				"required": [
+					"uri",
+					"cid",
+					"author",
+					"record",
+					"indexedAt",
+					"title",
+					"canonicalUrl",
+					"publishedAt"
+				],
+				"properties": {
+					"cid": {
+						"type": "string",
+						"format": "cid"
+					},
+					"uri": {
+						"type": "string",
+						"format": "at-uri"
+					},
+					"tags": {
+						"type": "array",
+						"items": {
+							"type": "string"
+						}
+					},
+					"title": {
+						"type": "string"
+					},
+					"author": {
+						"type": "ref",
+						"ref": "app.bsky.actor.defs#profileViewBasic"
+					},
+					"images": {
+						"type": "array",
+						"description": "Signed URLs of the images the body names as cid:<cid>.",
+						"items": {
+							"type": "ref",
+							"ref": "#documentImage"
+						}
+					},
+					"labels": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "com.atproto.label.defs#label"
+						}
+					},
+					"record": {
+						"type": "unknown"
+					},
+					"viewer": {
+						"type": "ref",
+						"ref": "#postViewerState"
+					},
+					"warnings": {
+						"type": "array",
+						"description": "The record's counting content warnings, the author's first, then the community's oldest first; present only while content-warning counts on the record and a warning counts beside it (LEX-77).",
+						"items": {
+							"type": "ref",
+							"ref": "us.off-the-clock.defs#warningView"
+						}
+					},
+					"indexedAt": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"likeCount": {
+						"type": "integer"
+					},
+					"updatedAt": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"contentUrl": {
+						"type": "string",
+						"format": "uri",
+						"description": "Signed URL of the markdown blob."
+					},
+					"coverImage": {
+						"type": "string",
+						"format": "uri",
+						"description": "Signed image URL."
+					},
+					"replyCount": {
+						"type": "integer"
+					},
+					"description": {
+						"type": "string"
+					},
+					"publishedAt": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"repostCount": {
+						"type": "integer"
+					},
+					"canonicalUrl": {
+						"type": "string",
+						"format": "uri",
+						"description": "The publication's url plus the document's path."
+					},
+					"readingTimeMinutes": {
+						"type": "integer",
+						"minimum": 1
+					}
+				}
+			},
+			"publicAuthor": {
+				"type": "object",
+				"required": [
+					"did",
+					"handle"
+				],
+				"properties": {
+					"did": {
+						"type": "string",
+						"format": "did"
+					},
+					"avatar": {
+						"type": "string",
+						"format": "uri"
+					},
+					"handle": {
+						"type": "string",
+						"format": "handle"
+					},
+					"displayName": {
+						"type": "string",
+						"maxLength": 640,
+						"maxGraphemes": 64
+					}
+				}
+			},
+			"documentImage": {
+				"type": "object",
+				"required": [
+					"cid",
+					"url"
+				],
+				"properties": {
+					"alt": {
+						"type": "string"
+					},
+					"cid": {
+						"type": "string",
+						"format": "cid"
+					},
+					"url": {
+						"type": "string",
+						"format": "uri"
+					}
+				}
+			},
+			"publicMention": {
+				"type": "object",
+				"required": [
+					"did",
+					"handle"
+				],
+				"properties": {
+					"did": {
+						"type": "string",
+						"format": "did"
+					},
+					"handle": {
+						"type": "string",
+						"format": "handle"
+					}
+				}
+			},
+			"tombstoneView": {
+				"type": "object",
+				"description": "A post, event or poll a view refers to that is not there (D46): deleted by its author, or withheld from the viewer or never indexed. It carries nothing of the record but its URI, its collection and, when deleted, the time. It stands as a thread's gone node, a quoted post, an RSVP's event, and getRecord's item for a deleted post with replies or event with RSVPs.",
+				"required": [
+					"uri",
+					"collection",
+					"reason"
+				],
+				"properties": {
+					"uri": {
+						"type": "string",
+						"format": "at-uri"
+					},
+					"parent": {
+						"type": "union",
+						"description": "In a thread only: the node above this one, walked by the stored root when the parent is gone.",
+						"refs": [
+							"app.bsky.feed.defs#threadViewPost",
+							"app.bsky.feed.defs#notFoundPost",
+							"#tombstoneView",
+							"us.off-the-clock.polls.threadViewPoll",
+							"#threadViewDocument",
+							"#threadViewListing",
+							"#threadViewReview"
+						]
+					},
+					"reason": {
+						"type": "string",
+						"description": "deleted: the author deleted it and something still refers to it. unavailable: it is withheld from this viewer or was never indexed; no further reason is given.",
+						"enum": [
+							"deleted",
+							"unavailable"
+						]
+					},
+					"replies": {
+						"type": "array",
+						"description": "In a thread only, for a deleted anchor: the replies below it.",
+						"items": {
+							"type": "union",
+							"refs": [
+								"app.bsky.feed.defs#threadViewPost",
+								"app.bsky.feed.defs#notFoundPost",
+								"#tombstoneView"
+							]
+						}
+					},
+					"deletedAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "When the AppView saw the deletion; set for deleted only."
+					},
+					"collection": {
+						"type": "string",
+						"format": "nsid"
+					}
+				}
+			},
+			"publicPostView": {
+				"type": "object",
+				"description": "A public app.bsky.feed.post a member's post links, fetched from its author's PDS alone (D51). A withheld or gone view carries url, provider, status and fetchedAt and nothing of the record.",
+				"required": [
+					"url",
+					"provider",
+					"fetchedAt",
+					"status"
+				],
+				"properties": {
+					"cid": {
+						"type": "string",
+						"format": "cid"
+					},
+					"uri": {
+						"type": "string",
+						"format": "at-uri"
+					},
+					"url": {
+						"type": "string",
+						"format": "uri",
+						"description": "The link as the member wrote it; for a quoted post, its page on the provider."
+					},
+					"author": {
+						"type": "ref",
+						"ref": "#publicAuthor"
+					},
+					"images": {
+						"type": "array",
+						"description": "The record's images, signed URLs of the AppView's cached copies.",
+						"items": {
+							"type": "ref",
+							"ref": "app.bsky.embed.images#viewImage"
+						}
+					},
+					"labels": {
+						"type": "array",
+						"description": "The record's self-label values.",
+						"items": {
+							"type": "string",
+							"maxLength": 128
+						}
+					},
+					"quoted": {
+						"type": "ref",
+						"description": "The post it quotes, one level down.",
+						"ref": "#publicQuotedPostView"
+					},
+					"record": {
+						"type": "unknown",
+						"description": "The app.bsky.feed.post as its author's PDS gave it."
+					},
+					"status": {
+						"type": "string",
+						"description": "gone: the PDS has no such record or account; withheld: it carries !no-unauthenticated; failed: five attempts did not fetch it.",
+						"enum": [
+							"ok",
+							"gone",
+							"withheld",
+							"failed"
+						]
+					},
+					"external": {
+						"type": "ref",
+						"ref": "app.bsky.embed.external#viewExternal"
+					},
+					"mentions": {
+						"type": "array",
+						"description": "The handles the record's mention facets resolve to now.",
+						"items": {
+							"type": "ref",
+							"ref": "#publicMention"
+						}
+					},
+					"provider": {
+						"type": "ref",
+						"ref": "#publicProvider"
+					},
+					"fetchedAt": {
+						"type": "string",
+						"format": "datetime"
+					}
+				}
+			},
+			"publicProvider": {
+				"type": "object",
+				"required": [
+					"host",
+					"name"
+				],
+				"properties": {
+					"host": {
+						"type": "string",
+						"description": "A configured public host, or empty for an at:// link with none configured."
+					},
+					"name": {
+						"type": "string"
+					}
+				}
+			},
+			"bookmarkPreview": {
+				"type": "object",
+				"description": "What a bookmark's card shows of its page: from the member's own us.off-the-clock.bookmark.preview under the bookmark's key while it is no older than the bookmark's current version (source record), else from the AppView's own cached fetch (source appview). Absent when neither has one.",
+				"required": [
+					"url",
+					"host",
+					"source"
+				],
+				"properties": {
+					"url": {
+						"type": "string",
+						"format": "uri"
+					},
+					"host": {
+						"type": "string",
+						"maxLength": 512
+					},
+					"image": {
+						"type": "string",
+						"format": "uri",
+						"description": "A signed, expiring URL of the preview's image."
+					},
+					"title": {
+						"type": "string"
+					},
+					"record": {
+						"type": "unknown",
+						"description": "The sidecar record itself, for source record."
+					},
+					"source": {
+						"type": "string",
+						"maxLength": 32,
+						"knownValues": [
+							"record",
+							"appview"
+						]
+					},
+					"imageAlt": {
+						"type": "string"
+					},
+					"siteName": {
+						"type": "string"
+					},
+					"fetchedAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "When the page was fetched: the sidecar's createdAt, or the AppView's fetch time."
+					},
+					"description": {
+						"type": "string"
+					}
+				}
+			},
+			"postViewerState": {
+				"type": "object",
+				"description": "The viewer's own engagement with a post.",
+				"properties": {
+					"like": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "The viewer's like of the post."
+					},
+					"repost": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "The viewer's repost of the post."
+					},
+					"canQuote": {
+						"type": "boolean",
+						"description": "False when the author's postgate turns quoting off, for everyone but the author."
+					},
+					"detached": {
+						"type": "array",
+						"description": "For the post's author: the quotes their postgate detaches.",
+						"items": {
+							"type": "string",
+							"format": "at-uri"
+						}
+					},
+					"quotingDisabled": {
+						"type": "boolean",
+						"description": "For the post's author: whose own postgate turns quoting off."
+					}
+				}
+			},
+			"notificationView": {
+				"type": "object",
+				"description": "Notifications of one kind about one subject within a day, newest first.",
+				"required": [
+					"kind",
+					"actors",
+					"subject",
+					"count",
+					"latestAt",
+					"isRead"
+				],
+				"properties": {
+					"kind": {
+						"type": "string",
+						"knownValues": [
+							"like",
+							"repost",
+							"reply",
+							"quote",
+							"mention",
+							"rsvp",
+							"event-status",
+							"vote"
+						]
+					},
+					"count": {
+						"type": "integer",
+						"minimum": 1
+					},
+					"actors": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "app.bsky.actor.defs#profileViewBasic"
+						},
+						"maxLength": 3
+					},
+					"isRead": {
+						"type": "boolean"
+					},
+					"subject": {
+						"type": "union",
+						"refs": [
+							"#postView",
+							"#eventView",
+							"#rsvpView",
+							"#profileView",
+							"#recordView",
+							"us.off-the-clock.polls.pollView"
+						]
+					},
+					"latestAt": {
+						"type": "string",
+						"format": "datetime"
+					}
+				}
+			},
+			"spaceProfileView": {
+				"type": "object",
+				"description": "A space's profile as listSpaces carries it, with signed images (LEX-51, D50).",
+				"required": [
+					"displayName",
+					"description",
+					"avatar",
+					"header"
+				],
+				"properties": {
+					"avatar": {
+						"type": "string",
+						"format": "uri"
+					},
+					"facets": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "app.bsky.richtext.facet"
+						}
+					},
+					"header": {
+						"type": "string",
+						"format": "uri"
+					},
+					"description": {
+						"type": "string"
+					},
+					"displayName": {
+						"type": "string"
+					}
+				}
+			},
+			"threadViewReview": {
+				"type": "object",
+				"description": "A review as a thread's node (REV-5): the head of the thread getRecord answers for a review, with its replies, and the top of a reply's parent chain. It has no parent, since a review replies to nothing.",
+				"required": [
+					"review"
+				],
+				"properties": {
+					"review": {
+						"type": "ref",
+						"ref": "#reviewView"
+					},
+					"replies": {
+						"type": "array",
+						"items": {
+							"type": "union",
+							"refs": [
+								"app.bsky.feed.defs#threadViewPost",
+								"app.bsky.feed.defs#notFoundPost",
+								"#tombstoneView"
+							]
+						}
+					}
+				}
+			},
+			"threadViewListing": {
+				"type": "object",
+				"description": "A listing as a thread's node (LST-5): the head of the thread getRecord answers for a listing, with its replies, and the top of a reply's parent chain. It has no parent, since a listing replies to nothing.",
+				"required": [
+					"listing"
+				],
+				"properties": {
+					"listing": {
+						"type": "ref",
+						"ref": "#listingView"
+					},
+					"replies": {
+						"type": "array",
+						"items": {
+							"type": "union",
+							"refs": [
+								"app.bsky.feed.defs#threadViewPost",
+								"app.bsky.feed.defs#notFoundPost",
+								"#tombstoneView"
+							]
+						}
+					}
+				}
+			},
+			"threadViewDocument": {
+				"type": "object",
+				"description": "A document as a thread's node (DOC-8): the head of the thread getRecord answers for a document, with its replies, and the top of a reply's parent chain. It has no parent, since a document replies to nothing.",
+				"required": [
+					"document"
+				],
+				"properties": {
+					"replies": {
+						"type": "array",
+						"items": {
+							"type": "union",
+							"refs": [
+								"app.bsky.feed.defs#threadViewPost",
+								"app.bsky.feed.defs#notFoundPost",
+								"#tombstoneView"
+							]
+						}
+					},
+					"document": {
+						"type": "ref",
+						"ref": "#documentView"
+					}
+				}
+			},
+			"publicQuotedPostView": {
+				"type": "object",
+				"description": "The post a #publicPostView quotes: the same, without a quote of its own.",
+				"required": [
+					"url",
+					"provider",
+					"fetchedAt",
+					"status"
+				],
+				"properties": {
+					"cid": {
+						"type": "string",
+						"format": "cid"
+					},
+					"uri": {
+						"type": "string",
+						"format": "at-uri"
+					},
+					"url": {
+						"type": "string",
+						"format": "uri",
+						"description": "The link as the member wrote it; for a quoted post, its page on the provider."
+					},
+					"author": {
+						"type": "ref",
+						"ref": "#publicAuthor"
+					},
+					"images": {
+						"type": "array",
+						"description": "The record's images, signed URLs of the AppView's cached copies.",
+						"items": {
+							"type": "ref",
+							"ref": "app.bsky.embed.images#viewImage"
+						}
+					},
+					"labels": {
+						"type": "array",
+						"description": "The record's self-label values.",
+						"items": {
+							"type": "string",
+							"maxLength": 128
+						}
+					},
+					"record": {
+						"type": "unknown",
+						"description": "The app.bsky.feed.post as its author's PDS gave it."
+					},
+					"status": {
+						"type": "string",
+						"description": "gone: the PDS has no such record or account; withheld: it carries !no-unauthenticated; failed: five attempts did not fetch it.",
+						"enum": [
+							"ok",
+							"gone",
+							"withheld",
+							"failed"
+						]
+					},
+					"external": {
+						"type": "ref",
+						"ref": "app.bsky.embed.external#viewExternal"
+					},
+					"mentions": {
+						"type": "array",
+						"description": "The handles the record's mention facets resolve to now.",
+						"items": {
+							"type": "ref",
+							"ref": "#publicMention"
+						}
+					},
+					"provider": {
+						"type": "ref",
+						"ref": "#publicProvider"
+					},
+					"fetchedAt": {
+						"type": "string",
+						"format": "datetime"
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreihokjp7nfkjwe4ihbhttfsizlhjixaejhj7t6f5hjseme2lggzou4",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"place": [
+			"community.lexicon.location.address"
+		],
+		"feedInfo": [],
+		"postView": [
+			"app.bsky.actor.defs",
+			"app.bsky.embed.defs",
+			"app.bsky.embed.external",
+			"app.bsky.embed.gallery",
+			"app.bsky.embed.images",
+			"app.bsky.embed.record",
+			"app.bsky.embed.recordWithMedia",
+			"app.bsky.embed.video",
+			"app.bsky.feed.defs",
+			"app.bsky.graph.defs",
+			"app.bsky.labeler.defs",
+			"app.bsky.notification.defs",
+			"app.bsky.richtext.facet",
+			"com.atproto.label.defs",
+			"com.atproto.repo.strongRef",
+			"community.lexicon.location.address",
+			"community.lexicon.location.fsq",
+			"community.lexicon.location.geo",
+			"community.lexicon.location.hthree",
+			"us.off-the-clock.embed.defs",
+			"us.off-the-clock.listing",
+			"us.off-the-clock.polls.pollView",
+			"us.off-the-clock.polls.vote"
+		],
+		"rsvpView": [
+			"app.bsky.actor.defs",
+			"app.bsky.embed.defs",
+			"app.bsky.embed.external",
+			"app.bsky.embed.gallery",
+			"app.bsky.embed.images",
+			"app.bsky.embed.record",
+			"app.bsky.embed.recordWithMedia",
+			"app.bsky.embed.video",
+			"app.bsky.feed.defs",
+			"app.bsky.graph.defs",
+			"app.bsky.labeler.defs",
+			"app.bsky.notification.defs",
+			"app.bsky.richtext.facet",
+			"com.atproto.label.defs",
+			"com.atproto.repo.strongRef",
+			"community.lexicon.location.address",
+			"community.lexicon.location.fsq",
+			"community.lexicon.location.geo",
+			"community.lexicon.location.hthree",
+			"us.off-the-clock.listing",
+			"us.off-the-clock.polls.pollView",
+			"us.off-the-clock.polls.threadViewPoll",
+			"us.off-the-clock.polls.vote"
+		],
+		"eventView": [
+			"app.bsky.actor.defs",
+			"app.bsky.embed.defs",
+			"app.bsky.embed.external",
+			"app.bsky.graph.defs",
+			"app.bsky.notification.defs",
+			"com.atproto.label.defs",
+			"com.atproto.repo.strongRef",
+			"community.lexicon.location.address"
+		],
+		"spaceView": [
+			"app.bsky.richtext.facet"
+		],
+		"policyView": [],
+		"recordView": [
+			"app.bsky.actor.defs",
+			"app.bsky.embed.defs",
+			"app.bsky.embed.external",
+			"app.bsky.graph.defs",
+			"app.bsky.notification.defs",
+			"com.atproto.label.defs",
+			"com.atproto.repo.strongRef"
+		],
+		"reviewView": [
+			"app.bsky.actor.defs",
+			"app.bsky.embed.defs",
+			"app.bsky.embed.external",
+			"app.bsky.embed.images",
+			"app.bsky.graph.defs",
+			"app.bsky.notification.defs",
+			"app.bsky.richtext.facet",
+			"com.atproto.label.defs",
+			"com.atproto.repo.strongRef",
+			"community.lexicon.location.address",
+			"community.lexicon.location.fsq",
+			"community.lexicon.location.geo",
+			"community.lexicon.location.hthree"
+		],
+		"rsvpCounts": [],
+		"listingView": [
+			"app.bsky.actor.defs",
+			"app.bsky.embed.defs",
+			"app.bsky.embed.external",
+			"app.bsky.embed.images",
+			"app.bsky.graph.defs",
+			"app.bsky.notification.defs",
+			"app.bsky.richtext.facet",
+			"com.atproto.label.defs",
+			"com.atproto.repo.strongRef",
+			"us.off-the-clock.listing"
+		],
+		"profileView": [
+			"app.bsky.actor.defs",
+			"app.bsky.embed.defs",
+			"app.bsky.embed.external",
+			"app.bsky.graph.defs",
+			"app.bsky.notification.defs",
+			"com.atproto.label.defs",
+			"com.atproto.repo.strongRef"
+		],
+		"spacePolicy": [],
+		"warningView": [],
+		"bookmarkView": [
+			"app.bsky.actor.defs",
+			"app.bsky.embed.defs",
+			"app.bsky.embed.external",
+			"app.bsky.graph.defs",
+			"app.bsky.notification.defs",
+			"com.atproto.label.defs",
+			"com.atproto.repo.strongRef"
+		],
+		"documentView": [
+			"app.bsky.actor.defs",
+			"app.bsky.embed.defs",
+			"app.bsky.embed.external",
+			"app.bsky.graph.defs",
+			"app.bsky.notification.defs",
+			"com.atproto.label.defs",
+			"com.atproto.repo.strongRef"
+		],
+		"publicAuthor": [],
+		"documentImage": [],
+		"publicMention": [],
+		"tombstoneView": [
+			"app.bsky.actor.defs",
+			"app.bsky.embed.defs",
+			"app.bsky.embed.external",
+			"app.bsky.embed.gallery",
+			"app.bsky.embed.images",
+			"app.bsky.embed.record",
+			"app.bsky.embed.recordWithMedia",
+			"app.bsky.embed.video",
+			"app.bsky.feed.defs",
+			"app.bsky.graph.defs",
+			"app.bsky.labeler.defs",
+			"app.bsky.notification.defs",
+			"app.bsky.richtext.facet",
+			"com.atproto.label.defs",
+			"com.atproto.repo.strongRef",
+			"community.lexicon.location.address",
+			"community.lexicon.location.fsq",
+			"community.lexicon.location.geo",
+			"community.lexicon.location.hthree",
+			"us.off-the-clock.listing",
+			"us.off-the-clock.polls.pollView",
+			"us.off-the-clock.polls.threadViewPoll",
+			"us.off-the-clock.polls.vote"
+		],
+		"publicPostView": [
+			"app.bsky.actor.defs",
+			"app.bsky.embed.defs",
+			"app.bsky.embed.external",
+			"app.bsky.embed.images",
+			"app.bsky.graph.defs",
+			"app.bsky.notification.defs",
+			"com.atproto.label.defs",
+			"com.atproto.repo.strongRef"
+		],
+		"publicProvider": [],
+		"bookmarkPreview": [],
+		"postViewerState": [],
+		"notificationView": [
+			"app.bsky.actor.defs",
+			"app.bsky.embed.defs",
+			"app.bsky.embed.external",
+			"app.bsky.embed.gallery",
+			"app.bsky.embed.images",
+			"app.bsky.embed.record",
+			"app.bsky.embed.recordWithMedia",
+			"app.bsky.embed.video",
+			"app.bsky.feed.defs",
+			"app.bsky.graph.defs",
+			"app.bsky.labeler.defs",
+			"app.bsky.notification.defs",
+			"app.bsky.richtext.facet",
+			"com.atproto.label.defs",
+			"com.atproto.repo.strongRef",
+			"community.lexicon.location.address",
+			"community.lexicon.location.fsq",
+			"community.lexicon.location.geo",
+			"community.lexicon.location.hthree",
+			"us.off-the-clock.embed.defs",
+			"us.off-the-clock.listing",
+			"us.off-the-clock.polls.pollView",
+			"us.off-the-clock.polls.threadViewPoll",
+			"us.off-the-clock.polls.vote"
+		],
+		"spaceProfileView": [
+			"app.bsky.richtext.facet"
+		],
+		"threadViewReview": [
+			"app.bsky.actor.defs",
+			"app.bsky.embed.defs",
+			"app.bsky.embed.external",
+			"app.bsky.embed.gallery",
+			"app.bsky.embed.images",
+			"app.bsky.embed.record",
+			"app.bsky.embed.recordWithMedia",
+			"app.bsky.embed.video",
+			"app.bsky.feed.defs",
+			"app.bsky.graph.defs",
+			"app.bsky.labeler.defs",
+			"app.bsky.notification.defs",
+			"app.bsky.richtext.facet",
+			"com.atproto.label.defs",
+			"com.atproto.repo.strongRef",
+			"community.lexicon.location.address",
+			"community.lexicon.location.fsq",
+			"community.lexicon.location.geo",
+			"community.lexicon.location.hthree",
+			"us.off-the-clock.listing",
+			"us.off-the-clock.polls.pollView",
+			"us.off-the-clock.polls.threadViewPoll",
+			"us.off-the-clock.polls.vote"
+		],
+		"threadViewListing": [
+			"app.bsky.actor.defs",
+			"app.bsky.embed.defs",
+			"app.bsky.embed.external",
+			"app.bsky.embed.gallery",
+			"app.bsky.embed.images",
+			"app.bsky.embed.record",
+			"app.bsky.embed.recordWithMedia",
+			"app.bsky.embed.video",
+			"app.bsky.feed.defs",
+			"app.bsky.graph.defs",
+			"app.bsky.labeler.defs",
+			"app.bsky.notification.defs",
+			"app.bsky.richtext.facet",
+			"com.atproto.label.defs",
+			"com.atproto.repo.strongRef",
+			"community.lexicon.location.address",
+			"community.lexicon.location.fsq",
+			"community.lexicon.location.geo",
+			"community.lexicon.location.hthree",
+			"us.off-the-clock.listing",
+			"us.off-the-clock.polls.pollView",
+			"us.off-the-clock.polls.threadViewPoll",
+			"us.off-the-clock.polls.vote"
+		],
+		"threadViewDocument": [
+			"app.bsky.actor.defs",
+			"app.bsky.embed.defs",
+			"app.bsky.embed.external",
+			"app.bsky.embed.gallery",
+			"app.bsky.embed.images",
+			"app.bsky.embed.record",
+			"app.bsky.embed.recordWithMedia",
+			"app.bsky.embed.video",
+			"app.bsky.feed.defs",
+			"app.bsky.graph.defs",
+			"app.bsky.labeler.defs",
+			"app.bsky.notification.defs",
+			"app.bsky.richtext.facet",
+			"com.atproto.label.defs",
+			"com.atproto.repo.strongRef",
+			"community.lexicon.location.address",
+			"community.lexicon.location.fsq",
+			"community.lexicon.location.geo",
+			"community.lexicon.location.hthree",
+			"us.off-the-clock.listing",
+			"us.off-the-clock.polls.pollView",
+			"us.off-the-clock.polls.threadViewPoll",
+			"us.off-the-clock.polls.vote"
+		],
+		"publicQuotedPostView": [
+			"app.bsky.actor.defs",
+			"app.bsky.embed.defs",
+			"app.bsky.embed.external",
+			"app.bsky.embed.images",
+			"app.bsky.graph.defs",
+			"app.bsky.notification.defs",
+			"com.atproto.label.defs",
+			"com.atproto.repo.strongRef"
+		]
+	}
+}

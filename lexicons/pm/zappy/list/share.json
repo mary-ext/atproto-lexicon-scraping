@@ -1,0 +1,61 @@
+{
+	"authority": "did:plc:c2kkvxhvwfo5uaisd2rmntls",
+	"schema": {
+		"lexicon": 1,
+		"id": "pm.zappy.list.share",
+		"defs": {
+			"main": {
+				"type": "record",
+				"description": "A shared list, written by its host only (rkey: the tag of the list's first key, 8 characters, never changes). Its body is sealed with the key of epoch `e`; that key is sealed to each remaining member's identity public key, one slot each. DESIGN.md §3.",
+				"key": "any",
+				"record": {
+					"type": "object",
+					"required": [
+						"e",
+						"iv",
+						"ct"
+					],
+					"properties": {
+						"e": {
+							"type": "integer",
+							"description": "The key's epoch (a new one each time a member is removed or leaves)",
+							"minimum": 0
+						},
+						"s": {
+							"type": "array",
+							"description": "Slots, in random order and without ids: the epoch's key {epoch, key} sealed to each member's public key (additional data \"<collection>/<rkey>#<member DID>@<epoch>\"); a member tries each one",
+							"items": {
+								"type": "ref",
+								"ref": "pm.zappy.list.invite#sealedTo"
+							}
+						},
+						"t": {
+							"type": "integer",
+							"description": "When epoch `e` started (ms since 1970): a member whose identity is newer waits for the host to seal the key to it rather than concluding they were removed"
+						},
+						"ct": {
+							"type": "string",
+							"description": "AES-256-GCM ciphertext + tag, base64, of the JSON body {list, name, kind, host, members: [{did, at}], createdAt, updatedAt, publicLink? (made public by the host: the link key; pm.zappy.list.public), deleted?}. Additional data: \"<collection>/<rkey>\".",
+							"maxLength": 20000
+						},
+						"iv": {
+							"type": "string",
+							"description": "AES-GCM nonce, base64 (12 bytes)",
+							"maxLength": 32
+						}
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreidva3dzwh4tkuch3t6ws53vjgqhssrlvbcmly32yecutcjayc7jdi",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"main": [
+			"pm.zappy.list.invite"
+		]
+	}
+}

@@ -1,0 +1,403 @@
+{
+	"authority": "did:plc:np7ezqujtsry4bkogisaabul",
+	"schema": {
+		"lexicon": 1,
+		"id": "org.cairnsproto.draft.project",
+		"defs": {
+			"main": {
+				"type": "record",
+				"description": "Maintainers, a scope, a stack of courses and a policy.",
+				"key": "tid",
+				"record": {
+					"type": "object",
+					"required": [
+						"maintainers",
+						"status",
+						"scope",
+						"courses",
+						"policy",
+						"createdAt"
+					],
+					"properties": {
+						"name": {
+							"type": "string",
+							"maxLength": 640,
+							"maxGraphemes": 64
+						},
+						"tags": {
+							"type": "array",
+							"description": "Discovery tags, lowercase kebab-case.",
+							"items": {
+								"type": "string",
+								"maxLength": 64
+							},
+							"maxLength": 10
+						},
+						"scope": {
+							"type": "union",
+							"refs": [
+								"#enumeratedScope",
+								"#openScope"
+							]
+						},
+						"mounts": {
+							"type": "array",
+							"items": {
+								"type": "ref",
+								"ref": "#mount"
+							},
+							"maxLength": 64
+						},
+						"policy": {
+							"type": "ref",
+							"ref": "com.atproto.repo.strongRef"
+						},
+						"status": {
+							"type": "string",
+							"maxLength": 32,
+							"knownValues": [
+								"active",
+								"complete",
+								"archived"
+							]
+						},
+						"courses": {
+							"type": "array",
+							"items": {
+								"type": "ref",
+								"ref": "#course"
+							},
+							"minLength": 1,
+							"maxLength": 64
+						},
+						"publish": {
+							"type": "ref",
+							"ref": "#publish"
+						},
+						"createdAt": {
+							"type": "string",
+							"format": "datetime"
+						},
+						"forkedFrom": {
+							"type": "ref",
+							"ref": "com.atproto.repo.strongRef"
+						},
+						"transforms": {
+							"type": "array",
+							"description": "Transform records the maintainer vouches for. Clients run them, and their output needs no reads.",
+							"items": {
+								"type": "ref",
+								"ref": "com.atproto.repo.strongRef"
+							},
+							"maxLength": 64
+						},
+						"description": {
+							"type": "string",
+							"maxLength": 30000,
+							"maxGraphemes": 3000
+						},
+						"maintainers": {
+							"type": "array",
+							"items": {
+								"type": "string",
+								"format": "did"
+							},
+							"minLength": 1,
+							"maxLength": 32
+						},
+						"succeededBy": {
+							"type": "ref",
+							"description": "Set together with status archived when adopting another fork.",
+							"ref": "com.atproto.repo.strongRef"
+						},
+						"outputSchema": {
+							"type": "ref",
+							"description": "Hash of the export's schema definition.",
+							"ref": "org.cairnsproto.draft.defs#hash"
+						},
+						"sourceCourses": {
+							"type": "array",
+							"description": "Sources that open root courses other than the ones their MIME type picks. A listed source opens exactly the root courses its entry names, whatever their mark types read, and nothing in any other root course's tree. Every other source opens by MIME type.",
+							"items": {
+								"type": "ref",
+								"ref": "#sourceCourses"
+							},
+							"maxLength": 10000
+						}
+					}
+				}
+			},
+			"mount": {
+				"type": "object",
+				"description": "Builds on another project's snapshot.",
+				"required": [
+					"project",
+					"snapshot",
+					"course"
+				],
+				"properties": {
+					"course": {
+						"type": "string",
+						"maxLength": 128
+					},
+					"project": {
+						"type": "ref",
+						"ref": "com.atproto.repo.strongRef"
+					},
+					"snapshot": {
+						"type": "ref",
+						"ref": "com.atproto.repo.strongRef"
+					}
+				}
+			},
+			"course": {
+				"type": "object",
+				"required": [
+					"id",
+					"markType",
+					"schema",
+					"schemaRecord",
+					"bounds"
+				],
+				"properties": {
+					"id": {
+						"type": "string",
+						"maxLength": 128
+					},
+					"split": {
+						"type": "string",
+						"description": "How a parent value breaks down into this course's sites: a JSON pointer to an array in the parent value, with one site per element, marked by a jsonPointer to that element (`/contests/0`, `/contests/1`, ...). Only for a course with a parent and markType jsonPointer. A site opens when the parent value clears the open-children bar. Without a split, a course opens one unmarked site on each parent conversion that clears the bar, and none on other values.",
+						"maxLength": 512
+					},
+					"bounds": {
+						"type": "string",
+						"description": "closed allows null stones; open allows only attempts.",
+						"maxLength": 32,
+						"knownValues": [
+							"closed",
+							"open"
+						]
+					},
+					"parent": {
+						"type": "string",
+						"description": "Id of the course below. Absent for course 0.",
+						"maxLength": 128
+					},
+					"schema": {
+						"type": "ref",
+						"description": "Hash of the payload schema's definition. Part of every site key in the course.",
+						"ref": "org.cairnsproto.draft.defs#hash"
+					},
+					"compose": {
+						"type": "union",
+						"description": "How a split site's value is rebuilt from its parts' values. Absent means the course is atomic, and its sites can't be split.",
+						"refs": [
+							"#checkComposer",
+							"#builtinComposer"
+						]
+					},
+					"minMark": {
+						"type": "union",
+						"description": "The finest mark the course accepts. Its type matches markType.",
+						"refs": [
+							"org.cairnsproto.draft.mark#pdfRegion",
+							"org.cairnsproto.draft.mark#imageRegion",
+							"org.cairnsproto.draft.mark#sheetRange",
+							"org.cairnsproto.draft.mark#tableRange",
+							"org.cairnsproto.draft.mark#textQuote",
+							"org.cairnsproto.draft.mark#cssSelector",
+							"org.cairnsproto.draft.mark#textPosition",
+							"org.cairnsproto.draft.mark#gitPath",
+							"org.cairnsproto.draft.mark#jsonPointer",
+							"org.cairnsproto.draft.mark#archiveMember",
+							"org.cairnsproto.draft.mark#mediaTime",
+							"org.cairnsproto.draft.mark#spaceRange"
+						]
+					},
+					"markType": {
+						"type": "string",
+						"description": "Mark def reference, such as org.cairnsproto.draft.mark#pdfRegion.",
+						"maxLength": 512
+					},
+					"procedure": {
+						"type": "ref",
+						"description": "The procedure for this course's sites.",
+						"ref": "com.atproto.repo.strongRef"
+					},
+					"splitRule": {
+						"type": "ref",
+						"description": "How a site of this course that is too large splits. A split that follows it needs no agreeing reads. Its unit must be the one the course's mark type counts.",
+						"ref": "org.cairnsproto.draft.defs#splitRule"
+					},
+					"schemaRecord": {
+						"type": "ref",
+						"description": "An org.cairnsproto.draft.schema record whose definition has the schema hash, in any repo.",
+						"ref": "com.atproto.repo.strongRef"
+					}
+				}
+			},
+			"publish": {
+				"type": "object",
+				"description": "The official repo the project's output feeds, and how values become its files.",
+				"required": [
+					"repo",
+					"branch",
+					"path",
+					"format",
+					"render",
+					"license"
+				],
+				"properties": {
+					"path": {
+						"type": "string",
+						"description": "Directory in the repo the files go in.",
+						"maxLength": 4096
+					},
+					"repo": {
+						"type": "string",
+						"description": "Git URL.",
+						"maxLength": 2048
+					},
+					"branch": {
+						"type": "string",
+						"maxLength": 256
+					},
+					"format": {
+						"type": "string",
+						"description": "Output format, such as csv.",
+						"maxLength": 64
+					},
+					"import": {
+						"type": "ref",
+						"description": "Check that maps the repo's published files back to site keys and values.",
+						"ref": "com.atproto.repo.strongRef"
+					},
+					"render": {
+						"type": "ref",
+						"description": "Check that renders a snapshot's exported values into files.",
+						"ref": "com.atproto.repo.strongRef"
+					},
+					"license": {
+						"type": "string",
+						"description": "SPDX expression or URL for the output.",
+						"maxLength": 512
+					}
+				}
+			},
+			"openScope": {
+				"type": "object",
+				"description": "Anyone may open new course-0 sites, such as hypothesis sites.",
+				"properties": {}
+			},
+			"checkComposer": {
+				"type": "object",
+				"description": "A WASM check that rebuilds a split site's value from its parts' values, in part order.",
+				"required": [
+					"check"
+				],
+				"properties": {
+					"check": {
+						"type": "ref",
+						"ref": "com.atproto.repo.strongRef"
+					}
+				}
+			},
+			"sourceCourses": {
+				"type": "object",
+				"description": "The root courses one source opens.",
+				"required": [
+					"source",
+					"courses"
+				],
+				"properties": {
+					"source": {
+						"type": "ref",
+						"ref": "org.cairnsproto.draft.defs#hash"
+					},
+					"courses": {
+						"type": "array",
+						"description": "Ids of root courses. Empty keeps the source out of every course.",
+						"items": {
+							"type": "string",
+							"maxLength": 128
+						},
+						"maxLength": 64
+					}
+				}
+			},
+			"builtinComposer": {
+				"type": "object",
+				"description": "A composer every client implements. concat: every array field is the parts' arrays joined in part order, and every other field must be equal in all parts.",
+				"required": [
+					"name"
+				],
+				"properties": {
+					"name": {
+						"type": "string",
+						"maxLength": 64,
+						"knownValues": [
+							"concat"
+						]
+					}
+				}
+			},
+			"enumeratedScope": {
+				"type": "object",
+				"description": "The course-0 sites are a fixed list.",
+				"required": [
+					"sources"
+				],
+				"properties": {
+					"sites": {
+						"type": "ref",
+						"description": "Optional explicit list of course-0 site keys, one hex key per line.",
+						"ref": "org.cairnsproto.draft.defs#external"
+					},
+					"sources": {
+						"type": "array",
+						"description": "Source hashes the project covers.",
+						"items": {
+							"type": "ref",
+							"ref": "org.cairnsproto.draft.defs#hash"
+						},
+						"maxLength": 10000
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreihca5oyismfq76rduuc5zicmutzy5scvrc25caefmr7c36yvl6uza",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"main": [
+			"com.atproto.repo.strongRef",
+			"org.cairnsproto.draft.defs",
+			"org.cairnsproto.draft.mark"
+		],
+		"mount": [
+			"com.atproto.repo.strongRef"
+		],
+		"course": [
+			"com.atproto.repo.strongRef",
+			"org.cairnsproto.draft.defs",
+			"org.cairnsproto.draft.mark"
+		],
+		"publish": [
+			"com.atproto.repo.strongRef"
+		],
+		"openScope": [],
+		"checkComposer": [
+			"com.atproto.repo.strongRef"
+		],
+		"sourceCourses": [
+			"org.cairnsproto.draft.defs"
+		],
+		"builtinComposer": [],
+		"enumeratedScope": [
+			"org.cairnsproto.draft.defs"
+		]
+	}
+}

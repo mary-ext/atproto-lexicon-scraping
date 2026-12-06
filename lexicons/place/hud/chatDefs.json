@@ -1,0 +1,588 @@
+{
+	"authority": "did:plc:3tzbz4pml36u4mkresb6pdhv",
+	"schema": {
+		"lexicon": 1,
+		"id": "place.hud.chatDefs",
+		"description": "What the chat's methods and its event stream hold: a chat, its messages, the steps a model took and the tiles it drew.",
+		"defs": {
+			"step": {
+				"type": "object",
+				"description": "A tool call the model made.",
+				"required": [
+					"call",
+					"tool",
+					"status"
+				],
+				"properties": {
+					"ms": {
+						"type": "integer",
+						"description": "How long it took, once done or failed.",
+						"minimum": 0
+					},
+					"call": {
+						"type": "string",
+						"description": "The call's id, the same on each event about it.",
+						"maxLength": 64
+					},
+					"tool": {
+						"type": "string",
+						"description": "The tool, by its MCP name.",
+						"maxLength": 64
+					},
+					"status": {
+						"type": "string",
+						"maxLength": 32,
+						"knownValues": [
+							"running",
+							"done",
+							"failed"
+						]
+					},
+					"summary": {
+						"type": "string",
+						"description": "The tool's own short summary of its answer, or why it failed.",
+						"maxLength": 2000
+					},
+					"arguments": {
+						"type": "unknown",
+						"description": "What it was called with, an object."
+					}
+				}
+			},
+			"tile": {
+				"type": "object",
+				"description": "What an answer draws: a read tool and its arguments, as a canvas's tile names them. The page calls the tool (callTool) to draw it, so it always draws what is there now.",
+				"required": [
+					"step",
+					"tool",
+					"arguments"
+				],
+				"properties": {
+					"step": {
+						"type": "string",
+						"description": "The call of the step that drew it.",
+						"maxLength": 64
+					},
+					"tool": {
+						"type": "string",
+						"maxLength": 64,
+						"knownValues": [
+							"describe_repo",
+							"describe_app",
+							"list_records",
+							"get_record",
+							"query",
+							"open_app"
+						]
+					},
+					"title": {
+						"type": "string",
+						"description": "What the model calls what it draws.",
+						"maxLength": 2000,
+						"maxGraphemes": 200
+					},
+					"artifact": {
+						"type": "string",
+						"description": "The key of the view artifact it is a version of, where the model named one: drawing the same key again is its next version.",
+						"maxLength": 40
+					},
+					"arguments": {
+						"type": "unknown",
+						"description": "The tool's arguments, an object; at most 64 KiB as JSON."
+					}
+				}
+			},
+			"message": {
+				"type": "object",
+				"description": "A message: the person's, or the model's answer to the one before.",
+				"required": [
+					"turn",
+					"role",
+					"text",
+					"steps",
+					"tiles"
+				],
+				"properties": {
+					"role": {
+						"type": "string",
+						"maxLength": 32,
+						"knownValues": [
+							"person",
+							"model"
+						]
+					},
+					"text": {
+						"type": "string",
+						"description": "What was written, as plain text with Markdown's emphasis, links and lists.",
+						"maxLength": 10000
+					},
+					"turn": {
+						"type": "integer",
+						"description": "The exchange it belongs to: a person's message and the answer after it share one.",
+						"minimum": 1
+					},
+					"error": {
+						"type": "string",
+						"description": "Why the model's answer ended before it was done, in a line.",
+						"maxLength": 2000
+					},
+					"steps": {
+						"type": "array",
+						"description": "The tool calls the model made for its answer, in order: none for a person's.",
+						"items": {
+							"type": "ref",
+							"ref": "#step"
+						}
+					},
+					"tiles": {
+						"type": "array",
+						"description": "What its answer draws, in order: none for a person's.",
+						"items": {
+							"type": "ref",
+							"ref": "#tile"
+						}
+					},
+					"artifacts": {
+						"type": "array",
+						"description": "The versions of the chat's artifacts the model's answer made, or tried to make and was refused, in order: an app's drawn as a card in the conversation.",
+						"items": {
+							"type": "ref",
+							"ref": "#artifactRef"
+						}
+					},
+					"createdAt": {
+						"type": "string",
+						"format": "datetime"
+					}
+				}
+			},
+			"problem": {
+				"type": "object",
+				"description": "A problem with what the model gave, in a line.",
+				"required": [
+					"message"
+				],
+				"properties": {
+					"message": {
+						"type": "string",
+						"maxLength": 2000
+					}
+				}
+			},
+			"storage": {
+				"type": "object",
+				"description": "Where the chat is kept: in a space of the person's own on their PDS (space, its uri), or in this server's files (file, and why).",
+				"required": [
+					"kind"
+				],
+				"properties": {
+					"uri": {
+						"type": "string",
+						"description": "The space, at:space/<did>/place.hud.chat/<chat>.",
+						"maxLength": 2000
+					},
+					"kind": {
+						"type": "string",
+						"maxLength": 32,
+						"knownValues": [
+							"space",
+							"file"
+						]
+					},
+					"reason": {
+						"type": "string",
+						"description": "Why it is in this server's files, in a line.",
+						"maxLength": 2000
+					}
+				}
+			},
+			"artifact": {
+				"type": "object",
+				"description": "Something the chat made, kept with it in versions: an app (a frame app not yet published, or published from the chat), or a view (a tile the model named).",
+				"required": [
+					"key",
+					"kind",
+					"name",
+					"latest",
+					"versions"
+				],
+				"properties": {
+					"key": {
+						"type": "string",
+						"description": "The model's name for it, unique in the chat: 1 to 40 of a-z, 0-9 and -.",
+						"minLength": 1,
+						"maxLength": 40
+					},
+					"kind": {
+						"type": "string",
+						"maxLength": 32,
+						"knownValues": [
+							"app",
+							"view"
+						]
+					},
+					"name": {
+						"type": "string",
+						"description": "An app's name, a view's title, as its latest version has it.",
+						"maxLength": 2000,
+						"maxGraphemes": 200
+					},
+					"latest": {
+						"type": "integer",
+						"description": "Its newest version.",
+						"minimum": 1
+					},
+					"versions": {
+						"type": "array",
+						"description": "The versions kept, oldest first: at most 10, the oldest dropped first, never a published one.",
+						"items": {
+							"type": "ref",
+							"ref": "#artifactVersion"
+						}
+					},
+					"published": {
+						"type": "ref",
+						"ref": "#published"
+					}
+				}
+			},
+			"chatView": {
+				"type": "object",
+				"description": "A chat whole: every message, oldest first.",
+				"required": [
+					"chat",
+					"title",
+					"messages",
+					"running"
+				],
+				"properties": {
+					"chat": {
+						"type": "string",
+						"minLength": 12,
+						"maxLength": 12
+					},
+					"title": {
+						"type": "string",
+						"maxLength": 2000,
+						"maxGraphemes": 200
+					},
+					"running": {
+						"type": "boolean",
+						"description": "Whether the model is answering its last message now: its progress comes on getChatEvents."
+					},
+					"storage": {
+						"type": "ref",
+						"ref": "#storage"
+					},
+					"messages": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#message"
+						}
+					},
+					"artifacts": {
+						"type": "array",
+						"description": "What the chat made, apps and views, oldest first, each with its versions.",
+						"items": {
+							"type": "ref",
+							"ref": "#artifact"
+						}
+					}
+				}
+			},
+			"doneEvent": {
+				"type": "object",
+				"description": "The answer is done, or ended early (error): the chat holds it whole now.",
+				"required": [
+					"turn"
+				],
+				"properties": {
+					"turn": {
+						"type": "integer",
+						"minimum": 1
+					},
+					"error": {
+						"type": "string",
+						"maxLength": 2000
+					}
+				}
+			},
+			"published": {
+				"type": "object",
+				"description": "Where an app artifact was published from the chat (place.hud.publishChatArtifact): its place.hud.app record and its page.",
+				"required": [
+					"uri",
+					"cid",
+					"url",
+					"version"
+				],
+				"properties": {
+					"cid": {
+						"type": "string",
+						"format": "cid"
+					},
+					"uri": {
+						"type": "string",
+						"format": "at-uri"
+					},
+					"url": {
+						"type": "string",
+						"format": "uri",
+						"description": "The app's page, /a/<handle>/<rkey> on this server."
+					},
+					"version": {
+						"type": "integer",
+						"description": "The version published last.",
+						"minimum": 1
+					}
+				}
+			},
+			"stepEvent": {
+				"type": "object",
+				"description": "A step began, or ended: the step as it is now, replacing the one of its id.",
+				"required": [
+					"turn",
+					"step"
+				],
+				"properties": {
+					"step": {
+						"type": "ref",
+						"ref": "#step"
+					},
+					"turn": {
+						"type": "integer",
+						"minimum": 1
+					}
+				}
+			},
+			"textEvent": {
+				"type": "object",
+				"description": "More of the model's answer's words, to add to what came before.",
+				"required": [
+					"turn",
+					"text"
+				],
+				"properties": {
+					"text": {
+						"type": "string",
+						"maxLength": 10000
+					},
+					"turn": {
+						"type": "integer",
+						"minimum": 1
+					}
+				}
+			},
+			"tileEvent": {
+				"type": "object",
+				"description": "The answer draws another tile.",
+				"required": [
+					"turn",
+					"tile"
+				],
+				"properties": {
+					"tile": {
+						"type": "ref",
+						"ref": "#tile"
+					},
+					"turn": {
+						"type": "integer",
+						"minimum": 1
+					}
+				}
+			},
+			"artifactRef": {
+				"type": "object",
+				"description": "A version of an artifact a turn made, or a version it tried to make and was refused: its problems, and no version.",
+				"required": [
+					"key"
+				],
+				"properties": {
+					"key": {
+						"type": "string",
+						"minLength": 1,
+						"maxLength": 40
+					},
+					"version": {
+						"type": "integer",
+						"description": "The version made.",
+						"minimum": 1
+					},
+					"problems": {
+						"type": "array",
+						"description": "Why the version was refused, each problem in a line.",
+						"items": {
+							"type": "ref",
+							"ref": "#problem"
+						},
+						"maxLength": 50
+					}
+				}
+			},
+			"chatSummary": {
+				"type": "object",
+				"description": "A chat, as the list of a person's chats shows it.",
+				"required": [
+					"chat",
+					"title",
+					"updatedAt"
+				],
+				"properties": {
+					"chat": {
+						"type": "string",
+						"description": "The chat's id: 12 hex digits.",
+						"minLength": 12,
+						"maxLength": 12
+					},
+					"title": {
+						"type": "string",
+						"description": "Its first message, cut short.",
+						"maxLength": 2000,
+						"maxGraphemes": 200
+					},
+					"updatedAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "When its last message was written."
+					}
+				}
+			},
+			"artifactEvent": {
+				"type": "object",
+				"description": "The answer made a version of an artifact (made, with the artifact as it is now), or tried to and was refused (made with problems).",
+				"required": [
+					"turn",
+					"made"
+				],
+				"properties": {
+					"made": {
+						"type": "ref",
+						"ref": "#artifactRef"
+					},
+					"turn": {
+						"type": "integer",
+						"minimum": 1
+					},
+					"artifact": {
+						"type": "ref",
+						"ref": "#artifact"
+					}
+				}
+			},
+			"artifactVersion": {
+				"type": "object",
+				"description": "A version of an artifact. An app's document is read with get_app_source, and drawn at /a/chat/<chat>/<key>/<version>; a view's is its tile.",
+				"required": [
+					"version",
+					"createdAt",
+					"how"
+				],
+				"properties": {
+					"how": {
+						"type": "string",
+						"description": "whole: given whole; edits: the version before it, changed by edits.",
+						"maxLength": 32,
+						"knownValues": [
+							"whole",
+							"edits"
+						]
+					},
+					"name": {
+						"type": "string",
+						"description": "An app's name.",
+						"maxLength": 640,
+						"maxGraphemes": 64
+					},
+					"tile": {
+						"type": "ref",
+						"description": "A view's tile.",
+						"ref": "#tile"
+					},
+					"turn": {
+						"type": "integer",
+						"description": "The chat's turn that made it, where a turn did.",
+						"minimum": 1
+					},
+					"edits": {
+						"type": "integer",
+						"description": "With how edits, how many.",
+						"minimum": 1
+					},
+					"reads": {
+						"type": "array",
+						"description": "The public collections an app reads beyond its entries; left out where it names none.",
+						"items": {
+							"type": "ref",
+							"ref": "place.hud.app#collection"
+						},
+						"maxLength": 16
+					},
+					"writes": {
+						"type": "array",
+						"description": "The collections an app writes beyond its entries; left out where it names none.",
+						"items": {
+							"type": "ref",
+							"ref": "place.hud.app#collection"
+						},
+						"maxLength": 8
+					},
+					"origins": {
+						"type": "array",
+						"description": "The origins an app loads pictures and audio from; left out where it names none.",
+						"items": {
+							"type": "ref",
+							"ref": "place.hud.app#origin"
+						},
+						"maxLength": 8
+					},
+					"summary": {
+						"type": "string",
+						"description": "An app's summary.",
+						"maxLength": 3000,
+						"maxGraphemes": 300
+					},
+					"version": {
+						"type": "integer",
+						"minimum": 1
+					},
+					"createdAt": {
+						"type": "string",
+						"format": "datetime"
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreif2szplhfnlnlmksl6yz73bj5ynzmgycudfpgnjds63pzkxvpypzm",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"step": [],
+		"tile": [],
+		"message": [],
+		"problem": [],
+		"storage": [],
+		"artifact": [
+			"place.hud.app"
+		],
+		"chatView": [
+			"place.hud.app"
+		],
+		"doneEvent": [],
+		"published": [],
+		"stepEvent": [],
+		"textEvent": [],
+		"tileEvent": [],
+		"artifactRef": [],
+		"chatSummary": [],
+		"artifactEvent": [
+			"place.hud.app"
+		],
+		"artifactVersion": [
+			"place.hud.app"
+		]
+	}
+}

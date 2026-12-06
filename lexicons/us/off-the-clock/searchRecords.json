@@ -1,0 +1,259 @@
+{
+	"authority": "did:plc:tevv7zpavtjtsvqrrwwipobt",
+	"schema": {
+		"lexicon": 1,
+		"id": "us.off-the-clock.searchRecords",
+		"defs": {
+			"hit": {
+				"type": "object",
+				"required": [
+					"record",
+					"score"
+				],
+				"properties": {
+					"score": {
+						"type": "string",
+						"description": "The mode's own number as a decimal: BM25 made positive for keyword and text, cosine similarity for semantic, 0 for a search by place alone. Lexicons carry no floats.",
+						"maxLength": 32
+					},
+					"record": {
+						"type": "union",
+						"refs": [
+							"us.off-the-clock.defs#postView",
+							"us.off-the-clock.defs#eventView",
+							"us.off-the-clock.defs#bookmarkView",
+							"us.off-the-clock.defs#documentView",
+							"us.off-the-clock.defs#listingView",
+							"us.off-the-clock.defs#reviewView",
+							"us.off-the-clock.polls.pollView"
+						]
+					},
+					"snippet": {
+						"type": "string",
+						"description": "The matched text with each match between [ and ].",
+						"maxLength": 2000
+					},
+					"distanceKm": {
+						"type": "string",
+						"description": "For near: the distance in kilometres from the point to the record's nearest place, a decimal.",
+						"maxLength": 16
+					}
+				}
+			},
+			"main": {
+				"type": "query",
+				"description": "Posts, events, bookmarks, polls, documents, listings and reviews of one content space the viewer reads, matching every part of a query and every other condition given: an H3 cell, a radius around a point and a bookmark's domain. The query's words and phrases rank the results and its other parts filter them; the parts read are answered in read. Only records the viewer may see are answered, never another space's. SearchUnavailable is answered for mode=semantic before any other parameter is read, so a call without query tells a client whether meaning search is on.",
+				"parameters": {
+					"type": "params",
+					"required": [
+						"space"
+					],
+					"properties": {
+						"h3": {
+							"type": "string",
+							"description": "An H3 cell index in hexadecimal, at resolution 4 to 10.",
+							"maxLength": 16
+						},
+						"from": {
+							"type": "string",
+							"format": "datetime",
+							"description": "Records sorted at or after this time."
+						},
+						"mode": {
+							"type": "string",
+							"description": "best ranks full text and meaning together; keyword requires every word; text reads the words and phrases as a full-text query; semantic ranks by meaning.",
+							"default": "best",
+							"maxLength": 16,
+							"knownValues": [
+								"best",
+								"keyword",
+								"text",
+								"semantic"
+							]
+						},
+						"near": {
+							"type": "string",
+							"description": "A point as decimal degrees, latitude,longitude.",
+							"maxLength": 64
+						},
+						"limit": {
+							"type": "integer",
+							"default": 25,
+							"minimum": 1,
+							"maximum": 50
+						},
+						"query": {
+							"type": "string",
+							"description": "The search as a member typed it, read whole (D100): words, \"phrases\", rating:N/10, @handle, mentions:@handle, type:X (post, reply, event, bookmark, document, poll, listing or review), has:X and no:X (parent, replies, tags; has:mentions), and #tag, combined with AND. Required unless h3, near or domain is given.",
+							"minLength": 1,
+							"maxLength": 300
+						},
+						"space": {
+							"type": "string",
+							"format": "tid",
+							"description": "The pair's TID."
+						},
+						"until": {
+							"type": "string",
+							"format": "datetime",
+							"description": "Records sorted before this time."
+						},
+						"cursor": {
+							"type": "string"
+						},
+						"domain": {
+							"type": "string",
+							"description": "Bookmarks whose subject's host is this domain or a subdomain of it, case-insensitive.",
+							"maxLength": 253
+						},
+						"within": {
+							"type": "string",
+							"description": "The radius around near in kilometres, a decimal from 0.1 to 100; 5 by default.",
+							"maxLength": 16
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"hits",
+							"read"
+						],
+						"properties": {
+							"hits": {
+								"type": "array",
+								"items": {
+									"type": "ref",
+									"ref": "#hit"
+								}
+							},
+							"read": {
+								"type": "array",
+								"description": "The parts of the query as they were read, in reading order.",
+								"items": {
+									"type": "ref",
+									"ref": "#part"
+								}
+							},
+							"cursor": {
+								"type": "string"
+							},
+							"mapUrl": {
+								"type": "string",
+								"format": "uri",
+								"description": "For a search by place: a signed map of this page's first ten hits, numbered in order (IMG-14), when a map provider is configured."
+							},
+							"noPlaces": {
+								"type": "boolean",
+								"description": "True on a search by place that found nothing in a space where no record has a place yet."
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "InvalidRequest"
+					},
+					{
+						"name": "NotSpaceMember"
+					},
+					{
+						"name": "SearchUnavailable",
+						"description": "mode=semantic on a site with no embeddings endpoint."
+					}
+				]
+			},
+			"part": {
+				"type": "object",
+				"description": "One part of a query as it was read: one word, a phrase without its quotes, a rating's number, a handle or DID without its @, a type's name, a statement's name, or a tag without its #.",
+				"required": [
+					"kind",
+					"value"
+				],
+				"properties": {
+					"kind": {
+						"type": "string",
+						"maxLength": 16,
+						"knownValues": [
+							"words",
+							"phrase",
+							"rating",
+							"author",
+							"type",
+							"has",
+							"hasNo",
+							"mentions",
+							"tag"
+						]
+					},
+					"value": {
+						"type": "string",
+						"maxLength": 300
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreihqwmpuwp4izvj3uxdi5kqsywxtgbqus62kjga5tqwbbkkxwh4grm",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"hit": [
+			"app.bsky.actor.defs",
+			"app.bsky.embed.defs",
+			"app.bsky.embed.external",
+			"app.bsky.embed.gallery",
+			"app.bsky.embed.images",
+			"app.bsky.embed.record",
+			"app.bsky.embed.recordWithMedia",
+			"app.bsky.embed.video",
+			"app.bsky.feed.defs",
+			"app.bsky.graph.defs",
+			"app.bsky.labeler.defs",
+			"app.bsky.notification.defs",
+			"app.bsky.richtext.facet",
+			"com.atproto.label.defs",
+			"com.atproto.repo.strongRef",
+			"community.lexicon.location.address",
+			"community.lexicon.location.fsq",
+			"community.lexicon.location.geo",
+			"community.lexicon.location.hthree",
+			"us.off-the-clock.defs",
+			"us.off-the-clock.embed.defs",
+			"us.off-the-clock.listing",
+			"us.off-the-clock.polls.pollView",
+			"us.off-the-clock.polls.vote"
+		],
+		"main": [
+			"app.bsky.actor.defs",
+			"app.bsky.embed.defs",
+			"app.bsky.embed.external",
+			"app.bsky.embed.gallery",
+			"app.bsky.embed.images",
+			"app.bsky.embed.record",
+			"app.bsky.embed.recordWithMedia",
+			"app.bsky.embed.video",
+			"app.bsky.feed.defs",
+			"app.bsky.graph.defs",
+			"app.bsky.labeler.defs",
+			"app.bsky.notification.defs",
+			"app.bsky.richtext.facet",
+			"com.atproto.label.defs",
+			"com.atproto.repo.strongRef",
+			"community.lexicon.location.address",
+			"community.lexicon.location.fsq",
+			"community.lexicon.location.geo",
+			"community.lexicon.location.hthree",
+			"us.off-the-clock.defs",
+			"us.off-the-clock.embed.defs",
+			"us.off-the-clock.listing",
+			"us.off-the-clock.polls.pollView",
+			"us.off-the-clock.polls.vote"
+		],
+		"part": []
+	}
+}

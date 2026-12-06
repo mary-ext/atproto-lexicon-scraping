@@ -1,0 +1,99 @@
+{
+	"authority": "did:plc:ciygg5hma4q7ah2kxaszkyob",
+	"schema": {
+		"lexicon": 1,
+		"id": "space.highport.manage.enableDelegation",
+		"defs": {
+			"main": {
+				"type": "procedure",
+				"description": "Make a registered domain a delegation base, so its owner can reserve names directly under it for other identities. Returns the wildcard record that routes those names. The caller must own the base, and it must be verified or active.",
+				"input": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"domain"
+						],
+						"properties": {
+							"domain": {
+								"type": "string",
+								"description": "The base: a domain registered to the caller.",
+								"maxLength": 253
+							},
+							"maxNames": {
+								"type": "integer",
+								"description": "The most names the base can reserve. Defaults to the deployment's setting; a value above the deployment's ceiling is refused.",
+								"minimum": 1
+							}
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"domain",
+							"records",
+							"status"
+						],
+						"properties": {
+							"domain": {
+								"type": "string"
+							},
+							"status": {
+								"type": "ref",
+								"ref": "space.highport.defs#delegationState"
+							},
+							"records": {
+								"type": "array",
+								"description": "The DNS records to publish: the wildcard traffic record.",
+								"items": {
+									"type": "ref",
+									"ref": "space.highport.defs#dnsInstruction"
+								}
+							},
+							"probeHostname": {
+								"type": "string",
+								"description": "A random name under the base, used to prove the wildcard routes. Absent while the base has no probe.",
+								"maxLength": 253
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "InvalidDomain",
+						"description": "Not a syntactically valid domain."
+					},
+					{
+						"name": "NotBaseOwner",
+						"description": "No verified or active registration of that domain belongs to the caller."
+					},
+					{
+						"name": "DelegationUnsupported",
+						"description": "This domain cannot be a delegation base. It is registered to a space, is a domain this deployment provides or a name under one, was itself handed out under a base, or sits above or below a domain with delegation turned on. Bases do not nest."
+					},
+					{
+						"name": "MaxNamesAboveLimit",
+						"description": "maxNames is above this deployment's per-base limit."
+					},
+					{
+						"name": "CaaForbidsIssuance",
+						"description": "The base's CAA records do not allow this deployment's certificate issuer, account, or challenge method. The error message names the blocking record."
+					}
+				]
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreidrmp3q5kvr33x3z7fvk44b5vvswt5j3by6fa327bbomdxs7k7p6i",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"main": [
+			"space.highport.defs"
+		]
+	}
+}

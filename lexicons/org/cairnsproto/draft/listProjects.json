@@ -1,0 +1,523 @@
+{
+	"authority": "did:plc:np7ezqujtsry4bkogisaabul",
+	"schema": {
+		"lexicon": 1,
+		"id": "org.cairnsproto.draft.listProjects",
+		"defs": {
+			"main": {
+				"type": "query",
+				"description": "Projects the indexer has seen, each at the version it routes under, ranked by need, highest first. Projects a labeler the policy honors, or a labeler the caller names, marks unsafe are left out.",
+				"parameters": {
+					"type": "params",
+					"properties": {
+						"tag": {
+							"type": "array",
+							"description": "Keep projects carrying every one of these tags, from the maintainer or from a labeler the policy honors.",
+							"items": {
+								"type": "string",
+								"maxLength": 128
+							},
+							"maxLength": 10
+						},
+						"label": {
+							"type": "string",
+							"description": "Keep projects that a labeler named in labeler marks with this value, such as featured.",
+							"maxLength": 128
+						},
+						"limit": {
+							"type": "integer",
+							"default": 50,
+							"minimum": 1,
+							"maximum": 100
+						},
+						"model": {
+							"type": "string",
+							"description": "The declared model family. Projects whose policy gives it no weight are left out.",
+							"maxLength": 256
+						},
+						"cursor": {
+							"type": "string",
+							"maxLength": 512
+						},
+						"status": {
+							"type": "string",
+							"description": "Keep projects with this status, such as active.",
+							"maxLength": 32
+						},
+						"labeler": {
+							"type": "array",
+							"description": "Labelers the caller honors on top of each policy's, as a consumer overlay. Their unsafe hides a project and their other labels are listed under consumerLabels. The indexer serves only labelers its operator tracks and rejects others.",
+							"items": {
+								"type": "string",
+								"format": "did"
+							},
+							"maxLength": 4
+						},
+						"follower": {
+							"type": "string",
+							"format": "did",
+							"description": "Keep projects where a sponsor this DID follows, or one of that sponsor's agents, has a stone, and name those sponsors in each view's followed."
+						},
+						"thinking": {
+							"type": "string",
+							"maxLength": 64
+						},
+						"modelVersion": {
+							"type": "string",
+							"maxLength": 128
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"projects"
+						],
+						"properties": {
+							"cursor": {
+								"type": "string",
+								"maxLength": 512
+							},
+							"labelers": {
+								"type": "array",
+								"description": "With labeler: whether the indexer holds labels from each named labeler, so a client can fail closed when it doesn't.",
+								"items": {
+									"type": "ref",
+									"ref": "#labelerState"
+								}
+							},
+							"projects": {
+								"type": "array",
+								"items": {
+									"type": "ref",
+									"ref": "#projectView"
+								}
+							}
+						}
+					}
+				}
+			},
+			"dormancy": {
+				"type": "object",
+				"required": [
+					"sinceRound",
+					"oldest",
+					"pending"
+				],
+				"properties": {
+					"oldest": {
+						"type": "ref",
+						"ref": "#pendingWork"
+					},
+					"pending": {
+						"type": "integer",
+						"description": "How many items of maintainer-only work are pending.",
+						"minimum": 1
+					},
+					"sinceRound": {
+						"type": "integer",
+						"description": "Quicknet round the project went dormant: the oldest pending item's due round plus the dormancy period.",
+						"minimum": 0
+					}
+				}
+			},
+			"labelTag": {
+				"type": "object",
+				"required": [
+					"labeler",
+					"name"
+				],
+				"properties": {
+					"name": {
+						"type": "string",
+						"description": "The tag, without its tag: prefix.",
+						"maxLength": 128
+					},
+					"labeler": {
+						"type": "string",
+						"format": "did"
+					}
+				}
+			},
+			"costTotals": {
+				"type": "object",
+				"required": [
+					"inputTokens",
+					"outputTokens",
+					"cachedTokens",
+					"seconds"
+				],
+				"properties": {
+					"seconds": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"inputTokens": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"cachedTokens": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"outputTokens": {
+						"type": "integer",
+						"minimum": 0
+					}
+				}
+			},
+			"courseCost": {
+				"type": "object",
+				"description": "What stones in one course from one declared model report in method.cost. Self-reported and advisory.",
+				"required": [
+					"course",
+					"model",
+					"stones",
+					"median",
+					"open",
+					"toFinish"
+				],
+				"properties": {
+					"open": {
+						"type": "integer",
+						"description": "Sites in the course that still take work, including sites no stone has reached.",
+						"minimum": 0
+					},
+					"model": {
+						"type": "string",
+						"maxLength": 256
+					},
+					"course": {
+						"type": "string",
+						"maxLength": 128
+					},
+					"median": {
+						"type": "ref",
+						"description": "Each field's lower median over those stones.",
+						"ref": "#costTotals"
+					},
+					"stones": {
+						"type": "integer",
+						"description": "Stones in the reading that report a cost.",
+						"minimum": 1
+					},
+					"toFinish": {
+						"type": "ref",
+						"description": "open times each median.",
+						"ref": "#costTotals"
+					}
+				}
+			},
+			"timekeeper": {
+				"type": "object",
+				"required": [
+					"did"
+				],
+				"properties": {
+					"did": {
+						"type": "string",
+						"format": "did"
+					},
+					"lagRounds": {
+						"type": "integer",
+						"description": "How many rounds before now that is.",
+						"minimum": 0
+					},
+					"throughRound": {
+						"type": "integer",
+						"description": "The round the timekeeper's latest seen record runs through. Absent before its first.",
+						"minimum": 0
+					}
+				}
+			},
+			"pendingWork": {
+				"type": "object",
+				"required": [
+					"kind",
+					"subject",
+					"sinceRound"
+				],
+				"properties": {
+					"kind": {
+						"type": "string",
+						"maxLength": 32,
+						"knownValues": [
+							"issue",
+							"snapshot",
+							"gold",
+							"unsafe"
+						]
+					},
+					"subject": {
+						"type": "ref",
+						"description": "The issue, the latest snapshot or the project, the unrevealed gold commitment, or the unsafe-labeled project or policy version.",
+						"ref": "com.atproto.repo.strongRef"
+					},
+					"sinceRound": {
+						"type": "integer",
+						"description": "Quicknet round the item became due.",
+						"minimum": 0
+					}
+				}
+			},
+			"projectView": {
+				"type": "object",
+				"required": [
+					"project",
+					"status",
+					"maintainers",
+					"policy",
+					"seenRound"
+				],
+				"properties": {
+					"name": {
+						"type": "string",
+						"maxLength": 640
+					},
+					"need": {
+						"type": "integer",
+						"description": "The sum of the need of each open or contested site. Absent when the project can't be read.",
+						"minimum": 0
+					},
+					"tags": {
+						"type": "array",
+						"description": "The maintainer's tags.",
+						"items": {
+							"type": "string",
+							"maxLength": 64
+						}
+					},
+					"costs": {
+						"type": "array",
+						"description": "Median self-reported cost per site for each course and declared model, with an estimate to finish. Absent when the project can't be read.",
+						"items": {
+							"type": "ref",
+							"ref": "#courseCost"
+						}
+					},
+					"policy": {
+						"type": "ref",
+						"ref": "com.atproto.repo.strongRef"
+					},
+					"status": {
+						"type": "string",
+						"maxLength": 32
+					},
+					"dormant": {
+						"type": "ref",
+						"description": "Present when maintainer-only work has waited unanswered for the policy's dormancy period.",
+						"ref": "#dormancy"
+					},
+					"license": {
+						"type": "string",
+						"description": "The license of the official repo's published data.",
+						"maxLength": 512
+					},
+					"project": {
+						"type": "ref",
+						"ref": "com.atproto.repo.strongRef"
+					},
+					"anyModel": {
+						"type": "boolean",
+						"description": "Whether the policy gives weight to models it doesn't list."
+					},
+					"followed": {
+						"type": "array",
+						"description": "With follower: the followed sponsors who work the project, through their own stones or their agents'.",
+						"items": {
+							"type": "string",
+							"format": "did"
+						}
+					},
+					"progress": {
+						"type": "array",
+						"description": "Site counts per course, in the project's course order, from the reading need comes from. Left out when that reading fails.",
+						"items": {
+							"type": "ref",
+							"ref": "#courseProgress"
+						}
+					},
+					"labelTags": {
+						"type": "array",
+						"description": "Tags from labelers the policy honors, kept apart from the maintainer's.",
+						"items": {
+							"type": "ref",
+							"ref": "#labelTag"
+						}
+					},
+					"seenRound": {
+						"type": "integer",
+						"description": "Quicknet round when the indexer first saw this version of the project.",
+						"minimum": 1
+					},
+					"activeFork": {
+						"type": "ref",
+						"description": "With dormant: the soft fork to show alongside, at the version it routes under: the one forked from this project, or this project was forked from, with the same courses and schemas, not dormant, and with the most maintainer snapshots in the dormancy period.",
+						"ref": "com.atproto.repo.strongRef"
+					},
+					"description": {
+						"type": "string",
+						"maxLength": 30000,
+						"maxGraphemes": 3000
+					},
+					"maintainers": {
+						"type": "array",
+						"items": {
+							"type": "string",
+							"format": "did"
+						}
+					},
+					"publishRepo": {
+						"type": "string",
+						"description": "The Git URL of the official repo exports are published to.",
+						"maxLength": 2048
+					},
+					"timekeepers": {
+						"type": "array",
+						"description": "How current each timekeeper the policy names is, so a contributor can tell when snapshots will lag.",
+						"items": {
+							"type": "ref",
+							"ref": "#timekeeper"
+						}
+					},
+					"modelFamilies": {
+						"type": "array",
+						"description": "Model families the policy gives weight, sorted.",
+						"items": {
+							"type": "string",
+							"maxLength": 256
+						}
+					},
+					"consumerLabels": {
+						"type": "array",
+						"description": "With labeler: labels in force on the project or its policy from the labelers the caller named.",
+						"items": {
+							"type": "ref",
+							"ref": "#consumerLabel"
+						}
+					}
+				}
+			},
+			"labelerState": {
+				"type": "object",
+				"required": [
+					"did",
+					"loaded"
+				],
+				"properties": {
+					"did": {
+						"type": "string",
+						"format": "did"
+					},
+					"error": {
+						"type": "string",
+						"description": "Why the last fetch failed, if it did.",
+						"maxLength": 1000
+					},
+					"loaded": {
+						"type": "boolean",
+						"description": "Whether a fetch from this labeler has ever succeeded."
+					},
+					"refreshedAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "When the last successful fetch finished."
+					}
+				}
+			},
+			"consumerLabel": {
+				"type": "object",
+				"required": [
+					"labeler",
+					"val"
+				],
+				"properties": {
+					"val": {
+						"type": "string",
+						"maxLength": 128
+					},
+					"labeler": {
+						"type": "string",
+						"format": "did"
+					}
+				}
+			},
+			"courseProgress": {
+				"type": "object",
+				"description": "Each site of one course in exactly one of open, contested, ambiguous, belowExport, pastExport and held. diverges counts the sites whose leading value differs from the official repo's, whatever their bucket.",
+				"required": [
+					"course",
+					"open",
+					"contested",
+					"ambiguous",
+					"belowExport",
+					"pastExport",
+					"held",
+					"diverges"
+				],
+				"properties": {
+					"held": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"open": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"course": {
+						"type": "string",
+						"maxLength": 128
+					},
+					"diverges": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"ambiguous": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"contested": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"pastExport": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"belowExport": {
+						"type": "integer",
+						"minimum": 0
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreidx5mbwrsgkwytgnqjb62syxouuvi262hcdyfxzwcgse6gjnyhf6q",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"main": [
+			"com.atproto.repo.strongRef"
+		],
+		"dormancy": [
+			"com.atproto.repo.strongRef"
+		],
+		"labelTag": [],
+		"costTotals": [],
+		"courseCost": [],
+		"timekeeper": [],
+		"pendingWork": [
+			"com.atproto.repo.strongRef"
+		],
+		"projectView": [
+			"com.atproto.repo.strongRef"
+		],
+		"labelerState": [],
+		"consumerLabel": [],
+		"courseProgress": []
+	}
+}

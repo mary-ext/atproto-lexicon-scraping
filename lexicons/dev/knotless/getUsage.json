@@ -1,0 +1,501 @@
+{
+	"authority": "did:plc:yqsg7znbbhfmj3a2nrpnaerk",
+	"schema": {
+		"lexicon": 1,
+		"id": "dev.knotless.getUsage",
+		"defs": {
+			"day": {
+				"type": "object",
+				"description": "One day, in UTC.",
+				"required": [
+					"day",
+					"visitors",
+					"views",
+					"requests",
+					"errors",
+					"repos",
+					"pushes",
+					"pulls",
+					"issues",
+					"comments",
+					"checks",
+					"authors"
+				],
+				"properties": {
+					"day": {
+						"type": "string",
+						"description": "YYYY-MM-DD."
+					},
+					"pulls": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"repos": {
+						"type": "integer",
+						"description": "Repositories made, from the index.",
+						"minimum": 0
+					},
+					"views": {
+						"type": "integer",
+						"description": "Pages they drew.",
+						"minimum": 0
+					},
+					"checks": {
+						"type": "integer",
+						"description": "Check runs started.",
+						"minimum": 0
+					},
+					"errors": {
+						"type": "integer",
+						"description": "Of those, failed (5xx).",
+						"minimum": 0
+					},
+					"issues": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"pushes": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"authors": {
+						"type": "integer",
+						"description": "Accounts that made a repository, pushed, or wrote in a thread.",
+						"minimum": 0
+					},
+					"comments": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"requests": {
+						"type": "integer",
+						"description": "Requests taken, but for health checks.",
+						"minimum": 0
+					},
+					"visitors": {
+						"type": "integer",
+						"description": "People whose browsers drew a page, each once.",
+						"minimum": 0
+					}
+				}
+			},
+			"hour": {
+				"type": "object",
+				"required": [
+					"hour",
+					"requests",
+					"errors",
+					"overTwo"
+				],
+				"properties": {
+					"hour": {
+						"type": "string",
+						"description": "The hour, as YYYY-MM-DDTHH in UTC."
+					},
+					"errors": {
+						"type": "integer",
+						"description": "Of those, the ones it failed (5xx).",
+						"minimum": 0
+					},
+					"overTwo": {
+						"type": "integer",
+						"description": "Of those, the ones that took over two seconds.",
+						"minimum": 0
+					},
+					"requests": {
+						"type": "integer",
+						"minimum": 0
+					}
+				}
+			},
+			"main": {
+				"type": "query",
+				"description": "How an appview is used, day by day, for its operators: it takes a service token for this method from one of the accounts it names as its operators, or the session cookie of one logged in to its pages. What it counted itself (requests, page views, visitors by a hash forgotten each day, what its handlers saw) beside what its index says the network wrote.",
+				"parameters": {
+					"type": "params",
+					"properties": {
+						"days": {
+							"type": "integer",
+							"description": "How many days back, today (UTC) the last.",
+							"default": 14,
+							"minimum": 1,
+							"maximum": 400
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"days",
+							"routes",
+							"pages",
+							"referrers",
+							"clients"
+						],
+						"properties": {
+							"days": {
+								"type": "array",
+								"description": "Each day asked about, oldest first.",
+								"items": {
+									"type": "ref",
+									"ref": "#day"
+								}
+							},
+							"hours": {
+								"type": "array",
+								"description": "Each hour the appview took requests in, oldest first: when failures and slow answers came.",
+								"items": {
+									"type": "ref",
+									"ref": "#hour"
+								}
+							},
+							"pages": {
+								"type": "array",
+								"description": "Pages drawn in a browser, by the route that drew them.",
+								"items": {
+									"type": "ref",
+									"ref": "#count"
+								}
+							},
+							"agents": {
+								"type": "array",
+								"description": "Requests by the User-Agent of each crawler or script, most first: the bot client, by name. At most twenty, and at most the last 30 days.",
+								"items": {
+									"type": "ref",
+									"ref": "#count"
+								}
+							},
+							"events": {
+								"type": "array",
+								"description": "What the handlers saw, by name and subject.",
+								"items": {
+									"type": "ref",
+									"ref": "#event"
+								}
+							},
+							"routes": {
+								"type": "array",
+								"description": "Requests by route, busiest first: the hundred busiest, and every write and every route with a request over two seconds.",
+								"items": {
+									"type": "ref",
+									"ref": "#route"
+								}
+							},
+							"clients": {
+								"type": "array",
+								"description": "Requests by kind of client: browser, git, cli, bot or other.",
+								"items": {
+									"type": "ref",
+									"ref": "#count"
+								}
+							},
+							"funnels": {
+								"type": "array",
+								"description": "Of the accounts that did one thing in the days asked, not having in the 30 days before, how many went on to another.",
+								"items": {
+									"type": "ref",
+									"ref": "#funnel"
+								}
+							},
+							"network": {
+								"type": "ref",
+								"ref": "#network"
+							},
+							"failures": {
+								"type": "array",
+								"description": "Why what the handlers saw failed, most often first: at most a hundred, and at most the last 30 days.",
+								"items": {
+									"type": "ref",
+									"ref": "#failure"
+								}
+							},
+							"referrers": {
+								"type": "array",
+								"description": "The sites that sent visitors to the pages, by host.",
+								"items": {
+									"type": "ref",
+									"ref": "#count"
+								}
+							},
+							"statements": {
+								"type": "array",
+								"description": "The index's statements that took a tenth of a slow request or more, the most time first: at most fifty, and at most the last 30 days.",
+								"items": {
+									"type": "ref",
+									"ref": "#statement"
+								}
+							}
+						}
+					}
+				}
+			},
+			"count": {
+				"type": "object",
+				"description": "Something, and how many times.",
+				"required": [
+					"name",
+					"n"
+				],
+				"properties": {
+					"n": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"name": {
+						"type": "string"
+					}
+				}
+			},
+			"event": {
+				"type": "object",
+				"description": "Something the handlers saw, over the days asked.",
+				"required": [
+					"name",
+					"subject",
+					"calls",
+					"failed",
+					"meanMs",
+					"accounts"
+				],
+				"properties": {
+					"name": {
+						"type": "string",
+						"description": "What it was.",
+						"knownValues": [
+							"mcp.tool",
+							"mcp.resource",
+							"mcp.signin",
+							"git.fetch",
+							"cli.version",
+							"gateway.delegated",
+							"gateway.push",
+							"gateway.commit",
+							"gateway.served"
+						]
+					},
+					"calls": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"failed": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"meanMs": {
+						"type": "integer",
+						"description": "Mean milliseconds; 0 for what is not timed.",
+						"minimum": 0
+					},
+					"subject": {
+						"type": "string",
+						"description": "Of what: the tool, the repository as asked for, the version; empty for none."
+					},
+					"accounts": {
+						"type": "integer",
+						"description": "Accounts that did anything of this name in the days asked, at most the last 30, as only the signed-in are known and none is kept longer.",
+						"minimum": 0
+					}
+				}
+			},
+			"route": {
+				"type": "object",
+				"description": "A route, by the pattern it matched, and how it answered.",
+				"required": [
+					"surface",
+					"method",
+					"route",
+					"requests",
+					"errors",
+					"meanMs",
+					"overHalf",
+					"overTwo"
+				],
+				"properties": {
+					"route": {
+						"type": "string",
+						"description": "Its pattern, as /api/{authority}/{repo}/tree."
+					},
+					"errors": {
+						"type": "integer",
+						"description": "Failed (5xx).",
+						"minimum": 0
+					},
+					"meanMs": {
+						"type": "integer",
+						"description": "Mean milliseconds to the answer's head.",
+						"minimum": 0
+					},
+					"method": {
+						"type": "string",
+						"description": "The HTTP method."
+					},
+					"overTwo": {
+						"type": "integer",
+						"description": "Requests that took over two seconds.",
+						"minimum": 0
+					},
+					"surface": {
+						"type": "string",
+						"description": "Where it is.",
+						"knownValues": [
+							"pages",
+							"api",
+							"git",
+							"xrpc",
+							"mcp",
+							"install",
+							"other"
+						]
+					},
+					"overHalf": {
+						"type": "integer",
+						"description": "Requests that took over half a second.",
+						"minimum": 0
+					},
+					"requests": {
+						"type": "integer",
+						"minimum": 0
+					}
+				}
+			},
+			"funnel": {
+				"type": "object",
+				"description": "Accounts that did one thing in the days asked, not having in the 30 days before, and of them those that did the other then or within 30 days.",
+				"required": [
+					"from",
+					"to",
+					"started",
+					"reached"
+				],
+				"properties": {
+					"to": {
+						"type": "string",
+						"description": "An event's name."
+					},
+					"from": {
+						"type": "string",
+						"description": "An event's name."
+					},
+					"reached": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"started": {
+						"type": "integer",
+						"minimum": 0
+					}
+				}
+			},
+			"failure": {
+				"type": "object",
+				"description": "Why something the handlers saw failed, and how often.",
+				"required": [
+					"name",
+					"subject",
+					"error",
+					"n"
+				],
+				"properties": {
+					"n": {
+						"type": "integer",
+						"description": "Times it failed so.",
+						"minimum": 0
+					},
+					"name": {
+						"type": "string",
+						"description": "The event's name, as an event's."
+					},
+					"error": {
+						"type": "string",
+						"description": "What it answered, cut at 300 characters."
+					},
+					"subject": {
+						"type": "string",
+						"description": "Of what, as an event's."
+					}
+				}
+			},
+			"network": {
+				"type": "object",
+				"description": "The network as the index has it now.",
+				"required": [
+					"accounts",
+					"repos",
+					"authorsWeek",
+					"authorsMonth"
+				],
+				"properties": {
+					"repos": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"accounts": {
+						"type": "integer",
+						"description": "Accounts that ever made a repository, pushed, or wrote in a thread.",
+						"minimum": 0
+					},
+					"authorsWeek": {
+						"type": "integer",
+						"description": "Accounts that did so in the last 7 days.",
+						"minimum": 0
+					},
+					"authorsMonth": {
+						"type": "integer",
+						"description": "And in the last 30.",
+						"minimum": 0
+					}
+				}
+			},
+			"statement": {
+				"type": "object",
+				"description": "A statement the index ran slowly, and how often.",
+				"required": [
+					"sql",
+					"calls",
+					"meanMs",
+					"maxMs"
+				],
+				"properties": {
+					"sql": {
+						"type": "string",
+						"description": "As written, its whitespace closed up and cut at 500 characters, with no value it was given."
+					},
+					"calls": {
+						"type": "integer",
+						"description": "Times it ran slowly.",
+						"minimum": 0
+					},
+					"maxMs": {
+						"type": "integer",
+						"description": "The longest of them, in milliseconds.",
+						"minimum": 0
+					},
+					"meanMs": {
+						"type": "integer",
+						"description": "Mean milliseconds of those runs.",
+						"minimum": 0
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreicg5vhxbw6j6gi74q3wiizuberqd3jqe4psfb6sv74oytlcov6z4y",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"day": [],
+		"hour": [],
+		"main": [],
+		"count": [],
+		"event": [],
+		"route": [],
+		"funnel": [],
+		"failure": [],
+		"network": [],
+		"statement": []
+	}
+}

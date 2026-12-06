@@ -1,0 +1,60 @@
+{
+	"authority": "did:plc:c2kkvxhvwfo5uaisd2rmntls",
+	"schema": {
+		"lexicon": 1,
+		"id": "pm.zappy.todo.public",
+		"defs": {
+			"main": {
+				"type": "record",
+				"description": "The pointer of a project made public, read-only (zappyshared publicLink.ts; DESIGN.md §8 « Le lien public »). rkey: 26 base32 characters of HKDF(link key, \"todo/public/rkey\"); the link https://todo.zappy.pm/p#<plc id>.<link key> carries the 16-byte link key, nothing else. Nothing about the project in clear: its snapshot is a blob, sealed with the link key. Deleted when the project goes back to private. A shared project keeps its link key in its share record (sealed with the project's key), written by its host.",
+				"key": "any",
+				"record": {
+					"type": "object",
+					"required": [
+						"v",
+						"snapshot",
+						"h",
+						"updatedAt"
+					],
+					"properties": {
+						"h": {
+							"type": "string",
+							"description": "HMAC-SHA256 (key: HKDF(link key, \"todo/public/hmac\")) of the canonical JSON of the content, 26 base32 characters: a device skips a snapshot already published",
+							"maxLength": 32
+						},
+						"v": {
+							"type": "integer",
+							"description": "Format of the snapshot (1); a reader refuses a newer one"
+						},
+						"files": {
+							"type": "array",
+							"description": "Reserved: content in blobs of its own (sealed with the same key), kept alive by this record",
+							"items": {
+								"type": "blob"
+							}
+						},
+						"snapshot": {
+							"type": "blob",
+							"description": "JSON {v, iv, ct}: the snapshot {v, updatedAt, data: {name, color?, view ('list' | 'kanban'), columns: [{name, done?}], tasks: [{title, done?, due?, priority? (1-3), tags?, column? (an index in columns), subtasks?: [{title, done?}]}]}} sealed with AES-256-GCM (key: HKDF(link key, \"todo/public/aes-gcm\"); additional data \"pm.zappy.todo.public/<rkey>\")",
+							"accept": [
+								"application/json"
+							]
+						},
+						"updatedAt": {
+							"type": "integer",
+							"description": "ms since 1970"
+						}
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreicof5lpu4jib4ig6dts2ye36oxbtbmbu5h55hb4ilkz3vpnzlk74u",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"main": []
+	}
+}

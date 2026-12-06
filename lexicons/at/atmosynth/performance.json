@@ -1,0 +1,348 @@
+{
+	"authority": "did:plc:fzjkahpwapmoqxybwdjb6ysf",
+	"schema": {
+		"lexicon": 1,
+		"id": "at.atmosynth.performance",
+		"description": "A performance: everything one person or several played together on a patch, in the now, kept whole. Every note, every move of a parameter and every other change to the patch, each by whoever made it, on one timeline, with what it sounded like. Whoever played in it and recorded it keeps it, in their own repository, with everybody else's playing in it; several of them may each keep their own.",
+		"defs": {
+			"loop": {
+				"type": "object",
+				"description": "One thing on the transport, playing: a sequencer's loop, an arranger's song, a scenes block, or an automation block's lane.",
+				"required": [
+					"instanceId",
+					"tick"
+				],
+				"properties": {
+					"tick": {
+						"type": "string",
+						"description": "How far it had reached, 96 to the beat, as decimal text, since a loop is rarely caught on a whole tick. For a sequencer playing a loop of its own, the tick of its pattern; for anything else, ticks from its downbeat: an arranger's from its song's first beat, an automation block's into its lane, a scenes block's from the downbeat its lines are counted from, and a sequencer an arranger or a scenes block chooses the loops of from its own.",
+						"maxLength": 32
+					},
+					"scene": {
+						"type": "integer",
+						"description": "For a scenes block: the scene it was playing, by its place in the block's `scenes`. It may not be the patch's `scene`, where another had been chosen and had not yet taken over. Optional: absent is the patch's.",
+						"minimum": 0
+					},
+					"since": {
+						"type": "string",
+						"description": "For a scenes block: how many ticks before the beginning that scene took over, as decimal text, which is where the loops it starts from their first step count from. Optional: absent is a scene playing since before anything was counted.",
+						"maxLength": 32
+					},
+					"instanceId": {
+						"type": "string",
+						"description": "What is playing, by its instance id in the patch: a sequencer, an arranger, a scenes block or an automation block.",
+						"minLength": 1,
+						"maxLength": 64
+					}
+				}
+			},
+			"main": {
+				"type": "record",
+				"description": "A performance, held in the repository of whoever recorded it.",
+				"key": "tid",
+				"record": {
+					"type": "object",
+					"required": [
+						"name",
+						"patch",
+						"players",
+						"startedAt",
+						"length",
+						"timeline",
+						"audio",
+						"createdAt"
+					],
+					"properties": {
+						"name": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 200
+						},
+						"tags": {
+							"type": "array",
+							"description": "Freely created tags, lower-cased on write.",
+							"items": {
+								"type": "string",
+								"maxLength": 128
+							},
+							"maxLength": 32
+						},
+						"audio": {
+							"type": "array",
+							"description": "What it sounded like, lossless, in pieces heard one after another with no gap between them, together lasting `length`. Every note and change sounds where the timeline puts it, which is when the room had it happen and not when any one device heard it. It is what an app plays that has no engine; the timeline is what an app with one plays through the patch. The two are the same performance.",
+							"items": {
+								"type": "blob",
+								"accept": [
+									"audio/wav",
+									"audio/flac"
+								],
+								"maxSize": 52428800
+							},
+							"minLength": 1,
+							"maxLength": 256
+						},
+						"loops": {
+							"type": "array",
+							"description": "The loops already playing when it began, each at the tick it had reached: a sequencer's loop, an arranger's song, a scenes block or an automation block's lane, each on the transport as a loop is. One named here plays on from that tick; one not named was stopped. Optional: absent is every loop stopped.",
+							"items": {
+								"type": "ref",
+								"ref": "#loop"
+							},
+							"maxLength": 256
+						},
+						"patch": {
+							"type": "unknown",
+							"description": "The patch as it stood when the performance began: an at.atmosynth.patch record, `$type` and all, held here whole, so the performance plays without reading anything else. Played in a room it is the room's patch, unpublished changes included. The timeline's changes are made to it in order: the patch at any moment is this one with every change before that moment made."
+						},
+						"length": {
+							"type": "integer",
+							"description": "How long it lasts, in microseconds. Every time in a performance is in microseconds, counted from its beginning, on the clock it was played on: in a room the room's, so that two people who kept the same stretch kept the same moments, whenever each of them heard them.",
+							"minimum": 1
+						},
+						"license": {
+							"type": "ref",
+							"ref": "at.atmosynth.defs#license"
+						},
+						"lineage": {
+							"type": "array",
+							"description": "What it came from beyond its own patch, whose instruments credit their makers in the patch's own lineage.",
+							"items": {
+								"type": "ref",
+								"ref": "at.atmosynth.defs#lineage"
+							},
+							"maxLength": 64
+						},
+						"players": {
+							"type": "array",
+							"description": "Everybody who played a note or changed the sound in it, each once, and nobody else: who it credits. Each event of the timeline names one of them. Whoever recorded it is among them, since only somebody who played in a performance keeps it.",
+							"items": {
+								"type": "string",
+								"format": "did"
+							},
+							"minLength": 1,
+							"maxLength": 64
+						},
+						"playedOn": {
+							"type": "ref",
+							"description": "The published patch it was played on, as published when it began. It says where the performance happened, and `patch` is what was played, which may hold more than was published then. Optional permanently: absent is a patch never published.",
+							"ref": "com.atproto.repo.strongRef"
+						},
+						"timeline": {
+							"type": "array",
+							"description": "What happened, in order: each piece a JSON array of #event, each event no earlier than the one before it, and the pieces, read one after another, the whole of it. In blobs rather than here because a long performance in a busy room outgrows a record. Replaying it through `patch` is the performance played again.",
+							"items": {
+								"type": "blob",
+								"accept": [
+									"application/json"
+								],
+								"maxSize": 52428800
+							},
+							"minLength": 1,
+							"maxLength": 64
+						},
+						"createdAt": {
+							"type": "string",
+							"format": "datetime"
+						},
+						"startedAt": {
+							"type": "string",
+							"format": "datetime",
+							"description": "When it began."
+						},
+						"description": {
+							"type": "string",
+							"maxLength": 3000
+						},
+						"patchPresentation": {
+							"type": "unknown",
+							"description": "How `patch` was drawn when the performance began: an at.atmosynth.patchPresentation record, `$type` and all, held here whole beside it. Nothing heard depends on it, and a reader that only plays ignores it. Optional: absent is a patch drawn from what it says itself."
+						}
+					}
+				}
+			},
+			"event": {
+				"type": "object",
+				"description": "One thing that happened in a performance, when, and who did it. Never in a record: a performance's timeline is a JSON array of these.",
+				"required": [
+					"at",
+					"by",
+					"what"
+				],
+				"properties": {
+					"at": {
+						"type": "integer",
+						"description": "When, in microseconds from the beginning, no later than the performance's `length`.",
+						"minimum": 0
+					},
+					"by": {
+						"type": "string",
+						"format": "did",
+						"description": "Who: one of the performance's `players`."
+					},
+					"what": {
+						"type": "union",
+						"refs": [
+							"#played",
+							"#moved",
+							"#changed",
+							"#started",
+							"#stopped",
+							"#switched"
+						]
+					}
+				}
+			},
+			"moved": {
+				"type": "object",
+				"description": "One parameter of one instance set, as a turn of a knob sets it: the patch's `parameterValues` entry for it, from this moment on.",
+				"required": [
+					"instanceId",
+					"parameterId"
+				],
+				"properties": {
+					"value": {
+						"type": "string",
+						"description": "The value, as text, as the patch writes one.",
+						"maxLength": 200
+					},
+					"instanceId": {
+						"type": "string",
+						"minLength": 1,
+						"maxLength": 64
+					},
+					"useDefault": {
+						"type": "boolean",
+						"description": "Set where the parameter goes back to its module's default, in place of a value."
+					},
+					"parameterId": {
+						"type": "string",
+						"minLength": 1,
+						"maxLength": 64
+					}
+				}
+			},
+			"played": {
+				"type": "object",
+				"description": "A key struck or let go, as a room passes it on: what reaches the patch, after any arpeggiator of the player's own.",
+				"required": [
+					"key",
+					"velocity"
+				],
+				"properties": {
+					"key": {
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 127
+					},
+					"block": {
+						"type": "string",
+						"description": "The Keyboard block it was played into, by instance id. Optional: absent is the player through no block.",
+						"minLength": 1,
+						"maxLength": 64
+					},
+					"velocity": {
+						"type": "integer",
+						"description": "How hard, and nought for letting the key go.",
+						"minimum": 0,
+						"maximum": 127
+					}
+				}
+			},
+			"changed": {
+				"type": "object",
+				"description": "Any other change to the patch: an instance added or taken away, a wire connected or disconnected, the note plane, a pattern, a song, a scene, the tempo. Each is the whole patch as it stands after it, so a reader that can load a patch can replay every one. A change nobody can hear, such as where a block is drawn, may be left out.",
+				"required": [
+					"patch"
+				],
+				"properties": {
+					"patch": {
+						"type": "unknown",
+						"description": "The patch from this moment on: an at.atmosynth.patch record, `$type` and all."
+					},
+					"patchPresentation": {
+						"type": "unknown",
+						"description": "How the patch is drawn from this moment on: an at.atmosynth.patchPresentation record, `$type` and all, held whole. Nothing heard depends on it. Optional: absent leaves it drawn as it was before this change."
+					}
+				}
+			},
+			"started": {
+				"type": "object",
+				"description": "Something on the transport starting, or everything: a sequencer's loop, an arranger's song, a scenes block or an automation block's lane. The moment is when it was heard to start, not when it was asked for.",
+				"required": [
+					"tick"
+				],
+				"properties": {
+					"tick": {
+						"type": "string",
+						"description": "How far it starts from at this moment, 96 to the beat, as decimal text, as a loop's `tick` says it: a song started from a section starts from that section's first tick.",
+						"maxLength": 32
+					},
+					"instanceId": {
+						"type": "string",
+						"description": "The sequencer, arranger, scenes block or automation block. Optional: absent is everything on the transport in the patch.",
+						"minLength": 1,
+						"maxLength": 64
+					}
+				}
+			},
+			"stopped": {
+				"type": "object",
+				"description": "Something on the transport stopping, or everything.",
+				"properties": {
+					"instanceId": {
+						"type": "string",
+						"description": "The sequencer, arranger, scenes block or automation block. Optional: absent is everything on the transport in the patch.",
+						"minLength": 1,
+						"maxLength": 64
+					}
+				}
+			},
+			"switched": {
+				"type": "object",
+				"description": "A scene taking over on a scenes block. The moment is when it was heard to take over, on the line the block's launch put it on, not when it was chosen: choosing it was a change to the patch's `scene`, a `#changed` at the moment it was chosen.",
+				"required": [
+					"instanceId",
+					"scene",
+					"tick"
+				],
+				"properties": {
+					"tick": {
+						"type": "string",
+						"description": "Where on the scenes block it takes over, in ticks from its downbeat, 96 to the beat, as decimal text: the line it was heard on.",
+						"maxLength": 32
+					},
+					"scene": {
+						"type": "integer",
+						"description": "The scene taking over, by its place in the block's `scenes` at this moment.",
+						"minimum": 0
+					},
+					"instanceId": {
+						"type": "string",
+						"description": "The scenes block.",
+						"minLength": 1,
+						"maxLength": 64
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreifb7ewbbxv5y3z3xjatyvxa7owexezqrgxbeue4zodi2be5ww6cpu",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"loop": [],
+		"main": [
+			"at.atmosynth.defs",
+			"com.atproto.repo.strongRef"
+		],
+		"event": [],
+		"moved": [],
+		"played": [],
+		"changed": [],
+		"started": [],
+		"stopped": [],
+		"switched": []
+	}
+}

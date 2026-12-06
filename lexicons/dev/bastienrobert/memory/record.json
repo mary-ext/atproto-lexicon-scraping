@@ -1,0 +1,129 @@
+{
+	"authority": "did:plc:b3m4nj3hvdeqg5csp7qhlcjs",
+	"schema": {
+		"lexicon": 1,
+		"id": "dev.bastienrobert.memory.record",
+		"defs": {
+			"main": {
+				"type": "record",
+				"description": "A single durable memory belonging to the user. Deliberately one generic type: specialising into fact/preference/project/event types is premature until real requirements demand it. Retrieval-specific state (BM25 scores, vector ids, index cursors, caches) MUST NOT be stored here — it is derived data owned by whichever memory engine indexes this record. Consumers MUST preserve properties they do not recognise: an implementation that rewrites a record after dropping unknown fields destroys data written by a newer one.",
+				"key": "tid",
+				"record": {
+					"type": "object",
+					"required": [
+						"content",
+						"createdAt"
+					],
+					"properties": {
+						"kind": {
+							"type": "string",
+							"description": "Coarse classification. Open vocabulary: an unknown value is legal and must not be dropped by a consumer.",
+							"knownValues": [
+								"fact",
+								"preference",
+								"decision",
+								"context"
+							]
+						},
+						"scope": {
+							"type": "string",
+							"description": "Application label within a Space, never an access boundary. Use separate Spaces for different trust boundaries.",
+							"maxLength": 512
+						},
+						"content": {
+							"type": "string",
+							"description": "The memory itself: one self-contained statement that still makes sense months from now.",
+							"maxLength": 10000,
+							"maxGraphemes": 2500
+						},
+						"createdAt": {
+							"type": "string",
+							"format": "datetime",
+							"description": "When the memory was first stated."
+						},
+						"updatedAt": {
+							"type": "string",
+							"format": "datetime",
+							"description": "When the memory was last revised, if ever."
+						},
+						"occurredAt": {
+							"type": "ref",
+							"description": "When the remembered event happened, independent of createdAt. Omit when unknown.",
+							"ref": "#occurrence"
+						},
+						"provenance": {
+							"type": "ref",
+							"description": "Where this memory came from. Advisory: consumers must tolerate its absence.",
+							"ref": "#provenance"
+						},
+						"supersedes": {
+							"type": "array",
+							"description": "Older memories replaced by this statement, several when it merges them into one. Keep history; consumers only mask replacements within the same authorized Space and repo.",
+							"items": {
+								"type": "string",
+								"format": "at-uri"
+							},
+							"maxLength": 20
+						}
+					}
+				}
+			},
+			"occurrence": {
+				"type": "object",
+				"required": [
+					"from"
+				],
+				"properties": {
+					"to": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"from": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"precision": {
+						"type": "string",
+						"description": "Precision of the source statement; year and month dates are anchors, not exact event dates.",
+						"enum": [
+							"year",
+							"month",
+							"day",
+							"instant"
+						]
+					}
+				}
+			},
+			"provenance": {
+				"type": "object",
+				"properties": {
+					"agent": {
+						"type": "string",
+						"description": "The agent that wrote the memory, e.g. 'claude-code', 'codex'.",
+						"maxLength": 256
+					},
+					"client": {
+						"type": "string",
+						"format": "uri",
+						"description": "OAuth client id of the application that wrote it."
+					},
+					"sourceUri": {
+						"type": "string",
+						"format": "uri",
+						"description": "What the memory was derived from, if anything."
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreify7srhighvy7i5zvatgjhamhy3enjihepshdoiy7o5orexhz6r4q",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"main": [],
+		"occurrence": [],
+		"provenance": []
+	}
+}

@@ -1,0 +1,70 @@
+{
+	"authority": "did:plc:5quuhkmwe2q4k3azfsgg7kdz",
+	"schema": {
+		"lexicon": 1,
+		"id": "dev.cocore.account.profile",
+		"description": "A user's cocore-side profile. Auto-provisioned at first sign-in from the user's Bluesky public profile (so they don't see an empty card on first visit), then editable from /account. Independent from any bsky.app profile — the user can change their cocore display name or avatar without affecting their bsky one. One record per DID; the upsert flow uses rkey=`self` to keep it that way.",
+		"defs": {
+			"main": {
+				"type": "record",
+				"key": "literal:self",
+				"record": {
+					"type": "object",
+					"required": [
+						"createdAt"
+					],
+					"properties": {
+						"bio": {
+							"type": "string",
+							"description": "Optional free-form bio text. Plain text only; no markdown rendering today.",
+							"maxLength": 2560
+						},
+						"avatar": {
+							"type": "blob",
+							"description": "Avatar image stored as an atproto blob on the user's PDS. Preferred over `avatarUrl` when present; consumers should resolve it via `com.atproto.sync.getBlob` against the owning PDS.",
+							"accept": [
+								"image/png",
+								"image/jpeg",
+								"image/webp"
+							],
+							"maxSize": 2000000
+						},
+						"handle": {
+							"type": "string",
+							"description": "Display-only mirror of the user's bsky handle at provision time. Authoritative handle resolution still goes through PLC; this field exists so dashboards can render `@handle` without a PLC round-trip on every page load.",
+							"maxLength": 256
+						},
+						"avatarUrl": {
+							"type": "string",
+							"format": "uri",
+							"description": "Legacy avatar URL, retained for portability of records provisioned before the `avatar` blob field existed (typically the bsky CDN URL captured at first sign-in). Writers should prefer `avatar`; readers should fall back to this only when `avatar` is absent.",
+							"maxLength": 2048
+						},
+						"createdAt": {
+							"type": "string",
+							"format": "datetime"
+						},
+						"updatedAt": {
+							"type": "string",
+							"format": "datetime",
+							"description": "Last edit time. Absent on the originally-provisioned record."
+						},
+						"displayName": {
+							"type": "string",
+							"description": "Optional human-readable name. When absent, consumers fall back to the bsky public-profile displayName, then the handle, then the DID.",
+							"maxLength": 256
+						}
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreie4tt34xzbrgblbnyp2nqvmvcqnwrzk4gf3pefhhhdhxyddlou3ji",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"main": []
+	}
+}

@@ -1,0 +1,95 @@
+{
+	"authority": "did:plc:pxsuqmultto34oks44m2lgxm",
+	"schema": {
+		"lexicon": 1,
+		"id": "app.tempomusic.staff.listAuditEvents",
+		"defs": {
+			"main": {
+				"type": "query",
+				"description": "Global audit journal browser for the moderation console. Returns moderation_audit rows in reverse-chronological (created_at, id) keyset order, optionally filtered by acting moderator, action type, or subject DID. Complements getSubjectModerationHistory (per-subject view) with the 'what has the team been doing' view. Requires the caller to be an active moderator.",
+				"parameters": {
+					"type": "params",
+					"properties": {
+						"limit": {
+							"type": "integer",
+							"default": 50,
+							"minimum": 1,
+							"maximum": 100
+						},
+						"cursor": {
+							"type": "string",
+							"maxLength": 1024
+						},
+						"actorDid": {
+							"type": "string",
+							"format": "did",
+							"description": "Filter to actions performed by this moderator DID."
+						},
+						"actionType": {
+							"type": "string",
+							"description": "Filter to one audit action type (wire values of app.tempomusic.staff.defs#auditEntryView.actionType, e.g. subjectTakedown). Unknown values return the unfiltered journal.",
+							"maxLength": 100,
+							"knownValues": [
+								"reportCreated",
+								"reportTriaged",
+								"reportDismissed",
+								"reportClosedByCascade",
+								"subjectTakedown",
+								"subjectRestore",
+								"moderatorGranted",
+								"moderatorRevoked"
+							]
+						},
+						"subjectDid": {
+							"type": "string",
+							"format": "did",
+							"description": "Filter to actions whose subject_did denormalization matches this DID (account-level actions AND per-record actions on content authored by the DID)."
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"items"
+						],
+						"properties": {
+							"items": {
+								"type": "array",
+								"items": {
+									"type": "ref",
+									"ref": "app.tempomusic.staff.defs#auditEntryView"
+								}
+							},
+							"cursor": {
+								"type": "string",
+								"maxLength": 1024
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "Forbidden",
+						"description": "Caller is not an active moderator."
+					},
+					{
+						"name": "InvalidCursor"
+					}
+				]
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreihc2ifozyiexjzqjirsqfnpgitrlpxahqzt66n4qmwyvbqa2ft7n4",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"main": [
+			"app.tempomusic.moderation.defs",
+			"app.tempomusic.staff.defs"
+		]
+	}
+}

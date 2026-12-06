@@ -1,0 +1,291 @@
+{
+	"authority": "did:plc:ngokl2gnmpbvuvrfckja3g7p",
+	"schema": {
+		"lexicon": 1,
+		"id": "org.latha.gathering",
+		"description": "A community gathering or meetup with structured attendee data and extensible thematic sections. Reuses community.lexicon.calendar.event for mode/status/uris and community.lexicon.location for locations. Adds rich attendee records (role, bio, projects, tags) and thematic clustering.",
+		"defs": {
+			"host": {
+				"type": "token",
+				"description": "Host of the gathering."
+			},
+			"main": {
+				"type": "record",
+				"description": "A community gathering or meetup with structured attendee data and extensible thematic sections.",
+				"key": "tid",
+				"record": {
+					"type": "object",
+					"required": [
+						"name",
+						"createdAt"
+					],
+					"properties": {
+						"host": {
+							"type": "ref",
+							"description": "The primary host or organizing identity.",
+							"ref": "org.latha.gathering#actorRef"
+						},
+						"mode": {
+							"type": "ref",
+							"description": "The attendance mode of the gathering. Reuses community.lexicon.calendar.event#mode.",
+							"ref": "community.lexicon.calendar.event#mode"
+						},
+						"name": {
+							"type": "string",
+							"description": "Name of the gathering.",
+							"maxLength": 2000,
+							"maxGraphemes": 200
+						},
+						"uris": {
+							"type": "array",
+							"description": "Platform links (OpenMeet, Meetup.com, etc.). Reuses community.lexicon.calendar.event#uri.",
+							"items": {
+								"type": "ref",
+								"ref": "community.lexicon.calendar.event#uri"
+							}
+						},
+						"endsAt": {
+							"type": "string",
+							"format": "datetime",
+							"description": "Client-declared timestamp when the gathering ends."
+						},
+						"format": {
+							"type": "string",
+							"description": "Gathering format (e.g., unconference, workshop, hackathon, panel).",
+							"maxLength": 1000,
+							"maxGraphemes": 100
+						},
+						"status": {
+							"type": "ref",
+							"description": "The status of the gathering. Reuses community.lexicon.calendar.event#status.",
+							"ref": "community.lexicon.calendar.event#status"
+						},
+						"sections": {
+							"type": "array",
+							"description": "Modular sections for grouping and analyzing the gathering. Each entry must specify a $type. Built-in: thematicCluster. Other lexicons may add more.",
+							"items": {
+								"type": "union",
+								"refs": [
+									"org.latha.gathering#thematicCluster"
+								],
+								"closed": false
+							}
+						},
+						"startsAt": {
+							"type": "string",
+							"format": "datetime",
+							"description": "Client-declared timestamp when the gathering starts."
+						},
+						"attendees": {
+							"type": "array",
+							"description": "People who attended the gathering, with roles and metadata.",
+							"items": {
+								"type": "ref",
+								"ref": "org.latha.gathering#attendee"
+							}
+						},
+						"createdAt": {
+							"type": "string",
+							"format": "datetime",
+							"description": "Client-declared timestamp when this record was created."
+						},
+						"locations": {
+							"type": "array",
+							"description": "Where the gathering takes place. Reuses community.lexicon.location union (address, geo, fsq, hthree).",
+							"items": {
+								"type": "union",
+								"refs": [
+									"community.lexicon.location.address",
+									"community.lexicon.location.geo",
+									"community.lexicon.location.fsq",
+									"community.lexicon.location.hthree"
+								]
+							}
+						},
+						"description": {
+							"type": "string",
+							"description": "Brief description of the gathering.",
+							"maxLength": 20000,
+							"maxGraphemes": 2000
+						}
+					}
+				}
+			},
+			"role": {
+				"type": "string",
+				"description": "Role of an attendee in the gathering. No existing lexicon defines attendee roles; community.lexicon.calendar.rsvp only has going/interested/notgoing.",
+				"knownValues": [
+					"org.latha.gathering#host",
+					"org.latha.gathering#organizer",
+					"org.latha.gathering#participant",
+					"org.latha.gathering#speaker",
+					"org.latha.gathering#volunteer"
+				]
+			},
+			"speaker": {
+				"type": "token",
+				"description": "Speaker at the gathering."
+			},
+			"actorRef": {
+				"type": "object",
+				"description": "A lightweight reference to an ATProto identity.",
+				"required": [
+					"did"
+				],
+				"properties": {
+					"did": {
+						"type": "string",
+						"format": "did",
+						"description": "ATProto DID."
+					},
+					"handle": {
+						"type": "string",
+						"description": "Current ATProto handle."
+					}
+				}
+			},
+			"attendee": {
+				"type": "object",
+				"description": "A rich attendee record extending community.lexicon.calendar.rsvp with role, bio, projects, and tags. While rsvp is a separate record linking a subject to a status, attendee embeds identity and metadata directly.",
+				"required": [
+					"did"
+				],
+				"properties": {
+					"bio": {
+						"type": "string",
+						"description": "Short bio or tagline.",
+						"maxLength": 5000,
+						"maxGraphemes": 500
+					},
+					"did": {
+						"type": "string",
+						"format": "did",
+						"description": "ATProto DID."
+					},
+					"role": {
+						"type": "ref",
+						"description": "Role in the gathering: host, organizer, participant, speaker, volunteer.",
+						"ref": "org.latha.gathering#role"
+					},
+					"tags": {
+						"type": "array",
+						"description": "Interest tags (a11y, privacy, transit, category-theory, etc.).",
+						"items": {
+							"type": "string",
+							"maxLength": 640
+						}
+					},
+					"notes": {
+						"type": "string",
+						"description": "Researcher notes about this attendee.",
+						"maxLength": 10000,
+						"maxGraphemes": 1000
+					},
+					"handle": {
+						"type": "string",
+						"description": "ATProto handle."
+					},
+					"projects": {
+						"type": "array",
+						"description": "Projects this person builds or maintains.",
+						"items": {
+							"type": "ref",
+							"ref": "org.latha.gathering#projectRef"
+						}
+					},
+					"displayName": {
+						"type": "string",
+						"description": "Display name.",
+						"maxLength": 1000,
+						"maxGraphemes": 100
+					}
+				}
+			},
+			"organizer": {
+				"type": "token",
+				"description": "Organizer of the gathering."
+			},
+			"volunteer": {
+				"type": "token",
+				"description": "Volunteer at the gathering."
+			},
+			"projectRef": {
+				"type": "object",
+				"description": "A reference to a project or tool.",
+				"required": [
+					"name"
+				],
+				"properties": {
+					"uri": {
+						"type": "string",
+						"format": "uri",
+						"description": "Link to the project."
+					},
+					"name": {
+						"type": "string",
+						"description": "Project name.",
+						"maxLength": 1000,
+						"maxGraphemes": 100
+					}
+				}
+			},
+			"participant": {
+				"type": "token",
+				"description": "Participant in the gathering."
+			},
+			"thematicCluster": {
+				"type": "object",
+				"description": "A group of attendees united by a shared theme, practice, or infrastructure role. Each cluster names a social or technical layer present at the gathering.",
+				"required": [
+					"name"
+				],
+				"properties": {
+					"name": {
+						"type": "string",
+						"description": "Cluster name (e.g., Organizer Core, Protocol Infrastructure, Technologist-Philosophers).",
+						"maxLength": 1000,
+						"maxGraphemes": 100
+					},
+					"members": {
+						"type": "array",
+						"description": "People in this cluster.",
+						"items": {
+							"type": "ref",
+							"ref": "org.latha.gathering#actorRef"
+						}
+					},
+					"description": {
+						"type": "string",
+						"description": "What brings this group together or what they provide.",
+						"maxLength": 10000,
+						"maxGraphemes": 1000
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreig4qh7fetnfs7zakoiddwfrylmsjhyav26nqy3p5urs7a447zerx4",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"host": [],
+		"main": [
+			"community.lexicon.calendar.event",
+			"community.lexicon.location.address",
+			"community.lexicon.location.fsq",
+			"community.lexicon.location.geo",
+			"community.lexicon.location.hthree"
+		],
+		"role": [],
+		"speaker": [],
+		"actorRef": [],
+		"attendee": [],
+		"organizer": [],
+		"volunteer": [],
+		"projectRef": [],
+		"participant": [],
+		"thematicCluster": []
+	}
+}

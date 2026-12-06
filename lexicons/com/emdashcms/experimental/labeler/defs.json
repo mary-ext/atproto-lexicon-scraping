@@ -1,0 +1,629 @@
+{
+	"authority": "did:plc:ilznslhspsvk6naatedr66pi",
+	"schema": {
+		"lexicon": 1,
+		"id": "com.emdashcms.experimental.labeler.defs",
+		"description": "Public assessment and policy views for the experimental EmDash plugin-listing labeler. Effective moderation decisions are standard signed labels served through com.atproto.label queries and subscriptions. EXPERIMENTAL.",
+		"defs": {
+			"coverage": {
+				"type": "object",
+				"description": "Completion state for every class of publisher-controlled content the admin may display or link.",
+				"required": [
+					"text",
+					"links",
+					"media"
+				],
+				"properties": {
+					"text": {
+						"type": "string",
+						"knownValues": [
+							"complete",
+							"not-present",
+							"unavailable"
+						]
+					},
+					"links": {
+						"type": "string",
+						"knownValues": [
+							"complete",
+							"not-present",
+							"unavailable"
+						]
+					},
+					"media": {
+						"type": "string",
+						"knownValues": [
+							"complete",
+							"not-present",
+							"partial",
+							"unavailable"
+						]
+					}
+				}
+			},
+			"publicApi": {
+				"type": "object",
+				"required": [
+					"baseUrl",
+					"getAssessmentNsid",
+					"getCurrentAssessmentNsid",
+					"listAssessmentsNsid",
+					"getPolicyNsid"
+				],
+				"properties": {
+					"baseUrl": {
+						"type": "string",
+						"format": "uri",
+						"maxLength": 2048
+					},
+					"getPolicyNsid": {
+						"type": "string",
+						"format": "nsid"
+					},
+					"getAssessmentNsid": {
+						"type": "string",
+						"format": "nsid"
+					},
+					"listAssessmentsNsid": {
+						"type": "string",
+						"format": "nsid"
+					},
+					"getCurrentAssessmentNsid": {
+						"type": "string",
+						"format": "nsid"
+					}
+				}
+			},
+			"signedLabel": {
+				"type": "object",
+				"description": "A standard AT Protocol label with a required signature. Its payload and stored history are immutable; query and subscription delivery may replace sig with a signature from the current key during key rotation.",
+				"required": [
+					"ver",
+					"src",
+					"uri",
+					"val",
+					"cts",
+					"sig"
+				],
+				"properties": {
+					"cid": {
+						"type": "string",
+						"format": "cid",
+						"description": "Optional CID of the exact resource revision to which the label applies."
+					},
+					"cts": {
+						"type": "string",
+						"format": "datetime",
+						"description": "Time at which the label was created."
+					},
+					"exp": {
+						"type": "string",
+						"format": "datetime",
+						"description": "Optional time after which the label no longer applies."
+					},
+					"neg": {
+						"type": "boolean",
+						"description": "Whether this event negates prior label state."
+					},
+					"sig": {
+						"type": "bytes",
+						"description": "Signature over the canonical DAG-CBOR label payload."
+					},
+					"src": {
+						"type": "string",
+						"format": "did",
+						"description": "DID of the label issuer."
+					},
+					"uri": {
+						"type": "string",
+						"format": "uri",
+						"description": "Resource to which the label applies."
+					},
+					"val": {
+						"type": "string",
+						"description": "Label value.",
+						"minLength": 1,
+						"maxLength": 128
+					},
+					"ver": {
+						"type": "integer",
+						"description": "AT Protocol label version."
+					}
+				}
+			},
+			"labelerPolicy": {
+				"type": "object",
+				"description": "Versioned public description of this labeler's metadata-only assessment and standard-label policy.",
+				"required": [
+					"schemaVersion",
+					"policyVersion",
+					"effectiveAt",
+					"labelerDid",
+					"assessmentSchemaVersion",
+					"parserVersion",
+					"supportedSubjects",
+					"reasonCodes",
+					"labels",
+					"models",
+					"publicApi"
+				],
+				"properties": {
+					"labels": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#labelDefinition"
+						},
+						"minLength": 1,
+						"maxLength": 16
+					},
+					"models": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#modelDescriptor"
+						},
+						"maxLength": 4
+					},
+					"publicApi": {
+						"type": "ref",
+						"ref": "#publicApi"
+					},
+					"labelerDid": {
+						"type": "string",
+						"format": "did"
+					},
+					"effectiveAt": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"reasonCodes": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#reasonCodeDefinition"
+						},
+						"maxLength": 64
+					},
+					"parserVersion": {
+						"type": "string",
+						"minLength": 1,
+						"maxLength": 128
+					},
+					"policyVersion": {
+						"type": "string",
+						"minLength": 1,
+						"maxLength": 128
+					},
+					"schemaVersion": {
+						"type": "integer",
+						"minimum": 1,
+						"maximum": 1
+					},
+					"supportedSubjects": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#subjectPolicy"
+						},
+						"minLength": 1,
+						"maxLength": 2
+					},
+					"assessmentSchemaVersion": {
+						"type": "integer",
+						"minimum": 1
+					}
+				}
+			},
+			"publicFinding": {
+				"type": "object",
+				"description": "A bounded, public-safe policy finding. It contains no publisher content or private evidence.",
+				"required": [
+					"category",
+					"reasonCode",
+					"summary"
+				],
+				"properties": {
+					"summary": {
+						"type": "string",
+						"description": "Labeler-authored public explanation without raw assessed content.",
+						"minLength": 1,
+						"maxLength": 512
+					},
+					"category": {
+						"type": "string",
+						"knownValues": [
+							"explicit-sexual-content",
+							"hateful-or-dehumanizing-content",
+							"graphic-violence",
+							"phishing-or-credential-solicitation",
+							"material-impersonation",
+							"scam-or-spam",
+							"malicious-or-deceptive-link",
+							"misleading-media-or-claims",
+							"moderation-manipulation"
+						]
+					},
+					"reasonCode": {
+						"type": "string",
+						"description": "Stable code defined by the assessment's policy version.",
+						"minLength": 1,
+						"maxLength": 64
+					}
+				}
+			},
+			"subjectPolicy": {
+				"type": "object",
+				"required": [
+					"kind",
+					"collection"
+				],
+				"properties": {
+					"kind": {
+						"type": "string",
+						"knownValues": [
+							"profile",
+							"release"
+						]
+					},
+					"collection": {
+						"type": "string",
+						"format": "nsid"
+					}
+				}
+			},
+			"manualDecision": {
+				"type": "object",
+				"description": "Public portion of an exact-revision operator decision.",
+				"required": [
+					"outcome",
+					"reasonCode",
+					"decidedAt"
+				],
+				"properties": {
+					"outcome": {
+						"type": "string",
+						"knownValues": [
+							"approved",
+							"blocked"
+						]
+					},
+					"decidedAt": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"reasonCode": {
+						"type": "string",
+						"minLength": 1,
+						"maxLength": 64
+					}
+				}
+			},
+			"labelDefinition": {
+				"type": "object",
+				"description": "Public policy meaning for a standard ATProto label value; this is not a second label format.",
+				"required": [
+					"value",
+					"officialEffect",
+					"subjectKinds",
+					"issuanceModes"
+				],
+				"properties": {
+					"value": {
+						"type": "string",
+						"minLength": 1,
+						"maxLength": 128,
+						"knownValues": [
+							"listing-passed",
+							"listing-pending",
+							"listing-review",
+							"listing-error",
+							"listing-blocked",
+							"listing-overridden",
+							"!takedown"
+						]
+					},
+					"subjectKinds": {
+						"type": "array",
+						"items": {
+							"type": "string",
+							"knownValues": [
+								"profile",
+								"release"
+							]
+						},
+						"minLength": 1,
+						"maxLength": 2
+					},
+					"issuanceModes": {
+						"type": "array",
+						"items": {
+							"type": "string",
+							"knownValues": [
+								"automated",
+								"reviewer",
+								"admin"
+							]
+						},
+						"minLength": 1,
+						"maxLength": 3
+					},
+					"officialEffect": {
+						"type": "string",
+						"knownValues": [
+							"eligible",
+							"ineligible",
+							"informational",
+							"redact"
+						]
+					}
+				}
+			},
+			"modelDescriptor": {
+				"type": "object",
+				"description": "Versioned inference configuration used for one assessment purpose.",
+				"required": [
+					"purpose",
+					"provider",
+					"modelId",
+					"modelVersion",
+					"promptHash"
+				],
+				"properties": {
+					"modelId": {
+						"type": "string",
+						"minLength": 1,
+						"maxLength": 256
+					},
+					"purpose": {
+						"type": "string",
+						"knownValues": [
+							"text",
+							"image"
+						]
+					},
+					"provider": {
+						"type": "string",
+						"maxLength": 64,
+						"knownValues": [
+							"workers-ai"
+						]
+					},
+					"promptHash": {
+						"type": "string",
+						"description": "Stable digest of the prompt and strict output contract.",
+						"minLength": 1,
+						"maxLength": 128
+					},
+					"modelVersion": {
+						"type": "string",
+						"minLength": 1,
+						"maxLength": 128
+					}
+				}
+			},
+			"publicAssessment": {
+				"type": "object",
+				"description": "Public-safe explanation of one immutable metadata-only assessment run. Its labels field contains signed outcome labels emitted by that run, not a second source of effective moderation state.",
+				"required": [
+					"id",
+					"src",
+					"subject",
+					"state",
+					"coverage",
+					"reasonCodes",
+					"findings",
+					"assessmentSchemaVersion",
+					"policyVersion",
+					"parserVersion",
+					"models",
+					"labels",
+					"createdAt"
+				],
+				"properties": {
+					"id": {
+						"type": "string",
+						"minLength": 1,
+						"maxLength": 100
+					},
+					"src": {
+						"type": "string",
+						"format": "did",
+						"description": "DID that issues this assessment's signed labels."
+					},
+					"state": {
+						"type": "string",
+						"knownValues": [
+							"pending",
+							"passed",
+							"review",
+							"blocked",
+							"error",
+							"superseded"
+						]
+					},
+					"labels": {
+						"type": "array",
+						"description": "Signed outcome labels emitted by this assessment run. Effective moderation state comes from com.atproto.label queries and subscriptions.",
+						"items": {
+							"type": "ref",
+							"ref": "#signedLabel"
+						},
+						"maxLength": 16
+					},
+					"models": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#modelDescriptor"
+						},
+						"maxLength": 4
+					},
+					"subject": {
+						"type": "ref",
+						"ref": "#assessmentSubject"
+					},
+					"summary": {
+						"type": "string",
+						"description": "Optional labeler-authored public summary without raw assessed content.",
+						"maxLength": 1024
+					},
+					"coverage": {
+						"type": "ref",
+						"ref": "#coverage"
+					},
+					"findings": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#publicFinding"
+						},
+						"maxLength": 32
+					},
+					"createdAt": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"completedAt": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"reasonCodes": {
+						"type": "array",
+						"description": "Stable public reason codes defined by policyVersion.",
+						"items": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 64
+						},
+						"maxLength": 32
+					},
+					"parserVersion": {
+						"type": "string",
+						"minLength": 1,
+						"maxLength": 128
+					},
+					"policyVersion": {
+						"type": "string",
+						"minLength": 1,
+						"maxLength": 128
+					},
+					"manualDecision": {
+						"type": "ref",
+						"ref": "#manualDecision"
+					},
+					"assessmentSchemaVersion": {
+						"type": "integer",
+						"minimum": 1
+					},
+					"supersededByAssessmentId": {
+						"type": "string",
+						"minLength": 1,
+						"maxLength": 100
+					}
+				}
+			},
+			"assessmentSubject": {
+				"type": "object",
+				"description": "An exact publisher record revision assessed for display in a plugin listing.",
+				"required": [
+					"kind",
+					"uri",
+					"cid"
+				],
+				"properties": {
+					"cid": {
+						"type": "string",
+						"format": "cid",
+						"description": "CID of the exact assessed record revision."
+					},
+					"uri": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "AT URI of the assessed record."
+					},
+					"kind": {
+						"type": "string",
+						"description": "Whether the record supplies package-profile metadata or release metadata and media.",
+						"knownValues": [
+							"profile",
+							"release"
+						]
+					}
+				}
+			},
+			"reasonCodeDefinition": {
+				"type": "object",
+				"required": [
+					"code",
+					"description"
+				],
+				"properties": {
+					"code": {
+						"type": "string",
+						"minLength": 1,
+						"maxLength": 64
+					},
+					"description": {
+						"type": "string",
+						"minLength": 1,
+						"maxLength": 512
+					}
+				}
+			},
+			"currentAssessmentView": {
+				"type": "object",
+				"description": "Current assessment and effective standard signed labels for one exact record revision. activeLabels is the moderation authority for this view.",
+				"required": [
+					"src",
+					"subject",
+					"assessment",
+					"activeLabels"
+				],
+				"properties": {
+					"src": {
+						"type": "string",
+						"format": "did"
+					},
+					"subject": {
+						"type": "ref",
+						"ref": "#assessmentSubject"
+					},
+					"assessment": {
+						"type": "ref",
+						"ref": "#publicAssessment"
+					},
+					"activeLabels": {
+						"type": "array",
+						"description": "Effective signed label state for this exact record revision.",
+						"items": {
+							"type": "ref",
+							"ref": "#signedLabel"
+						},
+						"maxLength": 16
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreihvbhi7a6dbrbsm2ddv4qumq3zhekyqrn3j7oeyeifuno7kyx366u",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"coverage": [],
+		"publicApi": [],
+		"signedLabel": [],
+		"labelerPolicy": [],
+		"publicFinding": [],
+		"subjectPolicy": [],
+		"manualDecision": [],
+		"labelDefinition": [],
+		"modelDescriptor": [],
+		"publicAssessment": [],
+		"assessmentSubject": [],
+		"reasonCodeDefinition": [],
+		"currentAssessmentView": []
+	}
+}

@@ -1,0 +1,145 @@
+{
+	"authority": "did:plc:fpi7mvknwqh264gz6kug7pmk",
+	"schema": {
+		"lexicon": 1,
+		"id": "com.gamethesky.skytanks.run",
+		"defs": {
+			"face": {
+				"type": "object",
+				"description": "One of the player's own faces, as it rode in a run: which rival slot, the name under it, and the picture.",
+				"required": [
+					"slot",
+					"name",
+					"image"
+				],
+				"properties": {
+					"name": {
+						"type": "string",
+						"description": "The name under the face, 40 characters at most.",
+						"maxLength": 160,
+						"maxGraphemes": 40
+					},
+					"slot": {
+						"type": "integer",
+						"description": "The rival slot the face rode in, 0 first. The slots are filled by `faces` at their slot numbers and then by `rivals` in order, so a face sits ahead of the handles, as it did on the player's screen.",
+						"minimum": 0,
+						"maximum": 5
+					},
+					"image": {
+						"type": "blob",
+						"description": "The face: a 256×256 JPEG, 64 KB at most, cropped to the middle of the photo. Readers refuse a bigger one.",
+						"accept": [
+							"image/jpeg"
+						],
+						"maxSize": 65536
+					}
+				}
+			},
+			"main": {
+				"type": "record",
+				"description": "One Sky Tanks run, published by the player into their own repo. The record stores every input rather than trusting a score: the sim is deterministic, so replaying the log on the same seed reproduces the run exactly. Owning the record is the identity proof, and replaying it is the score proof; score, ticks, level and the rest are advisory and never trusted by a board.",
+				"key": "tid",
+				"record": {
+					"type": "object",
+					"required": [
+						"simVersion",
+						"seed",
+						"log",
+						"ticks",
+						"score",
+						"level",
+						"createdAt"
+					],
+					"properties": {
+						"log": {
+							"type": "string",
+							"description": "The whole run as the only input the game takes. Comma-separated `<dtick>.<k>.<a>` entries: dtick is 60 Hz ticks since the previous entry; k 1 holds (a 1) or lets go (a 0) of the trigger; k 4 gives up; k 5 sets the tank's controls to a = (throttle + 1) * 3 + (turn + 1), each -1, 0 or 1. Only inputs the sim accepted are logged. Example: `96.5.7,30.1.1,18.1.0`.",
+							"maxLength": 400000
+						},
+						"won": {
+							"type": "boolean",
+							"description": "Advisory: all eighteen mazes cleared."
+						},
+						"seed": {
+							"type": "string",
+							"description": "The mazes: `arcade` (the same for everyone), or a UTC date `YYYY-MM-DD` for that day's. Each has its own board.",
+							"maxLength": 16
+						},
+						"faces": {
+							"type": "array",
+							"description": "The player's own photo faces that rode in rival tanks, included on purpose (the game asks, off by default) so a replay anywhere shows them; each photo is a public blob in the player's repo. Looks only, like `rivals`: a face takes its slot ahead of the handles, the rivals' play is the sim's, and a verifier ignores this field entirely. Six at most.",
+							"items": {
+								"type": "ref",
+								"ref": "#face"
+							},
+							"maxLength": 6
+						},
+						"kills": {
+							"type": "integer",
+							"description": "Advisory: rival tanks wrecked.",
+							"minimum": 0
+						},
+						"level": {
+							"type": "integer",
+							"description": "Advisory: the maze the run ended on, 1 to 18, three a world.",
+							"minimum": 1,
+							"maximum": 18
+						},
+						"score": {
+							"type": "integer",
+							"description": "Advisory: points. Higher ranks higher.",
+							"minimum": 0
+						},
+						"ticks": {
+							"type": "integer",
+							"description": "Advisory: 60 Hz ticks from the first count to the end of the run.",
+							"minimum": 1
+						},
+						"rivals": {
+							"type": "array",
+							"description": "Handles whose faces the rival tanks wore (people the player follows). Looks only: the rivals' play is the sim's and doesn't depend on this.",
+							"items": {
+								"type": "string",
+								"maxLength": 253
+							},
+							"maxLength": 6
+						},
+						"cleared": {
+							"type": "integer",
+							"description": "Advisory: mazes cleared.",
+							"minimum": 0,
+							"maximum": 18
+						},
+						"createdAt": {
+							"type": "string",
+							"format": "datetime"
+						},
+						"difficulty": {
+							"type": "string",
+							"description": "The difficulty the run was played at; absent means normal. A verifier must replay at it, and each has its own board.",
+							"knownValues": [
+								"easy",
+								"normal",
+								"hard"
+							]
+						},
+						"simVersion": {
+							"type": "integer",
+							"description": "Which rules produced this log. A verifier must replay under the matching version or refuse the run.",
+							"minimum": 1
+						}
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreic5lx6vpwdl4mlipurgq3iiln4emwwd5eyo5ccmrpxwtyxt25lhwa",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"face": [],
+		"main": []
+	}
+}

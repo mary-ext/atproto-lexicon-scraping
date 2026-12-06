@@ -1,0 +1,255 @@
+{
+	"authority": "did:plc:4zpy75fr5f32lciz24feilam",
+	"schema": {
+		"lexicon": 1,
+		"id": "fit.jogga.activity.workout",
+		"defs": {
+			"lap": {
+				"type": "object",
+				"description": "One part of a set without a rest, for example one km of a run or one lap of a pool.",
+				"properties": {
+					"stats": {
+						"type": "ref",
+						"description": "The values of the lap, without distanceMeters and movingSeconds.",
+						"ref": "fit.jogga.defs#stats"
+					},
+					"distanceMeters": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"durationSeconds": {
+						"type": "integer",
+						"minimum": 0
+					}
+				}
+			},
+			"set": {
+				"type": "object",
+				"description": "One set: the work between two rests. Each value is optional, because an exercise measures reps, a weight, a time or a distance. The names are the same as the targets of fit.jogga.training.routine#slot. A run without a stop is one set, with laps.",
+				"properties": {
+					"rpe": {
+						"type": "integer",
+						"description": "The rate of perceived exertion: how hard the set felt, from 1 to 10.",
+						"minimum": 1,
+						"maximum": 10
+					},
+					"kind": {
+						"type": "string",
+						"description": "The type of the set. A set without a type is a work set. A reader shows a type that it does not know as a work set. A warm-up set and a cool-down set add no volume and are not in setCount.",
+						"maxLength": 64,
+						"knownValues": [
+							"warmup",
+							"cooldown",
+							"drop",
+							"rest-pause",
+							"backoff"
+						]
+					},
+					"laps": {
+						"type": "array",
+						"description": "The parts of the set that the clock cut, for example each km of a run. The time and the distance of the set are the sums of its laps. A set has no laps, or two laps or more.",
+						"items": {
+							"type": "ref",
+							"ref": "#lap"
+						},
+						"maxLength": 1000
+					},
+					"reps": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"side": {
+						"type": "ref",
+						"description": "The side of the set. A set without a side is for each side. When the two sides are different, the athlete records a left set and a right set, and the two are one set.",
+						"ref": "fit.jogga.defs#side"
+					},
+					"failure": {
+						"type": "boolean",
+						"description": "The set stopped at failure: the athlete could not do one more rep. A set of each type can have it.",
+						"default": false
+					},
+					"restSeconds": {
+						"type": "integer",
+						"description": "The rest after the set, in seconds.",
+						"minimum": 0
+					},
+					"weightGrams": {
+						"type": "integer",
+						"description": "The added weight in grams. A set with the body weight only does not contain it. The lexicon has no maximum. The AppView sets a realistic limit.",
+						"minimum": 0
+					},
+					"distanceMeters": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"durationSeconds": {
+						"type": "integer",
+						"minimum": 0
+					}
+				}
+			},
+			"main": {
+				"type": "record",
+				"description": "One workout that an athlete published, with a fit.jogga.social.post. Each record is public. The private training log in the vault keeps the full workout. A published workout can have fewer parts and sets: what the record does not contain stays private. If the record has a route, it is a polyline that the athlete cut at the two ends before they published it. The text and the photos are on the post.",
+				"key": "tid",
+				"record": {
+					"type": "object",
+					"required": [
+						"startTime",
+						"durationSeconds",
+						"source",
+						"createdAt",
+						"parts"
+					],
+					"properties": {
+						"parts": {
+							"type": "array",
+							"description": "The parts of the workout, in sequence. Each part is one exercise: an exercise with its sets, or one sport of a multisport workout. The exercise of the first part with a distance, else of the first part, tells what the workout is. A reader ignores a part of a type that it does not know.",
+							"items": {
+								"type": "union",
+								"refs": [
+									"#exercise"
+								]
+							},
+							"minLength": 1,
+							"maxLength": 50
+						},
+						"route": {
+							"type": "string",
+							"description": "The PUBLISHED route as a Google encoded polyline (precision 5). It has a maximum of 1000 points, and the athlete cut it at the two ends before they published it. It has latitude and longitude only, with no time for each point. It possibly does not contain all of the recorded points. The record does not contain it for an indoor session, and when the athlete does not publish a route.",
+							"maxLength": 16384
+						},
+						"stats": {
+							"type": "ref",
+							"ref": "fit.jogga.defs#stats"
+						},
+						"title": {
+							"type": "string",
+							"maxLength": 1000,
+							"maxGraphemes": 100
+						},
+						"device": {
+							"type": "string",
+							"description": "The device that recorded the workout, with the name from the file. For example: 'Garmin Forerunner 255'.",
+							"maxLength": 128
+						},
+						"source": {
+							"type": "string",
+							"description": "How the workout came into jogga. It tells the origin of the data, not its precision. It is necessary, because no one can find it again after the import. The value 'jogga' tells that the athlete recorded the workout in the app.",
+							"maxLength": 64,
+							"knownValues": [
+								"gpx",
+								"fit",
+								"health-connect",
+								"healthkit",
+								"jogga"
+							]
+						},
+						"routine": {
+							"type": "ref",
+							"description": "The fit.jogga.training.routine that the athlete did.",
+							"ref": "com.atproto.repo.strongRef"
+						},
+						"createdAt": {
+							"type": "string",
+							"format": "datetime",
+							"description": "The time when the athlete wrote the record, in UTC with a 'Z' suffix."
+						},
+						"elevation": {
+							"type": "string",
+							"description": "The height in full metres at each point of route, in the same sequence. Each value is the difference from the height before it, with the character steps of the encoded polyline and no multiplication. The record does not contain it when it does not contain route, or when a point of the route has no height.",
+							"maxLength": 8192
+						},
+						"startTime": {
+							"type": "string",
+							"format": "datetime",
+							"description": "The time when the workout started, in UTC with a 'Z' suffix."
+						},
+						"utcOffset": {
+							"type": "string",
+							"description": "The clock of the athlete minus UTC at startTime, as an ISO 8601 offset: '+05:30' in India, '-07:00' in California in summer. The range is '-12:00' to '+14:00', and the minutes are a multiple of 15. The value '-00:00' is not correct. A FIT file, Health Connect and HealthKit give it. The record does not contain it when the source does not give it, for example a GPX file. The app then shows the time in the time zone of the reader.",
+							"minLength": 6,
+							"maxLength": 6
+						},
+						"durationSeconds": {
+							"type": "integer",
+							"description": "The time from start to finish in seconds, with the stops.",
+							"minimum": 1
+						}
+					}
+				}
+			},
+			"exercise": {
+				"type": "object",
+				"description": "One exercise of the workout and its sets.",
+				"required": [
+					"name"
+				],
+				"properties": {
+					"name": {
+						"type": "string",
+						"description": "The name of the exercise at the time of the workout. The exercise record can change.",
+						"maxLength": 1000,
+						"maxGraphemes": 100
+					},
+					"sets": {
+						"type": "array",
+						"description": "The sets that the athlete published, in the sequence of the workout. Empty when the athlete publishes only the time.",
+						"items": {
+							"type": "ref",
+							"ref": "#set"
+						},
+						"maxLength": 50
+					},
+					"group": {
+						"type": "integer",
+						"description": "Parts with the same number are a superset or a circuit: the athlete did them round by round.",
+						"minimum": 0,
+						"maximum": 50
+					},
+					"stats": {
+						"type": "ref",
+						"description": "The totals of the part: the heart rate, the climb. Only a part of a multisport workout has it.",
+						"ref": "fit.jogga.defs#stats"
+					},
+					"exercise": {
+						"type": "ref",
+						"description": "The fit.jogga.training.exercise. An exercise with a typed name has none.",
+						"ref": "com.atproto.repo.strongRef"
+					},
+					"setCount": {
+						"type": "integer",
+						"description": "The number of sets that the athlete did. It is more than the length of sets when the athlete published only the best set.",
+						"minimum": 1
+					},
+					"offsetSeconds": {
+						"type": "integer",
+						"description": "Seconds from startTime to the start of the part. Only a part of a multisport workout has it.",
+						"minimum": 0
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreigsa2ckkss37ub6oph7vpqxxlf6jz5crtsrhpvoshyaj5ua5n4isq",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"lap": [
+			"fit.jogga.defs"
+		],
+		"set": [
+			"fit.jogga.defs"
+		],
+		"main": [
+			"com.atproto.repo.strongRef",
+			"fit.jogga.defs"
+		],
+		"exercise": [
+			"com.atproto.repo.strongRef",
+			"fit.jogga.defs"
+		]
+	}
+}

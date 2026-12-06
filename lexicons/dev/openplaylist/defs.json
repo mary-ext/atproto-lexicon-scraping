@@ -1,0 +1,274 @@
+{
+	"authority": "did:plc:giakgvcvljtnasoyluh3pf5a",
+	"schema": {
+		"lexicon": 1,
+		"id": "dev.openplaylist.defs",
+		"description": "Shared object definitions for Open Playlist records. Track metadata field names follow fm.teal.feed.defs so teal.fm and Rocksky tooling can read them without a mapping layer.",
+		"defs": {
+			"track": {
+				"type": "object",
+				"description": "A catalog track. Identity is carried by isrc and MusicBrainz ids; per-service locations live in sources. Nothing here depends on a single music service.",
+				"required": [
+					"trackName"
+				],
+				"properties": {
+					"isrc": {
+						"type": "string",
+						"description": "International Standard Recording Code. The primary cross-service identifier; both Spotify and Apple Music return it.",
+						"maxLength": 15
+					},
+					"artists": {
+						"type": "array",
+						"description": "Artists in order of original appearance.",
+						"items": {
+							"type": "ref",
+							"ref": "#artist"
+						},
+						"maxLength": 20
+					},
+					"artwork": {
+						"type": "array",
+						"description": "Cover art candidates in preference order. Readers fall through on load failure.",
+						"items": {
+							"type": "ref",
+							"ref": "#artwork"
+						},
+						"maxLength": 10
+					},
+					"sources": {
+						"type": "array",
+						"description": "Where this track can be played, one entry per service. Readers pick the entry matching the listener's service, or resolve a missing one from isrc.",
+						"items": {
+							"type": "ref",
+							"ref": "#source"
+						},
+						"maxLength": 20
+					},
+					"duration": {
+						"type": "integer",
+						"description": "The length of the track in seconds.",
+						"minimum": 0
+					},
+					"trackName": {
+						"type": "string",
+						"description": "The name of the track.",
+						"minLength": 1,
+						"maxLength": 2560,
+						"maxGraphemes": 256
+					},
+					"releaseMbId": {
+						"type": "string",
+						"format": "uri",
+						"description": "MusicBrainz release id, formatted as mbid:<uuid>."
+					},
+					"releaseName": {
+						"type": "string",
+						"description": "The name of the release or album.",
+						"maxLength": 2560,
+						"maxGraphemes": 256
+					},
+					"recordingMbId": {
+						"type": "string",
+						"format": "uri",
+						"description": "MusicBrainz recording id, formatted as mbid:<uuid>."
+					},
+					"releaseGroupMbId": {
+						"type": "string",
+						"format": "uri",
+						"description": "MusicBrainz release-group id, formatted as mbid:<uuid>. Used to fetch art from the Cover Art Archive."
+					},
+					"trackDiscriminant": {
+						"type": "string",
+						"description": "Distinguishing information for track variants, e.g. 'Live at Wembley', 'Radio Edit'.",
+						"maxLength": 1280,
+						"maxGraphemes": 128
+					},
+					"releaseDiscriminant": {
+						"type": "string",
+						"description": "Distinguishing information for release variants, e.g. 'Deluxe Edition', '2023 Remaster'.",
+						"maxLength": 1280,
+						"maxGraphemes": 128
+					}
+				}
+			},
+			"artist": {
+				"type": "object",
+				"required": [
+					"artistName"
+				],
+				"properties": {
+					"artistMbId": {
+						"type": "string",
+						"format": "uri",
+						"description": "MusicBrainz artist id, formatted as mbid:<uuid>."
+					},
+					"artistName": {
+						"type": "string",
+						"description": "The name of the artist.",
+						"minLength": 1,
+						"maxLength": 2560,
+						"maxGraphemes": 256
+					}
+				}
+			},
+			"mirror": {
+				"type": "object",
+				"description": "A native playlist on a music service that mirrors this record. The record is the source of truth; mirrors are downstream and append-only.",
+				"required": [
+					"service",
+					"url"
+				],
+				"properties": {
+					"url": {
+						"type": "string",
+						"format": "uri",
+						"description": "Public, followable URL of the mirrored playlist."
+					},
+					"hostDid": {
+						"type": "string",
+						"format": "did",
+						"description": "DID of the account whose service login owns the mirror. Absent means the Open Playlist app account hosts it."
+					},
+					"service": {
+						"type": "string",
+						"description": "Service identifier.",
+						"maxLength": 64,
+						"knownValues": [
+							"spotify",
+							"appleMusic",
+							"youtube"
+						]
+					},
+					"syncedAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "When the mirror was last brought up to date with this record."
+					},
+					"externalId": {
+						"type": "string",
+						"description": "The service's playlist id.",
+						"maxLength": 256
+					}
+				}
+			},
+			"source": {
+				"type": "object",
+				"description": "A location for a track on a specific music service.",
+				"required": [
+					"service",
+					"url"
+				],
+				"properties": {
+					"url": {
+						"type": "string",
+						"format": "uri",
+						"description": "Public URL of the track on that service."
+					},
+					"region": {
+						"type": "string",
+						"description": "ISO 3166-1 alpha-2 storefront code when the externalId is region-specific, as Apple Music catalog ids are.",
+						"minLength": 2,
+						"maxLength": 2
+					},
+					"service": {
+						"type": "string",
+						"description": "Service identifier. Unknown values must be preserved by readers.",
+						"maxLength": 64,
+						"knownValues": [
+							"spotify",
+							"appleMusic",
+							"youtube",
+							"youtubeMusic",
+							"tidal",
+							"deezer",
+							"bandcamp",
+							"soundcloud",
+							"musicbrainz"
+						]
+					},
+					"externalId": {
+						"type": "string",
+						"description": "The service's own track identifier, e.g. a Spotify track id or an Apple Music catalog id.",
+						"maxLength": 256
+					}
+				}
+			},
+			"artwork": {
+				"type": "object",
+				"description": "One cover art candidate. Either url or image must be present.",
+				"required": [
+					"provider"
+				],
+				"properties": {
+					"url": {
+						"type": "string",
+						"format": "uri",
+						"description": "Public image URL."
+					},
+					"image": {
+						"type": "blob",
+						"description": "A cached copy of the artwork stored in the hosting repo, so the record survives every external service going away.",
+						"accept": [
+							"image/*"
+						],
+						"maxSize": 1000000
+					},
+					"width": {
+						"type": "integer",
+						"minimum": 1
+					},
+					"height": {
+						"type": "integer",
+						"minimum": 1
+					},
+					"provider": {
+						"type": "string",
+						"description": "Who serves this image. 'self' means the image blob is stored in this repo.",
+						"maxLength": 64,
+						"knownValues": [
+							"spotify",
+							"appleMusic",
+							"coverArtArchive",
+							"youtube",
+							"self"
+						]
+					}
+				}
+			},
+			"contributor": {
+				"type": "object",
+				"description": "Who added something. Anonymous contributors have only a display name; signed-in contributors also carry their DID.",
+				"required": [
+					"displayName"
+				],
+				"properties": {
+					"did": {
+						"type": "string",
+						"format": "did",
+						"description": "The contributor's ATProto identity, when they were signed in."
+					},
+					"displayName": {
+						"type": "string",
+						"description": "Name typed or chosen by the contributor.",
+						"minLength": 1,
+						"maxLength": 640,
+						"maxGraphemes": 64
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreihyby3sztjtnf2vfjfvdyho6ruqr4lblbeozzkc4wsbiffmvl5afe",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"track": [],
+		"artist": [],
+		"mirror": [],
+		"source": [],
+		"artwork": [],
+		"contributor": []
+	}
+}

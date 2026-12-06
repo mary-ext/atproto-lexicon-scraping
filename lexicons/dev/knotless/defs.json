@@ -1,0 +1,2113 @@
+{
+	"authority": "did:plc:yqsg7znbbhfmj3a2nrpnaerk",
+	"schema": {
+		"lexicon": 1,
+		"id": "dev.knotless.defs",
+		"description": "Definitions shared by the knotless lexicons.",
+		"defs": {
+			"link": {
+				"type": "object",
+				"description": "A link shown on an account's profile or a repository's pages.",
+				"required": [
+					"url"
+				],
+				"properties": {
+					"url": {
+						"type": "string",
+						"format": "uri",
+						"description": "Where it goes: an http or https address."
+					},
+					"title": {
+						"type": "string",
+						"description": "What to call it. Readers fall back to the address's host.",
+						"maxLength": 320,
+						"maxGraphemes": 40
+					}
+				}
+			},
+			"facet": {
+				"type": "object",
+				"description": "Where a text says more than its words, shaped as app.bsky.richtext.facet: the span it covers and what that span is. A pull's, an issue's or a comment's body has its own, and a pull's or an issue's title its own.",
+				"required": [
+					"index",
+					"features"
+				],
+				"properties": {
+					"index": {
+						"type": "ref",
+						"ref": "#byteSlice"
+					},
+					"features": {
+						"type": "array",
+						"description": "What the span is. Kinds unknown to a reader are passed over.",
+						"items": {
+							"type": "union",
+							"refs": [
+								"#mention"
+							]
+						},
+						"maxLength": 8
+					}
+				}
+			},
+			"image": {
+				"type": "object",
+				"description": "A picture a pull's, an issue's or a comment's body shows, attached so its author's PDS keeps it. The body links to it on that PDS, as `com.atproto.sync.getBlob` serves it, saying what it shows as Markdown's alt text; readers may show it from elsewhere, as dev.knotless.getAttachment does.",
+				"required": [
+					"image"
+				],
+				"properties": {
+					"image": {
+						"type": "blob",
+						"accept": [
+							"image/png",
+							"image/jpeg",
+							"image/webp",
+							"image/gif"
+						],
+						"maxSize": 1000000
+					},
+					"width": {
+						"type": "integer",
+						"description": "How wide it is drawn, in CSS pixels: its pixels over the density it was made at, so a screenshot taken at 2x shows at the size it was seen. Readers draw it no wider than where it goes, keeping its shape.",
+						"minimum": 1
+					},
+					"height": {
+						"type": "integer",
+						"description": "How high it is drawn, in CSS pixels, as `width` is.",
+						"minimum": 1
+					}
+				}
+			},
+			"mention": {
+				"type": "object",
+				"description": "An account the span, `@handle` in the text, mentions: kept by DID, so it names the account still after its handle changes. The account hears of it as a notification.",
+				"required": [
+					"did"
+				],
+				"properties": {
+					"did": {
+						"type": "string",
+						"format": "did"
+					}
+				}
+			},
+			"repoRef": {
+				"type": "object",
+				"description": "A repository, as another record names it. The URI's name is the one the repository had when the record was written; a rename changes it, and a later repository can take it. The owner in the URI and `key` stay the repository's own, and are what a reader matches on.",
+				"required": [
+					"uri",
+					"key"
+				],
+				"properties": {
+					"key": {
+						"type": "string",
+						"format": "tid",
+						"description": "The repository's `key`."
+					},
+					"uri": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "The dev.knotless.repo record, as it was named when this was written."
+					}
+				}
+			},
+			"gistFile": {
+				"type": "object",
+				"description": "A file of a gist.",
+				"required": [
+					"name"
+				],
+				"properties": {
+					"name": {
+						"type": "string",
+						"description": "The file's name, at the root of the gist's default branch.",
+						"maxLength": 255
+					}
+				}
+			},
+			"gistView": {
+				"type": "object",
+				"description": "A gist among others: a dev.knotless.repo record whose kind is gist, its files flat at the root of its default branch.",
+				"required": [
+					"uri",
+					"owner",
+					"name",
+					"files",
+					"fileCount",
+					"starCount",
+					"forkCount",
+					"createdAt"
+				],
+				"properties": {
+					"uri": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "Its dev.knotless.repo record."
+					},
+					"name": {
+						"type": "string",
+						"description": "The gist's name: its record key, a TID given when it was made."
+					},
+					"files": {
+						"type": "array",
+						"description": "The first ten files at the root of its default branch, by name, ignoring case. Empty when the appview could not read them, or nothing was pushed.",
+						"items": {
+							"type": "ref",
+							"ref": "#gistFile"
+						},
+						"maxLength": 10
+					},
+					"owner": {
+						"type": "ref",
+						"ref": "#actorView"
+					},
+					"createdAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "As its record says."
+					},
+					"fileCount": {
+						"type": "integer",
+						"description": "How many files are at the root of its default branch, as `files` was read.",
+						"minimum": 0
+					},
+					"forkCount": {
+						"type": "integer",
+						"description": "How many forks of it there are, as the appview has indexed: 0 from an appview that keeps no index.",
+						"minimum": 0
+					},
+					"starCount": {
+						"type": "integer",
+						"description": "How many accounts starred it, as the appview has indexed: 0 from an appview that keeps no index.",
+						"minimum": 0
+					},
+					"description": {
+						"type": "string"
+					},
+					"commentCount": {
+						"type": "integer",
+						"description": "How many comments stand on it, as dev.knotless.getGistComments lists them. Absent from an appview that keeps no index.",
+						"minimum": 0
+					}
+				}
+			},
+			"itemView": {
+				"type": "object",
+				"description": "A pull or an issue in a list of them.",
+				"required": [
+					"uri",
+					"kind",
+					"title",
+					"state",
+					"author",
+					"createdAt",
+					"comments"
+				],
+				"properties": {
+					"uri": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "Its dev.knotless.pull or dev.knotless.issue record."
+					},
+					"kind": {
+						"type": "string",
+						"knownValues": [
+							"pull",
+							"issue"
+						]
+					},
+					"draft": {
+						"type": "boolean",
+						"description": "A pull its author has not marked ready to merge. Not, when absent."
+					},
+					"state": {
+						"type": "string",
+						"description": "A merged pull is merged; a closed one, or an issue, closed.",
+						"knownValues": [
+							"open",
+							"closed",
+							"merged"
+						]
+					},
+					"title": {
+						"type": "string"
+					},
+					"author": {
+						"type": "ref",
+						"description": "Who opened it.",
+						"ref": "#actorView"
+					},
+					"labels": {
+						"type": "array",
+						"description": "The labels it carries, as the repository defines them, in the order it does. Absent when it carries none.",
+						"items": {
+							"type": "ref",
+							"ref": "dev.knotless.repo#label"
+						}
+					},
+					"comments": {
+						"type": "integer",
+						"description": "How many comments are on it, its own body aside.",
+						"minimum": 0
+					},
+					"assignees": {
+						"type": "array",
+						"description": "Those the repository's owner or collaborators assign it to, in the order assigned (dev.knotless.assignment). Absent when it is assigned to no one.",
+						"items": {
+							"type": "ref",
+							"ref": "#actorView"
+						}
+					},
+					"createdAt": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"reviewers": {
+						"type": "array",
+						"description": "Those asked to review a pull, in the order asked: first by its author, then by the repository's owner or collaborators (dev.knotless.assignment), then the required reviewers the rule protecting its base names. Absent when no one is asked.",
+						"items": {
+							"type": "ref",
+							"ref": "#actorView"
+						}
+					},
+					"updatedAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "When its author last changed its title or body, if they have."
+					},
+					"attachments": {
+						"type": "array",
+						"description": "The pictures its record attaches (dev.knotless.defs#image), in its order, each where any reader loads it. Given where the view is made for someone asking, as dev.knotless.getThread's `item`; absent when it attaches none.",
+						"items": {
+							"type": "ref",
+							"ref": "#attachmentView"
+						}
+					},
+					"requiredReviewers": {
+						"type": "array",
+						"description": "Of reviewers, those the rule protecting the pull's base requires: asked of every pull into it, and stopped only by changing the rule. Absent when there are none.",
+						"items": {
+							"type": "ref",
+							"ref": "#actorView"
+						}
+					}
+				}
+			},
+			"lineView": {
+				"type": "object",
+				"description": "The lines of a pull's diff a comment is on.",
+				"required": [
+					"path",
+					"line",
+					"outdated"
+				],
+				"properties": {
+					"line": {
+						"type": "integer",
+						"description": "The last line.",
+						"minimum": 1
+					},
+					"path": {
+						"type": "string",
+						"description": "The file's path on that side."
+					},
+					"side": {
+						"type": "string",
+						"description": "`old` for the side the pull leaves; absent, `new`.",
+						"knownValues": [
+							"old",
+							"new"
+						]
+					},
+					"lines": {
+						"type": "array",
+						"description": "The lines as they were at the comment's commit, and for one alone a few before it; absent when that commit can no longer be read.",
+						"items": {
+							"type": "ref",
+							"ref": "#lineTextView"
+						}
+					},
+					"outdated": {
+						"type": "boolean",
+						"description": "Whether that side of the file has changed since the comment's commit, so its lines may no longer be where they were."
+					},
+					"startLine": {
+						"type": "integer",
+						"description": "The first, for more than one.",
+						"minimum": 1
+					}
+				}
+			},
+			"repoMade": {
+				"type": "object",
+				"description": "A repository the pages made: created, forked, renamed or taken up.",
+				"required": [
+					"uri",
+					"name"
+				],
+				"properties": {
+					"uri": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "Its dev.knotless.repo record, by its owner's DID."
+					},
+					"name": {
+						"type": "string",
+						"description": "Its name, the record key.",
+						"maxLength": 100
+					}
+				}
+			},
+			"repoView": {
+				"type": "object",
+				"description": "A repository among others, from its dev.knotless.repo record.",
+				"required": [
+					"uri",
+					"owner",
+					"name",
+					"createdAt"
+				],
+				"properties": {
+					"uri": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "Its dev.knotless.repo record, under the name it has now."
+					},
+					"name": {
+						"type": "string",
+						"description": "The repository's name: its record key."
+					},
+					"owner": {
+						"type": "ref",
+						"ref": "#actorView"
+					},
+					"forkOf": {
+						"type": "ref",
+						"description": "The repository it was forked from, if the appview knows it.",
+						"ref": "#repoViewBasic"
+					},
+					"private": {
+						"type": "boolean",
+						"description": "Whether it is private, in a space: listed only to its owner, asking."
+					},
+					"language": {
+						"type": "ref",
+						"description": "The language most of its default branch is written in, as its file listing counts them. Absent when none is counted, or the appview could not read it.",
+						"ref": "#languageView"
+					},
+					"createdAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "As its record says."
+					},
+					"forkCount": {
+						"type": "integer",
+						"description": "How many forks of it there are, as the appview has indexed. Given only where a list shows it, as an account's stars do.",
+						"minimum": 0
+					},
+					"starCount": {
+						"type": "integer",
+						"description": "How many accounts starred it, as the appview has indexed. Given only where a list shows it, as an account's stars do.",
+						"minimum": 0
+					},
+					"description": {
+						"type": "string"
+					}
+				}
+			},
+			"siteView": {
+				"type": "object",
+				"description": "A repository's website, as its dev.knotless.site record was last indexed.",
+				"required": [
+					"url",
+					"deployedAt"
+				],
+				"properties": {
+					"url": {
+						"type": "string",
+						"format": "uri",
+						"description": "Where it is served: under its owner's label of the pages domain, or, for a private repository, at a host of its own."
+					},
+					"check": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "The dev.knotless.check of the run that built and deployed it, given only when the check is in the account of a runner the repository's record names."
+					},
+					"commit": {
+						"type": "string",
+						"description": "The hex object ID of the commit its record says the files were built from, as whoever deployed it said, unchecked."
+					},
+					"deployedAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "When it was deployed, as its record says."
+					}
+				}
+			},
+			"stepView": {
+				"type": "object",
+				"description": "A shared step, a file of workflow steps a repository publishes for others' workflows to use, at its latest version: from its dev.knotless.release records of the package `@step/<name>`.",
+				"required": [
+					"uri",
+					"name",
+					"repo",
+					"version",
+					"secretCount",
+					"useCount",
+					"createdAt"
+				],
+				"properties": {
+					"uri": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "The dev.knotless.release record of its latest version."
+					},
+					"name": {
+						"type": "string",
+						"description": "The step's name: its file's, `.knotless/steps/<name>.yml`."
+					},
+					"repo": {
+						"type": "ref",
+						"description": "The repository it is in.",
+						"ref": "#repoViewBasic"
+					},
+					"version": {
+						"type": "string",
+						"description": "Its latest version: the highest with no pre-release part, or the highest of all when each is a pre-release."
+					},
+					"useCount": {
+						"type": "integer",
+						"description": "How many public repositories pin it, at any version, in the `.knotless/uses.lock` of their default branch, as the appview last read each.",
+						"minimum": 0
+					},
+					"createdAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "When its latest version was published, as its record says."
+					},
+					"description": {
+						"type": "string",
+						"description": "What it does, as its step file says."
+					},
+					"secretCount": {
+						"type": "integer",
+						"description": "How many secrets it asks to be given.",
+						"minimum": 0
+					}
+				}
+			},
+			"actorView": {
+				"type": "object",
+				"description": "An account, as an appview shows it beside what it did.",
+				"required": [
+					"did",
+					"handle"
+				],
+				"properties": {
+					"bot": {
+						"type": "boolean",
+						"description": "Whether its knotless profile says it is a bot, as the appview has indexed. Absent when it does not, and from an appview that keeps no index."
+					},
+					"did": {
+						"type": "string",
+						"format": "did"
+					},
+					"avatar": {
+						"type": "string",
+						"format": "uri",
+						"description": "The account's picture, as in dev.knotless.getProfile#profileView."
+					},
+					"handle": {
+						"type": "string",
+						"description": "The handle the account claims, when it resolves back to it; else the DID."
+					}
+				}
+			},
+			"byteSlice": {
+				"type": "object",
+				"description": "A span of a text, by its UTF-8 bytes, counted from zero: the start inclusive, the end exclusive.",
+				"required": [
+					"byteStart",
+					"byteEnd"
+				],
+				"properties": {
+					"byteEnd": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"byteStart": {
+						"type": "integer",
+						"minimum": 0
+					}
+				}
+			},
+			"checkView": {
+				"type": "object",
+				"description": "The newest run of a workflow, as a runner the repository names in its record reported it.",
+				"required": [
+					"uri",
+					"repo",
+					"workflow",
+					"status",
+					"commit",
+					"startedAt",
+					"images"
+				],
+				"properties": {
+					"uri": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "Its dev.knotless.check record."
+					},
+					"repo": {
+						"type": "ref",
+						"description": "The repository it is of, whose pages show it.",
+						"ref": "#repoViewBasic"
+					},
+					"error": {
+						"type": "string",
+						"description": "Why it could not run."
+					},
+					"commit": {
+						"type": "string",
+						"description": "The commit it ran at, in hex."
+					},
+					"images": {
+						"type": "array",
+						"description": "The pictures it made to be looked at, in order.",
+						"items": {
+							"type": "ref",
+							"ref": "#checkImageView"
+						}
+					},
+					"status": {
+						"type": "string",
+						"description": "`queued` is a run filed and waiting for a job on its runner, no step started yet.",
+						"knownValues": [
+							"queued",
+							"running",
+							"success",
+							"failure",
+							"error",
+							"cancelled"
+						]
+					},
+					"skipped": {
+						"type": "string",
+						"description": "For a `success` that ran nothing, as the change touched none of the paths its workflow names: why."
+					},
+					"workflow": {
+						"type": "string"
+					},
+					"startedAt": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"finishedAt": {
+						"type": "string",
+						"format": "datetime"
+					}
+				}
+			},
+			"labelName": {
+				"type": "object",
+				"description": "A label a repository defines, by name, as one to put on a pull or an issue.",
+				"required": [
+					"name"
+				],
+				"properties": {
+					"name": {
+						"type": "string",
+						"description": "The label's name, as the repository defines it.",
+						"maxLength": 100,
+						"maxGraphemes": 50
+					}
+				}
+			},
+			"stackView": {
+				"type": "object",
+				"description": "The chain of pulls a pull is part of, each built on the one below it.",
+				"required": [
+					"pulls"
+				],
+				"properties": {
+					"into": {
+						"type": "string",
+						"description": "The branch the lowest pull targets."
+					},
+					"pulls": {
+						"type": "array",
+						"description": "Highest first: the lowest, which lands first, is last.",
+						"items": {
+							"type": "ref",
+							"ref": "#stackPullView"
+						}
+					}
+				}
+			},
+			"starState": {
+				"type": "object",
+				"description": "A repository's stars, as starring or unstarring it leaves them.",
+				"required": [
+					"starCount"
+				],
+				"properties": {
+					"star": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "The asker's dev.knotless.star record naming it; absent once unstarred."
+					},
+					"starCount": {
+						"type": "integer",
+						"description": "How many accounts starred it now.",
+						"minimum": 0
+					}
+				}
+			},
+			"themeView": {
+				"type": "object",
+				"description": "A theme made for the pages, from its dev.knotless.theme record.",
+				"required": [
+					"uri",
+					"creator",
+					"name",
+					"palette",
+					"createdAt"
+				],
+				"properties": {
+					"uri": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "Its dev.knotless.theme record."
+					},
+					"name": {
+						"type": "string",
+						"description": "What it is called."
+					},
+					"creator": {
+						"type": "ref",
+						"description": "The account that made it.",
+						"ref": "#actorView"
+					},
+					"palette": {
+						"type": "ref",
+						"description": "Its colours, only those given as #rrggbb.",
+						"ref": "dev.knotless.theme#palette"
+					},
+					"createdAt": {
+						"type": "string",
+						"format": "datetime"
+					}
+				}
+			},
+			"commitView": {
+				"type": "object",
+				"description": "A commit, with the accounts that wrote it where the repository's pages believe their claims (dev.knotless.emails).",
+				"required": [
+					"sha",
+					"parents",
+					"author",
+					"coauthors",
+					"date",
+					"message"
+				],
+				"properties": {
+					"sha": {
+						"type": "string",
+						"description": "Its object name, in hex."
+					},
+					"date": {
+						"type": "string",
+						"format": "datetime",
+						"description": "When its author made it, which a rebase or a squash keeps."
+					},
+					"pull": {
+						"type": "ref",
+						"description": "The pull that brought it in: the one its message's last line names, as a squash or merge commit records it, when that is a pull on this repository; else the merged pull whose merge brought it into the branch, as a fast-forward's commits.",
+						"ref": "#itemViewBasic"
+					},
+					"author": {
+						"type": "ref",
+						"ref": "#commitAuthorView"
+					},
+					"message": {
+						"type": "string",
+						"description": "Its message, less the last line naming the pull it merged, if it did."
+					},
+					"parents": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#commitRefView"
+						}
+					},
+					"coauthors": {
+						"type": "array",
+						"description": "Who its message's `Co-authored-by` trailers name.",
+						"items": {
+							"type": "ref",
+							"ref": "#commitAuthorView"
+						}
+					},
+					"committer": {
+						"type": "ref",
+						"description": "Who committed it, when someone other than its author did.",
+						"ref": "#commitAuthorView"
+					},
+					"committedAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "When it was committed: what history runs in, as its author's date need not."
+					}
+				}
+			},
+			"reviewView": {
+				"type": "object",
+				"description": "Where one reviewer stands on a pull: their latest comment with a verdict. A comment without one leaves it as it was, and a pull's author reviews nothing of their own.",
+				"required": [
+					"reviewer",
+					"verdict",
+					"uri",
+					"outdated",
+					"maintainer"
+				],
+				"properties": {
+					"uri": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "The dev.knotless.comment that reviewed it."
+					},
+					"gate": {
+						"type": "boolean",
+						"description": "Whether the rule protecting the pull's base names the reviewer as a gate, whose review of the head the pull waits for though it may not write."
+					},
+					"commit": {
+						"type": "string",
+						"description": "The hex object ID of the head it looked at."
+					},
+					"verdict": {
+						"type": "string",
+						"description": "`approve`, or `changes` for one that asked for changes.",
+						"knownValues": [
+							"approve",
+							"changes"
+						]
+					},
+					"outdated": {
+						"type": "boolean",
+						"description": "Whether the open pull has moved past the head it looked at: an approval then stands for what the pull was, not what it is."
+					},
+					"reviewer": {
+						"type": "ref",
+						"ref": "#actorView"
+					},
+					"dismissed": {
+						"type": "boolean",
+						"description": "Whether the owner or a collaborator dismissed it (dev.knotless.dismissReview): it counts for nothing, for or against the pull, until its reviewer reviews again."
+					},
+					"maintainer": {
+						"type": "boolean",
+						"description": "Whether the reviewer is the repository's owner or a collaborator."
+					}
+				}
+			},
+			"changesView": {
+				"type": "object",
+				"description": "What a pull brings in: for a merged one, what its merge brought into the base; otherwise what its branch has since it left the base.",
+				"required": [
+					"repo",
+					"commits",
+					"files"
+				],
+				"properties": {
+					"head": {
+						"type": "string",
+						"description": "For an open pull, the hex object ID of the commit its branch is at: what its checks and reviews are of."
+					},
+					"repo": {
+						"type": "ref",
+						"description": "The repository whose commit pages show its commits.",
+						"ref": "#repoViewBasic"
+					},
+					"files": {
+						"type": "array",
+						"description": "As an editor's file tree lists them: in each directory, its directories before its files, each by name.",
+						"items": {
+							"type": "ref",
+							"ref": "#fileDiffView"
+						}
+					},
+					"commits": {
+						"type": "array",
+						"description": "Oldest first. For a squashed pull whose `merged` state names its head, the commits its author pushed, on the pages of the repository they were pushed to, rather than the squash.",
+						"items": {
+							"type": "ref",
+							"ref": "#commitView"
+						}
+					}
+				}
+			},
+			"commentView": {
+				"type": "object",
+				"description": "Something said on a pull, an issue or a gist.",
+				"required": [
+					"author",
+					"createdAt",
+					"html"
+				],
+				"properties": {
+					"uri": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "Its dev.knotless.comment record."
+					},
+					"body": {
+						"type": "string",
+						"description": "What it says, as its author wrote it, in Markdown."
+					},
+					"html": {
+						"type": "string",
+						"description": "What it says, its Markdown made into HTML: raw HTML shown as text, and links made relative to the repository."
+					},
+					"line": {
+						"type": "ref",
+						"description": "For a comment on a pull's lines, which, as they stand now.",
+						"ref": "#lineView"
+					},
+					"reply": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "The comment starting the thread on a pull's lines that this answers."
+					},
+					"author": {
+						"type": "ref",
+						"ref": "#actorView"
+					},
+					"commit": {
+						"type": "string",
+						"description": "For a review of a pull, the hex object ID of the head it looked at; for a comment on its lines, the commit they are in."
+					},
+					"review": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "The review this was sent with, as one of its line comments."
+					},
+					"verdict": {
+						"type": "string",
+						"description": "For a review, what it found.",
+						"knownValues": [
+							"approve",
+							"changes"
+						]
+					},
+					"resolved": {
+						"type": "boolean",
+						"description": "For a comment starting a thread on a pull's lines, whether the thread is resolved."
+					},
+					"createdAt": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"dismisses": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "The review, another comment on the pull, this dismissed, its body saying why: from the owner or a collaborator."
+					},
+					"reactions": {
+						"type": "array",
+						"description": "How accounts reacted to it, by content, in the order dev.knotless.defs#reactionContent lists them. Absent when none did.",
+						"items": {
+							"type": "ref",
+							"ref": "#reactionCountView"
+						}
+					},
+					"updatedAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "When its author last changed it, if they have."
+					},
+					"attachments": {
+						"type": "array",
+						"description": "The pictures its record attaches (dev.knotless.defs#image), in its order, each where any reader loads it. Absent when it attaches none.",
+						"items": {
+							"type": "ref",
+							"ref": "#attachmentView"
+						}
+					}
+				}
+			},
+			"diffRowView": {
+				"type": "object",
+				"description": "One row of a file's diff: a hunk header, a note, or a line with its old and new numbers.",
+				"required": [
+					"kind",
+					"line",
+					"text"
+				],
+				"properties": {
+					"new": {
+						"type": "integer",
+						"description": "Its number after.",
+						"minimum": 0
+					},
+					"old": {
+						"type": "integer",
+						"description": "Its number before.",
+						"minimum": 0
+					},
+					"kind": {
+						"type": "string",
+						"description": "`h` for a hunk header, `x` for a note, `a` for a line added, `d` for one removed, or empty for context."
+					},
+					"line": {
+						"type": "boolean",
+						"description": "Whether it is a line of the file."
+					},
+					"text": {
+						"type": "string"
+					}
+				}
+			},
+			"followState": {
+				"type": "object",
+				"description": "An account's followers, as following or unfollowing it leaves them.",
+				"required": [
+					"followersCount"
+				],
+				"properties": {
+					"following": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "The asker's dev.knotless.follow record naming it; absent once unfollowed."
+					},
+					"followersCount": {
+						"type": "integer",
+						"description": "How many accounts follow it now.",
+						"minimum": 0
+					}
+				}
+			},
+			"minutesView": {
+				"type": "object",
+				"description": "The minutes a runner the repository names counts for its owner's public repositories, from its dev.knotless.minutes record.",
+				"required": [
+					"runner",
+					"minutes",
+					"updatedAt"
+				],
+				"properties": {
+					"runner": {
+						"type": "ref",
+						"description": "The runner's account.",
+						"ref": "#actorView"
+					},
+					"freeing": {
+						"type": "array",
+						"description": "When minutes counted now stop counting, soonest first.",
+						"items": {
+							"type": "ref",
+							"ref": "dev.knotless.minutes#freeing"
+						}
+					},
+					"minutes": {
+						"type": "integer",
+						"description": "The minutes steps took in the 30 days up to `updatedAt`.",
+						"minimum": 0
+					},
+					"allowance": {
+						"type": "integer",
+						"description": "The minutes in 30 days it gives the owner's runs before they go one at a time. Absent when there is no limit.",
+						"minimum": 1
+					},
+					"updatedAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "When the runner last counted."
+					}
+				}
+			},
+			"packageView": {
+				"type": "object",
+				"description": "One package a repository publishes.",
+				"required": [
+					"name"
+				],
+				"properties": {
+					"name": {
+						"type": "string",
+						"description": "The package's name."
+					},
+					"image": {
+						"type": "boolean",
+						"description": "True when its latest version, or its newest when none is latest, is a container image."
+					},
+					"latest": {
+						"type": "string",
+						"description": "Its latest version: the highest with no pre-release part. Absent when it has only pre-releases."
+					},
+					"releaseCount": {
+						"type": "integer",
+						"description": "How many versions of it are published.",
+						"minimum": 0
+					}
+				}
+			},
+			"releaseView": {
+				"type": "object",
+				"description": "One version of a package a repository publishes, from its dev.knotless.release record, with its files and notes.",
+				"required": [
+					"uri",
+					"package",
+					"version",
+					"files",
+					"createdAt"
+				],
+				"properties": {
+					"npm": {
+						"type": "boolean",
+						"description": "True when it is an npm package, installed with npm from its repository's registry, at `/npm/<owner's DID>/<repository's key>/`, rather than downloaded."
+					},
+					"uri": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "Its dev.knotless.release record."
+					},
+					"html": {
+						"type": "string",
+						"description": "`notes` made into HTML, as dev.knotless.getThread's comments are: raw HTML shown as text, and links made relative to the repository."
+					},
+					"check": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "The dev.knotless.check of the run that built it, if its record names one."
+					},
+					"crate": {
+						"type": "boolean",
+						"description": "True when it is a crate, added with Cargo from its repository's registry, at `/cargo/<owner's DID>/<repository's key>/`, rather than downloaded."
+					},
+					"files": {
+						"type": "array",
+						"description": "What it publishes, in its record's order.",
+						"items": {
+							"type": "ref",
+							"ref": "#releaseFileView"
+						}
+					},
+					"image": {
+						"type": "boolean",
+						"description": "True when its files are a container image's OCI layout: an `index.json` beside blobs named `sha256-<hex>`, pulled by `docker pull` rather than downloaded."
+					},
+					"maven": {
+						"type": "string",
+						"description": "Its coordinates, `<group>:<artifact>`, when it is a Maven artifact, resolved with Gradle or Maven from its repository's Maven repository, at `/maven/<owner's DID>/<repository's key>/`, rather than downloaded."
+					},
+					"notes": {
+						"type": "string",
+						"description": "What changed since the version before, in Markdown, as its record says."
+					},
+					"swift": {
+						"type": "string",
+						"description": "Its identifier, `<scope>.<name>` as it was published, when it is a Swift package, resolved with SwiftPM from its repository's registry, at `/swift/<owner's DID>/<repository's key>/`, rather than downloaded."
+					},
+					"commit": {
+						"type": "string",
+						"description": "The hex object ID of the commit its files were built from, if its record names one."
+					},
+					"latest": {
+						"type": "boolean",
+						"description": "True for its package's latest version: the highest with no pre-release part that is not yanked."
+					},
+					"yanked": {
+						"type": "boolean",
+						"description": "True when its owner withdrew it, by a dev.knotless.releaseYank record: its files can still be read, but it is no one's latest."
+					},
+					"package": {
+						"type": "string",
+						"description": "The package's name."
+					},
+					"version": {
+						"type": "string",
+						"description": "Its Semantic Versioning 2.0 version."
+					},
+					"createdAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "As its record says."
+					}
+				}
+			},
+			"fileDiffView": {
+				"type": "object",
+				"description": "One file of a diff, or why its rows are not shown.",
+				"required": [
+					"old",
+					"new",
+					"status",
+					"added",
+					"removed",
+					"rows"
+				],
+				"properties": {
+					"new": {
+						"type": "string",
+						"description": "Its path after."
+					},
+					"old": {
+						"type": "string",
+						"description": "Its path before."
+					},
+					"note": {
+						"type": "string",
+						"description": "Why its rows are not shown, when they are not."
+					},
+					"rows": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#diffRowView"
+						}
+					},
+					"added": {
+						"type": "integer",
+						"description": "Lines added.",
+						"minimum": 0
+					},
+					"ranges": {
+						"type": "string",
+						"description": "The ranges its highlighting paints, encoded as the pages read them."
+					},
+					"status": {
+						"type": "string",
+						"knownValues": [
+							"added",
+							"deleted",
+							"renamed",
+							"modified"
+						]
+					},
+					"removed": {
+						"type": "integer",
+						"description": "Lines removed.",
+						"minimum": 0
+					},
+					"rowCount": {
+						"type": "integer",
+						"description": "Where its rows are left out but would be shown, as dev.knotless.getThread's filesOnly leaves them, how many there are: the room a page keeps for them until they come.",
+						"minimum": 0
+					},
+					"hunkCount": {
+						"type": "integer",
+						"description": "Of those rows, how many are hunk headers, which a page may draw taller than a line.",
+						"minimum": 0
+					}
+				}
+			},
+			"languageView": {
+				"type": "object",
+				"description": "One language a repository is written in.",
+				"required": [
+					"name",
+					"color",
+					"bytes",
+					"permille"
+				],
+				"properties": {
+					"name": {
+						"type": "string",
+						"description": "Its name, or `Other` for the languages each under one percent."
+					},
+					"bytes": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"color": {
+						"type": "string",
+						"description": "Its color, as linguist has it."
+					},
+					"permille": {
+						"type": "integer",
+						"description": "Its share of all the bytes counted, in tenths of a percent.",
+						"minimum": 0,
+						"maximum": 1000
+					}
+				}
+			},
+			"lineTextView": {
+				"type": "object",
+				"description": "One line of a file.",
+				"required": [
+					"number",
+					"text"
+				],
+				"properties": {
+					"text": {
+						"type": "string"
+					},
+					"number": {
+						"type": "integer",
+						"description": "Counting from 1.",
+						"minimum": 1
+					}
+				}
+			},
+			"pullHeadView": {
+				"type": "object",
+				"description": "What a pull brings in: a branch of a repository.",
+				"required": [
+					"branch"
+				],
+				"properties": {
+					"repo": {
+						"type": "ref",
+						"description": "The repository the branch is on, if the index knows it.",
+						"ref": "#repoViewBasic"
+					},
+					"branch": {
+						"type": "string"
+					}
+				}
+			},
+			"releasesView": {
+				"type": "object",
+				"description": "What a repository publishes, in brief, for its pages to show under its name.",
+				"required": [
+					"count",
+					"release",
+					"packages"
+				],
+				"properties": {
+					"count": {
+						"type": "integer",
+						"description": "How many releases it has published, of all its packages.",
+						"minimum": 0
+					},
+					"release": {
+						"type": "ref",
+						"description": "The release to show for it: the latest of the package named as the repository, else the newest that is its package's latest, or the newest of all when each is a pre-release.",
+						"ref": "#releaseViewBasic"
+					},
+					"packages": {
+						"type": "array",
+						"description": "Each package it publishes, by name.",
+						"items": {
+							"type": "ref",
+							"ref": "#packageView"
+						}
+					}
+				}
+			},
+			"commitRefView": {
+				"type": "object",
+				"description": "A commit, by its object name.",
+				"required": [
+					"sha"
+				],
+				"properties": {
+					"sha": {
+						"type": "string",
+						"description": "In hex."
+					}
+				}
+			},
+			"itemViewBasic": {
+				"type": "object",
+				"description": "A pull or an issue, by its record and its title.",
+				"required": [
+					"uri",
+					"title"
+				],
+				"properties": {
+					"uri": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "Its dev.knotless.pull or dev.knotless.issue record."
+					},
+					"title": {
+						"type": "string"
+					}
+				}
+			},
+			"reactionState": {
+				"type": "object",
+				"description": "The reactions to a pull, an issue or a comment.",
+				"required": [
+					"subject",
+					"reactions"
+				],
+				"properties": {
+					"subject": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "The pull, issue or comment."
+					},
+					"reactions": {
+						"type": "array",
+						"description": "By content, in the order dev.knotless.defs#reactionContent lists them; a content no account reacted with is left out.",
+						"items": {
+							"type": "ref",
+							"ref": "#reactionCountView"
+						}
+					}
+				}
+			},
+			"repoViewBasic": {
+				"type": "object",
+				"description": "A repository, under the name it has now.",
+				"required": [
+					"did",
+					"handle",
+					"name"
+				],
+				"properties": {
+					"did": {
+						"type": "string",
+						"format": "did",
+						"description": "The repository's owner."
+					},
+					"name": {
+						"type": "string",
+						"description": "The repository's name: its record key."
+					},
+					"handle": {
+						"type": "string",
+						"description": "The owner's handle, as in #actorView."
+					}
+				}
+			},
+			"stackPullView": {
+				"type": "object",
+				"description": "One pull of a stack.",
+				"required": [
+					"item"
+				],
+				"properties": {
+					"item": {
+						"type": "ref",
+						"ref": "#itemView"
+					},
+					"branch": {
+						"type": "string",
+						"description": "Its head branch."
+					},
+					"merged": {
+						"type": "string",
+						"description": "The commit it landed as."
+					}
+				}
+			},
+			"stepInputView": {
+				"type": "object",
+				"description": "An input a shared step takes, which reaches its steps as the environment variable `INPUT_<NAME>`.",
+				"required": [
+					"name",
+					"required"
+				],
+				"properties": {
+					"name": {
+						"type": "string",
+						"description": "The input's name, as a workflow's `with` gives it."
+					},
+					"default": {
+						"type": "string",
+						"description": "Its value when a workflow does not give it."
+					},
+					"required": {
+						"type": "boolean",
+						"description": "True when a workflow using the step must give it."
+					},
+					"description": {
+						"type": "string",
+						"description": "What it is, as the step file says."
+					}
+				}
+			},
+			"attachmentView": {
+				"type": "object",
+				"description": "A picture a pull, an issue or a comment attaches, as readers load it: from this appview, with no cookie or header needed.",
+				"required": [
+					"cid",
+					"url"
+				],
+				"properties": {
+					"cid": {
+						"type": "string",
+						"format": "cid",
+						"description": "The attached blob."
+					},
+					"url": {
+						"type": "string",
+						"format": "uri",
+						"description": "An absolute URL on this appview's public origin that serves it: dev.knotless.getAttachment's. For a private repository it carries a `token` for the account that asked, lasting about an hour and ended by their logging out here: theirs alone, not to be shared or kept."
+					},
+					"width": {
+						"type": "integer",
+						"description": "How wide it is drawn, in CSS pixels, as its record's dev.knotless.defs#image says.",
+						"minimum": 1
+					},
+					"height": {
+						"type": "integer",
+						"description": "How high it is drawn, in CSS pixels, as its record's dev.knotless.defs#image says.",
+						"minimum": 1
+					}
+				}
+			},
+			"checkImageView": {
+				"type": "object",
+				"description": "A picture a check made: screenshots of the pages a change moved, say.",
+				"required": [
+					"alt",
+					"url"
+				],
+				"properties": {
+					"alt": {
+						"type": "string",
+						"description": "What it shows."
+					},
+					"url": {
+						"type": "string",
+						"description": "Where this appview serves it, as a path."
+					}
+				}
+			},
+			"queueStateView": {
+				"type": "object",
+				"description": "Where an open pull stands in its target branch's merge queue.",
+				"required": [
+					"state",
+					"createdAt",
+					"said",
+					"checks"
+				],
+				"properties": {
+					"said": {
+						"type": "string",
+						"description": "Where it stands, in words: `Queued, 3rd of 5, running its checks`, `In a batch of 4 being checked`, `Landing`, or why it was ejected."
+					},
+					"stage": {
+						"type": "string",
+						"description": "While queued, where it stands, as `dev.knotless.getQueue#queuedView` says.",
+						"knownValues": [
+							"queued",
+							"preflight",
+							"again",
+							"ready",
+							"review",
+							"checking",
+							"landing",
+							"stacked"
+						]
+					},
+					"state": {
+						"type": "string",
+						"knownValues": [
+							"queued",
+							"ejected"
+						]
+					},
+					"checks": {
+						"type": "array",
+						"description": "While its batch is being checked or landing, the batch's checks; queued in no batch, its pre-flights' newest runs; once ejected by checks that failed, those.",
+						"items": {
+							"type": "ref",
+							"ref": "#checkView"
+						}
+					},
+					"reason": {
+						"type": "string",
+						"description": "Why it was ejected, as the runner said."
+					},
+					"typical": {
+						"type": "ref",
+						"description": "While queued, how long its merge queue typically takes.",
+						"ref": "#queueTypicalView"
+					},
+					"createdAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "When it was queued or ejected."
+					},
+					"aheadStartedAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "Queued in no batch, when the newest batch being checked ahead of it started."
+					},
+					"batchStartedAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "While its batch is being checked or landing, when that started."
+					}
+				}
+			},
+			"stepSecretView": {
+				"type": "object",
+				"description": "A secret a shared step asks to be given, which a workflow passes it by name.",
+				"required": [
+					"name"
+				],
+				"properties": {
+					"name": {
+						"type": "string",
+						"description": "The secret's name."
+					}
+				}
+			},
+			"reactionContent": {
+				"type": "string",
+				"description": "What a reaction says, as GitHub's eight: a thumbs up, a thumbs down, a laugh, a party popper, a confused face, a heart, a rocket and eyes.",
+				"maxLength": 32,
+				"knownValues": [
+					"+1",
+					"-1",
+					"laugh",
+					"hooray",
+					"confused",
+					"heart",
+					"rocket",
+					"eyes"
+				]
+			},
+			"releaseFileView": {
+				"type": "object",
+				"description": "One file of a release.",
+				"required": [
+					"name",
+					"size",
+					"sha256"
+				],
+				"properties": {
+					"name": {
+						"type": "string",
+						"description": "Its name, as it is downloaded."
+					},
+					"size": {
+						"type": "integer",
+						"description": "Bytes in the file.",
+						"minimum": 1
+					},
+					"sha256": {
+						"type": "string",
+						"description": "The lowercase hex SHA-256 of the file, which a reader checks it against."
+					}
+				}
+			},
+			"repoViewerState": {
+				"type": "object",
+				"description": "What the account asking a query has to do with a repository.",
+				"properties": {
+					"star": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "Its dev.knotless.star record naming the repository, if it starred it."
+					},
+					"admin": {
+						"type": "boolean",
+						"description": "Whether the account asking may change its settings: as its owner, or as an admin who joined the organization that owns it, when that organization delegated its writes to this appview's gateway, which makes the changes as it. Renaming, deleting and transferring it stay the owner's own. Absent when it may not."
+					},
+					"labels": {
+						"type": "array",
+						"description": "The labels it defines that the account asking may put on its pulls and issues, in its order: as its owner, a collaborator, or a triager of their scopes. Absent when there are none.",
+						"items": {
+							"type": "ref",
+							"ref": "dev.knotless.repo#label"
+						}
+					},
+					"transfer": {
+						"type": "ref",
+						"description": "Where the owner has offered to move the repository, when it is offered to the account asking, which can take it up (dev.knotless.acceptTransfer).",
+						"ref": "#repoViewBasic"
+					},
+					"subscription": {
+						"type": "string",
+						"description": "What the account asking chose to hear of it (dev.knotless.putSubscription): `all` it does, its `releases` alone, or nothing, as it `ignore`s it. Its owner, until it chooses, hears `all`. Absent when it hears only of what it takes part in.",
+						"maxLength": 64,
+						"knownValues": [
+							"all",
+							"releases",
+							"ignore"
+						]
+					}
+				}
+			},
+			"stepCommandView": {
+				"type": "object",
+				"description": "A command a shared step needs in the workflow's image, checked before its steps run.",
+				"required": [
+					"name"
+				],
+				"properties": {
+					"name": {
+						"type": "string",
+						"description": "The command's name, as `command -v` finds it."
+					}
+				}
+			},
+			"stepVersionView": {
+				"type": "object",
+				"description": "One published version of a shared step.",
+				"required": [
+					"uri",
+					"version",
+					"commit",
+					"createdAt"
+				],
+				"properties": {
+					"uri": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "Its dev.knotless.release record."
+					},
+					"commit": {
+						"type": "string",
+						"description": "The hex object ID of the commit it was published at, which a lock pins."
+					},
+					"version": {
+						"type": "string",
+						"description": "Its Semantic Versioning 2.0 version."
+					},
+					"createdAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "As its record says."
+					}
+				}
+			},
+			"actorViewerState": {
+				"type": "object",
+				"description": "What the account asking a query has to do with an account.",
+				"properties": {
+					"blocking": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "Its dev.knotless.block record keeping the account out of all its repositories, if it has one."
+					},
+					"following": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "Its dev.knotless.follow record naming the account, if it follows it."
+					}
+				}
+			},
+			"commitAuthorView": {
+				"type": "object",
+				"description": "Who wrote a commit or helped to: by the name git gives, and by account when that is one of the repository's people whose address it is.",
+				"required": [
+					"name"
+				],
+				"properties": {
+					"name": {
+						"type": "string",
+						"description": "The name git records."
+					},
+					"actor": {
+						"type": "ref",
+						"ref": "#actorView"
+					},
+					"agent": {
+						"type": "string",
+						"description": "The coding agent whose address it is, when it is one the pages know the face of.",
+						"knownValues": [
+							"claude"
+						]
+					}
+				}
+			},
+			"queueTypicalView": {
+				"type": "object",
+				"description": "How long a repository's merge queue typically takes, for saying when a queued pull should land: a pull in a batch lands a batch after the batch started; one in no batch is ready once its pre-flights would pass, or now if they have, and lands a batch after that or after the batch being checked ahead of it, whichever is later.",
+				"required": [
+					"batchSeconds",
+					"preflightSeconds"
+				],
+				"properties": {
+					"batchSeconds": {
+						"type": "integer",
+						"description": "A batch, from its first run starting to its last ending: the median of those that landed lately.",
+						"minimum": 0
+					},
+					"preflightSeconds": {
+						"type": "integer",
+						"description": "A pull's pre-flights at a head, as long as the longest of them that passed: the median, or a batch's with none to go by.",
+						"minimum": 0
+					}
+				}
+			},
+			"releaseViewBasic": {
+				"type": "object",
+				"description": "One version of a package a repository publishes, from its dev.knotless.release record: which, and when.",
+				"required": [
+					"uri",
+					"package",
+					"version",
+					"createdAt"
+				],
+				"properties": {
+					"uri": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "Its dev.knotless.release record."
+					},
+					"image": {
+						"type": "boolean",
+						"description": "True when its files are a container image's OCI layout, pulled by `docker pull` rather than downloaded."
+					},
+					"latest": {
+						"type": "boolean",
+						"description": "True for its package's latest version: the highest with no pre-release part that is not yanked."
+					},
+					"package": {
+						"type": "string",
+						"description": "The package's name."
+					},
+					"version": {
+						"type": "string",
+						"description": "Its Semantic Versioning 2.0 version."
+					},
+					"createdAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "As its record says."
+					}
+				}
+			},
+			"repoViewDetailed": {
+				"type": "object",
+				"description": "A repository, with what its pages show above themselves.",
+				"required": [
+					"uri",
+					"owner",
+					"name",
+					"defaultBranch",
+					"openPulls",
+					"openIssues",
+					"card"
+				],
+				"properties": {
+					"key": {
+						"type": "string",
+						"description": "The repository's key, as its dev.knotless.repo record holds it, which a rename keeps: what dev.knotless.putSecret and dev.knotless.listSecrets name it by.",
+						"maxLength": 32
+					},
+					"uri": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "Its dev.knotless.repo record, under the name it has now."
+					},
+					"card": {
+						"type": "string",
+						"description": "The path, on this appview, of the picture a link to its pages unfurls into: a new one whenever the picture changes."
+					},
+					"kind": {
+						"type": "string",
+						"description": "gist for a gist, a repository whose record says it is one. Absent for any other repository.",
+						"knownValues": [
+							"gist"
+						]
+					},
+					"name": {
+						"type": "string",
+						"description": "The repository's name: its record key."
+					},
+					"site": {
+						"type": "ref",
+						"description": "Its website, where this appview serves sites. Absent when it has none, or it is taken down.",
+						"ref": "#siteView"
+					},
+					"links": {
+						"type": "array",
+						"description": "Links its pages show, in display order, as its record names them: its website first. Only http and https addresses.",
+						"items": {
+							"type": "ref",
+							"ref": "#link"
+						}
+					},
+					"owner": {
+						"type": "ref",
+						"ref": "#actorView"
+					},
+					"forkOf": {
+						"type": "ref",
+						"description": "The repository it was forked from, if the appview knows it.",
+						"ref": "#repoViewBasic"
+					},
+					"topics": {
+						"type": "array",
+						"description": "What it is about, as its record names them, in its order.",
+						"items": {
+							"type": "ref",
+							"ref": "dev.knotless.repo#topic"
+						}
+					},
+					"viewer": {
+						"type": "ref",
+						"description": "What the account asking has to do with it; absent when no one asks.",
+						"ref": "#repoViewerState"
+					},
+					"private": {
+						"type": "boolean",
+						"description": "Whether it is private, in a space: shown only to its members, each logged in to this appview."
+					},
+					"releases": {
+						"type": "ref",
+						"description": "What it publishes, in brief, as the appview has indexed. Absent when it has published nothing, for a private repository, which cannot publish, and from an appview that keeps no index.",
+						"ref": "#releasesView"
+					},
+					"forkCount": {
+						"type": "integer",
+						"description": "How many forks of it there are, as the appview has indexed. Absent for a private repository, whose forks are private too, and from an appview that keeps no index.",
+						"minimum": 0
+					},
+					"openPulls": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"starCount": {
+						"type": "integer",
+						"description": "How many accounts starred it, as the appview has indexed. Absent for a private repository, which cannot be starred, and from an appview that keeps no index.",
+						"minimum": 0
+					},
+					"archivedAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "When its owner archived it, making it read only. Absent when it is not archived."
+					},
+					"mergeQueue": {
+						"type": "boolean",
+						"description": "Whether its pages lead to its merge queue: a rule of its record has a branch take pulls through it, or an open pull waits in it still. Absent when neither."
+					},
+					"openIssues": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"description": {
+						"type": "string"
+					},
+					"collaborators": {
+						"type": "array",
+						"description": "The first twenty accounts that may push to it besides its owner, as its record names them.",
+						"items": {
+							"type": "ref",
+							"ref": "#actorView"
+						}
+					},
+					"defaultBranch": {
+						"type": "string",
+						"description": "The branch its HEAD names: empty, for a repository never pushed."
+					},
+					"collaboratorCount": {
+						"type": "integer",
+						"description": "How many accounts may push to it besides its owner: more than `collaborators` holds when the list was cut short.",
+						"minimum": 0
+					}
+				}
+			},
+			"stepViewDetailed": {
+				"type": "object",
+				"description": "A shared step at its latest version, as #stepView, with what it takes and asks for, its versions and some of the repositories that use it.",
+				"required": [
+					"uri",
+					"name",
+					"repo",
+					"version",
+					"commit",
+					"path",
+					"uses",
+					"inputs",
+					"needs",
+					"secrets",
+					"versions",
+					"useCount",
+					"usedBy",
+					"createdAt"
+				],
+				"properties": {
+					"uri": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "The dev.knotless.release record of its latest version."
+					},
+					"name": {
+						"type": "string",
+						"description": "The step's name: its file's, `.knotless/steps/<name>.yml`."
+					},
+					"path": {
+						"type": "string",
+						"description": "Its file in its repository: `.knotless/steps/<name>.yml`."
+					},
+					"repo": {
+						"type": "ref",
+						"description": "The repository it is in.",
+						"ref": "#repoViewBasic"
+					},
+					"uses": {
+						"type": "string",
+						"description": "What a workflow step's `uses` names it by to take its latest major version: `<handle>/<repo>/<name>@<major>`, or `@0.<minor>` before 1.0.0."
+					},
+					"needs": {
+						"type": "array",
+						"description": "The commands it needs in the workflow's image.",
+						"items": {
+							"type": "ref",
+							"ref": "#stepCommandView"
+						}
+					},
+					"commit": {
+						"type": "string",
+						"description": "The hex object ID of the commit its latest version was published at."
+					},
+					"inputs": {
+						"type": "array",
+						"description": "Its inputs, by name.",
+						"items": {
+							"type": "ref",
+							"ref": "#stepInputView"
+						}
+					},
+					"usedBy": {
+						"type": "array",
+						"description": "Some of the repositories that pin it, at most 30.",
+						"items": {
+							"type": "ref",
+							"ref": "#repoViewBasic"
+						}
+					},
+					"secrets": {
+						"type": "array",
+						"description": "The secrets it asks to be given, by name.",
+						"items": {
+							"type": "ref",
+							"ref": "#stepSecretView"
+						}
+					},
+					"version": {
+						"type": "string",
+						"description": "Its latest version, as in #stepView."
+					},
+					"useCount": {
+						"type": "integer",
+						"description": "How many public repositories pin it, as in #stepView.",
+						"minimum": 0
+					},
+					"versions": {
+						"type": "array",
+						"description": "Each version published that is a step file, the highest first.",
+						"items": {
+							"type": "ref",
+							"ref": "#stepVersionView"
+						}
+					},
+					"createdAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "When its latest version was published, as its record says."
+					},
+					"description": {
+						"type": "string",
+						"description": "What it does, as its step file says."
+					}
+				}
+			},
+			"reactionCountView": {
+				"type": "object",
+				"description": "How many accounts reacted to something with one content.",
+				"required": [
+					"content",
+					"count"
+				],
+				"properties": {
+					"count": {
+						"type": "integer",
+						"description": "How many accounts reacted so, each once.",
+						"minimum": 0
+					},
+					"content": {
+						"type": "ref",
+						"ref": "#reactionContent"
+					},
+					"reaction": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "The asker's dev.knotless.reaction record of this content on it, if they reacted so."
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreihkt5s46273jxf5mbfltkmb7qalcndigymsaz3tdxdqyy5dqliobq",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"link": [],
+		"facet": [],
+		"image": [],
+		"mention": [],
+		"repoRef": [],
+		"gistFile": [],
+		"gistView": [],
+		"itemView": [
+			"dev.knotless.repo"
+		],
+		"lineView": [],
+		"repoMade": [],
+		"repoView": [],
+		"siteView": [],
+		"stepView": [],
+		"actorView": [],
+		"byteSlice": [],
+		"checkView": [],
+		"labelName": [],
+		"stackView": [
+			"dev.knotless.repo"
+		],
+		"starState": [],
+		"themeView": [
+			"dev.knotless.theme"
+		],
+		"commitView": [],
+		"reviewView": [],
+		"changesView": [],
+		"commentView": [],
+		"diffRowView": [],
+		"followState": [],
+		"minutesView": [
+			"dev.knotless.minutes"
+		],
+		"packageView": [],
+		"releaseView": [],
+		"fileDiffView": [],
+		"languageView": [],
+		"lineTextView": [],
+		"pullHeadView": [],
+		"releasesView": [],
+		"commitRefView": [],
+		"itemViewBasic": [],
+		"reactionState": [],
+		"repoViewBasic": [],
+		"stackPullView": [
+			"dev.knotless.repo"
+		],
+		"stepInputView": [],
+		"attachmentView": [],
+		"checkImageView": [],
+		"queueStateView": [],
+		"stepSecretView": [],
+		"reactionContent": [],
+		"releaseFileView": [],
+		"repoViewerState": [
+			"dev.knotless.repo"
+		],
+		"stepCommandView": [],
+		"stepVersionView": [],
+		"actorViewerState": [],
+		"commitAuthorView": [],
+		"queueTypicalView": [],
+		"releaseViewBasic": [],
+		"repoViewDetailed": [
+			"dev.knotless.repo"
+		],
+		"stepViewDetailed": [],
+		"reactionCountView": []
+	}
+}

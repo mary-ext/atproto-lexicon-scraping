@@ -1,0 +1,251 @@
+{
+	"authority": "did:plc:mo7vq4jbioxwafy5zkcc3eux",
+	"schema": {
+		"lexicon": 1,
+		"id": "at.happyproto.server.listDeployments",
+		"defs": {
+			"main": {
+				"type": "query",
+				"description": "The changes made to one of the caller's own instances, newest first, a page at a time. Customers only.",
+				"parameters": {
+					"type": "params",
+					"required": [
+						"id"
+					],
+					"properties": {
+						"id": {
+							"type": "string",
+							"description": "The instance's UUID."
+						},
+						"limit": {
+							"type": "integer",
+							"default": 20,
+							"minimum": 1,
+							"maximum": 100
+						},
+						"cursor": {
+							"type": "string",
+							"description": "The cursor a previous page returned."
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"deployments"
+						],
+						"properties": {
+							"cursor": {
+								"type": "string",
+								"description": "Pass as cursor for the next page. Absent on the last page."
+							},
+							"deployments": {
+								"type": "array",
+								"items": {
+									"type": "ref",
+									"ref": "#deployment"
+								}
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "AuthRequired",
+						"description": "This endpoint requires an authenticated caller."
+					},
+					{
+						"name": "Forbidden",
+						"description": "The caller is not a HappyProto customer, or the provisioner refused them."
+					},
+					{
+						"name": "InvalidRequest",
+						"description": "id is not a UUID, limit is outside 1 to 100, or cursor is not one this method returned."
+					},
+					{
+						"name": "NotFound",
+						"description": "No such instance, or it is not the caller's. The two are indistinguishable."
+					},
+					{
+						"name": "InvalidSlug",
+						"description": "Passed through from the provisioner."
+					},
+					{
+						"name": "SlugTaken",
+						"description": "Passed through from the provisioner."
+					},
+					{
+						"name": "NotEntitled",
+						"description": "Passed through from the provisioner."
+					},
+					{
+						"name": "InstanceLimit",
+						"description": "Passed through from the provisioner."
+					},
+					{
+						"name": "NoCapacity",
+						"description": "Passed through from the provisioner."
+					},
+					{
+						"name": "OperationInProgress",
+						"description": "Passed through from the provisioner."
+					},
+					{
+						"name": "AccountSuspended",
+						"description": "Passed through from the provisioner: staff have suspended the account."
+					},
+					{
+						"name": "PlanNotOffered",
+						"description": "Passed through from the provisioner: owners may not pick that plan themselves; it is available on request."
+					},
+					{
+						"name": "Upstream",
+						"description": "The provisioner is unreachable, not configured, or answered with an error it does not explain to callers."
+					}
+				]
+			},
+			"error": {
+				"type": "object",
+				"required": [
+					"code"
+				],
+				"properties": {
+					"code": {
+						"type": "string",
+						"description": "The provisioner's error code."
+					},
+					"message": {
+						"type": "string",
+						"description": "Present only for codes whose message is written for the owner."
+					}
+				}
+			},
+			"change": {
+				"type": "object",
+				"description": "What the change was for.",
+				"properties": {
+					"plan": {
+						"type": "ref",
+						"description": "The plan, for a resize.",
+						"ref": "#fromTo"
+					},
+					"reason": {
+						"type": "string",
+						"description": "Why an update ran, when it was not a plan or version change.",
+						"knownValues": [
+							"retry",
+							"drift",
+							"domains",
+							"primary",
+							"primary_forced"
+						]
+					},
+					"version": {
+						"type": "ref",
+						"description": "The HappyView release, for an upgrade.",
+						"ref": "#fromTo"
+					}
+				}
+			},
+			"fromTo": {
+				"type": "object",
+				"description": "A value before and after the change. Either side is absent when unknown.",
+				"properties": {
+					"to": {
+						"type": "string"
+					},
+					"from": {
+						"type": "string"
+					}
+				}
+			},
+			"deployment": {
+				"type": "object",
+				"description": "One change to an instance: a provisioner operation. Never carries the host, a staff member's identity, or an error message not written for the owner.",
+				"required": [
+					"id",
+					"kind",
+					"isDeployment",
+					"change",
+					"requestedBy",
+					"status",
+					"createdAt"
+				],
+				"properties": {
+					"id": {
+						"type": "string",
+						"description": "The change's UUID."
+					},
+					"kind": {
+						"type": "string",
+						"knownValues": [
+							"create",
+							"update",
+							"upgrade",
+							"stop",
+							"start",
+							"destroy"
+						]
+					},
+					"error": {
+						"type": "ref",
+						"ref": "#error"
+					},
+					"change": {
+						"type": "ref",
+						"ref": "#change"
+					},
+					"status": {
+						"type": "string",
+						"knownValues": [
+							"pending",
+							"running",
+							"succeeded",
+							"failed"
+						]
+					},
+					"createdAt": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"startedAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "When a worker last picked it up."
+					},
+					"finishedAt": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"requestedBy": {
+						"type": "string",
+						"description": "Who asked: the instance's owner, HappyProto staff, or HappyProto's own reconciler.",
+						"knownValues": [
+							"owner",
+							"staff",
+							"system"
+						]
+					},
+					"isDeployment": {
+						"type": "boolean",
+						"description": "Whether the change started the instance's container. Stopping, deleting, and domain-only updates are not deployments."
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreibt2beltloqoy6x4vn454lgyjmubmx3aqie4zu37ckadticatxy4e",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"main": [],
+		"error": [],
+		"change": [],
+		"fromTo": [],
+		"deployment": []
+	}
+}

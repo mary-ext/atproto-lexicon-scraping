@@ -1,0 +1,358 @@
+{
+	"authority": "did:plc:mo7vq4jbioxwafy5zkcc3eux",
+	"schema": {
+		"lexicon": 1,
+		"id": "at.happyproto.server.getScriptMetrics",
+		"defs": {
+			"main": {
+				"type": "query",
+				"description": "How one of the caller's own instances' scripts ran in a window: every script that ran, or with trigger, one script's series. Customers only.",
+				"parameters": {
+					"type": "params",
+					"required": [
+						"id"
+					],
+					"properties": {
+						"id": {
+							"type": "string",
+							"description": "The instance's UUID."
+						},
+						"step": {
+							"type": "string",
+							"description": "With trigger: how wide each point is. 1m and 30m suit 1h and 24h; 1h and 1d suit 7d and 30d. Defaults to the window's own.",
+							"knownValues": [
+								"1m",
+								"30m",
+								"1h",
+								"1d"
+							]
+						},
+						"window": {
+							"type": "string",
+							"description": "How far back to read. 1h and 24h come from the instance's memory; 7d and 30d from what it stored, as far back as it keeps.",
+							"default": "1h",
+							"knownValues": [
+								"1h",
+								"24h",
+								"7d",
+								"30d"
+							]
+						},
+						"trigger": {
+							"type": "string",
+							"description": "One script's trigger, such as xrpc.query:com.example.getThing, at most 400 characters. With it, the reply is that script's series; without it, every script that ran."
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"description": "Without trigger, window, enabled and scripts. With it, window, step, enabled, script and points.",
+						"required": [
+							"window",
+							"enabled"
+						],
+						"properties": {
+							"step": {
+								"type": "string",
+								"description": "With trigger: how wide each point is.",
+								"knownValues": [
+									"1m",
+									"30m",
+									"1h",
+									"1d"
+								]
+							},
+							"points": {
+								"type": "array",
+								"description": "With trigger: the window in steps, oldest first.",
+								"items": {
+									"type": "ref",
+									"ref": "#point"
+								}
+							},
+							"script": {
+								"type": "ref",
+								"description": "With trigger: the script, over the whole window.",
+								"ref": "#seriesScript"
+							},
+							"window": {
+								"type": "string",
+								"knownValues": [
+									"1h",
+									"24h",
+									"7d",
+									"30d"
+								]
+							},
+							"enabled": {
+								"type": "boolean",
+								"description": "Whether the instance is recording metrics at all."
+							},
+							"scripts": {
+								"type": "array",
+								"description": "Without trigger: every script that ran in the window.",
+								"items": {
+									"type": "ref",
+									"ref": "#script"
+								}
+							},
+							"retentionDays": {
+								"type": "integer",
+								"description": "On 7d and 30d: how many days the instance keeps, so a longer window covers only that."
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "InvalidRequest",
+						"description": "The id is not a UUID, or the window, step or trigger is not one this method takes."
+					},
+					{
+						"name": "NotFound",
+						"description": "No such instance, or it is not the caller's. These are indistinguishable."
+					},
+					{
+						"name": "ScriptNotRun",
+						"description": "With trigger: that script has not run in the window."
+					},
+					{
+						"name": "MetricsUnavailable",
+						"description": "The instance is not running, or its host cannot be reached."
+					},
+					{
+						"name": "MetricsBusy",
+						"description": "Too many metrics reads are running for this instance or its host. Try again shortly."
+					},
+					{
+						"name": "MetricsTimeout",
+						"description": "The instance's HappyView did not answer in time. Try again shortly."
+					},
+					{
+						"name": "NotSupported",
+						"description": "The instance runs a HappyView too old to report its metrics. Upgrading it fixes this."
+					},
+					{
+						"name": "AuthRequired",
+						"description": "This endpoint requires an authenticated caller."
+					},
+					{
+						"name": "Forbidden",
+						"description": "The caller is not a HappyProto customer, or the provisioner refused them."
+					},
+					{
+						"name": "InvalidSlug",
+						"description": "Passed through from the provisioner."
+					},
+					{
+						"name": "SlugTaken",
+						"description": "Passed through from the provisioner."
+					},
+					{
+						"name": "NotEntitled",
+						"description": "Passed through from the provisioner."
+					},
+					{
+						"name": "InstanceLimit",
+						"description": "Passed through from the provisioner."
+					},
+					{
+						"name": "NoCapacity",
+						"description": "Passed through from the provisioner."
+					},
+					{
+						"name": "OperationInProgress",
+						"description": "Passed through from the provisioner."
+					},
+					{
+						"name": "AccountSuspended",
+						"description": "Passed through from the provisioner: staff have suspended the account."
+					},
+					{
+						"name": "PlanNotOffered",
+						"description": "Passed through from the provisioner: owners may not pick that plan themselves; it is available on request."
+					},
+					{
+						"name": "Upstream",
+						"description": "The provisioner is unreachable, not configured, or answered with an error it does not explain to callers."
+					}
+				]
+			},
+			"point": {
+				"type": "object",
+				"required": [
+					"start",
+					"runs",
+					"outcomes",
+					"wallUs"
+				],
+				"properties": {
+					"runs": {
+						"type": "integer"
+					},
+					"start": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"wallUs": {
+						"type": "ref",
+						"ref": "#percentiles"
+					},
+					"outcomes": {
+						"type": "ref",
+						"ref": "#outcomes"
+					}
+				}
+			},
+			"script": {
+				"type": "object",
+				"required": [
+					"trigger",
+					"kind",
+					"layer",
+					"runs",
+					"outcomes",
+					"wallUs"
+				],
+				"properties": {
+					"kind": {
+						"type": "string",
+						"description": "What fired it, such as xrpc_query, record_event or job."
+					},
+					"runs": {
+						"type": "integer"
+					},
+					"layer": {
+						"type": "string",
+						"description": "Where the script came from, such as project or dashboard."
+					},
+					"wallUs": {
+						"type": "ref",
+						"description": "Each run's wall time, start to finish.",
+						"ref": "#percentiles"
+					},
+					"trigger": {
+						"type": "string"
+					},
+					"outcomes": {
+						"type": "ref",
+						"ref": "#outcomes"
+					},
+					"memoryPeakBytes": {
+						"type": "integer",
+						"description": "The most memory one run used. Absent when no run measured it."
+					}
+				}
+			},
+			"outcomes": {
+				"type": "object",
+				"description": "How the runs ended, by outcome. Every outcome is present, 0 when none ended that way.",
+				"required": [
+					"ok",
+					"syntax",
+					"runtime",
+					"missingHandle",
+					"timeout",
+					"memory",
+					"trap",
+					"noInterpreter",
+					"error"
+				],
+				"properties": {
+					"ok": {
+						"type": "integer"
+					},
+					"trap": {
+						"type": "integer"
+					},
+					"error": {
+						"type": "integer"
+					},
+					"memory": {
+						"type": "integer"
+					},
+					"syntax": {
+						"type": "integer"
+					},
+					"runtime": {
+						"type": "integer"
+					},
+					"timeout": {
+						"type": "integer"
+					},
+					"missingHandle": {
+						"type": "integer"
+					},
+					"noInterpreter": {
+						"type": "integer"
+					}
+				}
+			},
+			"percentiles": {
+				"type": "object",
+				"description": "Durations in whole microseconds. A value nothing measured is absent; a point carries only p50, p95 and max.",
+				"properties": {
+					"max": {
+						"type": "integer"
+					},
+					"p50": {
+						"type": "integer"
+					},
+					"p95": {
+						"type": "integer"
+					},
+					"p99": {
+						"type": "integer"
+					},
+					"mean": {
+						"type": "integer"
+					}
+				}
+			},
+			"seriesScript": {
+				"type": "object",
+				"required": [
+					"trigger",
+					"kind",
+					"runs",
+					"outcomes",
+					"wallUs"
+				],
+				"properties": {
+					"kind": {
+						"type": "string"
+					},
+					"runs": {
+						"type": "integer"
+					},
+					"wallUs": {
+						"type": "ref",
+						"ref": "#percentiles"
+					},
+					"trigger": {
+						"type": "string"
+					},
+					"outcomes": {
+						"type": "ref",
+						"ref": "#outcomes"
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreifywfqiqj66nboh4hinjqevj7f5qfy6v274m2mg2rk4ownsp4zcla",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"main": [],
+		"point": [],
+		"script": [],
+		"outcomes": [],
+		"percentiles": [],
+		"seriesScript": []
+	}
+}

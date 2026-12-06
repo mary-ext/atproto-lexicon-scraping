@@ -1,0 +1,331 @@
+{
+	"authority": "did:plc:b63bmauox6z5rbibwrhxrdnw",
+	"schema": {
+		"lexicon": 1,
+		"id": "rsvp.atmo.rsvp.listRecords",
+		"defs": {
+			"main": {
+				"type": "query",
+				"description": "Query community.lexicon.calendar.rsvp records with filters",
+				"parameters": {
+					"type": "params",
+					"properties": {
+						"sort": {
+							"type": "string",
+							"description": "Field to sort by (default: time_us)",
+							"knownValues": [
+								"status",
+								"subjectUri"
+							]
+						},
+						"actor": {
+							"type": "string",
+							"format": "at-identifier",
+							"description": "Filter by DID or handle (triggers on-demand backfill)"
+						},
+						"limit": {
+							"type": "integer",
+							"default": 50,
+							"minimum": 1,
+							"maximum": 200
+						},
+						"order": {
+							"type": "string",
+							"description": "Sort direction (default: desc for dates/numbers/counts, asc for strings)",
+							"knownValues": [
+								"asc",
+								"desc"
+							]
+						},
+						"byUser": {
+							"type": "string",
+							"format": "did",
+							"description": "Only used with spaceUri — filter to records authored by this DID."
+						},
+						"cursor": {
+							"type": "string"
+						},
+						"status": {
+							"type": "string",
+							"description": "Filter by status"
+						},
+						"profiles": {
+							"type": "boolean",
+							"description": "Include profile + identity info keyed by DID"
+						},
+						"spaceUri": {
+							"type": "string",
+							"format": "at-uri",
+							"description": "If set, query records inside this permissioned space (requires service-auth JWT or a read-grant invite token)."
+						},
+						"subjectUri": {
+							"type": "string",
+							"description": "Filter by subject.uri"
+						},
+						"inviteToken": {
+							"type": "string",
+							"description": "Read-grant invite token for anonymous bearer access. Replaces JWT auth when supplied."
+						},
+						"hydrateEvent": {
+							"type": "boolean",
+							"description": "Embed the referenced event record"
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"records"
+						],
+						"properties": {
+							"cursor": {
+								"type": "string"
+							},
+							"records": {
+								"type": "array",
+								"items": {
+									"type": "ref",
+									"ref": "#record"
+								}
+							},
+							"profiles": {
+								"type": "array",
+								"items": {
+									"type": "ref",
+									"ref": "#profileEntry"
+								}
+							}
+						}
+					}
+				}
+			},
+			"record": {
+				"type": "object",
+				"required": [
+					"uri",
+					"did",
+					"collection",
+					"rkey",
+					"time_us"
+				],
+				"properties": {
+					"cid": {
+						"type": "string"
+					},
+					"did": {
+						"type": "string",
+						"format": "did"
+					},
+					"uri": {
+						"type": "string",
+						"format": "at-uri"
+					},
+					"rkey": {
+						"type": "string"
+					},
+					"event": {
+						"type": "ref",
+						"ref": "#refEventRecord"
+					},
+					"space": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "Present when the record was read from a permissioned space; its value is the space URI."
+					},
+					"record": {
+						"type": "ref",
+						"ref": "community.lexicon.calendar.rsvp#main"
+					},
+					"time_us": {
+						"type": "integer"
+					},
+					"collection": {
+						"type": "string",
+						"format": "nsid"
+					}
+				}
+			},
+			"profileEntry": {
+				"type": "object",
+				"required": [
+					"did"
+				],
+				"properties": {
+					"cid": {
+						"type": "string"
+					},
+					"did": {
+						"type": "string",
+						"format": "did"
+					},
+					"uri": {
+						"type": "string",
+						"format": "at-uri"
+					},
+					"rkey": {
+						"type": "string"
+					},
+					"handle": {
+						"type": "string"
+					},
+					"record": {
+						"type": "ref",
+						"ref": "#appBskyActorProfile"
+					},
+					"collection": {
+						"type": "string",
+						"format": "nsid"
+					}
+				}
+			},
+			"refEventRecord": {
+				"type": "object",
+				"required": [
+					"uri",
+					"did",
+					"collection",
+					"rkey",
+					"time_us"
+				],
+				"properties": {
+					"cid": {
+						"type": "string"
+					},
+					"did": {
+						"type": "string",
+						"format": "did"
+					},
+					"uri": {
+						"type": "string",
+						"format": "at-uri"
+					},
+					"rkey": {
+						"type": "string"
+					},
+					"space": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "Present when the record was read from a permissioned space."
+					},
+					"record": {
+						"type": "ref",
+						"ref": "community.lexicon.calendar.event#main"
+					},
+					"time_us": {
+						"type": "integer"
+					},
+					"collection": {
+						"type": "string",
+						"format": "nsid"
+					}
+				}
+			},
+			"appBskyActorProfile": {
+				"type": "object",
+				"properties": {
+					"avatar": {
+						"type": "blob",
+						"description": "Small image to be displayed next to posts from account. AKA, 'profile picture'",
+						"accept": [
+							"image/png",
+							"image/jpeg"
+						],
+						"maxSize": 1000000
+					},
+					"banner": {
+						"type": "blob",
+						"description": "Larger horizontal image to display behind profile view.",
+						"accept": [
+							"image/png",
+							"image/jpeg"
+						],
+						"maxSize": 1000000
+					},
+					"labels": {
+						"type": "union",
+						"description": "Self-label values, specific to the Bluesky application, on the overall account.",
+						"refs": [
+							"com.atproto.label.defs#selfLabels"
+						]
+					},
+					"website": {
+						"type": "string",
+						"format": "uri"
+					},
+					"pronouns": {
+						"type": "string",
+						"description": "Free-form pronouns text.",
+						"maxLength": 200,
+						"maxGraphemes": 20
+					},
+					"createdAt": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"pinnedPost": {
+						"type": "ref",
+						"ref": "com.atproto.repo.strongRef"
+					},
+					"description": {
+						"type": "string",
+						"description": "Free-form profile description text.",
+						"maxLength": 2560,
+						"maxGraphemes": 256
+					},
+					"displayName": {
+						"type": "string",
+						"maxLength": 640,
+						"maxGraphemes": 64
+					},
+					"joinedViaStarterPack": {
+						"type": "ref",
+						"ref": "com.atproto.repo.strongRef"
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreifddnmntzxcnn3hj43huyhuyz4x7wj75jggnbh6q4eqsiqy4knvlq",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"main": [
+			"com.atproto.label.defs",
+			"com.atproto.repo.strongRef",
+			"community.lexicon.calendar.event",
+			"community.lexicon.calendar.rsvp",
+			"community.lexicon.location.address",
+			"community.lexicon.location.fsq",
+			"community.lexicon.location.geo",
+			"community.lexicon.location.hthree"
+		],
+		"record": [
+			"com.atproto.repo.strongRef",
+			"community.lexicon.calendar.event",
+			"community.lexicon.calendar.rsvp",
+			"community.lexicon.location.address",
+			"community.lexicon.location.fsq",
+			"community.lexicon.location.geo",
+			"community.lexicon.location.hthree"
+		],
+		"profileEntry": [
+			"com.atproto.label.defs",
+			"com.atproto.repo.strongRef"
+		],
+		"refEventRecord": [
+			"community.lexicon.calendar.event",
+			"community.lexicon.location.address",
+			"community.lexicon.location.fsq",
+			"community.lexicon.location.geo",
+			"community.lexicon.location.hthree"
+		],
+		"appBskyActorProfile": [
+			"com.atproto.label.defs",
+			"com.atproto.repo.strongRef"
+		]
+	}
+}

@@ -1,0 +1,266 @@
+{
+	"authority": "did:plc:dqnwiguwsbb6uwrm7a2rsff2",
+	"schema": {
+		"lexicon": 1,
+		"id": "app.atmobb.forum.getStamps",
+		"defs": {
+			"main": {
+				"type": "query",
+				"description": "A forum's stamps: the admin-defined stamp records plus the generated network set. With actor, also that member's tray (every stamp they hold on this forum), the ids they currently wear, in order, and the topics they pinned to their profile page.",
+				"parameters": {
+					"type": "params",
+					"required": [
+						"forum"
+					],
+					"properties": {
+						"actor": {
+							"type": "string",
+							"format": "did",
+							"description": "A member whose tray and worn list to include."
+						},
+						"forum": {
+							"type": "string",
+							"format": "did"
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"stamps",
+							"network"
+						],
+						"properties": {
+							"tray": {
+								"type": "array",
+								"description": "Every stamp the actor holds on this forum. Present only when actor is given.",
+								"items": {
+									"type": "ref",
+									"ref": "#trayEntry"
+								}
+							},
+							"worn": {
+								"type": "array",
+								"description": "Ids from the tray the actor wears, in order. Present only when actor is given.",
+								"items": {
+									"type": "string",
+									"maxLength": 300
+								},
+								"maxLength": 6
+							},
+							"pinned": {
+								"type": "array",
+								"description": "At-uris the actor pinned to their profile page on this forum, from their newest membership record, in order. Unverified: the app checks each is the actor's own readable topic. Present only when actor is given.",
+								"items": {
+									"type": "string",
+									"format": "at-uri"
+								},
+								"maxLength": 4
+							},
+							"stamps": {
+								"type": "array",
+								"description": "Stamps the forum defined, as app.atmobb.forum.stamp records.",
+								"items": {
+									"type": "ref",
+									"ref": "#stampView"
+								}
+							},
+							"network": {
+								"type": "array",
+								"description": "The fixed network stamps every forum on this appview offers (first light, early days). Board and arrival defaults are per member and appear in the tray.",
+								"items": {
+									"type": "ref",
+									"ref": "#generatedStamp"
+								}
+							}
+						}
+					}
+				}
+			},
+			"stampView": {
+				"type": "object",
+				"description": "An admin-defined stamp. uri and cid let a by-hand award build its strongRef.",
+				"required": [
+					"uri",
+					"cid",
+					"name",
+					"look",
+					"trigger",
+					"createdAt"
+				],
+				"properties": {
+					"cid": {
+						"type": "string",
+						"format": "cid"
+					},
+					"uri": {
+						"type": "string",
+						"format": "at-uri"
+					},
+					"look": {
+						"type": "ref",
+						"ref": "app.atmobb.forum.stamp#look"
+					},
+					"name": {
+						"type": "string",
+						"maxLength": 240,
+						"maxGraphemes": 24
+					},
+					"trigger": {
+						"type": "ref",
+						"ref": "app.atmobb.forum.stamp#trigger"
+					},
+					"createdAt": {
+						"type": "string",
+						"format": "datetime"
+					}
+				}
+			},
+			"trayEntry": {
+				"type": "object",
+				"description": "One stamp a member holds. id is the stamp record's at-uri for an admin stamp or the fixed id of a generated one. uri, cid, and look are present for admin stamps and look for network stamps; a board default carries the board and its color so the app can draw it, and an arrival default carries via and sponsor.",
+				"required": [
+					"id",
+					"name",
+					"source"
+				],
+				"properties": {
+					"id": {
+						"type": "string",
+						"maxLength": 300
+					},
+					"cid": {
+						"type": "string",
+						"format": "cid"
+					},
+					"uri": {
+						"type": "string",
+						"format": "at-uri"
+					},
+					"via": {
+						"type": "string",
+						"description": "For an arrival stamp: how the member was accepted.",
+						"maxLength": 32,
+						"knownValues": [
+							"invite",
+							"application",
+							"founding"
+						]
+					},
+					"look": {
+						"type": "ref",
+						"ref": "app.atmobb.forum.stamp#look"
+					},
+					"name": {
+						"type": "string",
+						"maxLength": 240,
+						"maxGraphemes": 24
+					},
+					"board": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "For a board stamp: the board it marks."
+					},
+					"source": {
+						"type": "string",
+						"description": "How the member came to hold it: an admin-defined trigger, a default every member gets, the network set, or a by-hand award.",
+						"maxLength": 32,
+						"knownValues": [
+							"admin",
+							"default",
+							"network",
+							"byHand"
+						]
+					},
+					"sponsor": {
+						"type": "string",
+						"format": "did",
+						"description": "For an arrival stamp: who brought the member in."
+					},
+					"trigger": {
+						"type": "ref",
+						"ref": "app.atmobb.forum.stamp#trigger"
+					},
+					"boardColor": {
+						"type": "string",
+						"description": "For a board stamp: the board's six-digit hex color, when it has one.",
+						"maxLength": 7
+					},
+					"triggerBoardName": {
+						"type": "string",
+						"description": "The board name for an earned firstPostInBoard trigger."
+					}
+				}
+			},
+			"generatedStamp": {
+				"type": "object",
+				"description": "A stamp the network generates rather than an admin defining. Its id is fixed: atmobb:board:<board at-uri>, atmobb:arrival, atmobb:first-light, or atmobb:early-days.",
+				"required": [
+					"id",
+					"name",
+					"look"
+				],
+				"properties": {
+					"id": {
+						"type": "string",
+						"maxLength": 300
+					},
+					"via": {
+						"type": "string",
+						"description": "For an arrival stamp: how the member was accepted.",
+						"maxLength": 32,
+						"knownValues": [
+							"invite",
+							"application",
+							"founding"
+						]
+					},
+					"look": {
+						"type": "ref",
+						"ref": "app.atmobb.forum.stamp#look"
+					},
+					"name": {
+						"type": "string",
+						"maxLength": 240,
+						"maxGraphemes": 24
+					},
+					"board": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "For a board stamp: the board it marks."
+					},
+					"sponsor": {
+						"type": "string",
+						"format": "did",
+						"description": "For an arrival stamp: who brought the member in."
+					},
+					"trigger": {
+						"type": "ref",
+						"ref": "app.atmobb.forum.stamp#trigger"
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreidasfvfjnkrldsgawtdpv5zmlvoasewlxonvvekkefzgzmigryefi",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"main": [
+			"app.atmobb.forum.stamp"
+		],
+		"stampView": [
+			"app.atmobb.forum.stamp"
+		],
+		"trayEntry": [
+			"app.atmobb.forum.stamp"
+		],
+		"generatedStamp": [
+			"app.atmobb.forum.stamp"
+		]
+	}
+}

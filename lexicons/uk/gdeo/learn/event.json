@@ -1,0 +1,495 @@
+{
+	"authority": "did:plc:nyobcyqr4crkx7nisq5ts7dt",
+	"schema": {
+		"lexicon": 1,
+		"id": "uk.gdeo.learn.event",
+		"defs": {
+			"main": {
+				"type": "record",
+				"description": "학습 이벤트. xAPI statement를 임베드한다(제약 3번: 의미론은 표준 차용, 봉투만 자체 정의). ADR-0001: 비공개 기본이며 AppView 인덱싱 대상이 아니다.",
+				"key": "tid",
+				"record": {
+					"type": "object",
+					"required": [
+						"statement",
+						"recordedAt"
+					],
+					"properties": {
+						"node": {
+							"type": "string",
+							"maxLength": 300
+						},
+						"course": {
+							"type": "string",
+							"maxLength": 300
+						},
+						"statement": {
+							"type": "ref",
+							"ref": "#xapiStatement"
+						},
+						"recordedAt": {
+							"type": "string",
+							"format": "datetime",
+							"description": "봉투 필드. xAPI의 stored와 구분한다."
+						}
+					}
+				}
+			},
+			"verb": {
+				"type": "object",
+				"required": [
+					"id"
+				],
+				"properties": {
+					"id": {
+						"type": "string",
+						"format": "uri"
+					},
+					"display": {
+						"type": "unknown",
+						"description": "xAPI language map. **Lexicon에 열린 맵 타입이 없어 unknown으로 담는다** — 검증이 불가능해진다(S7 발견 2). 키는 RFC 5646 언어 태그."
+					}
+				}
+			},
+			"agent": {
+				"type": "object",
+				"description": "xAPI Agent/Group. **required를 두지 않는다** — xAPI 1.0.3은 objectType을 optional로 두고 IFI(mbox / mbox_sha1sum / openid / account) **정확히 하나**를 요구한다. Lexicon은 \"넷 중 정확히 하나\"를 표현할 수 없으므로 그 규칙은 변환기·검증기의 추가 규칙이다(2026-09-09 검토 지적: 이전 스키마는 objectType을 required로 만들어 유효한 xAPI actor를 거부하고, 식별자 없는 actor를 통과시켰다).",
+				"properties": {
+					"mbox": {
+						"type": "string",
+						"maxLength": 300
+					},
+					"name": {
+						"type": "string",
+						"maxLength": 300
+					},
+					"openid": {
+						"type": "string",
+						"format": "uri"
+					},
+					"account": {
+						"type": "ref",
+						"ref": "#agentAccount"
+					},
+					"objectType": {
+						"type": "string",
+						"enum": [
+							"Agent",
+							"Group"
+						]
+					},
+					"mbox_sha1sum": {
+						"type": "string",
+						"maxLength": 64
+					}
+				}
+			},
+			"score": {
+				"type": "object",
+				"description": "xAPI score. **정수 인코딩만으로는 무손실이 아니다**(S7 실측: 1/3 → 0.333, 0.8765 → 0.877). 원본 10진 문자열을 함께 보존해 왕복을 무손실로 만들고, 정수 필드는 질의·정렬용으로 둔다.",
+				"properties": {
+					"maxStr": {
+						"type": "string",
+						"maxLength": 32
+					},
+					"minStr": {
+						"type": "string",
+						"maxLength": 32
+					},
+					"rawStr": {
+						"type": "string",
+						"maxLength": 32
+					},
+					"maxScaled": {
+						"type": "integer",
+						"description": " 범위는 IEEE754 안전 정수(±2^53-1). 초과는 변환기가 실패로 보고한다.",
+						"minimum": -9007199254740991,
+						"maximum": 9007199254740991
+					},
+					"minScaled": {
+						"type": "integer",
+						"description": " 범위는 IEEE754 안전 정수(±2^53-1). 초과는 변환기가 실패로 보고한다.",
+						"minimum": -9007199254740991,
+						"maximum": 9007199254740991
+					},
+					"rawScaled": {
+						"type": "integer",
+						"description": "xAPI raw × 10^rawScaleExp. 범위는 IEEE754 안전 정수(±2^53-1). 초과는 변환기가 실패로 보고한다.",
+						"minimum": -9007199254740991,
+						"maximum": 9007199254740991
+					},
+					"scaledStr": {
+						"type": "string",
+						"description": "원본 10진 문자열. 왕복 복원의 근거다. 정수 필드보다 우선한다.",
+						"maxLength": 32
+					},
+					"rawScaleExp": {
+						"type": "integer",
+						"description": "raw/min/max에 적용한 10의 지수. 변환기는 고정값 6만 쓴다(`roundtrip.mjs` RAW_EXP). 스키마는 0~9를 허용하나 지수를 레코드마다 바꾸면 정수 필드 간 비교·정렬이 깨진다. 왕복 복원은 문자열 필드가 정본이다.",
+						"default": 0,
+						"minimum": 0,
+						"maximum": 9
+					},
+					"scaledMilli": {
+						"type": "integer",
+						"description": "xAPI scaled × 1000.",
+						"minimum": -1000,
+						"maximum": 1000
+					}
+				}
+			},
+			"result": {
+				"type": "object",
+				"description": "xAPI result. score는 소수이므로 **정수 스케일로 인코딩**한다(Lexicon에 float 없음). 원본 복원을 위해 스케일을 함께 기록한다.",
+				"properties": {
+					"score": {
+						"type": "ref",
+						"ref": "#score"
+					},
+					"success": {
+						"type": "boolean"
+					},
+					"duration": {
+						"type": "string",
+						"description": "ISO 8601 duration. 문자열이므로 무손실이다.",
+						"maxLength": 64
+					},
+					"response": {
+						"type": "string",
+						"maxLength": 10000
+					},
+					"completion": {
+						"type": "boolean"
+					},
+					"extensions": {
+						"type": "unknown"
+					},
+					"extensionsJson": {
+						"type": "string",
+						"description": "소수를 포함한 extensions는 atproto 데이터 모델(float 금지)에 담을 수 없다. JSON 문자열로 보존한다 — 무손실이지만 **검증·질의 불가**다. extensions와 배타적으로 쓴다.",
+						"maxLength": 20000
+					}
+				}
+			},
+			"context": {
+				"type": "object",
+				"properties": {
+					"team": {
+						"type": "ref",
+						"ref": "#agent"
+					},
+					"language": {
+						"type": "string",
+						"maxLength": 32
+					},
+					"platform": {
+						"type": "string",
+						"maxLength": 300
+					},
+					"revision": {
+						"type": "string",
+						"maxLength": 300
+					},
+					"statement": {
+						"type": "ref",
+						"ref": "#statementRef"
+					},
+					"extensions": {
+						"type": "unknown"
+					},
+					"instructor": {
+						"type": "ref",
+						"ref": "#agent"
+					},
+					"registration": {
+						"type": "string",
+						"maxLength": 64
+					},
+					"extensionsJson": {
+						"type": "string",
+						"description": "소수를 포함한 extensions는 atproto 데이터 모델(float 금지)에 담을 수 없다. JSON 문자열로 보존한다 — 무손실이지만 **검증·질의 불가**다. extensions와 배타적으로 쓴다.",
+						"maxLength": 20000
+					},
+					"contextActivities": {
+						"type": "ref",
+						"ref": "#contextActivities"
+					}
+				}
+			},
+			"activity": {
+				"type": "object",
+				"description": "xAPI object. **Activity만 지원한다**(위 objectType 설명 참조).",
+				"required": [
+					"id"
+				],
+				"properties": {
+					"id": {
+						"type": "string",
+						"maxLength": 500
+					},
+					"definition": {
+						"type": "ref",
+						"ref": "#activityDefinition"
+					},
+					"objectType": {
+						"type": "string",
+						"description": "이 def는 Activity만 표현한다. xAPI가 허용하는 Agent/Group/StatementRef/SubStatement는 필드 구조가 달라(Agent는 id 대신 IFI, SubStatement는 actor/verb/object를 갖고 id를 가질 수 없다) 이 def로 담을 수 없다. **지원하지 않는다**고 명시한다 — 이전 스키마는 enum이 4종을 광고하면서 id를 required로 두어 그 statement를 전부 거부했다(2026-09-09 검토 지적). 필요해지면 union + 별도 def로 분해하고 ADR-0007에 기록한다.",
+						"enum": [
+							"Activity"
+						]
+					}
+				}
+			},
+			"attachment": {
+				"type": "object",
+				"required": [
+					"usageType",
+					"display",
+					"contentType",
+					"length",
+					"sha2"
+				],
+				"properties": {
+					"sha2": {
+						"type": "string",
+						"maxLength": 128
+					},
+					"length": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"display": {
+						"type": "unknown",
+						"description": "language map — unknown"
+					},
+					"fileUrl": {
+						"type": "string",
+						"format": "uri"
+					},
+					"usageType": {
+						"type": "string",
+						"format": "uri"
+					},
+					"extensions": {
+						"type": "unknown",
+						"description": "IRI-keyed 열린 맵 — unknown"
+					},
+					"contentType": {
+						"type": "string",
+						"maxLength": 128
+					},
+					"description": {
+						"type": "unknown"
+					},
+					"extensionsJson": {
+						"type": "string",
+						"description": "동일. 2026-09-09 검토에서 이 경로에 필드가 없어 소수 인코딩이 불가능하다는 지적을 받아 추가.",
+						"maxLength": 20000
+					}
+				}
+			},
+			"agentAccount": {
+				"type": "object",
+				"required": [
+					"homePage",
+					"name"
+				],
+				"properties": {
+					"name": {
+						"type": "string",
+						"maxLength": 300
+					},
+					"homePage": {
+						"type": "string",
+						"format": "uri"
+					}
+				}
+			},
+			"statementRef": {
+				"type": "object",
+				"required": [
+					"objectType",
+					"id"
+				],
+				"properties": {
+					"id": {
+						"type": "string",
+						"maxLength": 64
+					},
+					"objectType": {
+						"type": "string",
+						"enum": [
+							"StatementRef"
+						]
+					}
+				}
+			},
+			"xapiStatement": {
+				"type": "object",
+				"description": "xAPI 1.0.3 statement. 필드 이름·구조를 표준 그대로 유지한다.",
+				"required": [
+					"actor",
+					"verb",
+					"object"
+				],
+				"properties": {
+					"id": {
+						"type": "string",
+						"description": "UUID.",
+						"maxLength": 64
+					},
+					"verb": {
+						"type": "ref",
+						"ref": "#verb"
+					},
+					"actor": {
+						"type": "ref",
+						"ref": "#agent"
+					},
+					"object": {
+						"type": "ref",
+						"ref": "#activity"
+					},
+					"result": {
+						"type": "ref",
+						"ref": "#result"
+					},
+					"stored": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"context": {
+						"type": "ref",
+						"ref": "#context"
+					},
+					"version": {
+						"type": "string",
+						"maxLength": 16
+					},
+					"timestamp": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"attachments": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#attachment"
+						},
+						"maxLength": 32
+					}
+				}
+			},
+			"contextActivities": {
+				"type": "object",
+				"properties": {
+					"other": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#activity"
+						},
+						"maxLength": 32
+					},
+					"parent": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#activity"
+						},
+						"maxLength": 32
+					},
+					"category": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#activity"
+						},
+						"maxLength": 32
+					},
+					"grouping": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#activity"
+						},
+						"maxLength": 32
+					}
+				}
+			},
+			"activityDefinition": {
+				"type": "object",
+				"properties": {
+					"name": {
+						"type": "unknown",
+						"description": "language map — unknown"
+					},
+					"type": {
+						"type": "string",
+						"format": "uri"
+					},
+					"moreInfo": {
+						"type": "string",
+						"format": "uri"
+					},
+					"extensions": {
+						"type": "unknown",
+						"description": "IRI-keyed 열린 맵 — unknown"
+					},
+					"description": {
+						"type": "unknown",
+						"description": "language map — unknown"
+					},
+					"extensionsJson": {
+						"type": "string",
+						"description": "소수를 포함한 extensions 보존용(ADR: atproto 데이터 모델은 float 금지). extensions와 배타적.",
+						"maxLength": 20000
+					},
+					"interactionType": {
+						"type": "string",
+						"enum": [
+							"true-false",
+							"choice",
+							"fill-in",
+							"long-fill-in",
+							"matching",
+							"performance",
+							"sequencing",
+							"likert",
+							"numeric",
+							"other"
+						]
+					},
+					"correctResponsesPattern": {
+						"type": "array",
+						"items": {
+							"type": "string",
+							"maxLength": 1000
+						},
+						"maxLength": 64
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreidupksvgnlejq4abovbcs22ncvivzynq2vza2fl3kqwvc2z5hluxe",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"main": [],
+		"verb": [],
+		"agent": [],
+		"score": [],
+		"result": [],
+		"context": [],
+		"activity": [],
+		"attachment": [],
+		"agentAccount": [],
+		"statementRef": [],
+		"xapiStatement": [],
+		"contextActivities": [],
+		"activityDefinition": []
+	}
+}

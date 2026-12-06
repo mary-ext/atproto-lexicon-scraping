@@ -1,0 +1,113 @@
+{
+	"authority": "did:plc:vjpkp7kuxs6iicilpqlibvl4",
+	"schema": {
+		"lexicon": 1,
+		"id": "at.rolld.defs",
+		"defs": {
+			"image": {
+				"type": "object",
+				"description": "A photo attached to a play (the board, the table, the scores). The blob lives in the user's own PDS (uploaded once via com.atproto.repo.uploadBlob), embedded here by ref — the same blob ref can also be embedded in a companion app.bsky.feed.post's app.bsky.embed.images without re-uploading. The photo is part of the play, not a standalone record (see DECISIONS D-33).",
+				"required": [
+					"image",
+					"alt"
+				],
+				"properties": {
+					"alt": {
+						"type": "string",
+						"description": "Alt text for accessibility. Required — also what Bluesky expects when the same blob is embedded in a post.",
+						"maxLength": 2000
+					},
+					"image": {
+						"type": "blob",
+						"description": "The image blob (≤1MB; resize/compress client-side before upload). Mirrors common atproto image limits.",
+						"accept": [
+							"image/jpeg",
+							"image/png",
+							"image/webp",
+							"image/gif"
+						],
+						"maxSize": 1000000
+					},
+					"aspectRatio": {
+						"type": "ref",
+						"description": "Optional pixel dimensions, so clients can lay out without loading the blob first (matches app.bsky.embed.images' aspectRatio).",
+						"ref": "#aspectRatio"
+					}
+				}
+			},
+			"player": {
+				"type": "object",
+				"description": "A participant in a play. At least one of did or displayName should be present. A did asserts identity but is NOT bidirectionally confirmed by the other party in v1.",
+				"properties": {
+					"did": {
+						"type": "string",
+						"format": "did",
+						"description": "The co-player's atproto identity, if known."
+					},
+					"score": {
+						"type": "integer",
+						"description": "This player's final score, if the game is scored."
+					},
+					"displayName": {
+						"type": "string",
+						"description": "Name for a player without (or instead of) a DID.",
+						"maxLength": 320
+					}
+				}
+			},
+			"gameRef": {
+				"type": "object",
+				"description": "A reference to a game by its BoardGameGeek id, PLUS a minimal denormalized snapshot of the game's name (and optionally year) captured at write time. The BGG id is rolld's permanent identity key (used for aggregation, the canonical URL, the rating rkey). The 'name' snapshot makes the record SELF-DESCRIBING: it stays human-meaningful even if BGG disappears, the hydration Worker is down, or a future AppView has never heard of BGG. The snapshot is 'what the user called the game when they logged it', not authoritative live metadata — current cover/weight/rating are still hydrated at display time via resolveGame(). This is the decentralization safeguard (see DECISIONS D-7, D-32): the id is for aggregation, the name is for durable meaning. Object (not bare string) also leaves room to add optional fields later (e.g. a 'catalog' discriminator) without a breaking change.",
+				"required": [
+					"id",
+					"name"
+				],
+				"properties": {
+					"id": {
+						"type": "string",
+						"description": "The BGG 'thing' id as a string (e.g. '174430'). The permanent identity key for aggregation.",
+						"maxLength": 64
+					},
+					"name": {
+						"type": "string",
+						"description": "Denormalized snapshot of the game's primary name at write time. Makes the record self-describing without a hydration round-trip and survives loss of the metadata source. Not treated as authoritative live metadata.",
+						"maxLength": 512
+					},
+					"yearPublished": {
+						"type": "integer",
+						"description": "Optional denormalized publication year snapshot, to disambiguate same-named games in display without hydration."
+					}
+				}
+			},
+			"aspectRatio": {
+				"type": "object",
+				"description": "Image dimensions in pixels (1:1 with app.bsky.embed.defs#aspectRatio shape).",
+				"required": [
+					"width",
+					"height"
+				],
+				"properties": {
+					"width": {
+						"type": "integer",
+						"minimum": 1
+					},
+					"height": {
+						"type": "integer",
+						"minimum": 1
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreig2kqqaivvyvj6vxcf57fwrhd2bewm4mekyqknq2rhzu3svo2dara",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"image": [],
+		"player": [],
+		"gameRef": [],
+		"aspectRatio": []
+	}
+}

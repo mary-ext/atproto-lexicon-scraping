@@ -1,0 +1,150 @@
+{
+	"authority": "did:plc:yqsg7znbbhfmj3a2nrpnaerk",
+	"schema": {
+		"lexicon": 1,
+		"id": "dev.knotless.comment",
+		"description": "A comment on a pull, an issue or a gist. With a verdict it is a review of a pull; with a line, a comment on lines of a pull's diff, starting a thread there; with a reply, an answer in such a thread. A comment on a gist has none of these.",
+		"defs": {
+			"main": {
+				"type": "record",
+				"description": "Kept in the commenter's account; for a private repository, in their repo inside the repository's space.",
+				"key": "tid",
+				"record": {
+					"type": "object",
+					"required": [
+						"repo",
+						"subject",
+						"body",
+						"createdAt"
+					],
+					"properties": {
+						"body": {
+							"type": "string",
+							"description": "Markdown.",
+							"maxLength": 20000
+						},
+						"line": {
+							"type": "ref",
+							"description": "For a comment on a pull's diff, the lines it is on, in the file as it was at `commit` on that side.",
+							"ref": "#lineRef"
+						},
+						"repo": {
+							"type": "ref",
+							"description": "The repository the pull or issue is on, or the gist.",
+							"ref": "dev.knotless.defs#repoRef"
+						},
+						"reply": {
+							"type": "string",
+							"format": "at-uri",
+							"description": "The dev.knotless.comment, with a `line`, whose thread this answers. An answer has no `line` of its own."
+						},
+						"commit": {
+							"type": "string",
+							"description": "The hex object ID of the head commit a review looked at, or that a comment's `line` is in.",
+							"minLength": 40,
+							"maxLength": 64
+						},
+						"facets": {
+							"type": "array",
+							"description": "The accounts its body mentions, by where: written as it is, from each `@handle` outside code and links.",
+							"items": {
+								"type": "ref",
+								"ref": "dev.knotless.defs#facet"
+							},
+							"maxLength": 50
+						},
+						"review": {
+							"type": "string",
+							"format": "at-uri",
+							"description": "The review, a dev.knotless.comment, this was sent with as one of its line comments, all in one write."
+						},
+						"subject": {
+							"type": "string",
+							"format": "at-uri",
+							"description": "The dev.knotless.pull or dev.knotless.issue commented on, or, for a gist, its dev.knotless.repo record."
+						},
+						"verdict": {
+							"type": "string",
+							"description": "Present on a review of a pull: `approve`, or `changes` to ask for changes. Readers take each reviewer's latest as where they stand, and none from the pull's author.",
+							"maxLength": 64,
+							"knownValues": [
+								"approve",
+								"changes"
+							]
+						},
+						"createdAt": {
+							"type": "string",
+							"format": "datetime"
+						},
+						"dismisses": {
+							"type": "string",
+							"format": "at-uri",
+							"description": "The review, a dev.knotless.comment with a verdict on the same pull, this dismisses, its body saying why. From the repository's owner or a collaborator, the review stops counting toward the pull's reviews, for or against it, until its reviewer reviews again; one from anyone else changes nothing."
+						},
+						"updatedAt": {
+							"type": "string",
+							"format": "datetime",
+							"description": "When its author last changed its body."
+						},
+						"attachments": {
+							"type": "array",
+							"description": "What it carries beside its body: the pictures the body shows. Kinds unknown to a reader are passed over, and kept by a client changing it.",
+							"items": {
+								"type": "union",
+								"refs": [
+									"dev.knotless.defs#image"
+								]
+							},
+							"maxLength": 32
+						}
+					}
+				}
+			},
+			"lineRef": {
+				"type": "object",
+				"description": "Lines of a file in a pull's diff, as GitHub's review comments name them.",
+				"required": [
+					"path",
+					"line"
+				],
+				"properties": {
+					"line": {
+						"type": "integer",
+						"description": "The last line commented on, counting from 1.",
+						"minimum": 1
+					},
+					"path": {
+						"type": "string",
+						"description": "The file's path on the side commented on.",
+						"maxLength": 1024
+					},
+					"side": {
+						"type": "string",
+						"description": "`new`, the side the pull brings in, or `old`, the side it leaves, for lines it removes. Absent, `new`.",
+						"maxLength": 16,
+						"knownValues": [
+							"old",
+							"new"
+						]
+					},
+					"startLine": {
+						"type": "integer",
+						"description": "The first, for more than one line; no later than `line`.",
+						"minimum": 1
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreiebg2qijmkbmbpeh5vv2z2cbr6p5g3hejkpiodezoycqcodxstopy",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"main": [
+			"dev.knotless.defs"
+		],
+		"lineRef": []
+	}
+}

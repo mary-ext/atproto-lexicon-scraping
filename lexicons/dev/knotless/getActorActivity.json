@@ -1,0 +1,161 @@
+{
+	"authority": "did:plc:yqsg7znbbhfmj3a2nrpnaerk",
+	"schema": {
+		"lexicon": 1,
+		"id": "dev.knotless.getActorActivity",
+		"description": "How much an account did on each day, as an appview has indexed it.",
+		"defs": {
+			"main": {
+				"type": "query",
+				"description": "How much an account did on each day since a time, by kind, as an appview has indexed it, and its repositories' pushes: when each was last pushed to, and how often on each of those days. Days are dates in the zone `tz`, and only days with something done are listed. Repositories and accounts taken down count for nothing. No authentication needed; asked with a service token or the pages' session cookie by the account itself, or by a member of its private repositories, those it may read are among `repos` too, and the answer is the asker's alone.",
+				"parameters": {
+					"type": "params",
+					"required": [
+						"actor"
+					],
+					"properties": {
+						"tz": {
+							"type": "string",
+							"description": "The IANA time zone whose days are counted, as `America/New_York`; UTC if not given or not known.",
+							"maxLength": 64
+						},
+						"actor": {
+							"type": "string",
+							"format": "did",
+							"description": "The account."
+						},
+						"since": {
+							"type": "string",
+							"format": "datetime",
+							"description": "The first day counted is the one this falls on in `tz`; a year before now if not given."
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"days",
+							"repos"
+						],
+						"properties": {
+							"days": {
+								"type": "array",
+								"description": "Oldest first.",
+								"items": {
+									"type": "ref",
+									"ref": "#dayView"
+								}
+							},
+							"repos": {
+								"type": "array",
+								"description": "Each of the account's repositories ever pushed to, by name.",
+								"items": {
+									"type": "ref",
+									"ref": "#repoActivity"
+								}
+							}
+						}
+					}
+				}
+			},
+			"dayView": {
+				"type": "object",
+				"description": "What the account did on one day.",
+				"required": [
+					"day"
+				],
+				"properties": {
+					"day": {
+						"type": "string",
+						"description": "The date in `tz`, as YYYY-MM-DD."
+					},
+					"pulls": {
+						"type": "integer",
+						"description": "Pulls it opened.",
+						"minimum": 0
+					},
+					"repos": {
+						"type": "integer",
+						"description": "Repositories it made.",
+						"minimum": 0
+					},
+					"issues": {
+						"type": "integer",
+						"description": "Issues it opened.",
+						"minimum": 0
+					},
+					"pushes": {
+						"type": "integer",
+						"description": "Refs it moved, made or deleted, one for each claim.",
+						"minimum": 0
+					},
+					"comments": {
+						"type": "integer",
+						"description": "Comments it wrote.",
+						"minimum": 0
+					}
+				}
+			},
+			"repoDay": {
+				"type": "object",
+				"description": "The pushes to a repository on one day.",
+				"required": [
+					"day",
+					"pushes"
+				],
+				"properties": {
+					"day": {
+						"type": "string",
+						"description": "The date in `tz`, as YYYY-MM-DD."
+					},
+					"pushes": {
+						"type": "integer",
+						"description": "Refs moved, made or deleted.",
+						"minimum": 1
+					}
+				}
+			},
+			"repoActivity": {
+				"type": "object",
+				"description": "The pushes to one of the account's repositories.",
+				"required": [
+					"name",
+					"pushedAt",
+					"days"
+				],
+				"properties": {
+					"days": {
+						"type": "array",
+						"description": "The days since `since` it was pushed to, oldest first.",
+						"items": {
+							"type": "ref",
+							"ref": "#repoDay"
+						}
+					},
+					"name": {
+						"type": "string",
+						"description": "The repository's name: its record key."
+					},
+					"pushedAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "When it was last pushed to, ever."
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreibskpgthejiykke457heusnxytcnwitzswu5enelufe6zp762rcva",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"main": [],
+		"dayView": [],
+		"repoDay": [],
+		"repoActivity": []
+	}
+}

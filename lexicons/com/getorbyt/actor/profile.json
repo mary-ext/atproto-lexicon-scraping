@@ -1,0 +1,281 @@
+{
+	"authority": "did:plc:2xrqztnmzlckb3xfuuukupso",
+	"schema": {
+		"lexicon": 1,
+		"id": "com.getorbyt.actor.profile",
+		"defs": {
+			"main": {
+				"type": "record",
+				"description": "The account's Orbyt profile, separate from its profile on any connected network. Every field is optional: an absent field falls back to the network profile, so an account that never edits here still renders. The profile's colours and app preferences stay in com.getorbyt.profile; how each Highlight box looks is here, with the boxes.",
+				"key": "literal:self",
+				"record": {
+					"type": "object",
+					"properties": {
+						"avatar": {
+							"type": "blob",
+							"description": "Square avatar image. Animated GIFs loop in supporting clients.",
+							"accept": [
+								"image/gif",
+								"image/png",
+								"image/jpeg",
+								"image/webp"
+							],
+							"maxSize": 3000000
+						},
+						"banner": {
+							"type": "blob",
+							"accept": [
+								"image/gif",
+								"image/png",
+								"image/jpeg",
+								"image/webp"
+							],
+							"maxSize": 3000000
+						},
+						"boxStyles": {
+							"type": "array",
+							"description": "How the account styled its boxes, one entry per box id. A box without one keeps the default look.",
+							"items": {
+								"type": "ref",
+								"ref": "#boxStyle"
+							},
+							"maxLength": 40
+						},
+						"createdAt": {
+							"type": "string",
+							"format": "datetime"
+						},
+						"updatedAt": {
+							"type": "string",
+							"format": "datetime"
+						},
+						"avatarVideo": {
+							"type": "blob",
+							"description": "Optional silent looping MP4 rendition of the avatar.",
+							"accept": [
+								"video/mp4"
+							],
+							"maxSize": 3000000
+						},
+						"customBoxes": {
+							"type": "array",
+							"description": "Boxes the account wrote itself. Each is listed in profileBoxes as `custom:` and its id.",
+							"items": {
+								"type": "ref",
+								"ref": "#customBox"
+							},
+							"maxLength": 8
+						},
+						"description": {
+							"type": "string",
+							"maxLength": 2560,
+							"maxGraphemes": 256
+						},
+						"displayName": {
+							"type": "string",
+							"maxLength": 640,
+							"maxGraphemes": 64
+						},
+						"profileBoxes": {
+							"type": "array",
+							"description": "The boxes on the second page of the profile header, in order, by the ids com.getorbyt.actor.defs#profileBox gives them. A box not listed is hidden, including one added after this was written. Absent: the service's default boxes.",
+							"items": {
+								"type": "string",
+								"maxLength": 640
+							},
+							"maxLength": 40
+						},
+						"showNetworkLink": {
+							"type": "boolean",
+							"description": "Whether Orbyt links this profile to the account's profile on the connected network.",
+							"default": true
+						},
+						"networkFollowImport": {
+							"type": "string",
+							"description": "How the account's follows on the connected network become Orbyt follows. `continuous` follows each network follow who joins Orbyt, until the account unfollows them here. An unrecognised value means off.",
+							"default": "off",
+							"knownValues": [
+								"off",
+								"once",
+								"continuous"
+							]
+						}
+					}
+				}
+			},
+			"sticker": {
+				"type": "object",
+				"description": "An image placed on the box: one of the account's own stickers or a photo. The box's edge crops it.",
+				"required": [
+					"x",
+					"y",
+					"size"
+				],
+				"properties": {
+					"x": {
+						"type": "integer",
+						"description": "Centre, thousandths of the box's width.",
+						"minimum": 0,
+						"maximum": 1000
+					},
+					"y": {
+						"type": "integer",
+						"description": "Centre, thousandths of the box's height.",
+						"minimum": 0,
+						"maximum": 1000
+					},
+					"size": {
+						"type": "integer",
+						"description": "Width and height, thousandths of the box's height.",
+						"minimum": 100,
+						"maximum": 2000
+					},
+					"image": {
+						"type": "blob",
+						"description": "Required in practice: a sticker without an image draws nothing.",
+						"accept": [
+							"image/png",
+							"image/webp",
+							"image/gif"
+						],
+						"maxSize": 1000000
+					},
+					"rotation": {
+						"type": "integer",
+						"description": "Degrees, clockwise.",
+						"minimum": -180,
+						"maximum": 180
+					}
+				}
+			},
+			"boxStyle": {
+				"type": "object",
+				"required": [
+					"box"
+				],
+				"properties": {
+					"box": {
+						"type": "string",
+						"description": "The box's id, as profileBoxes lists it.",
+						"maxLength": 640
+					},
+					"fill": {
+						"type": "blob",
+						"description": "A photo or GIF that fills the box behind its words.",
+						"accept": [
+							"image/png",
+							"image/jpeg",
+							"image/webp",
+							"image/gif"
+						],
+						"maxSize": 1000000
+					},
+					"size": {
+						"type": "string",
+						"description": "Fit is as wide as its words, wide the whole row, tall half a row and two rows high. Unknown sizes are fit.",
+						"knownValues": [
+							"fit",
+							"wide",
+							"tall"
+						]
+					},
+					"label": {
+						"type": "ref",
+						"ref": "#textPlacement"
+					},
+					"value": {
+						"type": "ref",
+						"ref": "#textPlacement"
+					},
+					"outline": {
+						"type": "string",
+						"description": "`#RRGGBB` for a line around the box's edge. Absent: no line.",
+						"maxLength": 7
+					},
+					"sticker": {
+						"type": "ref",
+						"ref": "#sticker"
+					},
+					"textColor": {
+						"type": "string",
+						"description": "`#RRGGBB` for the label and words. Any colour: readers who ask for more contrast get a readable shade of it, and a pair under 1.5:1 is read as that shade for everyone.",
+						"maxLength": 7
+					},
+					"background": {
+						"type": "string",
+						"description": "`#RRGGBB`. Any colour; see textColor.",
+						"maxLength": 7
+					}
+				}
+			},
+			"customBox": {
+				"type": "object",
+				"description": "A box the account wrote: a short label over what it says.",
+				"required": [
+					"id",
+					"value"
+				],
+				"properties": {
+					"id": {
+						"type": "string",
+						"description": "A record key (TID) the account made for the box; its box id is `custom:` and this.",
+						"maxLength": 64
+					},
+					"link": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "An app.bsky.actor.link record in the account's repository the box opens. The link lives on the network profile, so it shows there too; a box whose link record is gone shows without one."
+					},
+					"label": {
+						"type": "string",
+						"maxLength": 200,
+						"maxGraphemes": 20
+					},
+					"value": {
+						"type": "string",
+						"maxLength": 400,
+						"maxGraphemes": 40
+					}
+				}
+			},
+			"textPlacement": {
+				"type": "object",
+				"description": "Where a line of the box sits, by its centre, in thousandths of the box's width and height, and its size.",
+				"required": [
+					"x",
+					"y"
+				],
+				"properties": {
+					"x": {
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 1000
+					},
+					"y": {
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 1000
+					},
+					"size": {
+						"type": "integer",
+						"description": "Points. Absent: the line's default size.",
+						"minimum": 14,
+						"maximum": 56
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreic37i2umy35offloc67ujxwmgtifx7xfonydauj4vavxmhjruonou",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"main": [],
+		"sticker": [],
+		"boxStyle": [],
+		"customBox": [],
+		"textPlacement": []
+	}
+}

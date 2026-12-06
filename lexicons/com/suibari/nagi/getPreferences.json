@@ -1,0 +1,545 @@
+{
+	"authority": "did:plc:uixgxpiqf4i63p6rgpu7ytmx",
+	"schema": {
+		"lexicon": 1,
+		"id": "com.suibari.nagi.getPreferences",
+		"defs": {
+			"main": {
+				"type": "query",
+				"description": "端末をまたいで同期する本人の設定（既読位置、お気に入り絵文字、フィードタブ、投稿・翻訳言語、コンテンツ表示、通知、最後のブックマークフォルダ）を返す。他ユーザーからは参照できない。",
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"readPositions",
+							"emojiFavorites"
+						],
+						"properties": {
+							"diaryDay": {
+								"type": "ref",
+								"ref": "#diaryDay"
+							},
+							"feedTabs": {
+								"type": "array",
+								"description": "フィードのタブ。表示順そのまま。",
+								"items": {
+									"type": "ref",
+									"ref": "#feedTab"
+								},
+								"maxLength": 16
+							},
+							"replyFreq": {
+								"type": "integer",
+								"description": "botたんからの返信確率（0〜100%）。Bluesky側のfreq設定と共用。",
+								"minimum": 0,
+								"maximum": 100
+							},
+							"adventRead": {
+								"type": "ref",
+								"description": "今年のアドベントカレンダーの既読と、開封演出を見終えた自分のカードの日。",
+								"ref": "#adventRead"
+							},
+							"replyLength": {
+								"type": "string",
+								"description": "Nagiの通常の投稿・返信へのbotたんの返事の長さ。未設定はnormal。",
+								"knownValues": [
+									"short",
+									"normal",
+									"long"
+								]
+							},
+							"tagFavorites": {
+								"type": "array",
+								"description": "お気に入りタグ。# を除いた小文字の正規形で、表示順そのまま。",
+								"items": {
+									"type": "string",
+									"maxLength": 64
+								},
+								"maxLength": 32
+							},
+							"preferredName": {
+								"type": "string",
+								"description": "botたんに呼んでほしい名前。省略時は未設定＝表示名で呼ばれる。",
+								"maxLength": 120,
+								"maxGraphemes": 40
+							},
+							"readPositions": {
+								"type": "array",
+								"items": {
+									"type": "ref",
+									"ref": "#readPosition"
+								}
+							},
+							"emojiFavorites": {
+								"type": "array",
+								"description": "お気に入り絵文字パレット。表示順そのまま。要素は #unicodeFavorite または #customFavorite。",
+								"items": {
+									"type": "unknown"
+								},
+								"maxLength": 32
+							},
+							"feedTabsUpdatedAt": {
+								"type": "string",
+								"format": "datetime",
+								"description": "省略時は、この利用者がまだ一度もタブをカスタムしていないことを表す（クライアントは既定タブを使う）。"
+							},
+							"chronicleReadYears": {
+								"type": "array",
+								"description": "年ごとの既読ハッシュ。過去の版は蓄積せず、現在の年表内容と一致する版だけを保存する。",
+								"items": {
+									"type": "ref",
+									"ref": "com.suibari.nagi.getChronicle#readYear"
+								}
+							},
+							"languagePreferences": {
+								"type": "ref",
+								"ref": "#languagePreferences"
+							},
+							"lastBookmarkFolderId": {
+								"type": "string",
+								"maxLength": 64
+							},
+							"moderationPreferences": {
+								"type": "ref",
+								"ref": "#moderationPreferences"
+							},
+							"tagFavoritesUpdatedAt": {
+								"type": "string",
+								"format": "datetime",
+								"description": "省略時は、この利用者のお気に入りタグがまだ一度も同期されていないことを表す。"
+							},
+							"emojiFavoritesUpdatedAt": {
+								"type": "string",
+								"format": "datetime",
+								"description": "省略時は、この利用者のお気に入りがまだ一度も同期されていないことを表す。"
+							},
+							"notificationPreferences": {
+								"type": "ref",
+								"ref": "#notificationPreferences"
+							},
+							"lastBookmarkFolderUpdatedAt": {
+								"type": "string",
+								"format": "datetime"
+							},
+							"languagePreferencesUpdatedAt": {
+								"type": "string",
+								"format": "datetime"
+							},
+							"moderationPreferencesUpdatedAt": {
+								"type": "string",
+								"format": "datetime"
+							},
+							"notificationPreferencesUpdatedAt": {
+								"type": "string",
+								"format": "datetime",
+								"description": "省略時は、この利用者がまだ一度も通知設定を保存していないことを表す（すべて既定）。"
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "AuthRequired"
+					}
+				]
+			},
+			"feedTab": {
+				"type": "object",
+				"description": "フィードのタブ1枚。必要なフィールドは kind ごとに異なる（list / custom は source、hashtag / search は query、bsky は uri または source=following）。",
+				"required": [
+					"id",
+					"kind"
+				],
+				"properties": {
+					"id": {
+						"type": "string",
+						"maxLength": 64
+					},
+					"uri": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "kind が bsky のときの app.bsky.feed.generator の AT-URI。source が following なら持たない。",
+						"maxLength": 512
+					},
+					"kind": {
+						"type": "string",
+						"maxLength": 32,
+						"knownValues": [
+							"list",
+							"global",
+							"custom",
+							"hashtag",
+							"search",
+							"bsky"
+						]
+					},
+					"label": {
+						"type": "string",
+						"description": "表示名のスナップショット。権威は query / uri 側。",
+						"maxLength": 64
+					},
+					"query": {
+						"type": "string",
+						"description": "kind が search のときは自由文の保存クエリ、hashtag のときはタグ（先頭の # を除いた小文字）。",
+						"maxLength": 128
+					},
+					"source": {
+						"type": "string",
+						"description": "kind が list / custom のときの参照先（list=home, custom=recommended。affirmation は旧クライアントが書く値で、recommended として読む）。kind が bsky のときは following（Bluesky のホームタイムライン）だけを取り、uri と排他。",
+						"maxLength": 32,
+						"knownValues": [
+							"home",
+							"recommended",
+							"affirmation",
+							"following"
+						]
+					}
+				}
+			},
+			"diaryDay": {
+				"type": "object",
+				"description": "日記の「1日」を決める設定。本人にだけ返す。PDS レコードには書かない。",
+				"required": [
+					"startHour",
+					"current"
+				],
+				"properties": {
+					"current": {
+						"type": "ref",
+						"ref": "#diaryDayCurrent"
+					},
+					"pending": {
+						"type": "ref",
+						"ref": "#diaryDayPending"
+					},
+					"startHour": {
+						"type": "integer",
+						"description": "本人が選んだ区切りの時刻（18〜23, 0〜6）。既定は22。",
+						"minimum": 0,
+						"maximum": 23
+					},
+					"manualTimezone": {
+						"type": "string",
+						"description": "本人が選んだタイムゾーン。あれば自動検出より優先する。",
+						"maxLength": 64
+					},
+					"detectedTimezone": {
+						"type": "string",
+						"description": "Nagi を開いたときにブラウザから届いたタイムゾーン。",
+						"maxLength": 64
+					}
+				}
+			},
+			"adventRead": {
+				"type": "object",
+				"required": [
+					"year",
+					"lastSeenDay",
+					"openedDays"
+				],
+				"properties": {
+					"year": {
+						"type": "integer"
+					},
+					"openedDays": {
+						"type": "array",
+						"items": {
+							"type": "integer"
+						},
+						"maxLength": 25
+					},
+					"lastSeenDay": {
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 25
+					}
+				}
+			},
+			"readPosition": {
+				"type": "object",
+				"description": "「ここまで読んだ」位置。新旧の比較は (indexedAt, uri) の辞書順で行う。",
+				"required": [
+					"section",
+					"indexedAt",
+					"uri"
+				],
+				"properties": {
+					"uri": {
+						"type": "string",
+						"format": "at-uri",
+						"maxLength": 2048
+					},
+					"section": {
+						"type": "string",
+						"maxLength": 32,
+						"knownValues": [
+							"bot",
+							"community",
+							"list",
+							"channels",
+							"news"
+						]
+					},
+					"indexedAt": {
+						"type": "string",
+						"format": "datetime"
+					}
+				}
+			},
+			"customFavorite": {
+				"type": "object",
+				"description": "Bluemoji のスナップショット。url などは表示のたびに再解決されるので、権威は uri のみ。",
+				"required": [
+					"kind",
+					"emoji"
+				],
+				"properties": {
+					"kind": {
+						"type": "string",
+						"const": "custom"
+					},
+					"emoji": {
+						"type": "unknown"
+					}
+				}
+			},
+			"diaryDayCurrent": {
+				"type": "object",
+				"description": "今開いている日に使っている設定。effectiveFrom はその設定が有効になった日（言語からの推定のままなら省略）。",
+				"required": [
+					"timezone",
+					"startHour"
+				],
+				"properties": {
+					"timezone": {
+						"type": "string",
+						"maxLength": 64
+					},
+					"startHour": {
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 23
+					},
+					"effectiveFrom": {
+						"type": "string",
+						"maxLength": 10
+					}
+				}
+			},
+			"diaryDayPending": {
+				"type": "object",
+				"description": "まだ有効になっていない変更。effectiveFrom の日の日記から反映される。",
+				"required": [
+					"timezone",
+					"startHour",
+					"effectiveFrom"
+				],
+				"properties": {
+					"timezone": {
+						"type": "string",
+						"maxLength": 64
+					},
+					"startHour": {
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 23
+					},
+					"effectiveFrom": {
+						"type": "string",
+						"maxLength": 10
+					}
+				}
+			},
+			"unicodeFavorite": {
+				"type": "object",
+				"required": [
+					"kind",
+					"emoji"
+				],
+				"properties": {
+					"kind": {
+						"type": "string",
+						"const": "unicode"
+					},
+					"emoji": {
+						"type": "string",
+						"maxLength": 64
+					}
+				}
+			},
+			"languagePreferences": {
+				"type": "object",
+				"required": [
+					"post",
+					"translation",
+					"provider",
+					"autoTranslate"
+				],
+				"properties": {
+					"post": {
+						"type": "string",
+						"maxLength": 16
+					},
+					"provider": {
+						"type": "string",
+						"knownValues": [
+							"kagi",
+							"deepl",
+							"google"
+						]
+					},
+					"translation": {
+						"type": "string",
+						"maxLength": 16
+					},
+					"autoTranslate": {
+						"type": "boolean"
+					}
+				}
+			},
+			"moderationPreferences": {
+				"type": "object",
+				"required": [
+					"automatic",
+					"selfAi",
+					"selfNsfw"
+				],
+				"properties": {
+					"selfAi": {
+						"type": "string",
+						"knownValues": [
+							"warn",
+							"hide",
+							"ignore"
+						]
+					},
+					"selfNsfw": {
+						"type": "string",
+						"knownValues": [
+							"warn",
+							"hide",
+							"ignore"
+						]
+					},
+					"automatic": {
+						"type": "string",
+						"knownValues": [
+							"warn",
+							"hide",
+							"ignore"
+						]
+					}
+				}
+			},
+			"notificationPreference": {
+				"type": "object",
+				"description": "list は通知欄に出すか、push はプッシュ通知するか。",
+				"required": [
+					"list",
+					"push"
+				],
+				"properties": {
+					"list": {
+						"type": "boolean"
+					},
+					"push": {
+						"type": "boolean"
+					}
+				}
+			},
+			"notificationPreferences": {
+				"type": "object",
+				"description": "通知の種別ごとの設定。Bluesky の app.bsky.notification.defs#preferences に倣う。省略したカテゴリは list / push とも true。botInteraction は botたんからの返信・メンション・リアクション（その3種別では人からのものと分けて扱う）。seasonal は季節の特別なお知らせ（アドベントカレンダーなど期間限定の催し）。bluesky で始まるカテゴリは Bluesky の通知の Push で、省略時は list / push とも false。list は使わない。",
+				"properties": {
+					"gift": {
+						"type": "ref",
+						"ref": "#notificationPreference"
+					},
+					"mood": {
+						"type": "ref",
+						"ref": "#notificationPreference"
+					},
+					"diary": {
+						"type": "ref",
+						"ref": "#notificationPreference"
+					},
+					"reply": {
+						"type": "ref",
+						"ref": "#notificationPreference"
+					},
+					"mention": {
+						"type": "ref",
+						"ref": "#notificationPreference"
+					},
+					"analysis": {
+						"type": "ref",
+						"ref": "#notificationPreference"
+					},
+					"reaction": {
+						"type": "ref",
+						"ref": "#notificationPreference"
+					},
+					"seasonal": {
+						"type": "ref",
+						"ref": "#notificationPreference"
+					},
+					"chronicle": {
+						"type": "ref",
+						"ref": "#notificationPreference"
+					},
+					"blueskyLike": {
+						"type": "ref",
+						"ref": "#notificationPreference"
+					},
+					"blueskyQuote": {
+						"type": "ref",
+						"ref": "#notificationPreference"
+					},
+					"blueskyReply": {
+						"type": "ref",
+						"ref": "#notificationPreference"
+					},
+					"blueskyFollow": {
+						"type": "ref",
+						"ref": "#notificationPreference"
+					},
+					"blueskyRepost": {
+						"type": "ref",
+						"ref": "#notificationPreference"
+					},
+					"blueskyMention": {
+						"type": "ref",
+						"ref": "#notificationPreference"
+					},
+					"botInteraction": {
+						"type": "ref",
+						"ref": "#notificationPreference"
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreiht2kpm5g4twf2ufzlwb2my72jvher3cttzicr42pd3kck5ajbjze",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"main": [
+			"com.suibari.nagi.getChronicle"
+		],
+		"feedTab": [],
+		"diaryDay": [],
+		"adventRead": [],
+		"readPosition": [],
+		"customFavorite": [],
+		"diaryDayCurrent": [],
+		"diaryDayPending": [],
+		"unicodeFavorite": [],
+		"languagePreferences": [],
+		"moderationPreferences": [],
+		"notificationPreference": [],
+		"notificationPreferences": []
+	}
+}

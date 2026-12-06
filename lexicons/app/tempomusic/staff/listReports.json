@@ -1,0 +1,131 @@
+{
+	"authority": "did:plc:pxsuqmultto34oks44m2lgxm",
+	"schema": {
+		"lexicon": 1,
+		"id": "app.tempomusic.staff.listReports",
+		"defs": {
+			"main": {
+				"type": "query",
+				"description": "Cursored listing of moderation reports for the queue view. Filterable by status, subject type, reason, reporter, and subject author. Sorted by (created_at DESC, id DESC). Requires the caller to be an active moderator (any role).",
+				"parameters": {
+					"type": "params",
+					"properties": {
+						"limit": {
+							"type": "integer",
+							"default": 50,
+							"minimum": 1,
+							"maximum": 100
+						},
+						"cursor": {
+							"type": "string",
+							"description": "Opaque pagination cursor returned by a previous call.",
+							"maxLength": 1024
+						},
+						"status": {
+							"type": "string",
+							"description": "Filter reports to a single status. Wire values of app.tempomusic.staff.defs#reportStatus, inlined because lexicon `params` cannot use `ref`. Omit to return all statuses.",
+							"maxLength": 100,
+							"knownValues": [
+								"open",
+								"underReview",
+								"actioned",
+								"dismissed"
+							]
+						},
+						"reasonType": {
+							"type": "string",
+							"description": "Wire values of app.tempomusic.moderation.defs#reasonType, inlined because lexicon `params` cannot use `ref`.",
+							"maxLength": 100,
+							"knownValues": [
+								"copyright",
+								"impersonation",
+								"spam",
+								"harassment",
+								"sexual",
+								"violence",
+								"selfHarm",
+								"misinformation",
+								"other"
+							]
+						},
+						"subjectDid": {
+							"type": "string",
+							"format": "did",
+							"description": "Filter to reports against this actor DID, via the reports.subject_did denormalization: matches both account-subject reports targeting this DID AND post/reply-subject reports against content authored by this DID."
+						},
+						"subjectUri": {
+							"type": "string",
+							"format": "at-uri",
+							"description": "Filter to reports filed against this exact post/reply at-uri (reports.subject_uri). Complements subjectDid for the report-detail cross-link: every report on the same subject."
+						},
+						"reporterDid": {
+							"type": "string",
+							"format": "did"
+						},
+						"subjectType": {
+							"type": "string",
+							"description": "Filter to a single subject type.",
+							"maxLength": 100,
+							"knownValues": [
+								"post",
+								"reply",
+								"account"
+							]
+						},
+						"createdAfter": {
+							"type": "string",
+							"format": "datetime"
+						},
+						"createdBefore": {
+							"type": "string",
+							"format": "datetime"
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"items"
+						],
+						"properties": {
+							"items": {
+								"type": "array",
+								"items": {
+									"type": "ref",
+									"ref": "app.tempomusic.staff.defs#reportView"
+								}
+							},
+							"cursor": {
+								"type": "string",
+								"maxLength": 1024
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "Forbidden",
+						"description": "Caller is not an active moderator."
+					},
+					{
+						"name": "InvalidCursor",
+						"description": "The cursor parameter was malformed or referenced state inconsistent with the rest of the filter set."
+					}
+				]
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreihbjqnsrmo4fvcjevuq5rmn2u5spugv2dudj2ti3uldpmud5qqkba",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"main": [
+			"app.tempomusic.moderation.defs",
+			"app.tempomusic.staff.defs"
+		]
+	}
+}

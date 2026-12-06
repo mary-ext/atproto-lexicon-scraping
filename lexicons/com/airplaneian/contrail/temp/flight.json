@@ -1,0 +1,214 @@
+{
+	"authority": "did:plc:5jsivedaksbcc4n2epiegflk",
+	"schema": {
+		"lexicon": 1,
+		"id": "com.airplaneian.contrail.temp.flight",
+		"defs": {
+			"main": {
+				"type": "record",
+				"description": "An assertion that a particular flight existed, rather than a personal log entry about the author. Only 'createdAt' is required. Every other field is optional, and absent means unknown or not applicable rather than empty or zero. The exception is 'relationship', where absent means no claim is being made. Records of the same flight written by different people are expected, so write the identifying fields consistently. Any kind of flying is in scope, and origin may equal destination.",
+				"key": "tid",
+				"record": {
+					"type": "object",
+					"required": [
+						"createdAt"
+					],
+					"properties": {
+						"date": {
+							"type": "string",
+							"description": "Calendar date of departure at the origin, as 'YYYY-MM-DD'. Part of the identity key with 'operator' and 'flightNumber'. Must agree with any departure timestamp.",
+							"maxLength": 10
+						},
+						"seat": {
+							"type": "string",
+							"description": "Seat occupied, as a string, for example '14C'.",
+							"maxLength": 16
+						},
+						"cabin": {
+							"type": "string",
+							"description": "Cabin or class of service. An open string in lower camel case; the known values are not exhaustive.",
+							"maxLength": 64,
+							"knownValues": [
+								"economy",
+								"premiumEconomy",
+								"business",
+								"first"
+							]
+						},
+						"notes": {
+							"type": "string",
+							"description": "Free-text note. Public as soon as the record is written, and copies may persist after the record is deleted. Do not put booking references or other credentials here.",
+							"maxLength": 10000,
+							"maxGraphemes": 1000
+						},
+						"route": {
+							"type": "string",
+							"description": "The route as filed, written as the flight plan expressed it, for example 'SSTIK2 SSTIK Q90 AVOSE'. Free text, not normalised and not reliable for matching. This is the planned route, not the flown track: a track belongs in a surveillance archive, which 'icao24' and a departure time are enough to query.",
+							"maxLength": 1000
+						},
+						"icao24": {
+							"type": "string",
+							"description": "The airframe's 24-bit ICAO address, six lowercase hexadecimal characters. With an actual departure time this is the identity key for flights with no flight number.",
+							"maxLength": 8
+						},
+						"origin": {
+							"type": "ref",
+							"description": "Where the flight departed. May equal 'destination'; local flights are ordinary.",
+							"ref": "com.airplaneian.contrail.temp.defs#place"
+						},
+						"source": {
+							"type": "string",
+							"description": "Short identifier for the tool or dataset that wrote this record, for example 'flighty', 'manual', or 'adsb'.",
+							"maxLength": 64
+						},
+						"status": {
+							"type": "string",
+							"description": "How the flight concluded. Absent means unknown, so write 'normal' explicitly when the flight operated as planned.",
+							"maxLength": 32,
+							"knownValues": [
+								"normal",
+								"cancelled",
+								"diverted"
+							]
+						},
+						"callsign": {
+							"type": "string",
+							"description": "The flight identification the aircraft broadcast, uppercase and exactly as transmitted. Holds the whole callsign, never a fragment of one. May be an operator designator followed by a flight number, a registration, or a string with no internal structure.",
+							"maxLength": 16
+						},
+						"operator": {
+							"type": "string",
+							"description": "ICAO designator of the agency that operated the flight, three letters, uppercase. Not airlines only: 'UAL', 'FDX', 'RCH'. Use 'operatorName' where no designator exists.",
+							"maxLength": 8
+						},
+						"sourceId": {
+							"type": "string",
+							"description": "That tool's own identifier for this flight. Kept in the record body rather than the record key, so a record can be corrected without becoming a new one. Meaningful only with 'source'.",
+							"maxLength": 512
+						},
+						"createdAt": {
+							"type": "string",
+							"format": "datetime",
+							"description": "When this record was written, not when the flight happened. Explicit UTC offset, no fractional seconds."
+						},
+						"destination": {
+							"type": "ref",
+							"description": "Where the flight arrived, or was intended to arrive if it was cancelled. If it diverted, this stays the intended destination and 'diversionAirport' holds where it landed.",
+							"ref": "com.airplaneian.contrail.temp.defs#place"
+						},
+						"aircraftType": {
+							"type": "string",
+							"description": "Free-text aircraft type as the source expressed it, for example 'Boeing 737-800'. Not normalised and not reliable for matching. Several distinct ICAO designators can share one marketing name.",
+							"maxLength": 128
+						},
+						"flightNumber": {
+							"type": "string",
+							"description": "The operating agency's flight number, as a string. Digits only, without the operator prefix.",
+							"maxLength": 16
+						},
+						"operatorName": {
+							"type": "string",
+							"description": "Free-text name of the operating agency, for operators with no ICAO designator. Not reliable for matching. This is who flew the aircraft, which is often not who owns it.",
+							"maxLength": 128
+						},
+						"registration": {
+							"type": "string",
+							"description": "Registration or tail number, uppercase with no hyphens or spaces, so that 'G-VBOW' and 'GVBOW' are one aircraft. Military and state identifiers go here too.",
+							"maxLength": 16
+						},
+						"relationship": {
+							"type": "string",
+							"description": "The author's connection to this flight. Absent means no claim is being made, unlike every other field where absent means unknown. An open string: the known values are not exhaustive.",
+							"maxLength": 64,
+							"knownValues": [
+								"passenger",
+								"pic",
+								"sic",
+								"student",
+								"instructor",
+								"crew",
+								"observer"
+							]
+						},
+						"actualLanding": {
+							"type": "string",
+							"format": "datetime",
+							"description": "Actual 'on' time, wheels on. Explicit UTC offset, no fractional seconds."
+						},
+						"actualTakeoff": {
+							"type": "string",
+							"format": "datetime",
+							"description": "Actual 'off' time, wheels off. Explicit UTC offset, no fractional seconds."
+						},
+						"registeredOwner": {
+							"type": "string",
+							"description": "Free-text name of the party the airframe is registered to. Often a trust or holding company, and frequently not the operator.",
+							"maxLength": 128
+						},
+						"diversionAirport": {
+							"type": "ref",
+							"description": "Where the flight actually landed, when that was not 'destination'. Present only when 'status' is 'diverted'.",
+							"ref": "com.airplaneian.contrail.temp.defs#place"
+						},
+						"marketingAirline": {
+							"type": "string",
+							"description": "ICAO designator of the airline that sold the flight, when it differs from 'operator'. Codeshares only.",
+							"maxLength": 8
+						},
+						"scheduledLanding": {
+							"type": "string",
+							"format": "datetime",
+							"description": "Scheduled 'on' time, wheels on. Explicit UTC offset, no fractional seconds."
+						},
+						"scheduledTakeoff": {
+							"type": "string",
+							"format": "datetime",
+							"description": "Scheduled 'off' time, wheels off. Explicit UTC offset, no fractional seconds."
+						},
+						"actualGateArrival": {
+							"type": "string",
+							"format": "datetime",
+							"description": "Actual 'in' time, reaching the gate or parking position. Explicit UTC offset, no fractional seconds."
+						},
+						"icaoTypeDesignator": {
+							"type": "string",
+							"description": "ICAO aircraft type designator, for example 'B77W'.",
+							"maxLength": 8
+						},
+						"actualGateDeparture": {
+							"type": "string",
+							"format": "datetime",
+							"description": "Actual 'out' time, leaving the gate or parking position. Explicit UTC offset, no fractional seconds."
+						},
+						"scheduledGateArrival": {
+							"type": "string",
+							"format": "datetime",
+							"description": "Scheduled 'in' time, reaching the gate or parking position. Explicit UTC offset, no fractional seconds."
+						},
+						"marketingFlightNumber": {
+							"type": "string",
+							"description": "Flight number under which the flight was sold, when it differs from 'flightNumber'.",
+							"maxLength": 16
+						},
+						"scheduledGateDeparture": {
+							"type": "string",
+							"format": "datetime",
+							"description": "Scheduled 'out' time, leaving the gate or parking position. Explicit UTC offset, no fractional seconds."
+						}
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreid4imiocylexoy22uk2vbs54kzr65abo3slrvmbqrdkwats6mqehi",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"main": [
+			"com.airplaneian.contrail.temp.defs",
+			"community.lexicon.location.geo"
+		]
+	}
+}

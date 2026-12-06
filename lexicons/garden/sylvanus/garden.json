@@ -1,0 +1,203 @@
+{
+	"authority": "did:plc:quasugbmxrvizzcurs2rcs43",
+	"schema": {
+		"lexicon": 1,
+		"id": "garden.sylvanus.garden",
+		"description": "A Sylvanus garden on someone's account. The garden itself is the copy file it points to; this record stays small, for lists of gardens and visits.",
+		"defs": {
+			"gift": {
+				"type": "object",
+				"description": "A Gift in a garden: the plant, and who gave it when.",
+				"properties": {
+					"giver": {
+						"type": "string",
+						"description": "The giver's DID, or empty when they weren't signed in."
+					},
+					"plant": {
+						"type": "integer",
+						"description": "The plant's id in the game's plants.json.",
+						"minimum": 1
+					},
+					"givenAt": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"giverName": {
+						"type": "string",
+						"description": "The giver's name when they gave it."
+					}
+				}
+			},
+			"main": {
+				"type": "record",
+				"description": "Keyed by the save's guid, lower case. The official account keys event gardens by their event's id.",
+				"key": "any",
+				"record": {
+					"type": "object",
+					"properties": {
+						"copy": {
+							"type": "blob",
+							"description": "The garden copy: the whole garden, gzipped JSON.",
+							"accept": [
+								"application/gzip"
+							],
+							"maxSize": 4194304
+						},
+						"guid": {
+							"type": "string",
+							"description": "The save's guid, so the owner's game knows which of its gardens this is."
+						},
+						"name": {
+							"type": "string",
+							"description": "The garden's name, as its owner typed it."
+						},
+						"size": {
+							"type": "integer",
+							"description": "Tiles across.",
+							"minimum": 0
+						},
+						"biome": {
+							"type": "string",
+							"description": "The biome's id in the game's biomes.json."
+						},
+						"gifts": {
+							"type": "array",
+							"description": "The Gifts in the garden, which every visitor gets.",
+							"items": {
+								"type": "ref",
+								"ref": "#gift"
+							}
+						},
+						"rules": {
+							"type": "ref",
+							"description": "Who may plant, when shared. Missing means only the owner.",
+							"ref": "#plantRules"
+						},
+						"shared": {
+							"type": "boolean",
+							"description": "Friends may garden here, under rules. Otherwise it's for visiting only."
+						},
+						"picture": {
+							"type": "blob",
+							"description": "A picture of the garden.",
+							"accept": [
+								"image/jpeg",
+								"image/png"
+							]
+						},
+						"location": {
+							"type": "string",
+							"description": "The real-world location's id within that biome."
+						},
+						"createdAt": {
+							"type": "string",
+							"format": "datetime"
+						},
+						"updatedAt": {
+							"type": "string",
+							"format": "datetime"
+						},
+						"plantCount": {
+							"type": "integer",
+							"description": "How many plants it has, for lists of gardens.",
+							"minimum": 0
+						},
+						"copyVersion": {
+							"type": "integer",
+							"description": "The copy file's version. A game that doesn't know it shows the garden as too new.",
+							"minimum": 0
+						},
+						"gameVersion": {
+							"type": "string",
+							"description": "The version of the game that wrote it."
+						}
+					}
+				}
+			},
+			"plantRules": {
+				"type": "object",
+				"description": "Who may plant in a shared garden. Anyone matching an allow rule may plant unless a keep-out rule matches them; blocked accounts are always kept out. An unknown allow rule is ignored; an unknown keep-out rule keeps everyone out.",
+				"properties": {
+					"allow": {
+						"type": "array",
+						"description": "Allow rules ticked. The owner may always plant; an empty list means only them.",
+						"items": {
+							"type": "string",
+							"knownValues": [
+								"added",
+								"mutuals",
+								"followers",
+								"following",
+								"list",
+								"starterPack",
+								"followersOf",
+								"pastGardeners",
+								"anyone"
+							]
+						}
+					},
+					"lists": {
+						"type": "array",
+						"description": "For 'list': the owner's Bluesky lists.",
+						"items": {
+							"type": "string",
+							"format": "at-uri"
+						}
+					},
+					"labels": {
+						"type": "array",
+						"description": "For 'labelled': the moderation labels that keep an account out.",
+						"items": {
+							"type": "string"
+						}
+					},
+					"keepOut": {
+						"type": "array",
+						"description": "Keep-out rules ticked.",
+						"items": {
+							"type": "string",
+							"knownValues": [
+								"blocked",
+								"blockLists",
+								"notHere",
+								"newAccounts",
+								"labelled"
+							]
+						}
+					},
+					"followersOf": {
+						"type": "array",
+						"description": "For 'followersOf': the accounts whose followers may plant.",
+						"items": {
+							"type": "string",
+							"format": "did"
+						}
+					},
+					"starterPacks": {
+						"type": "array",
+						"description": "For 'starterPack': the owner's starter packs.",
+						"items": {
+							"type": "string",
+							"format": "at-uri"
+						}
+					},
+					"minAccountDays": {
+						"type": "integer",
+						"description": "For 'newAccounts': accounts younger than this many days are kept out.",
+						"minimum": 0
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreia3mfriueh2kxbjqj57zqpzxdw4x5ruvlxge4qhv326kfq7fxz7jm",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"gift": [],
+		"main": [],
+		"plantRules": []
+	}
+}

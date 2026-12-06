@@ -1,25 +1,12 @@
 {
 	"authority": "did:web:lexicon.atcr.io",
 	"schema": {
+		"lexicon": 1,
 		"id": "io.atcr.hold.subscribeScanJobs",
 		"defs": {
 			"main": {
 				"type": "subscription",
-				"errors": [
-					{
-						"name": "InvalidSecret",
-						"description": "Scanner shared secret is invalid"
-					}
-				],
-				"message": {
-					"schema": {
-						"refs": [
-							"#scanJob",
-							"#scanResult"
-						],
-						"type": "union"
-					}
-				},
+				"description": "Subscribe to vulnerability scan jobs via WebSocket. Scanners connect to receive pending scan jobs and send back results. Authenticated via shared secret (query parameter or X-Scanner-Secret header).",
 				"parameters": {
 					"type": "params",
 					"properties": {
@@ -29,21 +16,36 @@
 						},
 						"workers": {
 							"type": "integer",
-							"maximum": 32,
+							"description": "How many scans this scanner runs concurrently. The hold keeps this many jobs in flight for the connection. Omitted or unusable means one.",
 							"minimum": 1,
-							"description": "How many scans this scanner runs concurrently. The hold keeps this many jobs in flight for the connection. Omitted or unusable means one."
+							"maximum": 32
 						},
 						"instance": {
 							"type": "string",
-							"maxLength": 64,
-							"description": "Stable identity of the scanner process, sent on every connect. A scanner that reconnects with the same value resumes the jobs it was holding when the connection dropped, instead of having them offered to another scanner. Omitted means the hold assigns a per-connection identity and the scanner's in-flight work is reclaimed rather than resumed."
+							"description": "Stable identity of the scanner process, sent on every connect. A scanner that reconnects with the same value resumes the jobs it was holding when the connection dropped, instead of having them offered to another scanner. Omitted means the hold assigns a per-connection identity and the scanner's in-flight work is reclaimed rather than resumed.",
+							"maxLength": 64
 						}
 					}
 				},
-				"description": "Subscribe to vulnerability scan jobs via WebSocket. Scanners connect to receive pending scan jobs and send back results. Authenticated via shared secret (query parameter or X-Scanner-Secret header)."
+				"message": {
+					"schema": {
+						"type": "union",
+						"refs": [
+							"#scanJob",
+							"#scanResult"
+						]
+					}
+				},
+				"errors": [
+					{
+						"name": "InvalidSecret",
+						"description": "Scanner shared secret is invalid"
+					}
+				]
 			},
 			"scanJob": {
 				"type": "object",
+				"description": "A scan job dispatched from hold to scanner. Sent as a JSON WebSocket message.",
 				"required": [
 					"type",
 					"seq",
@@ -60,19 +62,19 @@
 					},
 					"tag": {
 						"type": "string",
-						"maxLength": 256,
-						"description": "Optional tag that triggered the scan"
+						"description": "Optional tag that triggered the scan",
+						"maxLength": 256
 					},
 					"type": {
 						"type": "string",
-						"const": "scan_job",
+						"description": "Message type discriminator",
 						"maxLength": 32,
-						"description": "Message type discriminator"
+						"const": "scan_job"
 					},
 					"digest": {
 						"type": "string",
-						"maxLength": 128,
-						"description": "Manifest digest (e.g., sha256:abc123...)"
+						"description": "Manifest digest (e.g., sha256:abc123...)",
+						"maxLength": 128
 					},
 					"holdDid": {
 						"type": "string",
@@ -90,19 +92,19 @@
 					},
 					"repository": {
 						"type": "string",
-						"maxLength": 256,
-						"description": "Repository name (e.g., myapp)"
+						"description": "Repository name (e.g., myapp)",
+						"maxLength": 256
 					},
 					"holdEndpoint": {
 						"type": "string",
 						"format": "uri",
 						"description": "HTTP endpoint of the hold for blob downloads"
 					}
-				},
-				"description": "A scan job dispatched from hold to scanner. Sent as a JSON WebSocket message."
+				}
 			},
 			"scanResult": {
 				"type": "object",
+				"description": "A scan result sent from scanner back to hold. Sent as a JSON WebSocket message.",
 				"required": [
 					"type",
 					"digest",
@@ -111,42 +113,41 @@
 				"properties": {
 					"sbom": {
 						"type": "bytes",
-						"maxLength": 104857600,
-						"description": "SBOM blob (SPDX JSON format, max 100MB)"
+						"description": "SBOM blob (SPDX JSON format, max 100MB)",
+						"maxLength": 104857600
 					},
 					"type": {
 						"type": "string",
-						"const": "scan_result",
+						"description": "Message type discriminator",
 						"maxLength": 32,
-						"description": "Message type discriminator"
+						"const": "scan_result"
 					},
 					"error": {
 						"type": "string",
-						"maxLength": 1024,
-						"description": "Error message if scan failed"
+						"description": "Error message if scan failed",
+						"maxLength": 1024
 					},
 					"digest": {
 						"type": "string",
-						"maxLength": 128,
-						"description": "Manifest digest that was scanned"
+						"description": "Manifest digest that was scanned",
+						"maxLength": 128
 					},
 					"summary": {
-						"ref": "#vulnSummary",
 						"type": "ref",
-						"description": "Vulnerability count summary"
+						"description": "Vulnerability count summary",
+						"ref": "#vulnSummary"
 					},
 					"vulnReport": {
 						"type": "bytes",
-						"maxLength": 104857600,
-						"description": "Grype vulnerability report blob (JSON, max 100MB)"
+						"description": "Grype vulnerability report blob (JSON, max 100MB)",
+						"maxLength": 104857600
 					},
 					"scannerVersion": {
 						"type": "string",
-						"maxLength": 64,
-						"description": "Scanner version string"
+						"description": "Scanner version string",
+						"maxLength": 64
 					}
-				},
-				"description": "A scan result sent from scanner back to hold. Sent as a JSON WebSocket message."
+				}
 			},
 			"vulnSummary": {
 				"type": "object",
@@ -160,36 +161,36 @@
 				"properties": {
 					"low": {
 						"type": "integer",
-						"minimum": 0,
-						"description": "Count of low severity vulnerabilities"
+						"description": "Count of low severity vulnerabilities",
+						"minimum": 0
 					},
 					"high": {
 						"type": "integer",
-						"minimum": 0,
-						"description": "Count of high severity vulnerabilities"
+						"description": "Count of high severity vulnerabilities",
+						"minimum": 0
 					},
 					"total": {
 						"type": "integer",
-						"minimum": 0,
-						"description": "Total vulnerability count"
+						"description": "Total vulnerability count",
+						"minimum": 0
 					},
 					"medium": {
 						"type": "integer",
-						"minimum": 0,
-						"description": "Count of medium severity vulnerabilities"
+						"description": "Count of medium severity vulnerabilities",
+						"minimum": 0
 					},
 					"critical": {
 						"type": "integer",
-						"minimum": 0,
-						"description": "Count of critical severity vulnerabilities"
+						"description": "Count of critical severity vulnerabilities",
+						"minimum": 0
 					}
 				}
 			}
 		},
-		"$type": "com.atproto.lexicon.schema",
-		"lexicon": 1
+		"$type": "com.atproto.lexicon.schema"
 	},
 	"meta": {
+		"cid": "bafyreiba5mul5r3bljixvyr2ibgbxts6qpwu5o4j64ivatlthcetdcno4m",
 		"indexedAt": 1789441430653
 	},
 	"references": {

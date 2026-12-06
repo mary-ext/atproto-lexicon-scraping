@@ -1,0 +1,258 @@
+{
+	"authority": "did:plc:qy5pluw2bsuq2x6albsgkvx3",
+	"schema": {
+		"lexicon": 1,
+		"id": "app.thesocialwire.articleDraft.defs",
+		"defs": {
+			"payload": {
+				"type": "object",
+				"description": "Private article content, at most 524288 UTF-8 JSON bytes in total; title/body/excerpt/path/publication identifiers reject NUL. String limits are enforced in UTF-8 bytes by the service. No local cache or sync revisions are included. Publication/scheduling fields only describe explicit user actions, never cause them.",
+				"required": [
+					"id",
+					"title",
+					"markdown",
+					"excerpt",
+					"path",
+					"tags",
+					"publicationUri",
+					"createdAt",
+					"updatedAt",
+					"assets"
+				],
+				"properties": {
+					"id": {
+						"type": "string",
+						"description": "Canonical lowercase UUID. This private identifier is not a PDS record.",
+						"minLength": 36,
+						"maxLength": 36
+					},
+					"path": {
+						"type": "string"
+					},
+					"tags": {
+						"type": "array",
+						"items": {
+							"type": "string",
+							"maxLength": 256
+						},
+						"maxLength": 100
+					},
+					"title": {
+						"type": "string"
+					},
+					"assets": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "app.thesocialwire.articleDraft.defs#localAsset"
+						},
+						"maxLength": 200
+					},
+					"excerpt": {
+						"type": "string"
+					},
+					"markdown": {
+						"type": "string"
+					},
+					"createdAt": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"updatedAt": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"scheduleUri": {
+						"type": "string",
+						"minLength": 1,
+						"maxLength": 4096
+					},
+					"coverAssetId": {
+						"type": "string",
+						"description": "Canonical lowercase UUID. This private identifier is not a PDS record.",
+						"minLength": 36,
+						"maxLength": 36
+					},
+					"publishedUri": {
+						"type": "string",
+						"minLength": 1,
+						"maxLength": 4096
+					},
+					"publicationUri": {
+						"type": "string"
+					},
+					"scheduleRecordKey": {
+						"type": "string",
+						"minLength": 1,
+						"maxLength": 4096
+					},
+					"publicationClaimId": {
+						"type": "string",
+						"description": "Canonical lowercase UUID. This private identifier is not a PDS record.",
+						"minLength": 36,
+						"maxLength": 36
+					},
+					"publishingRecordKey": {
+						"type": "string",
+						"description": "Private pending explicit Publish lock. Requires publicationClaimId; never copied into a PDS record.",
+						"minLength": 1,
+						"maxLength": 4096
+					}
+				}
+			},
+			"document": {
+				"type": "object",
+				"description": "Owner-private snapshot. Live results contain draft with matching id; deletion tombstones omit draft and contain no attachments. Tombstones cannot be overwritten to resurrect a draft.",
+				"required": [
+					"draftId",
+					"revision",
+					"deleted",
+					"mutationId",
+					"updatedAt",
+					"attachments"
+				],
+				"properties": {
+					"draft": {
+						"type": "ref",
+						"ref": "app.thesocialwire.articleDraft.defs#payload"
+					},
+					"deleted": {
+						"type": "boolean"
+					},
+					"draftId": {
+						"type": "string",
+						"description": "Canonical lowercase UUID. This private identifier is not a PDS record.",
+						"minLength": 36,
+						"maxLength": 36
+					},
+					"revision": {
+						"type": "integer",
+						"minimum": 1
+					},
+					"updatedAt": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"mutationId": {
+						"type": "string",
+						"description": "Canonical lowercase UUID. This private identifier is not a PDS record.",
+						"minLength": 36,
+						"maxLength": 36
+					},
+					"attachments": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "app.thesocialwire.articleDraft.defs#attachmentBinding"
+						},
+						"maxLength": 200
+					}
+				}
+			},
+			"localAsset": {
+				"type": "object",
+				"description": "Original image metadata. Byte length is bounded to 1000000 by the service, with a ready owner-private photo binding required for every asset.",
+				"required": [
+					"id",
+					"alt",
+					"width",
+					"height",
+					"mimeType",
+					"name"
+				],
+				"properties": {
+					"id": {
+						"type": "string",
+						"description": "Canonical lowercase UUID. This private identifier is not a PDS record.",
+						"minLength": 36,
+						"maxLength": 36
+					},
+					"alt": {
+						"type": "string"
+					},
+					"name": {
+						"type": "string",
+						"minLength": 1,
+						"maxLength": 1024
+					},
+					"width": {
+						"type": "integer",
+						"minimum": 1,
+						"maximum": 100000
+					},
+					"height": {
+						"type": "integer",
+						"minimum": 1,
+						"maximum": 100000
+					},
+					"mimeType": {
+						"type": "string",
+						"enum": [
+							"image/jpeg",
+							"image/png",
+							"image/gif",
+							"image/webp"
+						]
+					}
+				}
+			},
+			"attachmentRef": {
+				"type": "object",
+				"required": [
+					"localAssetId",
+					"assetId"
+				],
+				"properties": {
+					"assetId": {
+						"type": "string",
+						"description": "Canonical lowercase UUID. This private identifier is not a PDS record.",
+						"minLength": 36,
+						"maxLength": 36
+					},
+					"localAssetId": {
+						"type": "string",
+						"description": "Canonical lowercase UUID. This private identifier is not a PDS record.",
+						"minLength": 36,
+						"maxLength": 36
+					}
+				}
+			},
+			"attachmentBinding": {
+				"type": "object",
+				"description": "Ready owner-private photo only; asset kind must be photo, byteLength at most 1000000, with name and MIME matching the local asset descriptor.",
+				"required": [
+					"localAssetId",
+					"asset"
+				],
+				"properties": {
+					"asset": {
+						"type": "ref",
+						"ref": "app.thesocialwire.socialDraft.defs#asset"
+					},
+					"localAssetId": {
+						"type": "string",
+						"description": "Canonical lowercase UUID. This private identifier is not a PDS record.",
+						"minLength": 36,
+						"maxLength": 36
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreieo255w7kk32sl7ix6crpuxuqsksm7ymqt7hamzxxevetrunuivk4",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"payload": [],
+		"document": [
+			"app.thesocialwire.socialDraft.defs"
+		],
+		"localAsset": [],
+		"attachmentRef": [],
+		"attachmentBinding": [
+			"app.thesocialwire.socialDraft.defs"
+		]
+	}
+}

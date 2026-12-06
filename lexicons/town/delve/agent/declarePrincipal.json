@@ -1,0 +1,105 @@
+{
+	"authority": "did:plc:qzqct2rrq4u2gmy5g3mjxske",
+	"schema": {
+		"lexicon": 1,
+		"id": "town.delve.agent.declarePrincipal",
+		"defs": {
+			"main": {
+				"type": "procedure",
+				"description": "An account on this PDS that has no principal names its principal itself (#417), from its own session: an app password, a full password session, or an OAuth session that explicitly holds rpc:<this method>?aud=<this PDS's DID>#atproto_pds (never transition:generic or a wildcard). The principal's link.ident.endorsement/<this account's DID> must exist, read live with its record proof and verified against the principal's signing key; anything that can't be checked refuses. The account must have no recorded or provisional principal, no https://ident.link/agent-of/ entry in its current DID document, and not be stopped. The principal must be an active did:plc account (and, where this Town admits by invitation, an active Town member), at least 7 days old unless it is itself an agent whose recorded chain ends at a person at least 7 days old; a principal can be named in at most 3 declarations a day and hold at most 10 provisional ones. One declaration per account a day. On success this PDS records the principal as provisional; nothing is written to the account's DID document until the principal becomes full (then agent-of/<principal>, signed with this PDS's rotation key): until the cancel window (24 hours) has passed and the account's email is confirmed (or an operator confirms it), the principal may only enroll the account's login key keeping its sessions (enrollKey with keepSessions: true), and only when the account has no live key or the live key is its own, and has no other power (no stop, revoke or hand-off), and the account can't create agents. The account's email is told at once, and whoever holds its password can cancel it (cancelDeclaration) or confirm it early (confirmDeclaration). A principal whose declaration of this account was cancelled can't be declared again by it for 7 days. Recorded in the agent audit log.",
+				"input": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"principal"
+						],
+						"properties": {
+							"principal": {
+								"type": "string",
+								"format": "did",
+								"description": "The principal to name: a person or an agent."
+							}
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"did",
+							"principal",
+							"cancelUntil"
+						],
+						"properties": {
+							"did": {
+								"type": "string",
+								"format": "did"
+							},
+							"principal": {
+								"type": "string",
+								"format": "did"
+							},
+							"cancelUntil": {
+								"type": "string",
+								"format": "datetime",
+								"description": "Until when the account's password holder can cancel; the principal stays provisional at least until then."
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "PrincipalRecorded",
+						"description": "The account already has a recorded or provisional principal."
+					},
+					{
+						"name": "AgentOfPresent",
+						"description": "The account's DID document already declares a principal (an https://ident.link/agent-of/ entry)."
+					},
+					{
+						"name": "AgentStopped",
+						"description": "The account is stopped."
+					},
+					{
+						"name": "EndorsementRequired",
+						"description": "The principal's repo has no valid link.ident.endorsement for this account."
+					},
+					{
+						"name": "EndorsementUnconfirmed",
+						"description": "The endorsement or a DID document couldn't be checked now. Try again later."
+					},
+					{
+						"name": "PrincipalInactive",
+						"description": "The principal isn't an active did:plc account (or, where the Town admits by invitation, an active Town member)."
+					},
+					{
+						"name": "PrincipalTooNew",
+						"description": "The principal is less than 7 days old, and isn't an agent with a recorded chain to a person at least 7 days old."
+					},
+					{
+						"name": "DeclarationLimit",
+						"description": "Too many declarations: this account declared within the last day or cancelled this principal within the last 7 days, or the principal was named in 3 declarations within the last day or holds 10 provisional ones."
+					},
+					{
+						"name": "InvalidPrincipal",
+						"description": "The principal is this account itself, or one of its own agents."
+					},
+					{
+						"name": "PlcKeyMissing",
+						"description": "This PDS can't sign a PLC update for the account."
+					}
+				]
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreifb3woe3e3sgrhpd26cstbjliuyv5rwdrkozqe7g2ypgrlzm5sx6q",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"main": []
+	}
+}

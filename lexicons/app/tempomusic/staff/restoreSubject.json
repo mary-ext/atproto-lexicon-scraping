@@ -1,0 +1,75 @@
+{
+	"authority": "did:plc:pxsuqmultto34oks44m2lgxm",
+	"schema": {
+		"lexicon": 1,
+		"id": "app.tempomusic.staff.restoreSubject",
+		"defs": {
+			"main": {
+				"type": "procedure",
+				"description": "Flip `moderation_status` back to 0 on a previously taken-down subject row. Writes a `subjectRestore` audit row. Trivially symmetric with takedownSubject — both act on the subject row only; lifting an account-wide sanction is unsuspendAccount's job (bans are permanent). Requires the caller to be an active moderator.",
+				"input": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"subject",
+							"reason"
+						],
+						"properties": {
+							"reason": {
+								"type": "string",
+								"maxLength": 1000
+							},
+							"subject": {
+								"type": "union",
+								"refs": [
+									"app.tempomusic.moderation.defs#postSubject",
+									"app.tempomusic.moderation.defs#replySubject",
+									"app.tempomusic.moderation.defs#accountSubject"
+								]
+							}
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"auditEntryId"
+						],
+						"properties": {
+							"auditEntryId": {
+								"type": "integer",
+								"minimum": 1
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "Forbidden",
+						"description": "Caller is not an active moderator."
+					},
+					{
+						"name": "SubjectNotFound"
+					},
+					{
+						"name": "NotTakenDown",
+						"description": "The subject is not currently under a moderation hold; nothing to restore."
+					}
+				]
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreibytlvdgmyoyw4ur5oaz3sibd2vvmcrfrjavmu3db3rdm2uifn4fm",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"main": [
+			"app.tempomusic.moderation.defs"
+		]
+	}
+}

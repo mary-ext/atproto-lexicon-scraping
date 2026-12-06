@@ -1,0 +1,532 @@
+{
+	"authority": "did:plc:qoti4acfmc5wg6zzmtix6hse",
+	"schema": {
+		"lexicon": 1,
+		"id": "app.gainforest.evaluator.defs",
+		"description": "Shared type definitions for decentralized evaluator services. Evaluators attach structured, typed evaluation data to records (a more sophisticated evolution of the labeler pattern).",
+		"defs": {
+			"methodInfo": {
+				"type": "object",
+				"description": "Provenance metadata describing the method used to produce an evaluation.",
+				"required": [
+					"name"
+				],
+				"properties": {
+					"name": {
+						"type": "string",
+						"description": "Human-readable name of the method or model (e.g., 'GainForest BioClassifier').",
+						"maxGraphemes": 256
+					},
+					"version": {
+						"type": "string",
+						"description": "Version string of the method or model (e.g., '2.1.0').",
+						"maxGraphemes": 64
+					},
+					"references": {
+						"type": "array",
+						"description": "URIs to papers, documentation, or repositories describing this method.",
+						"items": {
+							"type": "string",
+							"format": "uri"
+						},
+						"maxLength": 10
+					},
+					"modelCheckpoint": {
+						"type": "string",
+						"description": "Identifier for the specific model checkpoint used (e.g., date or hash).",
+						"maxGraphemes": 128
+					}
+				}
+			},
+			"subjectRef": {
+				"type": "object",
+				"description": "Reference to a target record that is being evaluated.",
+				"required": [
+					"uri"
+				],
+				"properties": {
+					"cid": {
+						"type": "string",
+						"format": "cid",
+						"description": "CID pinning the exact version of the target record."
+					},
+					"uri": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "AT-URI of the target record."
+					}
+				}
+			},
+			"qualityFlag": {
+				"type": "object",
+				"description": "A single data quality flag indicating an issue with a specific field.",
+				"required": [
+					"field",
+					"issue"
+				],
+				"properties": {
+					"field": {
+						"type": "string",
+						"description": "The field name that has the quality issue.",
+						"maxGraphemes": 64
+					},
+					"issue": {
+						"type": "string",
+						"description": "Description of the quality issue.",
+						"maxGraphemes": 256
+					},
+					"severity": {
+						"type": "string",
+						"description": "Severity level of the quality issue.",
+						"maxGraphemes": 64,
+						"knownValues": [
+							"error",
+							"warning",
+							"info"
+						]
+					}
+				}
+			},
+			"candidateTaxon": {
+				"type": "object",
+				"description": "A candidate taxon identification with confidence score and rank.",
+				"required": [
+					"scientificName",
+					"confidence",
+					"rank"
+				],
+				"properties": {
+					"rank": {
+						"type": "integer",
+						"description": "Rank position among candidates (1 = best match).",
+						"minimum": 1
+					},
+					"genus": {
+						"type": "string",
+						"description": "Genus of the candidate taxon.",
+						"maxGraphemes": 128
+					},
+					"family": {
+						"type": "string",
+						"description": "Family of the candidate taxon.",
+						"maxGraphemes": 128
+					},
+					"kingdom": {
+						"type": "string",
+						"description": "Kingdom of the candidate taxon.",
+						"maxGraphemes": 128
+					},
+					"confidence": {
+						"type": "integer",
+						"description": "Confidence score (0-1000, where 1000 = 100.0%).",
+						"minimum": 0,
+						"maximum": 1000
+					},
+					"gbifTaxonKey": {
+						"type": "string",
+						"description": "GBIF backbone taxonomy key for the candidate.",
+						"maxGraphemes": 64
+					},
+					"scientificName": {
+						"type": "string",
+						"description": "Full scientific name of the candidate taxon.",
+						"maxGraphemes": 512
+					}
+				}
+			},
+			"speciesIdResult": {
+				"type": "object",
+				"description": "AI or human species recognition result with ranked candidate identifications.",
+				"required": [
+					"candidates"
+				],
+				"properties": {
+					"remarks": {
+						"type": "string",
+						"description": "Additional notes about the species identification.",
+						"maxGraphemes": 2048
+					},
+					"candidates": {
+						"type": "array",
+						"description": "Ranked list of candidate species identifications.",
+						"items": {
+							"type": "ref",
+							"ref": "#candidateTaxon"
+						},
+						"maxLength": 20
+					},
+					"inputFeature": {
+						"type": "string",
+						"description": "Which feature of the subject record was used as input (e.g., 'mediaEvidence').",
+						"maxGraphemes": 64
+					}
+				}
+			},
+			"dataQualityResult": {
+				"type": "object",
+				"description": "Data quality assessment result with per-field quality flags.",
+				"required": [
+					"flags"
+				],
+				"properties": {
+					"flags": {
+						"type": "array",
+						"description": "List of quality issues found in the record.",
+						"items": {
+							"type": "ref",
+							"ref": "#qualityFlag"
+						},
+						"maxLength": 50
+					},
+					"remarks": {
+						"type": "string",
+						"description": "Additional notes about the quality assessment.",
+						"maxGraphemes": 2048
+					},
+					"completenessScore": {
+						"type": "integer",
+						"description": "Overall completeness score (0-1000, where 1000 = 100.0%).",
+						"minimum": 0,
+						"maximum": 1000
+					}
+				}
+			},
+			"measurementResult": {
+				"type": "object",
+				"description": "Derived measurements produced by an evaluator from source data (e.g., remote sensing metrics).",
+				"required": [
+					"measurements"
+				],
+				"properties": {
+					"remarks": {
+						"type": "string",
+						"description": "Additional notes about the measurements.",
+						"maxGraphemes": 2048
+					},
+					"measurements": {
+						"type": "array",
+						"description": "List of derived measurements.",
+						"items": {
+							"type": "ref",
+							"ref": "#derivedMeasurement"
+						},
+						"maxLength": 20
+					}
+				}
+			},
+			"bioacousticsResult": {
+				"type": "object",
+				"description": "Result of audio-based species detection.",
+				"required": [
+					"detections"
+				],
+				"properties": {
+					"remarks": {
+						"type": "string",
+						"description": "Additional notes about the bioacoustics analysis.",
+						"maxGraphemes": 2048
+					},
+					"detections": {
+						"type": "array",
+						"description": "Detected species/sounds within the audio recording.",
+						"items": {
+							"type": "ref",
+							"ref": "#bioacousticsDetection"
+						},
+						"maxLength": 100
+					},
+					"soundscapeIndex": {
+						"type": "string",
+						"description": "Acoustic diversity index value.",
+						"maxGraphemes": 32
+					},
+					"totalDurationAnalyzedSeconds": {
+						"type": "string",
+						"description": "Total audio duration analyzed in seconds.",
+						"maxGraphemes": 32
+					}
+				}
+			},
+			"derivedMeasurement": {
+				"type": "object",
+				"description": "A single measurement derived by an evaluator from source data.",
+				"required": [
+					"measurementType",
+					"measurementValue"
+				],
+				"properties": {
+					"measurementType": {
+						"type": "string",
+						"description": "The nature of the measurement (e.g., 'canopy cover', 'NDVI', 'tree height').",
+						"maxGraphemes": 256
+					},
+					"measurementUnit": {
+						"type": "string",
+						"description": "The units for the measurement value (e.g., '%', 'm', 'kg').",
+						"maxGraphemes": 64
+					},
+					"measurementValue": {
+						"type": "string",
+						"description": "The value of the measurement.",
+						"maxGraphemes": 1024
+					},
+					"measurementMethod": {
+						"type": "string",
+						"description": "Description of the method used to obtain the measurement.",
+						"maxGraphemes": 1024
+					}
+				}
+			},
+			"verificationResult": {
+				"type": "object",
+				"description": "Expert verification result for a previous identification or evaluation.",
+				"required": [
+					"status"
+				],
+				"properties": {
+					"status": {
+						"type": "string",
+						"description": "Verification status: confirmed, rejected, or uncertain.",
+						"maxGraphemes": 64,
+						"knownValues": [
+							"confirmed",
+							"rejected",
+							"uncertain"
+						]
+					},
+					"remarks": {
+						"type": "string",
+						"description": "Notes about the verification decision.",
+						"maxGraphemes": 2048
+					},
+					"verifiedBy": {
+						"type": "string",
+						"description": "Name of the person who performed the verification.",
+						"maxGraphemes": 256
+					},
+					"verifiedByID": {
+						"type": "string",
+						"description": "Persistent identifier (e.g., ORCID) of the verifier.",
+						"maxGraphemes": 256
+					},
+					"suggestedCorrections": {
+						"type": "string",
+						"description": "Suggested corrections if the original identification was rejected or uncertain.",
+						"maxGraphemes": 5000
+					}
+				}
+			},
+			"deforestationResult": {
+				"type": "object",
+				"description": "Deforestation/land-use change detection result.",
+				"required": [
+					"changeType"
+				],
+				"properties": {
+					"remarks": {
+						"type": "string",
+						"description": "Additional notes about the deforestation detection.",
+						"maxGraphemes": 2048
+					},
+					"changeType": {
+						"type": "string",
+						"description": "Type of land-use change detected.",
+						"maxGraphemes": 64,
+						"knownValues": [
+							"deforestation",
+							"degradation",
+							"reforestation",
+							"afforestation",
+							"no-change",
+							"fire",
+							"flooding",
+							"urbanization"
+						]
+					},
+					"baselineDate": {
+						"type": "string",
+						"description": "ISO 8601 date of baseline comparison.",
+						"maxGraphemes": 64
+					},
+					"detectionDate": {
+						"type": "string",
+						"description": "ISO 8601 date of detection.",
+						"maxGraphemes": 64
+					},
+					"satelliteSource": {
+						"type": "string",
+						"description": "Satellite data source (e.g., 'Sentinel-2', 'Landsat-8', 'Planet').",
+						"maxGraphemes": 128
+					},
+					"changePercentage": {
+						"type": "string",
+						"description": "Percentage of monitored area affected.",
+						"maxGraphemes": 16
+					},
+					"areaAffectedHectares": {
+						"type": "string",
+						"description": "Area affected by the change in hectares.",
+						"maxGraphemes": 32
+					}
+				}
+			},
+			"classificationResult": {
+				"type": "object",
+				"description": "Generic categorical classification result (e.g., conservation priority, habitat type).",
+				"required": [
+					"category",
+					"value"
+				],
+				"properties": {
+					"value": {
+						"type": "string",
+						"description": "The assigned classification value (e.g., 'critical', 'tropical-rainforest').",
+						"maxGraphemes": 256
+					},
+					"remarks": {
+						"type": "string",
+						"description": "Additional notes about the classification.",
+						"maxGraphemes": 2048
+					},
+					"category": {
+						"type": "string",
+						"description": "The classification category (e.g., 'conservation-priority', 'habitat-type').",
+						"maxGraphemes": 128
+					}
+				}
+			},
+			"bioacousticsDetection": {
+				"type": "object",
+				"description": "A single detection within an audio recording.",
+				"required": [
+					"startTimeSeconds",
+					"endTimeSeconds"
+				],
+				"properties": {
+					"soundType": {
+						"type": "string",
+						"description": "Type of sound detected.",
+						"maxGraphemes": 64,
+						"knownValues": [
+							"call",
+							"song",
+							"alarm",
+							"drumming",
+							"echolocation",
+							"stridulation",
+							"anthropogenic",
+							"geophony",
+							"unknown"
+						]
+					},
+					"commonName": {
+						"type": "string",
+						"description": "Common name of the identified species.",
+						"maxGraphemes": 256
+					},
+					"confidence": {
+						"type": "integer",
+						"description": "Confidence score (0-1000, where 1000 = 100.0%).",
+						"minimum": 0,
+						"maximum": 1000
+					},
+					"endTimeSeconds": {
+						"type": "string",
+						"description": "End time in seconds from recording start.",
+						"maxGraphemes": 16
+					},
+					"maxFrequencyHz": {
+						"type": "integer",
+						"description": "Upper frequency bound of detection in Hz.",
+						"minimum": 0
+					},
+					"minFrequencyHz": {
+						"type": "integer",
+						"description": "Lower frequency bound of detection in Hz.",
+						"minimum": 0
+					},
+					"scientificName": {
+						"type": "string",
+						"description": "Identified species scientific name.",
+						"maxGraphemes": 512
+					},
+					"startTimeSeconds": {
+						"type": "string",
+						"description": "Start time in seconds from recording start.",
+						"maxGraphemes": 16
+					}
+				}
+			},
+			"carbonEstimationResult": {
+				"type": "object",
+				"description": "Carbon stock or sequestration estimation.",
+				"required": [
+					"estimationType",
+					"value",
+					"unit"
+				],
+				"properties": {
+					"unit": {
+						"type": "string",
+						"description": "Unit of the estimated value (e.g., 'tCO2e', 'tC/ha', 'tCO2e/year').",
+						"maxGraphemes": 32
+					},
+					"value": {
+						"type": "string",
+						"description": "Estimated carbon value.",
+						"maxGraphemes": 32
+					},
+					"remarks": {
+						"type": "string",
+						"description": "Additional notes about the carbon estimation.",
+						"maxGraphemes": 2048
+					},
+					"methodology": {
+						"type": "string",
+						"description": "Estimation methodology used.",
+						"maxGraphemes": 512
+					},
+					"uncertainty": {
+						"type": "string",
+						"description": "Uncertainty range (e.g., '±15%').",
+						"maxGraphemes": 32
+					},
+					"estimationType": {
+						"type": "string",
+						"description": "Type of carbon estimation.",
+						"maxGraphemes": 64,
+						"knownValues": [
+							"above-ground-biomass",
+							"below-ground-biomass",
+							"soil-carbon",
+							"total-carbon-stock",
+							"annual-sequestration",
+							"avoided-emissions"
+						]
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreiclqw3gdbs5266muysvebeuch6c5yccxvbddxvpnuwvjtyjif536e",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"methodInfo": [],
+		"subjectRef": [],
+		"qualityFlag": [],
+		"candidateTaxon": [],
+		"speciesIdResult": [],
+		"dataQualityResult": [],
+		"measurementResult": [],
+		"bioacousticsResult": [],
+		"derivedMeasurement": [],
+		"verificationResult": [],
+		"deforestationResult": [],
+		"classificationResult": [],
+		"bioacousticsDetection": [],
+		"carbonEstimationResult": []
+	}
+}

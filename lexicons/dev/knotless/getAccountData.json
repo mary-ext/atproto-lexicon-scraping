@@ -1,0 +1,120 @@
+{
+	"authority": "did:plc:yqsg7znbbhfmj3a2nrpnaerk",
+	"schema": {
+		"lexicon": 1,
+		"id": "dev.knotless.getAccountData",
+		"description": "What knotless data the asking account holds, before it deletes it.",
+		"defs": {
+			"main": {
+				"type": "query",
+				"description": "Counts the records the asking account holds in each dev.knotless.* collection, read from its PDS rather than the index, and names its repositories, public and private, with how many other accounts push to or read each: what dev.knotless.deleteAccountData would delete, as `knotless account delete-data` lists it. A private repository's records are in its space, counted as one space. Only the account itself, logged in to this appview's web pages, can ask: the appview reads its spaces with the session it keeps for it, which the pages' session cookie names.",
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"did",
+							"collections",
+							"repos",
+							"spaces"
+						],
+						"properties": {
+							"did": {
+								"type": "string",
+								"format": "did",
+								"description": "The account."
+							},
+							"repos": {
+								"type": "array",
+								"description": "The account's repositories, public ones first, each by name.",
+								"items": {
+									"type": "ref",
+									"ref": "#repoData"
+								}
+							},
+							"spaces": {
+								"type": "integer",
+								"description": "The spaces the account owns for private repositories: one for each, and one for each name a rename of one left.",
+								"minimum": 0
+							},
+							"collections": {
+								"type": "array",
+								"description": "Each dev.knotless.* collection the account holds records in, in the order of their names.",
+								"items": {
+									"type": "ref",
+									"ref": "#collectionCount"
+								}
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "AuthenticationRequired",
+						"description": "No account is logged in to the pages, or its session has ended."
+					}
+				]
+			},
+			"repoData": {
+				"type": "object",
+				"description": "One of the account's repositories, and how many other accounts it concerns.",
+				"required": [
+					"name",
+					"private",
+					"collaborators"
+				],
+				"properties": {
+					"name": {
+						"type": "string",
+						"description": "Its name, its dev.knotless.repo record's key.",
+						"maxLength": 100
+					},
+					"members": {
+						"type": "integer",
+						"description": "For a private one, the other accounts that read it, its runners left out.",
+						"minimum": 0
+					},
+					"private": {
+						"type": "boolean",
+						"description": "Whether it is private, in a space of its own."
+					},
+					"collaborators": {
+						"type": "integer",
+						"description": "The other accounts its record lets push to it.",
+						"minimum": 0
+					}
+				}
+			},
+			"collectionCount": {
+				"type": "object",
+				"description": "How many records the account holds in one collection.",
+				"required": [
+					"collection",
+					"count"
+				],
+				"properties": {
+					"count": {
+						"type": "integer",
+						"description": "How many records it holds there.",
+						"minimum": 0
+					},
+					"collection": {
+						"type": "string",
+						"format": "nsid",
+						"description": "The collection, as dev.knotless.issue."
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreiask5clcxku4fkqklhwy4zv3c2kaqxzfmjegnx3xi32a3clzcgiza",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"main": [],
+		"repoData": [],
+		"collectionCount": []
+	}
+}

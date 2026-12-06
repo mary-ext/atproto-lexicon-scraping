@@ -1,0 +1,110 @@
+{
+	"authority": "did:plc:yqsg7znbbhfmj3a2nrpnaerk",
+	"schema": {
+		"lexicon": 1,
+		"id": "dev.knotless.listBranches",
+		"description": "A repository's branches.",
+		"defs": {
+			"main": {
+				"type": "query",
+				"description": "A repository's branches, the default first and the rest by name, a page at a time: follow `cursor` until it is absent. No authentication needed; asked as an account, with a service token or the pages' session cookie, a private repository it is a member of is read too, and the answer is that account's alone.",
+				"parameters": {
+					"type": "params",
+					"required": [
+						"repo"
+					],
+					"properties": {
+						"repo": {
+							"type": "string",
+							"format": "at-uri",
+							"description": "The repository's dev.knotless.repo record. Its authority may be a handle; a name the repository had before, or an owner it moved from with its agreement, finds it under the name it has now."
+						},
+						"limit": {
+							"type": "integer",
+							"default": 100,
+							"minimum": 1,
+							"maximum": 1000
+						},
+						"cursor": {
+							"type": "string",
+							"description": "How many branches the pages before held.",
+							"maxLength": 32
+						},
+						"commits": {
+							"type": "boolean",
+							"description": "Each branch's tip commit and its checks too, as a page of branches shows them, rather than its name alone, as a menu of them does.",
+							"default": false
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"branches"
+						],
+						"properties": {
+							"cursor": {
+								"type": "string",
+								"description": "Absent on the last page."
+							},
+							"branches": {
+								"type": "array",
+								"items": {
+									"type": "ref",
+									"ref": "#branchView"
+								}
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "NotFound",
+						"description": "No such repository, revision, path or record."
+					}
+				]
+			},
+			"branchView": {
+				"type": "object",
+				"description": "One branch.",
+				"required": [
+					"name"
+				],
+				"properties": {
+					"name": {
+						"type": "string",
+						"description": "Its short name, without `refs/heads/`."
+					},
+					"checks": {
+						"type": "array",
+						"description": "The newest run of each workflow at its tip, by the runners the repository names, when `commits` was asked.",
+						"items": {
+							"type": "ref",
+							"ref": "dev.knotless.defs#checkView"
+						}
+					},
+					"commit": {
+						"type": "ref",
+						"description": "Its tip, when `commits` was asked.",
+						"ref": "dev.knotless.defs#commitView"
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreiacwpjn7smg3pskql33ydutowhvdtsx4woz6sikwcbmdfq6epaksu",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"main": [
+			"dev.knotless.defs"
+		],
+		"branchView": [
+			"dev.knotless.defs"
+		]
+	}
+}

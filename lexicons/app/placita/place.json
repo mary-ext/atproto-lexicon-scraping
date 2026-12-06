@@ -1,0 +1,373 @@
+{
+	"authority": "did:plc:sg5d3buklhrsufaej4n4hjzx",
+	"schema": {
+		"lexicon": 1,
+		"id": "app.placita.place",
+		"defs": {
+			"main": {
+				"type": "record",
+				"description": "A place saved by a user. The primary entity of Placita: one record per place, stored in the user's own repository.",
+				"key": "tid",
+				"record": {
+					"type": "object",
+					"required": [
+						"name",
+						"status",
+						"visibility",
+						"location",
+						"createdAt"
+					],
+					"properties": {
+						"osm": {
+							"type": "ref",
+							"description": "Details in OpenStreetMap's own words (structured address, tags). Copied from OpenStreetMap when the place is linked (see checkedAt), and editable by the person (see editedAt). May also hold details typed for a place with no link. A copy made at a point in time: it is not kept up to date.",
+							"ref": "#osmDetails"
+						},
+						"name": {
+							"type": "string",
+							"description": "Name of the place as the user saved it.",
+							"maxLength": 300,
+							"maxGraphemes": 100
+						},
+						"note": {
+							"type": "string",
+							"description": "The user's own note about the place.",
+							"maxLength": 3000,
+							"maxGraphemes": 1000
+						},
+						"tags": {
+							"type": "array",
+							"description": "The user's tags for this place, as strong references to app.placita.tag records.",
+							"items": {
+								"type": "ref",
+								"ref": "com.atproto.repo.strongRef"
+							},
+							"maxLength": 50
+						},
+						"osmId": {
+							"type": "string",
+							"description": "ID of the linked OpenStreetMap feature as a decimal string. Used together with osmType.",
+							"maxLength": 32
+						},
+						"phone": {
+							"type": "string",
+							"description": "The place's phone number, as entered or taken from OpenStreetMap.",
+							"maxLength": 64
+						},
+						"photo": {
+							"type": "blob",
+							"description": "Legacy single photo. Only older records have it. New records use photos.",
+							"accept": [
+								"image/png",
+								"image/jpeg",
+								"image/webp"
+							],
+							"maxSize": 2000000
+						},
+						"photos": {
+							"type": "array",
+							"description": "Photos the user uploaded for this place. Up to 4.",
+							"items": {
+								"type": "blob",
+								"accept": [
+									"image/png",
+									"image/jpeg",
+									"image/webp"
+								],
+								"maxSize": 2000000
+							},
+							"maxItems": 4
+						},
+						"rating": {
+							"type": "integer",
+							"description": "The user's own rating of the place, from 1 (poor) to 5 (excellent). Only set when status is been. Absent means not rated.",
+							"minimum": 1,
+							"maximum": 5
+						},
+						"source": {
+							"type": "string",
+							"description": "Where the place came from: a map or review link the user pasted, an OpenStreetMap search result, or manual entry.",
+							"knownValues": [
+								"google",
+								"foursquare",
+								"osm",
+								"apple",
+								"tripadvisor",
+								"manual"
+							]
+						},
+						"status": {
+							"type": "string",
+							"description": "want means the user wants to go there. been means the user has been there.",
+							"default": "want",
+							"knownValues": [
+								"want",
+								"been"
+							]
+						},
+						"osmType": {
+							"type": "string",
+							"description": "Type of the linked OpenStreetMap feature. Set only when the user confirmed the match. Used together with osmId.",
+							"knownValues": [
+								"node",
+								"way",
+								"relation"
+							]
+						},
+						"postRef": {
+							"type": "ref",
+							"description": "Reference to the Bluesky post this place was shared as. The post links to this person's public page for the place. Set when the owner shares the place from Placita; absent otherwise.",
+							"ref": "com.atproto.repo.strongRef"
+						},
+						"website": {
+							"type": "string",
+							"description": "The place's website.",
+							"maxLength": 2048
+						},
+						"category": {
+							"type": "string",
+							"description": "Place type from Placita's fixed list, for example restaurant, cafe or museum. Missing or unknown means generic.",
+							"maxLength": 32,
+							"knownValues": [
+								"generic",
+								"restaurant",
+								"fastfood",
+								"cafe",
+								"bar",
+								"beer",
+								"wine",
+								"nightclub",
+								"bakery",
+								"grocery",
+								"clothing",
+								"shopping",
+								"lodging",
+								"campsite",
+								"museum",
+								"attraction",
+								"viewpoint",
+								"worship",
+								"park",
+								"playground",
+								"sports",
+								"swimming",
+								"zoo",
+								"cinema",
+								"theatre",
+								"library",
+								"school",
+								"college",
+								"hospital",
+								"pharmacy",
+								"doctor",
+								"dentist",
+								"bank",
+								"atm",
+								"post",
+								"police",
+								"fuel",
+								"parking",
+								"bus",
+								"rail",
+								"airport",
+								"ferry"
+							]
+						},
+						"location": {
+							"type": "union",
+							"description": "Where the place is. Normally community.lexicon.location.geo: coordinates as strings, with the street address in its name field when known.",
+							"refs": [
+								"community.lexicon.location.geo",
+								"community.lexicon.location.address"
+							]
+						},
+						"createdAt": {
+							"type": "string",
+							"format": "datetime",
+							"description": "When the place was saved."
+						},
+						"noteTitle": {
+							"type": "string",
+							"description": "Optional short title for the note.",
+							"maxLength": 100,
+							"maxGraphemes": 100
+						},
+						"placeCode": {
+							"type": "string",
+							"description": "An opaque random code that names the place itself, for a place with no confirmed OpenStreetMap link. The person who first saves such a place makes it; every copy another person saves keeps it unchanged, so copies of one place can be found together. Not set when the place has an OpenStreetMap link, which names the place instead. Lowercase letters and the digits 2 to 7.",
+							"maxLength": 64
+						},
+						"sourceUrl": {
+							"type": "string",
+							"description": "The link the place was created from, when there was one.",
+							"maxLength": 2048
+						},
+						"visibility": {
+							"type": "string",
+							"description": "Whether Placita shows this place in public discovery. This is a display hint only: every record in an AT Protocol repository can be read by anyone, including hidden ones.",
+							"default": "hidden",
+							"knownValues": [
+								"hidden",
+								"public"
+							]
+						},
+						"photoCredit": {
+							"type": "string",
+							"description": "Who took the photos in photos, when they are not the person who owns this record, for example because they were copied from a public place of another person. Free text such as Photos by @alice.example. Only set together with photos.",
+							"maxLength": 300,
+							"maxGraphemes": 100
+						},
+						"openingHours": {
+							"type": "string",
+							"description": "Opening hours in OpenStreetMap opening_hours syntax, for example Mo-Su 09:00-18:00.",
+							"maxLength": 512
+						},
+						"sourcePhotoUrl": {
+							"type": "string",
+							"description": "URL of a free-licensed photo found for this place (Wikimedia Commons, OSM image tag, Wikidata P18). Not a blob - it is a reference to an external image, with attribution.",
+							"maxLength": 2048
+						},
+						"sourcePhotoAuthor": {
+							"type": "string",
+							"description": "Creator or credit text returned by Wikimedia Commons for sourcePhotoUrl.",
+							"maxLength": 500
+						},
+						"sourcePhotoLicense": {
+							"type": "string",
+							"description": "License of sourcePhotoUrl, e.g. CC BY-SA 4.0. Attribution duty applies when shown.",
+							"maxLength": 64
+						},
+						"sourcePhotoPageUrl": {
+							"type": "string",
+							"description": "Source file page URL for attribution and reuse details.",
+							"maxLength": 2048
+						},
+						"sourcePhotoLicenseUrl": {
+							"type": "string",
+							"description": "License details URL returned by Wikimedia Commons.",
+							"maxLength": 2048
+						},
+						"sourcePhotoSourceName": {
+							"type": "string",
+							"description": "Origin label for the source photo suggestion.",
+							"maxLength": 128
+						}
+					}
+				}
+			},
+			"osmTag": {
+				"type": "object",
+				"description": "One OpenStreetMap tag.",
+				"required": [
+					"key",
+					"value"
+				],
+				"properties": {
+					"key": {
+						"type": "string",
+						"description": "The tag key, for example cuisine.",
+						"maxLength": 64
+					},
+					"value": {
+						"type": "string",
+						"description": "The tag value, for example italian;pizza. Values over 255 characters are not stored.",
+						"maxLength": 1024,
+						"maxGraphemes": 255
+					}
+				}
+			},
+			"osmAddress": {
+				"type": "object",
+				"description": "A structured address, as OpenStreetMap returns it. Every part is optional.",
+				"properties": {
+					"city": {
+						"type": "string",
+						"description": "City, town or village.",
+						"maxLength": 200
+					},
+					"state": {
+						"type": "string",
+						"description": "Region or state.",
+						"maxLength": 200
+					},
+					"street": {
+						"type": "string",
+						"description": "Street or road name.",
+						"maxLength": 200
+					},
+					"suburb": {
+						"type": "string",
+						"description": "Neighbourhood, quarter or suburb.",
+						"maxLength": 200
+					},
+					"country": {
+						"type": "string",
+						"description": "Country name.",
+						"maxLength": 200
+					},
+					"postcode": {
+						"type": "string",
+						"description": "Postal code.",
+						"maxLength": 32
+					},
+					"countryCode": {
+						"type": "string",
+						"description": "Two-letter ISO 3166-1 country code, upper case.",
+						"minLength": 2,
+						"maxLength": 2
+					},
+					"houseNumber": {
+						"type": "string",
+						"description": "House or building number.",
+						"maxLength": 32
+					}
+				}
+			},
+			"osmDetails": {
+				"type": "object",
+				"description": "Address and tags in OpenStreetMap's vocabulary: a copy of what OpenStreetMap knew about the linked feature at checkedAt, and/or what the person typed (editedAt). Data copied from OpenStreetMap is (c) OpenStreetMap contributors, available under the Open Database Licence (ODbL). Treat the values as suggestions: they can be wrong or out of date, and the user's own fields always win.",
+				"properties": {
+					"tags": {
+						"type": "array",
+						"description": "Raw OpenStreetMap tags (key and value) of the feature, such as cuisine, wheelchair or wikidata. Tags already stored in other fields (name, website, phone, opening hours) and OpenStreetMap-internal tags (source, note, fixme) are left out. At most 60.",
+						"items": {
+							"type": "ref",
+							"ref": "#osmTag"
+						},
+						"maxLength": 60
+					},
+					"address": {
+						"type": "ref",
+						"description": "The structured address OpenStreetMap has for the feature.",
+						"ref": "#osmAddress"
+					},
+					"editedAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "When the person last changed these details by hand, or typed them. Details with no checkedAt were never copied from OpenStreetMap."
+					},
+					"checkedAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "When the details were copied from OpenStreetMap. Absent for details that were only typed."
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreigj72cn2kpv6o5rigablwgtt52fv5lzagyrfu52kxw3fibqz3m3km",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"main": [
+			"com.atproto.repo.strongRef",
+			"community.lexicon.location.address",
+			"community.lexicon.location.geo"
+		],
+		"osmTag": [],
+		"osmAddress": [],
+		"osmDetails": []
+	}
+}

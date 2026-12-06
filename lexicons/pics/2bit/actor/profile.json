@@ -1,0 +1,95 @@
+{
+	"authority": "did:plc:sbmntiflmknij2axeck3w6u7",
+	"schema": {
+		"lexicon": 1,
+		"id": "pics.2bit.actor.profile",
+		"defs": {
+			"main": {
+				"type": "record",
+				"description": "A 2bit.pics profile.",
+				"key": "literal:self",
+				"record": {
+					"type": "object",
+					"properties": {
+						"gear": {
+							"type": "string",
+							"description": "Main rig flex slot.",
+							"maxLength": 100
+						},
+						"avatar": {
+							"type": "bytes",
+							"description": "Superseded by `avatarContent`, and written only by profiles that predate it: 128x112 2bpp Game Boy Camera tile data, same layout as pics.2bit.feed.photo#image. Read together with `avatarColors` it means exactly what a one-exposure pics.2bit.image#mono means. Kept declared for the reason pics.2bit.feed.photo#image is: HappyView keeps only the properties a schema names, so dropping it would index every unmigrated avatar with its pixels removed.",
+							"minLength": 3584,
+							"maxLength": 3584
+						},
+						"labels": {
+							"type": "ref",
+							"description": "Self-applied labels on this account. 2bit.pics writes at most `!no-unauthenticated`, the atproto value meaning \"don't show this account to logged-out viewers\" - the same one Bluesky writes for its own logged-out visibility setting, so other clients already know how to read it.",
+							"ref": "com.atproto.label.defs#selfLabels"
+						},
+						"createdAt": {
+							"type": "string",
+							"format": "datetime",
+							"description": "When this profile record was first published."
+						},
+						"updatedAt": {
+							"type": "string",
+							"format": "datetime",
+							"description": "When this profile record was last edited. Unset on a profile that has never been edited since creation."
+						},
+						"description": {
+							"type": "string",
+							"maxLength": 2560,
+							"maxGraphemes": 256
+						},
+						"displayName": {
+							"type": "string",
+							"maxLength": 640,
+							"maxGraphemes": 64
+						},
+						"avatarColors": {
+							"type": "array",
+							"description": "Superseded by pics.2bit.image#mono `colors`, and written only alongside `avatar`. Four 24-bit RGB colors (0 to 0xFFFFFF) corresponding to the avatar's 2bpp pixel values 0 through 3, where 0 is lightest and 3 is darkest.",
+							"items": {
+								"type": "integer",
+								"minimum": 0,
+								"maximum": 16777215
+							},
+							"minLength": 4,
+							"maxLength": 4
+						},
+						"pinnedPhotos": {
+							"type": "array",
+							"description": "Photos pinned to the top of this profile, in display order - the first ref shows first. Each must be one of this account's own pics.2bit.feed.photo records; like pics.2bit.feed.like#subject, a strongRef carries no type, so that is enforced by the AppView rather than this schema, which also drops refs to photos that have since been deleted or can't be shown. The cid is the photo's at pinning time and isn't expected to track later edits. Modeled on app.bsky.actor.profile#pinnedPost, as a short list rather than a single ref.",
+							"items": {
+								"type": "ref",
+								"ref": "com.atproto.repo.strongRef"
+							},
+							"maxLength": 3
+						},
+						"avatarContent": {
+							"type": "union",
+							"description": "The avatar's pixels, in the same shapes as pics.2bit.feed.photo#content - a full 128x112 frame whose planes sit in a pack blob, never on the record. Square avatars are produced by cropping at render time, not on write. Optional only while profiles predating this field remain unmigrated; a profile carries at most one of this and `avatar`. Readers should skip a $type they don't recognize and show no avatar rather than a broken one; this union must never be closed, for the same reason as the photo's.",
+							"refs": [
+								"pics.2bit.image#mono",
+								"pics.2bit.image#trichrome"
+							]
+						}
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreib427w3b66ccmxstxct3eaelzg2dy7agv4hgtadveicqckid67z6u",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"main": [
+			"com.atproto.label.defs",
+			"com.atproto.repo.strongRef",
+			"pics.2bit.image"
+		]
+	}
+}

@@ -1,0 +1,217 @@
+{
+	"authority": "did:plc:zimrxnxvvkwixvtkazpx3zfx",
+	"schema": {
+		"lexicon": 1,
+		"id": "software.release.defs",
+		"defs": {
+			"target": {
+				"type": "object",
+				"description": "Coarse runtime compatibility for an artifact, not its build host. This is not a complete compatibility guarantee: OS versions, ABI, libc, and CPU features may impose additional requirements. Unknown values MUST NOT be treated as compatibility matches by consumers that do not understand them.",
+				"properties": {
+					"os": {
+						"type": "string",
+						"description": "Intended runtime operating system. Use canonical known values where applicable, such as macos rather than darwin. Omission means unspecified, not support for every OS.",
+						"minLength": 1,
+						"knownValues": [
+							"linux",
+							"macos",
+							"windows",
+							"android",
+							"ios"
+						]
+					},
+					"architectures": {
+						"type": "array",
+						"description": "Supported runtime CPU architectures, with no duplicates. Each entry is an alternative supported architecture, not a simultaneous requirement. Architecture identifiers follow Go GOARCH naming as adopted by the OCI Image Specification's platform.architecture field (https://github.com/opencontainers/image-spec/blob/v1.0.2/image-index.md). Publishers SHOULD use canonical identifiers where applicable, such as amd64, arm64, and 386 rather than x86_64, aarch64, and x86. Omission means unspecified, not architecture-independent.",
+						"items": {
+							"type": "string",
+							"minLength": 1,
+							"knownValues": [
+								"amd64",
+								"arm64",
+								"386"
+							]
+						},
+						"minLength": 1
+					}
+				}
+			},
+			"gitCommit": {
+				"type": "object",
+				"required": [
+					"algorithm",
+					"digest"
+				],
+				"properties": {
+					"digest": {
+						"type": "string",
+						"description": "Full lowercase hexadecimal commit object ID, never abbreviated. Exactly 40 characters for sha1 or 64 for sha256. This hashes the Git commit object, not the source archive bytes.",
+						"minLength": 1
+					},
+					"algorithm": {
+						"type": "string",
+						"description": "Git object hash algorithm. Consumers must report unsupported algorithms rather than treating the input as verified.",
+						"minLength": 1,
+						"knownValues": [
+							"sha1",
+							"sha256"
+						]
+					}
+				}
+			},
+			"gitRevision": {
+				"type": "object",
+				"description": "A pinned Git source input for a release. The commit is authoritative; an optional ref supplies context only.",
+				"required": [
+					"repository",
+					"commit"
+				],
+				"properties": {
+					"ref": {
+						"type": "string",
+						"description": "Fully qualified Git ref, such as refs/tags/v1.2.3. Must satisfy Git ref syntax. This is descriptive context and never overrides the pinned commit."
+					},
+					"commit": {
+						"type": "ref",
+						"ref": "#gitCommit"
+					},
+					"directory": {
+						"type": "string",
+						"description": "Repository-relative directory using slash separators. No leading or trailing slash, backslashes, empty segments, or dot or dot-dot segments. Omit for the repository root.",
+						"minLength": 1
+					},
+					"repository": {
+						"type": "string",
+						"format": "uri",
+						"description": "Cloneable repository URI, not an arbitrary forge page. Git's scp-like shorthand is not a URI."
+					}
+				}
+			},
+			"blobArtifact": {
+				"type": "object",
+				"description": "A named downloadable file stored as a blob in the manifest publisher's PDS. Consumers MUST verify downloaded bytes against the blob CID. Target metadata is optional and describes coarse runtime compatibility, not installation instructions.",
+				"required": [
+					"fileName",
+					"blob"
+				],
+				"properties": {
+					"blob": {
+						"type": "blob",
+						"description": "The artifact bytes. The blob reference supplies the content CID, MIME type, and size. No artifact-specific size limit is imposed; hosting services may impose their own limits.",
+						"accept": [
+							"*/*"
+						]
+					},
+					"target": {
+						"type": "ref",
+						"description": "Intended runtime target. Omission means compatibility is unspecified, not universal.",
+						"ref": "#target"
+					},
+					"fileName": {
+						"type": "string",
+						"description": "Suggested download filename, not a path. MUST NOT contain slashes, backslashes, or control characters, and MUST NOT be dot or dot-dot. Consumers MUST handle it as untrusted input and ensure it is safe for the destination filesystem. Filenames do not define target compatibility.",
+						"minLength": 1,
+						"maxLength": 255
+					},
+					"metadata": {
+						"type": "array",
+						"description": "Typed ecosystem-specific metadata fragments. Metadata supplements core artifact fields and MUST NOT override or contradict them. Consumers may display or offer downloads of artifacts with unknown fragment types, but MUST NOT assume those fragments impose no additional requirements for automated installation. Unknown fragment types do not establish compatibility or suitability for automated installation.",
+						"items": {
+							"type": "union",
+							"refs": [],
+							"closed": false
+						}
+					}
+				}
+			},
+			"httpArtifact": {
+				"type": "object",
+				"description": "A named downloadable file hosted at an external HTTPS URL. The URL locates the file; the CID identifies its bytes. Consumers MUST verify both CID and size before executing, installing, or extracting the file. Consumers fetching URLs MUST apply appropriate network access restrictions, including to redirects.",
+				"required": [
+					"fileName",
+					"url",
+					"cid",
+					"size"
+				],
+				"properties": {
+					"cid": {
+						"type": "string",
+						"format": "cid",
+						"description": "Content identifier for the complete artifact file bytes, after decoding HTTP transfer and content encodings but before unpacking any artifact archive. MUST use CIDv1, lowercase base32 encoding, the raw codec (0x55), and a 32-byte SHA-256 (0x12) or BLAKE3 (0x1e) digest, following DASL (https://dasl.ing/cid.html) or BDASL (https://dasl.ing/bdasl.html). Consumers MUST support SHA-256 and MAY support BLAKE3. Publishers SHOULD use SHA-256 for broad interoperability. Consumers MUST NOT treat unsupported hash algorithms as verified. A BLAKE3 CID alone does not supply the proofs or transport needed for verified streaming or range retrieval."
+					},
+					"url": {
+						"type": "string",
+						"format": "uri",
+						"description": "HTTPS download URL. Publishers SHOULD use durable URLs without embedded credentials or expiring access tokens. Redirects MUST remain HTTPS. A change in the bytes served does not change the artifact's declared identity."
+					},
+					"size": {
+						"type": "integer",
+						"description": "Expected size in bytes of the file identified by the CID, after decoding HTTP content encodings but before unpacking any artifact archive.",
+						"minimum": 0
+					},
+					"target": {
+						"type": "ref",
+						"description": "Intended runtime target. Omission means compatibility is unspecified, not universal.",
+						"ref": "#target"
+					},
+					"fileName": {
+						"type": "string",
+						"description": "Suggested download filename, not a path. MUST NOT contain slashes, backslashes, or control characters, and MUST NOT be dot or dot-dot. Consumers MUST handle it as untrusted input and ensure it is safe for the destination filesystem. Filenames do not define target compatibility.",
+						"minLength": 1,
+						"maxLength": 255
+					},
+					"metadata": {
+						"type": "array",
+						"description": "Typed ecosystem-specific metadata fragments. Metadata supplements core artifact fields and MUST NOT override or contradict them. Consumers may display or offer downloads of artifacts with unknown fragment types, but MUST NOT assume those fragments impose no additional requirements for automated installation. Unknown fragment types do not establish compatibility or suitability for automated installation.",
+						"items": {
+							"type": "union",
+							"refs": [],
+							"closed": false
+						}
+					},
+					"mimeType": {
+						"type": "string",
+						"description": "Optional publisher-declared media type of the artifact file.",
+						"minLength": 1
+					}
+				}
+			},
+			"gitRepository": {
+				"type": "object",
+				"description": "A project's Git source location, independent of any particular forge. This describes development sources rather than a pinned release input.",
+				"required": [
+					"repository"
+				],
+				"properties": {
+					"ref": {
+						"type": "string",
+						"description": "Fully qualified Git ref, such as refs/heads/main. Must satisfy Git ref syntax. May move over time."
+					},
+					"directory": {
+						"type": "string",
+						"description": "Repository-relative directory using slash separators. No leading or trailing slash, backslashes, empty segments, or dot or dot-dot segments. Omit for the repository root.",
+						"minLength": 1
+					},
+					"repository": {
+						"type": "string",
+						"format": "uri",
+						"description": "Cloneable repository URI, such as an HTTPS or ssh:// clone URI, not an arbitrary forge page. Git's scp-like shorthand is not a URI."
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreifw5ansjl4us3kuhxbedgbny7c6rcfwvjqwek4c33j6wzkly3tmta",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"target": [],
+		"gitCommit": [],
+		"gitRevision": [],
+		"blobArtifact": [],
+		"httpArtifact": [],
+		"gitRepository": []
+	}
+}

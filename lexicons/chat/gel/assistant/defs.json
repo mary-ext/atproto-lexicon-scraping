@@ -1,0 +1,399 @@
+{
+	"authority": "did:plc:k2csuyvih44bjf2lex73x56v",
+	"schema": {
+		"lexicon": 1,
+		"id": "chat.gel.assistant.defs",
+		"defs": {
+			"usage": {
+				"type": "object",
+				"description": "Token counts for the reply.",
+				"properties": {
+					"inputTokens": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"outputTokens": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"reasoningTokens": {
+						"type": "integer",
+						"minimum": 0
+					}
+				}
+			},
+			"effort": {
+				"type": "string",
+				"description": "The model's reasoning effort.",
+				"knownValues": [
+					"none",
+					"low",
+					"medium",
+					"high",
+					"max"
+				]
+			},
+			"filePart": {
+				"type": "object",
+				"description": "An attached file. If the app can extract text, it will be stored in 'extracted' for the model.",
+				"required": [
+					"file"
+				],
+				"properties": {
+					"file": {
+						"type": "blob",
+						"accept": [
+							"*/*"
+						],
+						"maxSize": 50000000
+					},
+					"name": {
+						"type": "string",
+						"maxLength": 1024
+					},
+					"extracted": {
+						"type": "ref",
+						"ref": "#extractedText"
+					}
+				}
+			},
+			"modelRef": {
+				"type": "object",
+				"description": "The model that wrote a reply, or that a request asks for.",
+				"required": [
+					"provider",
+					"id"
+				],
+				"properties": {
+					"id": {
+						"type": "string",
+						"maxLength": 256
+					},
+					"provider": {
+						"type": "string",
+						"maxLength": 128,
+						"knownValues": [
+							"anthropic",
+							"openai",
+							"google",
+							"openrouter",
+							"cocore"
+						]
+					}
+				}
+			},
+			"textPart": {
+				"type": "object",
+				"description": "Text written by the user or the assistant.",
+				"required": [
+					"text"
+				],
+				"properties": {
+					"text": {
+						"type": "string",
+						"maxLength": 500000
+					},
+					"providerData": {
+						"type": "ref",
+						"ref": "#providerData"
+					}
+				}
+			},
+			"imagePart": {
+				"type": "object",
+				"description": "An attached image.",
+				"required": [
+					"image"
+				],
+				"properties": {
+					"alt": {
+						"type": "string",
+						"maxLength": 10000,
+						"maxGraphemes": 1000
+					},
+					"image": {
+						"type": "blob",
+						"accept": [
+							"image/png",
+							"image/jpeg",
+							"image/webp",
+							"image/gif"
+						],
+						"maxSize": 20000000
+					}
+				}
+			},
+			"sourcePart": {
+				"type": "object",
+				"description": "URL source cited by the assistant.",
+				"required": [
+					"url"
+				],
+				"properties": {
+					"url": {
+						"type": "string",
+						"format": "uri"
+					},
+					"title": {
+						"type": "string",
+						"maxLength": 3000,
+						"maxGraphemes": 300
+					}
+				}
+			},
+			"plainContent": {
+				"type": "object",
+				"description": "The pieces of a message, in order: text, attachments, the assistant's reasoning, and tool calls with their results.",
+				"required": [
+					"parts"
+				],
+				"properties": {
+					"parts": {
+						"type": "array",
+						"items": {
+							"type": "union",
+							"refs": [
+								"#textPart",
+								"#reasoningPart",
+								"#imagePart",
+								"#filePart",
+								"#toolCallPart",
+								"#toolResultPart",
+								"#toolApprovalPart",
+								"#sourcePart"
+							]
+						},
+						"maxLength": 1000
+					}
+				}
+			},
+			"providerData": {
+				"type": "string",
+				"description": "JSON-encoded provider options for this part, such as reasoning signatures. Sent back unchanged when continuing with the same provider.",
+				"maxLength": 100000
+			},
+			"toolCallPart": {
+				"type": "object",
+				"description": "The assistant asked to run a tool. If the message has no result for this call it means the tool never ran.",
+				"required": [
+					"callId",
+					"tool",
+					"input"
+				],
+				"properties": {
+					"tool": {
+						"type": "string",
+						"description": "The app's name for the tool, such as 'web_search' or 'mcp_<server>_<tool>'.",
+						"maxLength": 128
+					},
+					"input": {
+						"type": "string",
+						"description": "JSON-encoded arguments.",
+						"maxLength": 200000
+					},
+					"callId": {
+						"type": "string",
+						"maxLength": 256
+					},
+					"source": {
+						"type": "string",
+						"description": "The tools source, such as the URL of an MCP server. Empty for the app's built-in tools.",
+						"maxLength": 1024
+					},
+					"approval": {
+						"type": "string",
+						"description": "'pending' means the assistant stopped here and is waiting for user approval. When answering, write a user message with a toolApprovalPart for each waiting call. The reply to that message repeats each call, marked 'approved' or 'denied' and followed by its result, and replaces the waiting copy. Any waiting call the answer does not mention is treated as denied.",
+						"knownValues": [
+							"pending",
+							"approved",
+							"denied"
+						]
+					},
+					"providerData": {
+						"type": "ref",
+						"ref": "#providerData"
+					}
+				}
+			},
+			"extractedText": {
+				"type": "object",
+				"description": "Cache for text pulled from a file.",
+				"required": [
+					"text",
+					"method"
+				],
+				"properties": {
+					"text": {
+						"type": "blob",
+						"accept": [
+							"text/plain"
+						],
+						"maxSize": 20000000
+					},
+					"method": {
+						"type": "string",
+						"knownValues": [
+							"text",
+							"ocr"
+						]
+					}
+				}
+			},
+			"reasoningPart": {
+				"type": "object",
+				"description": "The model's thinking or reasoning text.",
+				"properties": {
+					"text": {
+						"type": "string",
+						"maxLength": 500000
+					},
+					"providerData": {
+						"type": "ref",
+						"ref": "#providerData"
+					}
+				}
+			},
+			"toolResultPart": {
+				"type": "object",
+				"description": "What a tool returned. It belongs to the call with the same callId in the same message.",
+				"required": [
+					"callId",
+					"output"
+				],
+				"properties": {
+					"callId": {
+						"type": "string",
+						"maxLength": 256
+					},
+					"output": {
+						"type": "string",
+						"description": "Tool output as text or JSON-encoded data.",
+						"maxLength": 500000
+					},
+					"isError": {
+						"type": "boolean",
+						"default": false
+					},
+					"outputBlob": {
+						"type": "blob",
+						"description": "Used when the output is too long for the output record. Output will contain a summary in that case.",
+						"accept": [
+							"*/*"
+						],
+						"maxSize": 50000000
+					}
+				}
+			},
+			"encryptedContent": {
+				"type": "object",
+				"description": "A sealed plainContent, or the sealed fields of the enclosing record. All user content is sealed, metadata stays in the clear.",
+				"required": [
+					"scheme",
+					"keyId",
+					"nonce",
+					"ciphertext"
+				],
+				"properties": {
+					"blobs": {
+						"type": "array",
+						"description": "Encrypted blobs the ciphertext refers to.",
+						"items": {
+							"type": "blob"
+						},
+						"maxLength": 100
+					},
+					"keyId": {
+						"type": "string",
+						"maxLength": 128
+					},
+					"nonce": {
+						"type": "bytes",
+						"maxLength": 64
+					},
+					"scheme": {
+						"type": "string",
+						"maxLength": 128
+					},
+					"ciphertext": {
+						"type": "bytes",
+						"maxLength": 1000000
+					}
+				}
+			},
+			"toolApprovalPart": {
+				"type": "object",
+				"description": "The user's approval state for a tool call that's waiting in the reply this message is responding to.",
+				"required": [
+					"callId",
+					"approved"
+				],
+				"properties": {
+					"callId": {
+						"type": "string",
+						"maxLength": 256
+					},
+					"reason": {
+						"type": "string",
+						"maxLength": 3000
+					},
+					"approved": {
+						"type": "boolean"
+					}
+				}
+			},
+			"generationRequest": {
+				"type": "object",
+				"properties": {
+					"model": {
+						"type": "ref",
+						"description": "Model used in generating the response. If empty falls back to previous response model, then the user's default.",
+						"ref": "#modelRef"
+					},
+					"tools": {
+						"type": "array",
+						"description": "The tools the assistant may use for this reply, by name, such as 'web_search' or 'mcp_<server>_<tool>'. Leave it out to use the tools the user has switched on in their settings.",
+						"items": {
+							"type": "string",
+							"maxLength": 128
+						},
+						"maxLength": 64
+					},
+					"effort": {
+						"type": "ref",
+						"ref": "#effort"
+					},
+					"attempt": {
+						"type": "integer",
+						"description": "The reply is written as '{messageKey}.r{attempt}'. Increase by 1 to ask for a regeneration.",
+						"default": 0,
+						"minimum": 0,
+						"maximum": 1000
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreicikeew2gfi6vw2riymv7zozggljbhxxxs7zdlz4xiifdkxslv5zq",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"usage": [],
+		"effort": [],
+		"filePart": [],
+		"modelRef": [],
+		"textPart": [],
+		"imagePart": [],
+		"sourcePart": [],
+		"plainContent": [],
+		"providerData": [],
+		"toolCallPart": [],
+		"extractedText": [],
+		"reasoningPart": [],
+		"toolResultPart": [],
+		"encryptedContent": [],
+		"toolApprovalPart": [],
+		"generationRequest": []
+	}
+}

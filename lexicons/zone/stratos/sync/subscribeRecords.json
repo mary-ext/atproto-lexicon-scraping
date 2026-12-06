@@ -1,0 +1,201 @@
+{
+	"authority": "did:plc:6uxgo3ypovauub7nblwylqyv",
+	"schema": {
+		"lexicon": 1,
+		"id": "zone.stratos.sync.subscribeRecords",
+		"defs": {
+			"info": {
+				"type": "object",
+				"description": "An informational message about the subscription state.",
+				"required": [
+					"name"
+				],
+				"properties": {
+					"name": {
+						"type": "string",
+						"description": "The type of info message.",
+						"maxLength": 128,
+						"knownValues": [
+							"OutdatedCursor"
+						]
+					},
+					"message": {
+						"type": "string",
+						"description": "Additional details about the info message.",
+						"maxLength": 1024
+					}
+				}
+			},
+			"main": {
+				"type": "subscription",
+				"description": "Subscribe to stratos events. When 'did' is provided, subscribes to record updates for that account. When omitted, subscribes to service-level events (enrollments). Callers must authenticate with a signed service JWT via the Authorization: Bearer header.",
+				"parameters": {
+					"type": "params",
+					"properties": {
+						"did": {
+							"type": "string",
+							"format": "did",
+							"description": "The DID of the account to subscribe to. If omitted, subscribes to service-level enrollment events."
+						},
+						"cursor": {
+							"type": "integer",
+							"description": "The last known event sequence number to resume from."
+						},
+						"domain": {
+							"type": "string",
+							"description": "Optional domain filter. Only events for records with this domain in their boundary will be emitted.",
+							"maxLength": 253
+						}
+					}
+				},
+				"message": {
+					"schema": {
+						"type": "union",
+						"refs": [
+							"#commit",
+							"#enrollment",
+							"#info"
+						]
+					}
+				},
+				"errors": [
+					{
+						"name": "FutureCursor",
+						"description": "Cursor is in the future."
+					},
+					{
+						"name": "AuthRequired",
+						"description": "Authentication is required."
+					}
+				]
+			},
+			"commit": {
+				"type": "object",
+				"description": "A commit event containing record operations.",
+				"required": [
+					"seq",
+					"did",
+					"time",
+					"rev",
+					"ops"
+				],
+				"properties": {
+					"did": {
+						"type": "string",
+						"format": "did",
+						"description": "The DID of the account."
+					},
+					"ops": {
+						"type": "array",
+						"description": "List of record operations in this commit.",
+						"items": {
+							"type": "ref",
+							"ref": "#recordOp"
+						}
+					},
+					"rev": {
+						"type": "string",
+						"format": "tid",
+						"description": "The repo revision."
+					},
+					"seq": {
+						"type": "integer",
+						"description": "The sequence number of this event."
+					},
+					"time": {
+						"type": "string",
+						"format": "datetime",
+						"description": "Timestamp of when the event was sequenced."
+					}
+				}
+			},
+			"recordOp": {
+				"type": "object",
+				"description": "A single record operation within a commit.",
+				"required": [
+					"action",
+					"path"
+				],
+				"properties": {
+					"cid": {
+						"type": "cid-link",
+						"description": "The CID of the record. Present for create and update operations."
+					},
+					"path": {
+						"type": "string",
+						"description": "The record path (collection/rkey).",
+						"maxLength": 512
+					},
+					"action": {
+						"type": "string",
+						"description": "The type of operation.",
+						"maxLength": 32,
+						"knownValues": [
+							"create",
+							"update",
+							"delete"
+						]
+					},
+					"record": {
+						"type": "unknown",
+						"description": "The record content. Present for create and update operations."
+					}
+				}
+			},
+			"enrollment": {
+				"type": "object",
+				"description": "An enrollment event indicating a user has enrolled or unenrolled from the service.",
+				"required": [
+					"did",
+					"action",
+					"time"
+				],
+				"properties": {
+					"did": {
+						"type": "string",
+						"format": "did",
+						"description": "The DID of the user."
+					},
+					"time": {
+						"type": "string",
+						"format": "datetime",
+						"description": "Timestamp of the enrollment event."
+					},
+					"action": {
+						"type": "string",
+						"description": "The enrollment action.",
+						"maxLength": 32,
+						"knownValues": [
+							"enroll",
+							"unenroll"
+						]
+					},
+					"service": {
+						"type": "string",
+						"format": "uri",
+						"description": "The Stratos service endpoint URL."
+					},
+					"boundaries": {
+						"type": "array",
+						"description": "The boundaries assigned to the user.",
+						"items": {
+							"type": "string"
+						}
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreic7vx2jl2fx7ggz5zkd4a7hq3qxv3eafvzkikkgppywhvddqko6fy",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"info": [],
+		"main": [],
+		"commit": [],
+		"recordOp": [],
+		"enrollment": []
+	}
+}

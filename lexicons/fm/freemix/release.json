@@ -1,0 +1,205 @@
+{
+	"authority": "did:plc:bt7c6cqevgefnvej5cmgke4g",
+	"schema": {
+		"lexicon": 1,
+		"id": "fm.freemix.release",
+		"defs": {
+			"main": {
+				"type": "record",
+				"description": "A release: a product put out by the account whose repo holds this record (an artist or an org/label). The repo DID is the owner and seller. One price buys the whole release (price is held off-record by the app). Licensing stays on each member: a release is NOT a blanket license; each member keeps its own license grant and royalty terms. The member list is fixed at publish. A release sale pays the owner once (no royalty cascade); remixes in a release still attribute to their originals via fm.freemix.remix.attribution.",
+				"key": "tid",
+				"record": {
+					"type": "object",
+					"required": [
+						"kind",
+						"title",
+						"seller",
+						"createdAt"
+					],
+					"properties": {
+						"upc": {
+							"type": "string",
+							"description": "Product barcode (UPC-A, EAN-13 or GTIN-14 digits). Release-level identifier; ISRC/ISWC stay on each track.",
+							"maxLength": 14
+						},
+						"kind": {
+							"type": "string",
+							"description": "Product form. OPEN enum: adding a kind is a data change, not a lexicon change. `bundle` = a bundle whose members may be other releases; `stems` = a stems bundle; `trackWithStems` = a track plus its stems; `samplePack` = samples as members; `djSet` = a DJ set.",
+							"maxLength": 50,
+							"knownValues": [
+								"single",
+								"ep",
+								"album",
+								"compilation",
+								"bundle",
+								"stems",
+								"trackWithStems",
+								"samplePack",
+								"djSet",
+								"other"
+							]
+						},
+						"title": {
+							"type": "string",
+							"description": "Release title.",
+							"maxLength": 300
+						},
+						"artist": {
+							"type": "string",
+							"description": "Display artist line (e.g. 'Joshua Iz', 'Various Artists'). The repo owner may be a label, so the artist is not implied by the repo DID. Link on-network artists through credits[].did.",
+							"maxLength": 200
+						},
+						"seller": {
+							"type": "string",
+							"format": "did",
+							"description": "The owner/seller DID. Always equal to the DID of the repo holding this record; readers MUST treat the repo DID as authoritative and ignore a record where they differ."
+						},
+						"credits": {
+							"type": "array",
+							"description": "Release-level credit lines (e.g. executive producer, compiler, artwork). Track-level credits stay on each track. Record-of-fact only.",
+							"items": {
+								"type": "ref",
+								"ref": "fm.freemix.defs#credit"
+							},
+							"maxLength": 64
+						},
+						"members": {
+							"type": "array",
+							"description": "Ordered members (the container points DOWN at its members). Each is a track, a stems group, a sample group or, for kind `bundle`, another release. Fixed at publish.",
+							"items": {
+								"type": "ref",
+								"ref": "#member"
+							},
+							"maxLength": 200
+						},
+						"currency": {
+							"type": "string",
+							"description": "RESERVED, not written (see priceCents).",
+							"maxLength": 3,
+							"knownValues": [
+								"USD"
+							]
+						},
+						"copyright": {
+							"type": "string",
+							"description": "© line for the release packaging (artwork, text), e.g. '2026 Vizual Records'. Composition copyright stays on each track (copyrightComposition).",
+							"maxLength": 256,
+							"maxGraphemes": 128
+						},
+						"createdAt": {
+							"type": "string",
+							"format": "datetime",
+							"description": "Record creation timestamp.",
+							"maxLength": 100
+						},
+						"priceCents": {
+							"type": "integer",
+							"description": "RESERVED, not written: the release price is held off-record by the app (as for tracks and groups). Kept so an earlier draft's shape stays valid.",
+							"minimum": 0
+						},
+						"artworkSeed": {
+							"type": "string",
+							"description": "Seed the generative cover placeholder is drawn from (same grammar and rules as fm.freemix.track artworkSeed). Absent means fall back to the title. Never an empty string. Kept even when coverArtUrl is set, so removing an uploaded cover restores the same generated art.",
+							"maxLength": 384
+						},
+						"coverArtUrl": {
+							"type": "string",
+							"format": "uri",
+							"description": "URL to the cover art image (same pattern as fm.freemix.track).",
+							"maxLength": 3000
+						},
+						"description": {
+							"type": "string",
+							"description": "Release description.",
+							"maxLength": 5000
+						},
+						"releaseDate": {
+							"type": "string",
+							"format": "datetime",
+							"description": "Release date. A calendar date is written as midnight UTC (YYYY-MM-DDT00:00:00.000Z), as on fm.freemix.track."
+						},
+						"coverArtHash": {
+							"type": "string",
+							"description": "SHA-256 hash of the cover art.",
+							"maxLength": 200
+						},
+						"catalogNumber": {
+							"type": "string",
+							"description": "Catalog number (e.g. 'VIZ-042').",
+							"maxLength": 100
+						},
+						"licenseSummary": {
+							"type": "string",
+							"description": "DERIVED display hint: the shared license tier when all members agree, or 'mixed'. Display/search only. NEVER read by enforcement: access, gating and charges read each member's own license grant.",
+							"maxLength": 100
+						},
+						"royaltySummary": {
+							"type": "string",
+							"description": "DEPRECATED, not written. A release sale pays the owner once with no cascade; royalties stay on each track.",
+							"maxLength": 100
+						},
+						"copyrightRecording": {
+							"type": "string",
+							"description": "℗ line for the release, e.g. '2026 Vizual Records'.",
+							"maxLength": 256,
+							"maxGraphemes": 128
+						}
+					}
+				}
+			},
+			"member": {
+				"type": "object",
+				"description": "One member of a release.",
+				"required": [
+					"uri"
+				],
+				"properties": {
+					"cid": {
+						"type": "string",
+						"format": "cid",
+						"description": "CID of the member record at publish. FreeMix always writes it. A later metadata edit to the member changes its CID; readers resolve by uri and treat cid as the version at publish.",
+						"maxLength": 200
+					},
+					"uri": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "AT URI of the member record: fm.freemix.track, fm.freemix.group.stems, fm.freemix.group.samples or (bundles) fm.freemix.release. Legacy-collection tracks (fm.freemix.release.track) are valid members.",
+						"maxLength": 3000
+					},
+					"access": {
+						"type": "string",
+						"description": "`free` = anyone may get it; `included` = unlocked by buying the release; `releaseOnly` = a bonus available only through the full release, never sold alone. Unknown values: treat as `included`.",
+						"default": "included",
+						"maxLength": 32,
+						"knownValues": [
+							"free",
+							"included",
+							"releaseOnly"
+						]
+					},
+					"position": {
+						"type": "integer",
+						"description": "Display order within the release (0-indexed).",
+						"minimum": 0
+					},
+					"soldSeparately": {
+						"type": "boolean",
+						"description": "Whether the member is also sold on its own (its standalone price is held off-record). Always false for `free` and `releaseOnly`.",
+						"default": false
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreigb43tpqg2hxthzlkug6ge7yf24wjwv2llfs467h2oedj4lh3gyve",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"main": [
+			"fm.freemix.defs"
+		],
+		"member": []
+	}
+}

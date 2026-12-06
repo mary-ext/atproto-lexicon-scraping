@@ -1,0 +1,85 @@
+{
+	"authority": "did:plc:sodoi37wr44i3ypdwwlqqeup",
+	"schema": {
+		"lexicon": 1,
+		"id": "social.wips.update",
+		"description": "A project update with optional text, ordered mixed media, ordered links, and optional rich-text facets. Application validators require at least one of non-empty text, known image/video media, or links (media union stays open; unknown variants alone do not satisfy content). Optional allowComments defaults to true when omitted (enforced by application/comment semantics). Protocol ceilings are generous and non-product-shaped while keeping worst-case DAG-CBOR size under the explicit record budget.",
+		"defs": {
+			"main": {
+				"type": "record",
+				"description": "Update posted to one project. project.uri is a weak AT URI ref so it survives project edits.",
+				"key": "tid",
+				"record": {
+					"type": "object",
+					"required": [
+						"project",
+						"createdAt"
+					],
+					"properties": {
+						"text": {
+							"type": "string",
+							"description": "Optional caption / body text. Required by application semantics when facets are present.",
+							"maxLength": 80000,
+							"maxGraphemes": 8000
+						},
+						"links": {
+							"type": "array",
+							"description": "Ordered user-authored links. App View may derive previews separately. Protocol ceiling is generous; operational UI limits belong in the app.",
+							"items": {
+								"type": "ref",
+								"ref": "social.wips.defs#titledLink"
+							},
+							"maxLength": 50
+						},
+						"media": {
+							"type": "array",
+							"description": "Ordered media items. May freely mix images and videos using shared social.wips.defs media objects. Operational upload limits and safe MIME policy belong in the app, not as tiny product-shaped protocol caps.",
+							"items": {
+								"type": "union",
+								"refs": [
+									"social.wips.defs#image",
+									"social.wips.defs#video"
+								]
+							},
+							"maxLength": 50
+						},
+						"facets": {
+							"type": "array",
+							"description": "Rich-text annotations (mentions, links, tags) over text, using official app.bsky.richtext.facet. Application validators enforce UTF-8 codepoint-aligned byte ranges, per-facet feature caps, and http(s) link URIs. Ceiling is sized so max text + 50 media + 50 links + max facets stay under the explicit DAG-CBOR record budget.",
+							"items": {
+								"type": "ref",
+								"ref": "app.bsky.richtext.facet"
+							},
+							"maxLength": 20
+						},
+						"project": {
+							"type": "ref",
+							"description": "Stable AT URI of the social.wips.project record this update belongs to.",
+							"ref": "social.wips.defs#uriRef"
+						},
+						"createdAt": {
+							"type": "string",
+							"format": "datetime",
+							"description": "Client-declared timestamp when the update was originally created."
+						},
+						"allowComments": {
+							"type": "boolean",
+							"description": "When false, wips.social application/comment semantics reject new comments on this update. Omitted means true. Not a PDS-enforced lock."
+						}
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreicmrhotvg3xelozjlmzwd7wwmf4sgbrej4mj4eht2s3aulkot4dsu",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"main": [
+			"app.bsky.richtext.facet",
+			"social.wips.defs"
+		]
+	}
+}

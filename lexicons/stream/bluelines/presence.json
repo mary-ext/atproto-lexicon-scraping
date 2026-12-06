@@ -1,0 +1,116 @@
+{
+	"authority": "did:plc:uju7syjbl5jwvpssgpoa47im",
+	"schema": {
+		"lexicon": 1,
+		"id": "stream.bluelines.presence",
+		"description": "WebSocket presence messages.",
+		"defs": {
+			"set": {
+				"type": "object",
+				"description": "Client -> server. Show or hide this account in presence.",
+				"required": [
+					"visible"
+				],
+				"properties": {
+					"status": {
+						"type": "ref",
+						"description": "Added for the trial and may change. The status record the client is writing right now, so the server can show it immediately (optimistic update). The server later checks it against the real record and corrects it if they differ. null means the record was deleted.",
+						"ref": "stream.bluelines.status"
+					},
+					"visible": {
+						"type": "boolean"
+					},
+					"allowIncoming": {
+						"type": "string",
+						"description": "Added for the trial and may change. Who may ring this account from now on. 'all': anyone. 'following-or-follower' (the default): only accounts with a follow in either direction (it follows them, or they follow it). 'mutuals': only accounts with a follow in both directions. A call from anyone else is not delivered to any device, and the caller gets 'unavailable'. Accounts in a block relationship can never ring each other, whatever the value. The service remembers the value for the account. If omitted, it does not change. A message with a value the service does not know is refused with InvalidMessage.",
+						"maxLength": 32,
+						"knownValues": [
+							"all",
+							"following-or-follower",
+							"mutuals"
+						]
+					}
+				}
+			},
+			"diff": {
+				"type": "object",
+				"description": "Server -> client. Changed presences since the last snapshot or diff. Batched every few seconds.",
+				"required": [
+					"presences"
+				],
+				"properties": {
+					"removed": {
+						"type": "array",
+						"description": "Added for the trial and may change. Accounts to drop from the list (offline with a status record older than one hour, no device record any more, or now in a block relationship).",
+						"items": {
+							"type": "string",
+							"format": "did"
+						}
+					},
+					"presences": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "stream.bluelines.defs#presenceView"
+						}
+					}
+				}
+			},
+			"watch": {
+				"type": "object",
+				"description": "Client -> server. Replace the set of accounts whose presence this connection receives. The trial service accepts it but ignores it, and sends everyone.",
+				"required": [
+					"actors"
+				],
+				"properties": {
+					"actors": {
+						"type": "array",
+						"items": {
+							"type": "string",
+							"format": "did"
+						},
+						"maxLength": 5000
+					},
+					"callMe": {
+						"type": "boolean",
+						"description": "Also receive everyone whose status is 'callme'.",
+						"default": false
+					}
+				}
+			},
+			"snapshot": {
+				"type": "object",
+				"description": "Server -> client. Full presence of the watched accounts, sent after 'watch'. During the trial it is sent after 'hello' and covers the account itself and every bluelines.stream user who is online or went offline recently (an offline account is dropped one hour after its status record was written).",
+				"required": [
+					"presences"
+				],
+				"properties": {
+					"presences": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "stream.bluelines.defs#presenceView"
+						}
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreicbolka44zcnpy5jyoeazdnzlisnzpwdno357q5vnbmu46ezqinaq",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"set": [
+			"stream.bluelines.status"
+		],
+		"diff": [
+			"stream.bluelines.defs"
+		],
+		"watch": [],
+		"snapshot": [
+			"stream.bluelines.defs"
+		]
+	}
+}

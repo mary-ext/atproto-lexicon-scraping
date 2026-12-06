@@ -1,0 +1,128 @@
+{
+	"authority": "did:plc:yqsg7znbbhfmj3a2nrpnaerk",
+	"schema": {
+		"lexicon": 1,
+		"id": "dev.knotless.listItems",
+		"description": "A repository's pulls or issues.",
+		"defs": {
+			"main": {
+				"type": "query",
+				"description": "A repository's pulls or its issues, open or closed, newest first, a page at a time: follow `cursor` until it is absent. `q` filters them as GitHub's search does. No authentication needed; asked as an account, with a service token or the pages' session cookie, a private repository it is a member of is read too, and the answer is that account's alone.",
+				"parameters": {
+					"type": "params",
+					"required": [
+						"repo",
+						"kind"
+					],
+					"properties": {
+						"q": {
+							"type": "string",
+							"description": "A filter, in words: `label:<name>` (each must be on it), `-label:<name>`, `no:label`, `author:<handle or did>` (any of them), `state:open|closed|merged` (over `state`), `is:pull|issue`, and words its title or body holds, ignoring case. Double quotes keep a value or words together; a qualifier it does not know is a word. The counts are of those it matches.",
+							"maxLength": 1024
+						},
+						"kind": {
+							"type": "string",
+							"maxLength": 16,
+							"knownValues": [
+								"pull",
+								"issue"
+							]
+						},
+						"repo": {
+							"type": "string",
+							"format": "at-uri",
+							"description": "The repository's dev.knotless.repo record. Its authority may be a handle; a name the repository had before, or an owner it moved from with its agreement, finds it under the name it has now."
+						},
+						"limit": {
+							"type": "integer",
+							"default": 50,
+							"minimum": 1,
+							"maximum": 100
+						},
+						"state": {
+							"type": "string",
+							"description": "Open ones, or those closed and merged; open if absent.",
+							"maxLength": 16,
+							"knownValues": [
+								"open",
+								"closed"
+							]
+						},
+						"cursor": {
+							"type": "string",
+							"description": "How many the pages before held.",
+							"maxLength": 32
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"items",
+							"openCount",
+							"closedCount"
+						],
+						"properties": {
+							"items": {
+								"type": "array",
+								"items": {
+									"type": "ref",
+									"ref": "dev.knotless.defs#itemView"
+								}
+							},
+							"cursor": {
+								"type": "string",
+								"description": "Absent on the last page."
+							},
+							"labels": {
+								"type": "array",
+								"description": "The labels the repository defines, in its order, for a filter to name. Absent when it defines none.",
+								"items": {
+									"type": "ref",
+									"ref": "dev.knotless.repo#label"
+								}
+							},
+							"authors": {
+								"type": "array",
+								"description": "Who opened pulls or issues of its kind, in any state, the most recent first, for a filter to name. Absent when there are none.",
+								"items": {
+									"type": "ref",
+									"ref": "dev.knotless.defs#actorView"
+								}
+							},
+							"openCount": {
+								"type": "integer",
+								"description": "How many of its kind are open, of those `q` matches.",
+								"minimum": 0
+							},
+							"closedCount": {
+								"type": "integer",
+								"description": "How many of its kind are closed or merged, of those `q` matches.",
+								"minimum": 0
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "NotFound",
+						"description": "No such repository; or this appview keeps no index, so it knows no pulls or issues."
+					}
+				]
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreify3ycyrhzw3oop47y4gkramg5du55edhiiikv3gf4mdwa4335dcy",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"main": [
+			"dev.knotless.defs",
+			"dev.knotless.repo"
+		]
+	}
+}

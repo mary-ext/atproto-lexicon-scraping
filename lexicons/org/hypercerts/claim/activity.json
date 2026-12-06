@@ -1,0 +1,247 @@
+{
+	"authority": "did:plc:s4puetfspot742ai7y4otuel",
+	"schema": {
+		"lexicon": 1,
+		"id": "org.hypercerts.claim.activity",
+		"defs": {
+			"main": {
+				"type": "record",
+				"description": "A hypercert record tracking impact work.",
+				"key": "any",
+				"record": {
+					"type": "object",
+					"required": [
+						"title",
+						"shortDescription",
+						"createdAt"
+					],
+					"properties": {
+						"image": {
+							"type": "union",
+							"description": "The hypercert visual representation as a URI or image blob.",
+							"refs": [
+								"org.hypercerts.defs#uri",
+								"org.hypercerts.defs#smallImage"
+							]
+						},
+						"langs": {
+							"type": "array",
+							"description": "Human language(s) of this record's text fields, as BCP-47 language tags (e.g. 'es', 'pt-BR'); up to three for mixed-language text. Set by the writing app from the text the author wrote, with the author able to correct it; never from the interface language or a profile preference alone. A hint for readers, not a guarantee: consumers must not hide a record because it lacks this field.",
+							"items": {
+								"type": "string",
+								"format": "language"
+							},
+							"maxLength": 3
+						},
+						"title": {
+							"type": "string",
+							"description": "Display title summarizing the impact work (e.g. 'Reforestation in Amazon Basin 2024')",
+							"maxLength": 256
+						},
+						"rights": {
+							"type": "ref",
+							"description": "A strong reference to the rights that this hypercert has. The record referenced must conform with the lexicon org.hypercerts.claim.rights.",
+							"ref": "com.atproto.repo.strongRef"
+						},
+						"endDate": {
+							"type": "string",
+							"format": "datetime",
+							"description": "When the work ended"
+						},
+						"createdAt": {
+							"type": "string",
+							"format": "datetime",
+							"description": "Client-declared timestamp when this record was originally created"
+						},
+						"locations": {
+							"type": "array",
+							"description": "An array of strong references to the location where activity was performed. The record referenced must conform with the lexicon app.certified.location.",
+							"items": {
+								"type": "ref",
+								"ref": "com.atproto.repo.strongRef"
+							},
+							"maxLength": 1000
+						},
+						"startDate": {
+							"type": "string",
+							"format": "datetime",
+							"description": "When the work began"
+						},
+						"workScope": {
+							"type": "union",
+							"description": "Work scope definition. A CEL expression for structured, machine-evaluable scopes or a free-form string for simple and legacy scopes.",
+							"refs": [
+								"org.hypercerts.workscope.cel",
+								"#workScopeString"
+							]
+						},
+						"signatures": {
+							"type": "ref",
+							"description": "Optional cryptographic signatures attesting to this record's content.",
+							"ref": "app.certified.signature.defs#list"
+						},
+						"description": {
+							"type": "union",
+							"description": "Long-form description of the activity. An inline string for plain text or markdown, a Leaflet linear document for rich-text content, or a strong reference to an external description record.",
+							"refs": [
+								"org.hypercerts.defs#descriptionString",
+								"pub.leaflet.pages.linearDocument",
+								"com.atproto.repo.strongRef"
+							]
+						},
+						"contributors": {
+							"type": "array",
+							"description": "An array of contributor objects, each containing contributor information, weight, and contribution details.",
+							"items": {
+								"type": "ref",
+								"ref": "#contributor"
+							}
+						},
+						"shortDescription": {
+							"type": "string",
+							"description": "Short summary of this activity claim, suitable for previews and list views. Rich text annotations may be provided via `shortDescriptionFacets`.",
+							"maxLength": 3000,
+							"maxGraphemes": 300
+						},
+						"shortDescriptionFacets": {
+							"type": "array",
+							"description": "Rich text annotations for `shortDescription` (mentions, URLs, hashtags, etc).",
+							"items": {
+								"type": "ref",
+								"ref": "app.bsky.richtext.facet"
+							}
+						}
+					}
+				}
+			},
+			"contributor": {
+				"type": "object",
+				"description": "A contributor to the activity, with identity, weight, and contribution details.",
+				"required": [
+					"contributorIdentity"
+				],
+				"properties": {
+					"contributionWeight": {
+						"type": "string",
+						"description": "The relative weight/importance of this contribution (stored as a string to avoid float precision issues). Must be a positive numeric value. Weights do not need to sum to a specific total; normalization can be performed by the consuming application as needed.",
+						"maxLength": 100
+					},
+					"contributionDetails": {
+						"type": "union",
+						"description": "Inline contribution role object with a role string via org.hypercerts.claim.activity#contributorRole, or a strong reference to a contribution details record. The record referenced must conform with the lexicon org.hypercerts.claim.contribution.",
+						"refs": [
+							"#contributorRole",
+							"com.atproto.repo.strongRef"
+						]
+					},
+					"contributorIdentity": {
+						"type": "union",
+						"description": "Inline contributor identity object with an identity string (DID or identifier) via org.hypercerts.claim.activity#contributorIdentity, or a strong reference to a contributor information record. The record referenced must conform with the lexicon org.hypercerts.claim.contributorInformation.",
+						"refs": [
+							"#contributorIdentity",
+							"com.atproto.repo.strongRef"
+						]
+					}
+				}
+			},
+			"contributorRole": {
+				"type": "object",
+				"description": "Contribution details as a string.",
+				"required": [
+					"role"
+				],
+				"properties": {
+					"role": {
+						"type": "string",
+						"description": "The contribution role or details.",
+						"maxLength": 1000,
+						"maxGraphemes": 100
+					}
+				}
+			},
+			"workScopeString": {
+				"type": "object",
+				"description": "A free-form string describing the work scope for simple or legacy scopes.",
+				"required": [
+					"scope"
+				],
+				"properties": {
+					"scope": {
+						"type": "string",
+						"description": "The work scope description string.",
+						"maxLength": 10000,
+						"maxGraphemes": 1000
+					}
+				}
+			},
+			"contributorIdentity": {
+				"type": "object",
+				"description": "Contributor information as a string (DID or identifier).",
+				"required": [
+					"identity"
+				],
+				"properties": {
+					"identity": {
+						"type": "string",
+						"description": "The contributor identity string (DID or identifier).",
+						"maxLength": 1000,
+						"maxGraphemes": 100
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreiai7p7vjgdhdoa4bxlsidlfc2dmn5ks4z2pmly2olzf6c7bjgypgq",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"main": [
+			"app.bsky.richtext.facet",
+			"app.certified.signature.defs",
+			"com.atproto.repo.strongRef",
+			"org.hypercerts.defs",
+			"org.hypercerts.workscope.cel",
+			"pub.leaflet.audience",
+			"pub.leaflet.blocks.blockquote",
+			"pub.leaflet.blocks.bskyPost",
+			"pub.leaflet.blocks.button",
+			"pub.leaflet.blocks.code",
+			"pub.leaflet.blocks.drawing",
+			"pub.leaflet.blocks.embeddedCanvas",
+			"pub.leaflet.blocks.header",
+			"pub.leaflet.blocks.horizontalRule",
+			"pub.leaflet.blocks.html",
+			"pub.leaflet.blocks.iframe",
+			"pub.leaflet.blocks.image",
+			"pub.leaflet.blocks.imageGallery",
+			"pub.leaflet.blocks.math",
+			"pub.leaflet.blocks.membersOnlyDelimiter",
+			"pub.leaflet.blocks.orderedList",
+			"pub.leaflet.blocks.page",
+			"pub.leaflet.blocks.poll",
+			"pub.leaflet.blocks.postHeader",
+			"pub.leaflet.blocks.postsList",
+			"pub.leaflet.blocks.questions",
+			"pub.leaflet.blocks.recommendedPubs",
+			"pub.leaflet.blocks.reply",
+			"pub.leaflet.blocks.signup",
+			"pub.leaflet.blocks.standardSitePost",
+			"pub.leaflet.blocks.standardSitePublication",
+			"pub.leaflet.blocks.text",
+			"pub.leaflet.blocks.unorderedList",
+			"pub.leaflet.blocks.website",
+			"pub.leaflet.pages.linearDocument",
+			"pub.leaflet.richtext.facet",
+			"pub.leaflet.theme.color",
+			"pub.leaflet.theme.page"
+		],
+		"contributor": [
+			"com.atproto.repo.strongRef"
+		],
+		"contributorRole": [],
+		"workScopeString": [],
+		"contributorIdentity": []
+	}
+}

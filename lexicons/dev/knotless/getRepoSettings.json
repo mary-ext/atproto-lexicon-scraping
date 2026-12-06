@@ -1,0 +1,222 @@
+{
+	"authority": "did:plc:yqsg7znbbhfmj3a2nrpnaerk",
+	"schema": {
+		"lexicon": 1,
+		"id": "dev.knotless.getRepoSettings",
+		"description": "What a repository's owner sets: its description, links, topics and default branch, protected branches, labels, collaborators and triagers, and an offer to move it.",
+		"defs": {
+			"main": {
+				"type": "query",
+				"description": "A repository's settings, read from its dev.knotless.repo record as its PDS has it now, for the pages' settings to show and change. All of it is public, as the record is.",
+				"parameters": {
+					"type": "params",
+					"required": [
+						"repo"
+					],
+					"properties": {
+						"repo": {
+							"type": "string",
+							"format": "at-uri",
+							"description": "The repository's dev.knotless.repo record, as dev.knotless.getRepo takes it."
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"uri",
+							"rules",
+							"labels",
+							"collaborators",
+							"triagers"
+						],
+						"properties": {
+							"uri": {
+								"type": "string",
+								"format": "at-uri",
+								"description": "Its dev.knotless.repo record, under the name it has now."
+							},
+							"gates": {
+								"type": "array",
+								"description": "The accounts its protected branches' rules name as gates (dev.knotless.repo#reviews), each once: for the pages to show by handle. Absent when there are none.",
+								"items": {
+									"type": "ref",
+									"ref": "dev.knotless.defs#actorView"
+								}
+							},
+							"links": {
+								"type": "array",
+								"description": "The links its pages show, in order, as its record names them.",
+								"items": {
+									"type": "ref",
+									"ref": "dev.knotless.defs#link"
+								}
+							},
+							"rules": {
+								"type": "array",
+								"description": "Its protected branches.",
+								"items": {
+									"type": "ref",
+									"ref": "dev.knotless.repo#rule"
+								}
+							},
+							"labels": {
+								"type": "array",
+								"description": "The labels its pulls and issues may carry.",
+								"items": {
+									"type": "ref",
+									"ref": "dev.knotless.repo#label"
+								}
+							},
+							"topics": {
+								"type": "array",
+								"description": "What it is about, in order, as its record names them.",
+								"items": {
+									"type": "ref",
+									"ref": "dev.knotless.repo#topic"
+								}
+							},
+							"gateway": {
+								"type": "string",
+								"format": "did",
+								"description": "The gateway the owner delegated writes to, through which collaborators push: absent until the owner delegates."
+							},
+							"indexed": {
+								"type": "boolean",
+								"description": "Deprecated, and no longer set: knotless.dev indexes every private repository its members read there. Was, for a private repository, whether its owner let this appview keep an index of it."
+							},
+							"readers": {
+								"type": "array",
+								"description": "For a private repository, asked by its owner, the members who read it but do not push to it, its runners among them; absent for a public one, which anyone reads, and empty to anyone else.",
+								"items": {
+									"type": "ref",
+									"ref": "dev.knotless.defs#actorView"
+								}
+							},
+							"runners": {
+								"type": "boolean",
+								"description": "Whether it names a runner, which the merge queue needs to land it. Absent when it names none."
+							},
+							"storage": {
+								"type": "ref",
+								"description": "Deprecated, and no longer set: dev.knotless.getRepoStorage counts it, apart, as counting reads every pack record from the PDS. Was what it takes up on its owner's PDS.",
+								"ref": "#storageView"
+							},
+							"transfer": {
+								"type": "ref",
+								"description": "Where the owner has offered to move it, if they have: the account, and the name it would have there.",
+								"ref": "dev.knotless.defs#repoViewBasic"
+							},
+							"triagers": {
+								"type": "array",
+								"description": "The accounts whose labels of some scopes count.",
+								"items": {
+									"type": "ref",
+									"ref": "#triagerView"
+								}
+							},
+							"delegated": {
+								"type": "string",
+								"format": "did",
+								"description": "The gateway its owner delegated writes to from this appview's pages (dev.knotless.delegateWrites), which sharing it for writing names as its gateway; absent until they have."
+							},
+							"description": {
+								"type": "string",
+								"description": "What the repository says it is."
+							},
+							"collaborators": {
+								"type": "array",
+								"description": "The accounts that may push to it.",
+								"items": {
+									"type": "ref",
+									"ref": "dev.knotless.defs#actorView"
+								}
+							},
+							"defaultBranch": {
+								"type": "string",
+								"description": "The branch its record names for HEAD, without refs/heads/."
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "NotFound",
+						"description": "No such repository."
+					}
+				]
+			},
+			"storageView": {
+				"type": "object",
+				"description": "A repository's packs, which hold all of its history, as `knotless repo storage` counts them.",
+				"required": [
+					"packs",
+					"objects",
+					"bytes",
+					"blobBytes"
+				],
+				"properties": {
+					"bytes": {
+						"type": "integer",
+						"description": "Their bytes, as git packs them.",
+						"minimum": 0
+					},
+					"packs": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"objects": {
+						"type": "integer",
+						"description": "The objects in them, pack by pack: one in two packs counts twice, until compaction folds them.",
+						"minimum": 0
+					},
+					"blobBytes": {
+						"type": "integer",
+						"description": "Of those, the bytes in blobs rather than inline in records.",
+						"minimum": 0
+					}
+				}
+			},
+			"triagerView": {
+				"type": "object",
+				"description": "An account whose labels of some scopes count on a repository.",
+				"required": [
+					"actor",
+					"scopes"
+				],
+				"properties": {
+					"actor": {
+						"type": "ref",
+						"ref": "dev.knotless.defs#actorView"
+					},
+					"scopes": {
+						"type": "array",
+						"description": "The scopes of the labels it may put on.",
+						"items": {
+							"type": "ref",
+							"ref": "dev.knotless.repo#scope"
+						}
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreig6fkasjplsv3zgmfeh2t5nyjfhl7sxuih6ujrladgtlr72jhg4ee",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"main": [
+			"dev.knotless.defs",
+			"dev.knotless.repo"
+		],
+		"storageView": [],
+		"triagerView": [
+			"dev.knotless.defs",
+			"dev.knotless.repo"
+		]
+	}
+}

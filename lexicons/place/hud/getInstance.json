@@ -1,0 +1,180 @@
+{
+	"authority": "did:plc:3tzbz4pml36u4mkresb6pdhv",
+	"schema": {
+		"lexicon": 1,
+		"id": "place.hud.getInstance",
+		"description": "A private instance of a frame app, as its members see it.",
+		"defs": {
+			"main": {
+				"type": "query",
+				"description": "A private instance of a frame app (a place.hud.app.instance space), read as the person: HUD trades a delegation token from their PDS for a space credential from the space's host, then reads its writers' repos with it, each checked against its MAC. Its name, the app it runs, its members and what the person may do in it. Requires auth: the workspace's web session (its cookie) or a HUD access token as Bearer.",
+				"parameters": {
+					"type": "params",
+					"properties": {
+						"app": {
+							"type": "string",
+							"format": "at-uri",
+							"description": "The app it must run, its authority a DID or a handle: an instance of another app is not found."
+						},
+						"key": {
+							"type": "string",
+							"format": "record-key",
+							"description": "Its space's key, a TID, with authority."
+						},
+						"instance": {
+							"type": "string",
+							"format": "at-uri",
+							"description": "The instance's space, at:space/<authority DID>/place.hud.app.instance/<key>. Or give authority and key."
+						},
+						"authority": {
+							"type": "string",
+							"format": "at-identifier",
+							"description": "Who made it, by DID or handle, with key, in place of instance: as its page's address names it."
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "ref",
+						"ref": "#instance"
+					}
+				},
+				"errors": [
+					{
+						"name": "InvalidRequest",
+						"description": "Neither instance nor authority and key given, or not a space of place.hud.app.instance."
+					},
+					{
+						"name": "NotFound",
+						"description": "It was deleted, or it runs another app than the one asked."
+					},
+					{
+						"name": "NotAMember",
+						"description": "The person is not one of its members, or there is no such instance: its host says nothing of which."
+					},
+					{
+						"name": "CannotRead",
+						"description": "The person's PDS gives no delegation token to read it with: it does not offer spaces, or their sign-in does not allow reading them (the message says which: sign in again for the latter)."
+					},
+					{
+						"name": "AuthRequired",
+						"description": "No live web session or HUD access token, or the person's sign-in at their PDS ended: sign in."
+					},
+					{
+						"name": "UpstreamFailure",
+						"description": "A PDS refused, could not be reached, or answered what does not check (a MAC, a repo's records)."
+					}
+				]
+			},
+			"member": {
+				"type": "object",
+				"description": "A member of a private instance, as its authority published them.",
+				"required": [
+					"did",
+					"write"
+				],
+				"properties": {
+					"did": {
+						"type": "string",
+						"format": "did"
+					},
+					"write": {
+						"type": "boolean",
+						"description": "Whether they write in it, as the app's writers do; else they read it alone."
+					},
+					"handle": {
+						"type": "string",
+						"description": "Their handle, verified, where known.",
+						"maxLength": 253
+					},
+					"cannotRead": {
+						"type": "string",
+						"description": "Why they can't read it, once HUD found their PDS gives no delegation token (it does not offer spaces). Left out where HUD knows of nothing in the way.",
+						"maxLength": 300
+					}
+				}
+			},
+			"instance": {
+				"type": "object",
+				"description": "A private instance as its members see it.",
+				"required": [
+					"uri",
+					"name",
+					"app",
+					"authority",
+					"members",
+					"role",
+					"version"
+				],
+				"properties": {
+					"app": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "The place.hud.app it runs, by its author's DID."
+					},
+					"uri": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "Its space, at:space/<authority DID>/place.hud.app.instance/<key>: what the entry methods take as instance."
+					},
+					"name": {
+						"type": "string",
+						"description": "What its members call it.",
+						"maxLength": 640
+					},
+					"role": {
+						"type": "string",
+						"description": "What the person is in it: its authority, a member who writes in it, or one who reads it alone.",
+						"maxLength": 16,
+						"knownValues": [
+							"authority",
+							"writer",
+							"reader"
+						]
+					},
+					"group": {
+						"type": "boolean",
+						"description": "Whether its authority is a group (Atmosphere Groups), whose host keeps it under the group's policy: the group's roles decide who reads and writes in it, and HUD adds and takes out no one."
+					},
+					"members": {
+						"type": "array",
+						"description": "Its members, the authority first, then by handle. For a group's, those of the group who wrote in it, as its host lists its writers; the group's roster is the group's own.",
+						"items": {
+							"type": "ref",
+							"ref": "#member"
+						}
+					},
+					"version": {
+						"type": "string",
+						"description": "A mark of what HUD read of it, which changes whenever any of its members' repos does. Opaque.",
+						"maxLength": 128
+					},
+					"authority": {
+						"type": "ref",
+						"description": "Who made it, and alone adds and takes out its members and deletes it; for a group's, the group, whose roles decide who reads and writes in it.",
+						"ref": "place.hud.defs#actor"
+					},
+					"createdAt": {
+						"type": "string",
+						"format": "datetime"
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreiasfmvdg3e7t3wm7loapkuo3fgtewr3ayt4kbdokvtx3klptpudru",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"main": [
+			"place.hud.defs"
+		],
+		"member": [],
+		"instance": [
+			"place.hud.defs"
+		]
+	}
+}

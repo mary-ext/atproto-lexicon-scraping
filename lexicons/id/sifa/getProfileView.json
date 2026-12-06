@@ -1,0 +1,1747 @@
+{
+	"authority": "did:plc:2f2ahswozqy4v5lvu676375y",
+	"schema": {
+		"lexicon": 1,
+		"id": "id.sifa.getProfileView",
+		"description": "Get the aggregated public professional profile for an actor, as computed by a Sifa AppView. This view joins a user's id.sifa.* records across all sections (positions, education, skills, endorsements received, and more) plus AppView-computed aggregates (follower/connection counts, active apps, verification state). Raw records remain readable directly from the user's PDS; this method exposes the enriched, joined view that only exists in the AppView. Public projection: viewer-specific and internal fields are not included.",
+		"defs": {
+			"main": {
+				"type": "query",
+				"description": "Get the aggregated public profile view for an actor.",
+				"parameters": {
+					"type": "params",
+					"required": [
+						"actor"
+					],
+					"properties": {
+						"actor": {
+							"type": "string",
+							"format": "at-identifier",
+							"description": "The handle or DID of the profile to fetch."
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "ref",
+						"ref": "#profileView"
+					}
+				},
+				"errors": [
+					{
+						"name": "ProfileNotFound",
+						"description": "No profile exists for the given actor, or the actor could not be resolved."
+					}
+				]
+			},
+			"honorView": {
+				"type": "object",
+				"description": "An honor or award.",
+				"required": [
+					"rkey",
+					"title"
+				],
+				"properties": {
+					"date": {
+						"type": "string",
+						"description": "Date received. Partial date."
+					},
+					"kind": {
+						"type": "string",
+						"description": "What kind of honor this is. Absent means unspecified.",
+						"knownValues": [
+							"id.sifa.defs#honorAward",
+							"id.sifa.defs#honorNomination",
+							"id.sifa.defs#honorChampionship",
+							"id.sifa.defs#honorRecord",
+							"id.sifa.defs#honorRecognition",
+							"id.sifa.defs#honorDecoration"
+						]
+					},
+					"rkey": {
+						"type": "string",
+						"description": "Record key of the honor record."
+					},
+					"links": {
+						"type": "array",
+						"description": "Public sources for the honor.",
+						"items": {
+							"type": "ref",
+							"ref": "id.sifa.defs#artifactLink"
+						}
+					},
+					"title": {
+						"type": "string",
+						"description": "Honor or award title."
+					},
+					"issuer": {
+						"type": "string",
+						"description": "Issuing organization."
+					},
+					"agentRef": {
+						"type": "ref",
+						"description": "Canonical issuer reference (name plus optional did/entityRef). Mirrors the flat issuer/entityRef fields during the migration; the two always agree.",
+						"ref": "id.sifa.defs#agentRef"
+					},
+					"entityRef": {
+						"type": "string",
+						"format": "uri",
+						"description": "Pointer URI to the resolved issuer entity."
+					},
+					"description": {
+						"type": "string",
+						"description": "Description."
+					},
+					"currentCompanyName": {
+						"type": "string",
+						"description": "Current canonical name of the linked entity, when it resolves. The web shows it as a \"Now {name}\" hint when it differs from the saved snapshot name (#516)."
+					}
+				}
+			},
+			"skillView": {
+				"type": "object",
+				"description": "A skill entry.",
+				"required": [
+					"rkey",
+					"name"
+				],
+				"properties": {
+					"cid": {
+						"type": "string",
+						"format": "cid",
+						"description": "CID of the skill record, for referencing it in endorsements."
+					},
+					"name": {
+						"type": "string",
+						"description": "Skill name."
+					},
+					"rkey": {
+						"type": "string",
+						"description": "Record key of the skill record."
+					},
+					"category": {
+						"type": "ref",
+						"description": "Broad category.",
+						"ref": "id.sifa.defs#skillCategory"
+					},
+					"endorsed": {
+						"type": "boolean",
+						"description": "Whether this skill has any confirmed endorsements."
+					},
+					"endorsedAs": {
+						"type": "array",
+						"description": "Prior names this skill was endorsed under before it was renamed.",
+						"items": {
+							"type": "string"
+						}
+					},
+					"subCategory": {
+						"type": "string",
+						"description": "Freeform user-defined grouping label nested under category."
+					},
+					"positionRkeys": {
+						"type": "array",
+						"description": "Record keys of positions this skill is linked to.",
+						"items": {
+							"type": "string"
+						}
+					},
+					"endorsementCount": {
+						"type": "integer",
+						"description": "Number of confirmed endorsements of this skill.",
+						"minimum": 0
+					}
+				}
+			},
+			"atfundLink": {
+				"type": "object",
+				"description": "A contribution or funding link.",
+				"required": [
+					"url"
+				],
+				"properties": {
+					"url": {
+						"type": "string",
+						"format": "uri",
+						"description": "Contribution URL."
+					},
+					"label": {
+						"type": "string",
+						"description": "Optional display label."
+					}
+				}
+			},
+			"courseView": {
+				"type": "object",
+				"description": "A course entry.",
+				"required": [
+					"rkey",
+					"name"
+				],
+				"properties": {
+					"name": {
+						"type": "string",
+						"description": "Course name."
+					},
+					"rkey": {
+						"type": "string",
+						"description": "Record key of the course record."
+					},
+					"role": {
+						"type": "string",
+						"description": "The user's role in the course (id.sifa.defs#courseRole). Absent means taken."
+					},
+					"number": {
+						"type": "string",
+						"description": "Course number or code."
+					},
+					"endedAt": {
+						"type": "string",
+						"description": "When the user last taught the course; absent if ongoing."
+					},
+					"agentRef": {
+						"type": "ref",
+						"description": "Canonical institution reference (name plus optional did/entityRef). Mirrors the flat institution/entityRef fields during the migration; the two always agree.",
+						"ref": "id.sifa.defs#agentRef"
+					},
+					"entityRef": {
+						"type": "string",
+						"format": "uri",
+						"description": "Pointer URI to the resolved institution entity."
+					},
+					"startedAt": {
+						"type": "string",
+						"description": "When the user started teaching the course (YYYY, YYYY-MM or YYYY-MM-DD)."
+					},
+					"completedAt": {
+						"type": "string",
+						"description": "Completion date of a taken course (YYYY, YYYY-MM or YYYY-MM-DD)."
+					},
+					"institution": {
+						"type": "string",
+						"description": "Institution name."
+					},
+					"positionRkey": {
+						"type": "string",
+						"description": "Record key of the linked position the course was part of, when present."
+					},
+					"educationRkey": {
+						"type": "string",
+						"description": "Record key of the linked education record the course was part of, when present."
+					},
+					"credentialRkey": {
+						"type": "string",
+						"description": "Record key of a linked certification, when present."
+					},
+					"currentCompanyName": {
+						"type": "string",
+						"description": "Current canonical name of the linked entity, when it resolves. The web shows it as a \"Now {name}\" hint when it differs from the saved snapshot name (#516)."
+					}
+				}
+			},
+			"profileView": {
+				"type": "object",
+				"description": "The aggregated public professional profile view.",
+				"required": [
+					"did",
+					"handle"
+				],
+				"properties": {
+					"did": {
+						"type": "string",
+						"format": "did",
+						"description": "The account DID. Stable identifier for the profile."
+					},
+					"about": {
+						"type": "string",
+						"description": "Longer professional summary or bio.",
+						"maxLength": 50000,
+						"maxGraphemes": 5000
+					},
+					"langs": {
+						"type": "array",
+						"description": "BCP-47 language tags the user has indicated.",
+						"items": {
+							"type": "string"
+						}
+					},
+					"avatar": {
+						"type": "string",
+						"format": "uri",
+						"description": "URL of the profile avatar image."
+					},
+					"handle": {
+						"type": "string",
+						"format": "handle",
+						"description": "The current handle for the account."
+					},
+					"honors": {
+						"type": "array",
+						"description": "Honors and awards.",
+						"items": {
+							"type": "ref",
+							"ref": "#honorView"
+						}
+					},
+					"openTo": {
+						"type": "array",
+						"description": "The kinds of opportunities the user is open to.",
+						"items": {
+							"type": "ref",
+							"ref": "id.sifa.defs#openToWorkStatus"
+						}
+					},
+					"skills": {
+						"type": "array",
+						"description": "Skills, optionally linked to positions.",
+						"items": {
+							"type": "ref",
+							"ref": "#skillView"
+						}
+					},
+					"claimed": {
+						"type": "boolean",
+						"description": "Whether the profile has been claimed by its owner on Sifa."
+					},
+					"courses": {
+						"type": "array",
+						"description": "Courses, optionally linked to a credential.",
+						"items": {
+							"type": "ref",
+							"ref": "#courseView"
+						}
+					},
+					"website": {
+						"type": "string",
+						"format": "uri",
+						"description": "Primary personal or professional website."
+					},
+					"headline": {
+						"type": "string",
+						"description": "Short professional headline.",
+						"maxLength": 3000,
+						"maxGraphemes": 300
+					},
+					"location": {
+						"type": "string",
+						"description": "Assembled human-readable primary location string."
+					},
+					"projects": {
+						"type": "array",
+						"description": "Personal or professional projects.",
+						"items": {
+							"type": "ref",
+							"ref": "#projectView"
+						}
+					},
+					"pronouns": {
+						"type": "string",
+						"description": "Self-described pronouns.",
+						"maxLength": 640,
+						"maxGraphemes": 64
+					},
+					"createdAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "When the profile record was created."
+					},
+					"education": {
+						"type": "array",
+						"description": "Education history entries.",
+						"items": {
+							"type": "ref",
+							"ref": "#educationView"
+						}
+					},
+					"givenName": {
+						"type": "string",
+						"description": "Given (first) name, when provided.",
+						"maxLength": 1280,
+						"maxGraphemes": 128
+					},
+					"languages": {
+						"type": "array",
+						"description": "Spoken/written languages with proficiency.",
+						"items": {
+							"type": "ref",
+							"ref": "#languageView"
+						}
+					},
+					"locations": {
+						"type": "array",
+						"description": "All professional locations on the profile.",
+						"items": {
+							"type": "ref",
+							"ref": "#locationView"
+						}
+					},
+					"positions": {
+						"type": "array",
+						"description": "Work history entries.",
+						"items": {
+							"type": "ref",
+							"ref": "#positionView"
+						}
+					},
+					"activeApps": {
+						"type": "array",
+						"description": "AT Protocol apps this account has recently created records in.",
+						"items": {
+							"type": "ref",
+							"ref": "#activeAppView"
+						}
+					},
+					"familyName": {
+						"type": "string",
+						"description": "Family (last) name, when provided.",
+						"maxLength": 1280,
+						"maxGraphemes": 128
+					},
+					"industries": {
+						"type": "array",
+						"description": "Industry/domain pairs the user works in.",
+						"items": {
+							"type": "ref",
+							"ref": "id.sifa.defs#industryDomain"
+						}
+					},
+					"countryCode": {
+						"type": "string",
+						"description": "ISO 3166-1 alpha-2 country code for the primary location."
+					},
+					"displayName": {
+						"type": "string",
+						"description": "Display name shown on the profile.",
+						"maxLength": 1280,
+						"maxGraphemes": 128
+					},
+					"involvement": {
+						"type": "array",
+						"description": "Community, open-source, charity, and civic involvement.",
+						"items": {
+							"type": "ref",
+							"ref": "#involvementView"
+						}
+					},
+					"pdsProvider": {
+						"type": "ref",
+						"description": "The account PDS provider.",
+						"ref": "#pdsProviderView"
+					},
+					"publications": {
+						"type": "array",
+						"description": "Publications, merged from Sifa records and linked ORCID works.",
+						"items": {
+							"type": "ref",
+							"ref": "#publicationView"
+						}
+					},
+					"volunteering": {
+						"type": "array",
+						"description": "Legacy volunteering entries. New entries are surfaced under involvement.",
+						"items": {
+							"type": "ref",
+							"ref": "#volunteeringView"
+						}
+					},
+					"presentations": {
+						"type": "array",
+						"description": "Talks and sessions (content), each with its deliveries grouped underneath.",
+						"items": {
+							"type": "ref",
+							"ref": "#presentationView"
+						}
+					},
+					"availableToUtc": {
+						"type": "integer",
+						"description": "End of an availability window, as a UTC offset, if set."
+					},
+					"certifications": {
+						"type": "array",
+						"description": "Certifications and licenses.",
+						"items": {
+							"type": "ref",
+							"ref": "#certificationView"
+						}
+					},
+					"followersCount": {
+						"type": "integer",
+						"description": "Number of Sifa graph followers."
+					},
+					"followingCount": {
+						"type": "integer",
+						"description": "Number of accounts this profile follows on the Sifa graph."
+					},
+					"locationRegion": {
+						"type": "string",
+						"description": "Primary location region, state, or province."
+					},
+					"showHonorifics": {
+						"type": "boolean",
+						"description": "Whether to show the honorifics next to the name on the profile. Absent means true."
+					},
+					"blueskyVerified": {
+						"type": "boolean",
+						"description": "Whether the account holds a Bluesky verification."
+					},
+					"honorificPrefix": {
+						"type": "string",
+						"description": "Title shown before the name (such as Dr. or Prof.), when provided.",
+						"maxLength": 1280,
+						"maxGraphemes": 128
+					},
+					"honorificSuffix": {
+						"type": "string",
+						"description": "Post-nominal letters shown after the name (such as PhD or OBE), when provided.",
+						"maxLength": 1280,
+						"maxGraphemes": 128
+					},
+					"locationCountry": {
+						"type": "string",
+						"description": "Primary location country name."
+					},
+					"atfundContribute": {
+						"type": "ref",
+						"description": "Optional contribution/funding link.",
+						"ref": "#atfundLink"
+					},
+					"availableFromUtc": {
+						"type": "integer",
+						"description": "Start of an availability window, as a UTC offset, if set."
+					},
+					"connectionsCount": {
+						"type": "integer",
+						"description": "Number of confirmed professional connections."
+					},
+					"externalAccounts": {
+						"type": "array",
+						"description": "Linked external accounts, with verification state.",
+						"items": {
+							"type": "ref",
+							"ref": "#externalAccountView"
+						}
+					},
+					"locationLocality": {
+						"type": "string",
+						"description": "Primary location city or locality."
+					},
+					"metInPersonCount": {
+						"type": "integer",
+						"description": "Number of confirmed in-person meetings."
+					},
+					"blueskyVerifiedAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "When the Bluesky verification was issued."
+					},
+					"namePronunciation": {
+						"type": "string",
+						"description": "Free-form phonetic respelling of the name, when provided.",
+						"maxLength": 640,
+						"maxGraphemes": 64
+					},
+					"preferredWorkplace": {
+						"type": "array",
+						"description": "Preferred workplace arrangements.",
+						"items": {
+							"type": "ref",
+							"ref": "id.sifa.defs#workplaceType"
+						}
+					},
+					"atprotoFollowersCount": {
+						"type": "integer",
+						"description": "Number of app.bsky.graph followers."
+					},
+					"presentationDeliveries": {
+						"type": "array",
+						"description": "Standalone deliveries that reference no owned presentation.",
+						"items": {
+							"type": "ref",
+							"ref": "#presentationDeliveryView"
+						}
+					},
+					"namePronunciationAudioUrl": {
+						"type": "string",
+						"format": "uri",
+						"description": "URL of the name-pronunciation audio clip, served from the PDS. Present when a clip is set."
+					}
+				}
+			},
+			"projectView": {
+				"type": "object",
+				"description": "A project entry.",
+				"required": [
+					"rkey",
+					"name"
+				],
+				"properties": {
+					"url": {
+						"type": "string",
+						"format": "uri",
+						"description": "Project URL."
+					},
+					"name": {
+						"type": "string",
+						"description": "Project name."
+					},
+					"rkey": {
+						"type": "string",
+						"description": "Record key of the project record."
+					},
+					"role": {
+						"type": "string",
+						"description": "The user's own role on the project."
+					},
+					"events": {
+						"type": "array",
+						"description": "Events this project organized or hosted (from the record's events field), with display fields resolved from the referenced event records.",
+						"items": {
+							"type": "ref",
+							"ref": "#projectEventView"
+						},
+						"maxLength": 200
+					},
+					"sameAs": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "AT-URI of the same project on another person's profile, when they keep one."
+					},
+					"endDate": {
+						"type": "string",
+						"description": "End date. Partial date."
+					},
+					"members": {
+						"type": "array",
+						"description": "People named as members of this project.",
+						"items": {
+							"type": "ref",
+							"ref": "#projectMemberView"
+						}
+					},
+					"primary": {
+						"type": "boolean",
+						"description": "Whether this is the user's primary ongoing project."
+					},
+					"startDate": {
+						"type": "string",
+						"description": "Start date. Partial date."
+					},
+					"description": {
+						"type": "string",
+						"description": "Project description."
+					}
+				}
+			},
+			"durationView": {
+				"type": "object",
+				"description": "A duration range in minutes.",
+				"required": [
+					"minMinutes"
+				],
+				"properties": {
+					"maxMinutes": {
+						"type": "integer",
+						"description": "Maximum duration in minutes."
+					},
+					"minMinutes": {
+						"type": "integer",
+						"description": "Minimum duration in minutes."
+					}
+				}
+			},
+			"languageView": {
+				"type": "object",
+				"description": "A language with proficiency.",
+				"required": [
+					"rkey",
+					"language"
+				],
+				"properties": {
+					"rkey": {
+						"type": "string",
+						"description": "Record key of the language record."
+					},
+					"language": {
+						"type": "string",
+						"description": "Language name or BCP-47 tag."
+					},
+					"proficiency": {
+						"type": "ref",
+						"description": "Proficiency level.",
+						"ref": "id.sifa.defs#proficiency"
+					}
+				}
+			},
+			"locationView": {
+				"type": "object",
+				"description": "A professional location on the profile.",
+				"required": [
+					"rkey"
+				],
+				"properties": {
+					"rkey": {
+						"type": "string",
+						"description": "Record key of the location record."
+					},
+					"type": {
+						"type": "ref",
+						"description": "The role this location plays.",
+						"ref": "id.sifa.defs#locationType"
+					},
+					"label": {
+						"type": "string",
+						"description": "Optional custom label."
+					},
+					"location": {
+						"type": "string",
+						"description": "Assembled human-readable location string."
+					},
+					"isPrimary": {
+						"type": "boolean",
+						"description": "Whether this is the primary location."
+					},
+					"countryCode": {
+						"type": "string",
+						"description": "ISO 3166-1 alpha-2 country code."
+					},
+					"locationRegion": {
+						"type": "string",
+						"description": "Region, state, or province."
+					},
+					"locationCountry": {
+						"type": "string",
+						"description": "Country name."
+					},
+					"locationLocality": {
+						"type": "string",
+						"description": "City or locality."
+					}
+				}
+			},
+			"positionView": {
+				"type": "object",
+				"description": "A work-history entry.",
+				"required": [
+					"rkey",
+					"title"
+				],
+				"properties": {
+					"rkey": {
+						"type": "string",
+						"description": "Record key of the position record."
+					},
+					"title": {
+						"type": "string",
+						"description": "Job title or role."
+					},
+					"company": {
+						"type": "string",
+						"description": "Organization name."
+					},
+					"endedAt": {
+						"type": "string",
+						"description": "End date. Partial date, absent if current."
+					},
+					"primary": {
+						"type": "boolean",
+						"description": "Whether this is the user's primary current position."
+					},
+					"agentRef": {
+						"type": "ref",
+						"description": "Canonical organization reference (name plus optional did/entityRef). Mirrors the flat company/companyDid/entityRef fields during the migration; the two always agree.",
+						"ref": "id.sifa.defs#agentRef"
+					},
+					"location": {
+						"type": "string",
+						"description": "Assembled human-readable location string."
+					},
+					"entityRef": {
+						"type": "string",
+						"format": "uri",
+						"description": "Pointer URI to the resolved organization entity."
+					},
+					"startedAt": {
+						"type": "string",
+						"description": "Start date. Partial date (YYYY, YYYY-MM, or YYYY-MM-DD)."
+					},
+					"companyDid": {
+						"type": "string",
+						"format": "did",
+						"description": "DID of the organization, when known."
+					},
+					"entityName": {
+						"type": "string",
+						"description": "Resolved canonical organization name."
+					},
+					"onBehalfOf": {
+						"type": "string",
+						"description": "Party this role is held on behalf of, when the person represents someone else — most often a fund whose board seat this is. A disclosure, not a role type. Absent for independent roles."
+					},
+					"skillRkeys": {
+						"type": "array",
+						"description": "Record keys of skills linked to this position.",
+						"items": {
+							"type": "string"
+						}
+					},
+					"countryCode": {
+						"type": "string",
+						"description": "ISO 3166-1 alpha-2 country code."
+					},
+					"description": {
+						"type": "string",
+						"description": "Role description."
+					},
+					"verification": {
+						"type": "ref",
+						"description": "Sifa's verification of this position, when one is issued. Absent when the position is not verified; absence is not a negative signal.",
+						"ref": "#positionVerification"
+					},
+					"onBehalfOfDid": {
+						"type": "string",
+						"format": "did",
+						"description": "DID of the represented party, when known. May be an organization or a person."
+					},
+					"workplaceType": {
+						"type": "ref",
+						"description": "Workplace arrangement.",
+						"ref": "id.sifa.defs#workplaceType"
+					},
+					"employmentType": {
+						"type": "ref",
+						"description": "Employment arrangement.",
+						"ref": "id.sifa.defs#employmentType"
+					},
+					"locationRegion": {
+						"type": "string",
+						"description": "Region, state, or province."
+					},
+					"locationCountry": {
+						"type": "string",
+						"description": "Country name."
+					},
+					"locationLocality": {
+						"type": "string",
+						"description": "City or locality."
+					},
+					"currentCompanyName": {
+						"type": "string",
+						"description": "Current canonical name of the linked entity, when it resolves. The web shows it as a \"Now {name}\" hint when it differs from the saved snapshot name (#516)."
+					},
+					"onBehalfOfEntityRef": {
+						"type": "string",
+						"format": "uri",
+						"description": "Pointer URI to the resolved entity for the represented party."
+					},
+					"onBehalfOfEntityName": {
+						"type": "string",
+						"description": "Resolved canonical name for the represented party. Present only when the reference resolves; clients render onBehalfOf otherwise, never the raw URI."
+					}
+				}
+			},
+			"activeAppView": {
+				"type": "object",
+				"description": "An AT Protocol app the account has recently created records in.",
+				"required": [
+					"id",
+					"name"
+				],
+				"properties": {
+					"id": {
+						"type": "string",
+						"description": "App identifier."
+					},
+					"name": {
+						"type": "string",
+						"description": "App display name."
+					},
+					"category": {
+						"type": "string",
+						"description": "App category."
+					},
+					"recentCount": {
+						"type": "integer",
+						"description": "Recent record count."
+					},
+					"latestRecordAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "Timestamp of the latest record."
+					}
+				}
+			},
+			"coSpeakerView": {
+				"type": "object",
+				"description": "A co-speaker on a presentation delivery.",
+				"properties": {
+					"did": {
+						"type": "string",
+						"format": "did",
+						"description": "DID of the co-speaker, when linked to a Sifa profile."
+					},
+					"name": {
+						"type": "string",
+						"description": "Free-text co-speaker name, when not linked."
+					},
+					"avatar": {
+						"type": "string",
+						"format": "uri",
+						"description": "Avatar URL, when linked."
+					},
+					"handle": {
+						"type": "string",
+						"format": "handle",
+						"description": "Handle, when linked."
+					},
+					"claimed": {
+						"type": "boolean",
+						"description": "Whether the co-speaker holds a claimed Sifa account. Identity is shown before confirmation when claimed."
+					},
+					"confirmed": {
+						"type": "boolean",
+						"description": "Whether the co-speaker has confirmed the claim with an id.sifa.confirmation."
+					},
+					"displayName": {
+						"type": "string",
+						"description": "Display name, when linked."
+					},
+					"confirmedStale": {
+						"type": "boolean",
+						"description": "Whether the delivery changed materially after the co-speaker confirmed it."
+					},
+					"hasSifaProfile": {
+						"type": "boolean",
+						"description": "Whether Sifa has indexed this account (it may be an unclaimed atproto account)."
+					}
+				}
+			},
+			"educationView": {
+				"type": "object",
+				"description": "An education-history entry.",
+				"required": [
+					"rkey"
+				],
+				"properties": {
+					"rkey": {
+						"type": "string",
+						"description": "Record key of the education record."
+					},
+					"degree": {
+						"type": "string",
+						"description": "Degree earned."
+					},
+					"endedAt": {
+						"type": "string",
+						"description": "End date. Partial date."
+					},
+					"primary": {
+						"type": "boolean",
+						"description": "Whether this is the user's primary education entry."
+					},
+					"agentRef": {
+						"type": "ref",
+						"description": "Canonical institution reference (name plus optional did/entityRef). Mirrors the flat institution/institutionDid/entityRef fields during the migration; the two always agree.",
+						"ref": "id.sifa.defs#agentRef"
+					},
+					"eqfLevel": {
+						"type": "integer",
+						"description": "European Qualifications Framework level of the degree (1 to 8, 8 is doctoral), when set.",
+						"minimum": 1,
+						"maximum": 8
+					},
+					"entityRef": {
+						"type": "string",
+						"format": "uri",
+						"description": "Pointer URI to the resolved institution entity."
+					},
+					"startedAt": {
+						"type": "string",
+						"description": "Start date. Partial date."
+					},
+					"activities": {
+						"type": "string",
+						"description": "Activities and societies."
+					},
+					"description": {
+						"type": "string",
+						"description": "Additional description."
+					},
+					"institution": {
+						"type": "string",
+						"description": "Institution name."
+					},
+					"fieldOfStudy": {
+						"type": "string",
+						"description": "Field of study."
+					},
+					"institutionDid": {
+						"type": "string",
+						"format": "did",
+						"description": "DID of the institution, when known."
+					},
+					"currentCompanyName": {
+						"type": "string",
+						"description": "Current canonical name of the linked entity, when it resolves. The web shows it as a \"Now {name}\" hint when it differs from the saved snapshot name (#516)."
+					}
+				}
+			},
+			"contributorView": {
+				"type": "object",
+				"description": "A linked publication contributor.",
+				"required": [
+					"name"
+				],
+				"properties": {
+					"did": {
+						"type": "string",
+						"format": "did",
+						"description": "Sifa/AT Protocol DID, when linked."
+					},
+					"name": {
+						"type": "string",
+						"description": "Contributor name."
+					},
+					"handle": {
+						"type": "string",
+						"format": "handle",
+						"description": "Handle, when linked."
+					},
+					"orcidId": {
+						"type": "string",
+						"description": "ORCID identifier."
+					}
+				}
+			},
+			"involvementView": {
+				"type": "object",
+				"description": "A community, open-source, charity, or civic involvement.",
+				"required": [
+					"rkey",
+					"kind",
+					"links",
+					"legacy"
+				],
+				"properties": {
+					"kind": {
+						"type": "ref",
+						"description": "The nature of the involvement.",
+						"ref": "id.sifa.defs#involvementKind"
+					},
+					"rkey": {
+						"type": "string",
+						"description": "Record key of the involvement (or legacy volunteering) record."
+					},
+					"role": {
+						"type": "string",
+						"description": "Role in the involvement."
+					},
+					"links": {
+						"type": "array",
+						"description": "Public artifact links proving the work.",
+						"items": {
+							"type": "ref",
+							"ref": "#involvementLinkView"
+						}
+					},
+					"legacy": {
+						"type": "boolean",
+						"description": "True if mapped from a legacy volunteering record."
+					},
+					"endedAt": {
+						"type": "string",
+						"description": "End date. Partial date."
+					},
+					"primary": {
+						"type": "boolean",
+						"description": "Whether this is the user's primary current involvement."
+					},
+					"agentRef": {
+						"type": "ref",
+						"description": "Canonical upstream reference (name plus optional did/entityRef). Mirrors the flat upstream/upstreamDid/entityRef fields during the migration; the two always agree.",
+						"ref": "id.sifa.defs#agentRef"
+					},
+					"upstream": {
+						"type": "string",
+						"description": "Name of the community, org, or person the involvement is with."
+					},
+					"startedAt": {
+						"type": "string",
+						"description": "Start date. Partial date."
+					},
+					"description": {
+						"type": "string",
+						"description": "Description."
+					},
+					"upstreamDid": {
+						"type": "string",
+						"format": "did",
+						"description": "DID of the upstream, when known."
+					},
+					"upstreamUrl": {
+						"type": "string",
+						"format": "uri",
+						"description": "URL of the upstream, when provided."
+					},
+					"currentCompanyName": {
+						"type": "string",
+						"description": "Current canonical name of the linked entity, when it resolves. The web shows it as a \"Now {name}\" hint when it differs from the saved snapshot name (#516)."
+					}
+				}
+			},
+			"pdsProviderView": {
+				"type": "object",
+				"description": "A PDS provider descriptor.",
+				"required": [
+					"name"
+				],
+				"properties": {
+					"host": {
+						"type": "string",
+						"description": "PDS hostname."
+					},
+					"name": {
+						"type": "string",
+						"description": "Human-readable provider name."
+					}
+				}
+			},
+			"publicationView": {
+				"type": "object",
+				"description": "A publication, merged from Sifa and linked ORCID works.",
+				"required": [
+					"rkey",
+					"title",
+					"verified"
+				],
+				"properties": {
+					"doi": {
+						"type": "string",
+						"description": "Digital Object Identifier."
+					},
+					"url": {
+						"type": "string",
+						"format": "uri",
+						"description": "Publication URL."
+					},
+					"date": {
+						"type": "string",
+						"description": "Publication date. Partial date."
+					},
+					"rkey": {
+						"type": "string",
+						"description": "Record key, or a synthetic key for ORCID-only works."
+					},
+					"type": {
+						"type": "string",
+						"description": "Publication type token."
+					},
+					"image": {
+						"type": "string",
+						"format": "uri",
+						"description": "Cover or preview image URL."
+					},
+					"title": {
+						"type": "string",
+						"description": "Publication title."
+					},
+					"primary": {
+						"type": "boolean",
+						"description": "Whether this is the user's primary publication."
+					},
+					"subtitle": {
+						"type": "string",
+						"description": "Subtitle."
+					},
+					"verified": {
+						"type": "boolean",
+						"description": "Whether the publication is verified (e.g. via ORCID)."
+					},
+					"publisher": {
+						"type": "string",
+						"description": "Publisher or journal."
+					},
+					"typeLabel": {
+						"type": "string",
+						"description": "Human-readable publication type."
+					},
+					"description": {
+						"type": "string",
+						"description": "Description or abstract."
+					},
+					"verifiedVia": {
+						"type": "string",
+						"description": "Verification source, when verified."
+					},
+					"contributors": {
+						"type": "array",
+						"description": "Linked contributors (co-authors).",
+						"items": {
+							"type": "ref",
+							"ref": "#contributorView"
+						}
+					},
+					"publicationUri": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "AT-URI of the source publication record, when present."
+					},
+					"publicationUrl": {
+						"type": "string",
+						"format": "uri",
+						"description": "Canonical publication URL, when present."
+					},
+					"publicationName": {
+						"type": "string",
+						"description": "Name of the source publication venue, when present."
+					},
+					"orcidCorroborated": {
+						"type": "boolean",
+						"description": "Whether an ORCID work corroborates a Sifa record."
+					},
+					"relatedIdentifiers": {
+						"type": "array",
+						"description": "Other versions or forms of this work: the relations declared on the record plus, for a DOI, those registered with DataCite or Crossref. Clients can fold a preprint under its published version.",
+						"items": {
+							"type": "ref",
+							"ref": "id.sifa.defs#relatedIdentifier"
+						}
+					}
+				}
+			},
+			"presentationView": {
+				"type": "object",
+				"description": "A talk or session (content), with its deliveries grouped underneath.",
+				"required": [
+					"rkey",
+					"title",
+					"deliveries"
+				],
+				"properties": {
+					"rkey": {
+						"type": "string",
+						"description": "Record key of the presentation record."
+					},
+					"links": {
+						"type": "array",
+						"description": "Related links (slides, recording, etc.).",
+						"items": {
+							"type": "ref",
+							"ref": "id.sifa.defs#presentationLink"
+						}
+					},
+					"title": {
+						"type": "string",
+						"description": "Presentation title."
+					},
+					"primary": {
+						"type": "boolean",
+						"description": "Whether this is the user's primary talk."
+					},
+					"duration": {
+						"type": "ref",
+						"description": "Duration range in minutes.",
+						"ref": "#durationView"
+					},
+					"deliveries": {
+						"type": "array",
+						"description": "Deliveries of this presentation.",
+						"items": {
+							"type": "ref",
+							"ref": "#presentationDeliveryView"
+						}
+					},
+					"writeupUri": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "AT-URI of a linked write-up record."
+					},
+					"description": {
+						"type": "string",
+						"description": "Presentation description."
+					},
+					"coverImageUrl": {
+						"type": "string",
+						"format": "uri",
+						"description": "Renderable URL of the presentation cover image, when set."
+					},
+					"intendedAudiences": {
+						"type": "array",
+						"description": "Intended audiences.",
+						"items": {
+							"type": "string"
+						}
+					}
+				}
+			},
+			"projectEventView": {
+				"type": "object",
+				"required": [
+					"uri"
+				],
+				"properties": {
+					"uri": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "AT-URI of the linked community.lexicon.calendar.event."
+					},
+					"url": {
+						"type": "string",
+						"format": "uri",
+						"description": "Event website, from the event's first uri."
+					},
+					"mode": {
+						"type": "string",
+						"description": "Event mode token, from the event record."
+					},
+					"name": {
+						"type": "string",
+						"description": "Event name, from the event record."
+					},
+					"role": {
+						"type": "string",
+						"description": "The user's role at this occurrence, if it differs from the project's role."
+					},
+					"country": {
+						"type": "string",
+						"description": "ISO 3166-1 alpha-2 country code, from the event's first address."
+					},
+					"locality": {
+						"type": "string",
+						"description": "City, from the event's first address."
+					},
+					"startsAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "Event start, from the event record."
+					}
+				}
+			},
+			"volunteeringView": {
+				"type": "object",
+				"description": "A legacy volunteering entry.",
+				"required": [
+					"rkey",
+					"organization"
+				],
+				"properties": {
+					"rkey": {
+						"type": "string",
+						"description": "Record key of the volunteering record."
+					},
+					"role": {
+						"type": "string",
+						"description": "Role held."
+					},
+					"cause": {
+						"type": "string",
+						"description": "Cause supported."
+					},
+					"endDate": {
+						"type": "string",
+						"description": "End date. Partial date."
+					},
+					"agentRef": {
+						"type": "ref",
+						"description": "Canonical organization reference (name plus optional did/entityRef). Mirrors the flat organization/entityRef fields during the migration; the two always agree.",
+						"ref": "id.sifa.defs#agentRef"
+					},
+					"entityRef": {
+						"type": "string",
+						"format": "uri",
+						"description": "Pointer URI to the resolved organization entity."
+					},
+					"startDate": {
+						"type": "string",
+						"description": "Start date. Partial date."
+					},
+					"description": {
+						"type": "string",
+						"description": "Description."
+					},
+					"organization": {
+						"type": "string",
+						"description": "Organization name."
+					},
+					"currentCompanyName": {
+						"type": "string",
+						"description": "Current canonical name of the linked entity, when it resolves. The web shows it as a \"Now {name}\" hint when it differs from the saved snapshot name (#516)."
+					}
+				}
+			},
+			"certificationView": {
+				"type": "object",
+				"description": "A certification or license.",
+				"required": [
+					"rkey",
+					"name"
+				],
+				"properties": {
+					"name": {
+						"type": "string",
+						"description": "Certification name."
+					},
+					"rkey": {
+						"type": "string",
+						"description": "Record key of the certification record."
+					},
+					"agentRef": {
+						"type": "ref",
+						"description": "Canonical issuing-authority reference (name plus optional did/entityRef). Mirrors the flat authority/entityRef fields during the migration; the two always agree.",
+						"ref": "id.sifa.defs#agentRef"
+					},
+					"entityRef": {
+						"type": "string",
+						"format": "uri",
+						"description": "Pointer URI to the resolved issuer entity."
+					},
+					"issueDate": {
+						"type": "string",
+						"description": "Issue date. Partial date."
+					},
+					"expiryDate": {
+						"type": "string",
+						"description": "Expiry date. Partial date."
+					},
+					"issuingOrg": {
+						"type": "string",
+						"description": "Issuing organization."
+					},
+					"credentialUrl": {
+						"type": "string",
+						"format": "uri",
+						"description": "URL of the credential."
+					},
+					"currentCompanyName": {
+						"type": "string",
+						"description": "Current canonical name of the linked entity, when it resolves. The web shows it as a \"Now {name}\" hint when it differs from the saved snapshot name (#516)."
+					}
+				}
+			},
+			"projectMemberView": {
+				"type": "object",
+				"description": "A person named as a member of a project.",
+				"required": [
+					"did",
+					"handle"
+				],
+				"properties": {
+					"did": {
+						"type": "string",
+						"format": "did",
+						"description": "DID of the member."
+					},
+					"role": {
+						"type": "string",
+						"description": "The member's role, as labelled by the project owner."
+					},
+					"title": {
+						"type": "string",
+						"description": "The member's title, as labelled by the project owner."
+					},
+					"avatar": {
+						"type": "string",
+						"format": "uri",
+						"description": "Avatar URL, when identity may be shown."
+					},
+					"handle": {
+						"type": "string",
+						"description": "Handle of the member (falls back to the DID when it does not resolve)."
+					},
+					"claimed": {
+						"type": "boolean",
+						"description": "Whether the member holds a claimed Sifa account. Identity is shown before confirmation when claimed."
+					},
+					"confirmed": {
+						"type": "boolean",
+						"description": "Whether the member has confirmed the claim with an id.sifa.confirmation."
+					},
+					"displayName": {
+						"type": "string",
+						"description": "Display name, when identity may be shown."
+					},
+					"confirmedStale": {
+						"type": "boolean",
+						"description": "Whether the project changed materially after the member confirmed it."
+					},
+					"hasSifaProfile": {
+						"type": "boolean",
+						"description": "Whether Sifa has indexed this account (it may be an unclaimed atproto account)."
+					}
+				}
+			},
+			"externalAccountView": {
+				"type": "object",
+				"description": "A linked external account with verification state.",
+				"required": [
+					"rkey",
+					"url"
+				],
+				"properties": {
+					"url": {
+						"type": "string",
+						"format": "uri",
+						"description": "Account URL."
+					},
+					"rkey": {
+						"type": "string",
+						"description": "Record key of the external account record."
+					},
+					"label": {
+						"type": "string",
+						"description": "Optional custom label."
+					},
+					"feedUrl": {
+						"type": "string",
+						"format": "uri",
+						"description": "Feed URL (RSS/Atom), when applicable."
+					},
+					"primary": {
+						"type": "boolean",
+						"description": "Whether this is the primary external account."
+					},
+					"platform": {
+						"type": "ref",
+						"description": "Platform type.",
+						"ref": "id.sifa.defs#externalPlatform"
+					},
+					"verified": {
+						"type": "boolean",
+						"description": "Whether the account is verified."
+					},
+					"verifiable": {
+						"type": "boolean",
+						"description": "Whether the account can be verified."
+					},
+					"verifiedVia": {
+						"type": "string",
+						"description": "Verification method, when verified."
+					}
+				}
+			},
+			"involvementLinkView": {
+				"type": "object",
+				"description": "A proof link on an involvement.",
+				"required": [
+					"url"
+				],
+				"properties": {
+					"url": {
+						"type": "string",
+						"format": "uri",
+						"description": "Artifact URL."
+					},
+					"kind": {
+						"type": "string",
+						"description": "What the link points to (e.g. pull-request, talk, article)."
+					},
+					"label": {
+						"type": "string",
+						"description": "Optional human-readable label."
+					},
+					"verified": {
+						"type": "boolean",
+						"description": "True if the link host matches a verified external account."
+					},
+					"verifiedPlatform": {
+						"type": "string",
+						"description": "Platform token of the verified host, when verified."
+					}
+				}
+			},
+			"positionVerification": {
+				"type": "object",
+				"description": "Summary of the id.sifa.verification.employment record Sifa issued for a position.",
+				"required": [
+					"methods",
+					"status",
+					"verifiedAt"
+				],
+				"properties": {
+					"uri": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "AT-URI of the issued id.sifa.verification.employment record in Sifa's issuer repository."
+					},
+					"status": {
+						"type": "ref",
+						"ref": "id.sifa.defs#employmentStatus"
+					},
+					"methods": {
+						"type": "array",
+						"description": "Every method that currently backs the verification.",
+						"items": {
+							"type": "ref",
+							"ref": "id.sifa.defs#verificationMethod"
+						}
+					},
+					"expiresAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "Present only while the verification rests on email alone."
+					},
+					"verifiedAt": {
+						"type": "string",
+						"format": "datetime"
+					}
+				}
+			},
+			"presentationDeliveryView": {
+				"type": "object",
+				"description": "A single delivery of a presentation at an occasion.",
+				"required": [
+					"rkey"
+				],
+				"properties": {
+					"date": {
+						"type": "string",
+						"description": "Delivery date. Partial date."
+					},
+					"mode": {
+						"type": "string",
+						"description": "Delivery mode (e.g. in-person, remote, hybrid)."
+					},
+					"rkey": {
+						"type": "string",
+						"description": "Record key of the delivery record."
+					},
+					"role": {
+						"type": "ref",
+						"description": "The user's role in the delivery.",
+						"ref": "id.sifa.defs#presentationRole"
+					},
+					"links": {
+						"type": "array",
+						"description": "Related links for this delivery.",
+						"items": {
+							"type": "ref",
+							"ref": "id.sifa.defs#presentationLink"
+						}
+					},
+					"title": {
+						"type": "string",
+						"description": "Delivery title (may differ from the presentation title)."
+					},
+					"sameAs": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "AT-URI of the same delivery on another person's profile, when they keep one."
+					},
+					"status": {
+						"type": "string",
+						"description": "Delivery status."
+					},
+					"eventUri": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "AT-URI of a linked event record."
+					},
+					"location": {
+						"type": "string",
+						"description": "Event location."
+					},
+					"eventName": {
+						"type": "string",
+						"description": "Name of the event or occasion."
+					},
+					"coSpeakers": {
+						"type": "array",
+						"description": "Co-speakers on this delivery.",
+						"items": {
+							"type": "ref",
+							"ref": "#coSpeakerView"
+						}
+					},
+					"countryCode": {
+						"type": "string",
+						"description": "ISO 3166-1 alpha-2 country code of the delivery location."
+					},
+					"locationRegion": {
+						"type": "string",
+						"description": "Region or state of the delivery location."
+					},
+					"locationCountry": {
+						"type": "string",
+						"description": "Resolved country name of the delivery location."
+					},
+					"locationLocality": {
+						"type": "string",
+						"description": "City or locality of the delivery location."
+					},
+					"presentationRkey": {
+						"type": "string",
+						"description": "Record key of the parent presentation, when grouped."
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreicjioqahygd2dsgqypatp3nazshmiccp3voabcwrivpzbknzo3jxa",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"main": [
+			"id.sifa.defs"
+		],
+		"honorView": [
+			"id.sifa.defs"
+		],
+		"skillView": [
+			"id.sifa.defs"
+		],
+		"atfundLink": [],
+		"courseView": [
+			"id.sifa.defs"
+		],
+		"profileView": [
+			"id.sifa.defs"
+		],
+		"projectView": [],
+		"durationView": [],
+		"languageView": [
+			"id.sifa.defs"
+		],
+		"locationView": [
+			"id.sifa.defs"
+		],
+		"positionView": [
+			"id.sifa.defs"
+		],
+		"activeAppView": [],
+		"coSpeakerView": [],
+		"educationView": [
+			"id.sifa.defs"
+		],
+		"contributorView": [],
+		"involvementView": [
+			"id.sifa.defs"
+		],
+		"pdsProviderView": [],
+		"publicationView": [
+			"id.sifa.defs"
+		],
+		"presentationView": [
+			"id.sifa.defs"
+		],
+		"projectEventView": [],
+		"volunteeringView": [
+			"id.sifa.defs"
+		],
+		"certificationView": [
+			"id.sifa.defs"
+		],
+		"projectMemberView": [],
+		"externalAccountView": [
+			"id.sifa.defs"
+		],
+		"involvementLinkView": [],
+		"positionVerification": [
+			"id.sifa.defs"
+		],
+		"presentationDeliveryView": [
+			"id.sifa.defs"
+		]
+	}
+}

@@ -1,0 +1,569 @@
+{
+	"authority": "did:plc:fzjkahpwapmoqxybwdjb6ysf",
+	"schema": {
+		"lexicon": 1,
+		"id": "at.atmosynth.module",
+		"description": "A reusable synth module: Web Audio nodes wired together, with declared audio and MIDI boundaries, exposed parameters, automation and sample slots. Each published version is its own record; records sharing a moduleId form a series.",
+		"defs": {
+			"main": {
+				"type": "record",
+				"description": "A module, held in its author's own repository.",
+				"key": "tid",
+				"record": {
+					"type": "object",
+					"required": [
+						"descriptionVersion",
+						"moduleId",
+						"name",
+						"description",
+						"audioInputs",
+						"audioOutputs",
+						"midiInputs",
+						"nodes",
+						"connections",
+						"createdAt"
+					],
+					"properties": {
+						"name": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 2000,
+							"maxGraphemes": 200
+						},
+						"nodes": {
+							"type": "array",
+							"items": {
+								"type": "ref",
+								"ref": "#node"
+							}
+						},
+						"moduleId": {
+							"type": "string",
+							"description": "Stable identity shared by every published version of this module.",
+							"maxLength": 128
+						},
+						"createdAt": {
+							"type": "string",
+							"format": "datetime"
+						},
+						"automation": {
+							"type": "array",
+							"description": "Scheduled AudioParam envelopes. Web Audio has no envelope node, so these are their own structure.",
+							"items": {
+								"type": "ref",
+								"ref": "#automation"
+							}
+						},
+						"forkedFrom": {
+							"type": "ref",
+							"ref": "#lineage"
+						},
+						"midiInputs": {
+							"type": "array",
+							"description": "Zero or more note inputs. A note input carries note events — what is played, and when — from any note source: a sequencer's note output, or the player, which is the on-screen keys, the computer keyboard and every MIDI device at once. \"MIDI\" is the historical name; nothing arriving here need have come from MIDI.",
+							"items": {
+								"type": "ref",
+								"ref": "#port"
+							}
+						},
+						"noteSource": {
+							"type": "string",
+							"description": "What this module emits notes by, where it is not made of Web Audio nodes at all. A note source has no `nodes` and no `connections`: it produces note events, and the behaviour that produces them is named here rather than described, because there is no vocabulary of nodes for a thing that makes no sound. `range` emits none of its own: it passes on the notes wired into its input that fall inside the range its instance names (`noteRange` on the patch's instance), each still the note of whatever played it. `transpose` and `assign` emit none of their own either: they pass on every note wired into their input at another pitch — moved by the semitones the instance names (`transpose`), or at the one note it names (`assignedNote`) — each still the note of whatever played it, and starting and stopping when it did. `oneshot` emits none of its own either: it passes on every note wired into its input lasting as many milliseconds as the instance names (`noteLength`), however long whatever played it held it — each still the note of whatever played it, at its own pitch, and starting when it did. A reader that does not know the named behaviour cannot run the module, and says so rather than guessing.",
+							"maxLength": 64,
+							"knownValues": [
+								"keyboard",
+								"sequencer",
+								"range",
+								"transpose",
+								"assign",
+								"oneshot"
+							]
+						},
+						"parameters": {
+							"type": "array",
+							"items": {
+								"type": "ref",
+								"ref": "#parameter"
+							}
+						},
+						"versionKey": {
+							"type": "string",
+							"description": "The record key this version is published under, repeated in the record so a reader holding only the record knows which version it is. A patch's `moduleRef.versionKey` is this value, and it is the record key a reader fetches: a record whose `versionKey` differs from its own key is pinned by the key and misdescribed by this field.",
+							"maxLength": 128
+						},
+						"audioInputs": {
+							"type": "array",
+							"description": "Zero or more individually identified audio inputs.",
+							"items": {
+								"type": "ref",
+								"ref": "#port"
+							}
+						},
+						"connections": {
+							"type": "array",
+							"items": {
+								"type": "ref",
+								"ref": "#connection"
+							}
+						},
+						"description": {
+							"type": "string",
+							"maxLength": 30000,
+							"maxGraphemes": 3000
+						},
+						"noteOutputs": {
+							"type": "array",
+							"description": "Zero or more note outputs. A note output carries note events — what is played, and when — rather than a signal, so it is wired to another instance's note input (`midiInputs`) rather than to an audio input. A module that declares one is a source of what is played; a module that declares none is what plays it.",
+							"items": {
+								"type": "ref",
+								"ref": "#port"
+							}
+						},
+						"sampleSlots": {
+							"type": "array",
+							"items": {
+								"type": "ref",
+								"ref": "#sampleSlot"
+							}
+						},
+						"audioOutputs": {
+							"type": "array",
+							"items": {
+								"type": "ref",
+								"ref": "#port"
+							}
+						},
+						"patternSource": {
+							"type": "string",
+							"description": "What this module chooses a sequencer's patterns by, where it is not made of Web Audio nodes at all. A pattern source emits neither sound nor notes: it is wired to a sequencer's pattern input and decides which of that sequencer's patterns is played, and when. Like a note source it has no `nodes` and no `connections`, and its behaviour is named here rather than described. A module is a note source or a pattern source, never both. A reader that does not know the named behaviour cannot run the module, and says so rather than guessing.",
+							"maxLength": 64,
+							"knownValues": [
+								"arranger",
+								"scenes"
+							]
+						},
+						"descriptionVersion": {
+							"type": "integer",
+							"description": "Version of the module description this record follows. A reader accepts any version at or below its own.",
+							"minimum": 1
+						}
+					}
+				}
+			},
+			"node": {
+				"type": "object",
+				"description": "One Web Audio node. `kind` is drawn from a closed vocabulary; `options` are its construction-time settings, which are not AudioParams and cannot be modulated. A `dsp` node is the one kind made of code its author wrote in DSP JS, a subset of JavaScript that plays the same in a browser and in a DAW: its options are `code`, the source as its author wrote it, and `tail`, a switch saying that what it is handed is still heard after the note that made it has ended. Its inputs, its outputs, its parameters and the samples it reads are what the source declares (`static inputs`, `static outputs`, `static params`, `sample(\"…\")`), and nothing in the record repeats them: a connection into one of its parameters, or a `param` target, names a key of its `static params`, and a connection's `input` or `output` counts its buses. Each sample its source reads is filled through exactly one of the module's `sampleSlots`, which names the node and has the name the source reads as its `property`. A module holds at most four `dsp` nodes, each of at most 65536 bytes of source; one whose source is not DSP JS cannot be played. `audioWorklet`, the kind code was carried in before DSP JS, is no longer in the vocabulary and is refused as any unknown kind is.",
+				"required": [
+					"id",
+					"kind"
+				],
+				"properties": {
+					"id": {
+						"type": "string",
+						"minLength": 1,
+						"maxLength": 640,
+						"maxGraphemes": 64
+					},
+					"kind": {
+						"type": "string",
+						"minLength": 1,
+						"maxLength": 64
+					},
+					"options": {
+						"type": "unknown",
+						"description": "The node's settings, as its kind defines them. This is an object — which is the whole of what `unknown` means here — so the data model applies inside it: a whole number is an ordinary integer, and a number that is not a whole number is carried as its decimal string, \"0.5\" rather than 0.5, because the ATproto data model has no floating-point type and a PDS refuses one. That is the one difference from the fields this description types as strings, which have nowhere to put an integer."
+					}
+				}
+			},
+			"port": {
+				"type": "object",
+				"description": "One individually identified audio or MIDI boundary of the module.",
+				"required": [
+					"id"
+				],
+				"properties": {
+					"id": {
+						"type": "string",
+						"minLength": 1,
+						"maxLength": 640,
+						"maxGraphemes": 64
+					},
+					"label": {
+						"type": "string",
+						"maxLength": 2000,
+						"maxGraphemes": 200
+					}
+				}
+			},
+			"range": {
+				"type": "object",
+				"required": [
+					"min",
+					"max"
+				],
+				"properties": {
+					"max": {
+						"type": "string",
+						"description": "The high bound, as its decimal form — \"20000\", \"0.5\" — because the ATproto data model has no floating-point type and a PDS refuses one. A range is numeric by definition, so a reader turns it back into a number without asking anything else.",
+						"maxLength": 200
+					},
+					"min": {
+						"type": "string",
+						"description": "The low bound, as its decimal form — \"0.0001\", \"-1\" — because the ATproto data model has no floating-point type and a PDS refuses one. A range is numeric by definition, so a reader turns it back into a number without asking anything else.",
+						"maxLength": 200
+					}
+				}
+			},
+			"source": {
+				"type": "object",
+				"required": [
+					"node"
+				],
+				"properties": {
+					"node": {
+						"type": "string",
+						"minLength": 1,
+						"maxLength": 640,
+						"maxGraphemes": 64
+					},
+					"output": {
+						"type": "integer",
+						"minimum": 0
+					}
+				}
+			},
+			"target": {
+				"type": "object",
+				"description": "Exactly one of `input` or `param` is present. `param` is modulation: a node output reaching a named AudioParam.",
+				"required": [
+					"node"
+				],
+				"properties": {
+					"node": {
+						"type": "string",
+						"minLength": 1,
+						"maxLength": 640,
+						"maxGraphemes": 64
+					},
+					"input": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"param": {
+						"type": "string",
+						"maxLength": 640,
+						"maxGraphemes": 64
+					}
+				}
+			},
+			"lineage": {
+				"type": "object",
+				"description": "The module this one was forked from, and its author.",
+				"required": [
+					"uri",
+					"authorDid"
+				],
+				"properties": {
+					"uri": {
+						"type": "string",
+						"format": "at-uri"
+					},
+					"moduleId": {
+						"type": "string",
+						"maxLength": 128
+					},
+					"authorDid": {
+						"type": "string",
+						"format": "did"
+					}
+				}
+			},
+			"parameter": {
+				"type": "object",
+				"description": "A parameter the module exposes for a patch to set. Each target reaches an AudioParam, a construction option, or one field of an automation breakpoint.",
+				"required": [
+					"id",
+					"label",
+					"targets"
+				],
+				"properties": {
+					"id": {
+						"type": "string",
+						"minLength": 1,
+						"maxLength": 640,
+						"maxGraphemes": 64
+					},
+					"label": {
+						"type": "string",
+						"minLength": 1,
+						"maxLength": 2000,
+						"maxGraphemes": 200
+					},
+					"range": {
+						"type": "ref",
+						"ref": "#range"
+					},
+					"scale": {
+						"type": "string",
+						"description": "How a slider or a MIDI control moves through the range. linear moves by equal differences; log moves by equal ratios, which is how a frequency is heard, so the middle of a 20 to 20000 sweep is about 632 rather than about 10000. log needs a range above zero at both ends. Absent is linear. A parameter with a closed value set has no scale.",
+						"knownValues": [
+							"linear",
+							"log"
+						]
+					},
+					"values": {
+						"type": "array",
+						"description": "A closed value set, where the parameter is not numeric. A construction option the parameter targets is given the chosen value itself; an AudioParam it targets is given the chosen value's position in this set, counting from zero, which is how a `dsp` node offers a choice its own code interprets.",
+						"items": {
+							"type": "string",
+							"maxLength": 2000,
+							"maxGraphemes": 200
+						}
+					},
+					"default": {
+						"type": "string",
+						"description": "The value used where a patch sets none, always as text. A number is its decimal form — \"0.5\", and \"2\" for a whole one — because the ATproto data model has no floating-point type and a string is the only type that carries both a number and a word. Where this parameter declares a closed value set, it is one of those strings instead, and a label that looks like a number stays the label it is.",
+						"maxLength": 2000,
+						"maxGraphemes": 200
+					},
+					"targets": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#parameterTarget"
+						},
+						"minLength": 1
+					}
+				}
+			},
+			"sampleRef": {
+				"type": "object",
+				"description": "A sample blob and the account that holds it.",
+				"required": [
+					"blob",
+					"ownerDid"
+				],
+				"properties": {
+					"blob": {
+						"type": "blob",
+						"accept": [
+							"audio/wav",
+							"audio/flac"
+						],
+						"maxSize": 10485760
+					},
+					"ownerDid": {
+						"type": "string",
+						"format": "did"
+					}
+				}
+			},
+			"automation": {
+				"type": "object",
+				"description": "A breakpoint envelope scheduled onto an AudioParam. Breakpoints up to and including sustainAt are scheduled on note-on; those after it on note-off.",
+				"required": [
+					"id",
+					"target",
+					"breakpoints"
+				],
+				"properties": {
+					"id": {
+						"type": "string",
+						"minLength": 1,
+						"maxLength": 640,
+						"maxGraphemes": 64
+					},
+					"label": {
+						"type": "string",
+						"maxLength": 2000,
+						"maxGraphemes": 200
+					},
+					"target": {
+						"type": "ref",
+						"ref": "#paramTarget"
+					},
+					"sustainAt": {
+						"type": "integer",
+						"description": "Index into breakpoints where the value holds while a note is held. Absent means a one-shot.",
+						"minimum": 0
+					},
+					"breakpoints": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#breakpoint"
+						},
+						"minLength": 1
+					}
+				}
+			},
+			"breakpoint": {
+				"type": "object",
+				"required": [
+					"time",
+					"value"
+				],
+				"properties": {
+					"time": {
+						"type": "integer",
+						"description": "Milliseconds from the trigger.",
+						"minimum": 0
+					},
+					"curve": {
+						"type": "string",
+						"description": "How the value travels from the previous breakpoint.",
+						"knownValues": [
+							"step",
+							"linear",
+							"exponential"
+						]
+					},
+					"value": {
+						"type": "string",
+						"description": "The param's value at this instant, as its decimal form — \"0.25\", \"1\" — because the ATproto data model has no floating-point type and a PDS refuses one. An automation is numeric by definition, so a reader turns it back into a number without asking anything else.",
+						"maxLength": 200
+					}
+				}
+			},
+			"connection": {
+				"type": "object",
+				"description": "An audio connection from a node output to either an audio input or a named AudioParam.",
+				"required": [
+					"from",
+					"to"
+				],
+				"properties": {
+					"to": {
+						"type": "ref",
+						"ref": "#target"
+					},
+					"from": {
+						"type": "ref",
+						"ref": "#source"
+					}
+				}
+			},
+			"sampleSlot": {
+				"type": "object",
+				"description": "A named slot a patch instance may fill with its own sample. `node` names a node in this graph and `property` the thing the sample feeds. On a `dsp` node, `property` is a name its source passes to `sample()`: each such name has exactly one slot, so two DSP JS nodes reading the same name are two slots, each filled and defaulted on its own, and a slot naming something the source never reads cannot be played.",
+				"required": [
+					"id",
+					"node",
+					"property"
+				],
+				"properties": {
+					"id": {
+						"type": "string",
+						"minLength": 1,
+						"maxLength": 640,
+						"maxGraphemes": 64
+					},
+					"node": {
+						"type": "string",
+						"minLength": 1,
+						"maxLength": 640,
+						"maxGraphemes": 64
+					},
+					"label": {
+						"type": "string",
+						"maxLength": 2000,
+						"maxGraphemes": 200
+					},
+					"default": {
+						"type": "ref",
+						"ref": "#sampleRef"
+					},
+					"property": {
+						"type": "string",
+						"description": "What the sample feeds: `buffer` on a node that plays one sample, or, on a `dsp` node, the name its source reads the sample by.",
+						"knownValues": [
+							"buffer"
+						]
+					}
+				}
+			},
+			"paramTarget": {
+				"type": "object",
+				"required": [
+					"node",
+					"param"
+				],
+				"properties": {
+					"node": {
+						"type": "string",
+						"minLength": 1,
+						"maxLength": 640,
+						"maxGraphemes": 64
+					},
+					"param": {
+						"type": "string",
+						"minLength": 1,
+						"maxLength": 640,
+						"maxGraphemes": 64
+					}
+				}
+			},
+			"parameterTarget": {
+				"type": "object",
+				"description": "One of: {node, param}, {node, option}, or {automation, breakpoint, field}.",
+				"properties": {
+					"node": {
+						"type": "string",
+						"maxLength": 640,
+						"maxGraphemes": 64
+					},
+					"field": {
+						"type": "string",
+						"description": "Which field of the breakpoint the parameter sets. `time` is milliseconds from the trigger; `duration` is milliseconds from the breakpoint before this one, so a later stage keeps its length when an earlier one is made longer, and is never set on breakpoint 0. `value` is the level travelled to. `curve` is how it travels there, and the parameter then declares a closed value set drawn from the breakpoint's own curves.",
+						"knownValues": [
+							"time",
+							"duration",
+							"value",
+							"curve"
+						]
+					},
+					"param": {
+						"type": "string",
+						"maxLength": 640,
+						"maxGraphemes": 64
+					},
+					"option": {
+						"type": "string",
+						"maxLength": 64
+					},
+					"automation": {
+						"type": "string",
+						"maxLength": 640,
+						"maxGraphemes": 64
+					},
+					"breakpoint": {
+						"type": "integer",
+						"minimum": 0
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreigmxjkufa7cgmxrd5x7wood332rhiormqi2bwwoxjve6xdymtewvy",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"main": [],
+		"node": [],
+		"port": [],
+		"range": [],
+		"source": [],
+		"target": [],
+		"lineage": [],
+		"parameter": [],
+		"sampleRef": [],
+		"automation": [],
+		"breakpoint": [],
+		"connection": [],
+		"sampleSlot": [],
+		"paramTarget": [],
+		"parameterTarget": []
+	}
+}

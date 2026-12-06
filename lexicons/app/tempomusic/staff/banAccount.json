@@ -1,0 +1,83 @@
+{
+	"authority": "did:plc:pxsuqmultto34oks44m2lgxm",
+	"schema": {
+		"lexicon": 1,
+		"id": "app.tempomusic.staff.banAccount",
+		"defs": {
+			"main": {
+				"type": "procedure",
+				"description": "Permanently ban an account: all of its content disappears from the public read surface and no surface can lift the state. Escalating an active suspension replaces it. Requires the `superAdmin` role. Writes an `accountBanned` audit row. Federation caveat: the ban blocks this DID — re-registration under a fresh DID is structurally possible in AT Protocol.",
+				"input": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"did",
+							"reason"
+						],
+						"properties": {
+							"did": {
+								"type": "string",
+								"format": "did"
+							},
+							"reason": {
+								"type": "string",
+								"minLength": 1,
+								"maxLength": 2000
+							},
+							"notifyUser": {
+								"type": "boolean",
+								"description": "When true, persist a moderation notice addressed to the affected user (content author or account holder). Delivery is out of scope.",
+								"default": false
+							},
+							"closeAttachedReports": {
+								"type": "boolean",
+								"description": "Same semantics as suspendAccount: closes `open`/`underReview` reports against the ACCOUNT subject in the same transaction, with linked `reportClosedByCascade` audit rows. Reports against individual posts/replies stay open.",
+								"default": false
+							}
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"auditEntryId",
+							"attachedReportsClosed"
+						],
+						"properties": {
+							"auditEntryId": {
+								"type": "integer",
+								"minimum": 1
+							},
+							"attachedReportsClosed": {
+								"type": "integer",
+								"description": "Number of account-subject reports auto-closed in this transaction. Zero when closeAttachedReports=false or none were open.",
+								"minimum": 0
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "Forbidden",
+						"description": "The caller is not a super-admin."
+					},
+					{
+						"name": "AccountAlreadyBanned",
+						"description": "The account is already banned."
+					}
+				]
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreibkhvi36qljfsp2ltyt6wo3dh5eu3ycqse5xmnctjacs2kea6cm54",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"main": []
+	}
+}

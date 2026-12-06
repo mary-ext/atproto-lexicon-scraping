@@ -1,0 +1,221 @@
+{
+	"authority": "did:plc:yqsg7znbbhfmj3a2nrpnaerk",
+	"schema": {
+		"lexicon": 1,
+		"id": "dev.knotless.searchCode",
+		"description": "Searches the code of the public repositories an appview indexes.",
+		"defs": {
+			"main": {
+				"type": "query",
+				"description": "Searches the default branches of the public repositories an appview indexes, in Zoekt's query language: words and quoted text as substrings, ignoring case unless the query holds a capital, a regular expression between slashes, and filters such as file:, lang: and case:yes. No authentication needed. Repositories taken down are left out. An appview that searches no code answers 501.",
+				"parameters": {
+					"type": "params",
+					"required": [
+						"q"
+					],
+					"properties": {
+						"q": {
+							"type": "string",
+							"description": "What to search for.",
+							"maxLength": 1000
+						},
+						"repo": {
+							"type": "string",
+							"format": "at-uri",
+							"description": "Only this repository's dev.knotless.repo record, its authority a DID or a handle."
+						},
+						"limit": {
+							"type": "integer",
+							"description": "The most files to answer with.",
+							"default": 20,
+							"minimum": 1,
+							"maximum": 50
+						},
+						"cursor": {
+							"type": "string",
+							"description": "How many files the pages before held. The pages go 200 files deep at most.",
+							"maxLength": 32
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"files",
+							"fileCount",
+							"matchCount"
+						],
+						"properties": {
+							"files": {
+								"type": "array",
+								"items": {
+									"type": "ref",
+									"ref": "#fileView"
+								}
+							},
+							"cursor": {
+								"type": "string",
+								"description": "Absent on the last page, and once the pages are 200 files deep."
+							},
+							"fileCount": {
+								"type": "integer",
+								"description": "How many files the query found in all, of which files are the best.",
+								"minimum": 0
+							},
+							"languages": {
+								"type": "array",
+								"description": "The languages of the files found, counting those its lang: filters leave out, most files first: of the first 1000 files at most. The first page alone lists them.",
+								"items": {
+									"type": "ref",
+									"ref": "#languageCount"
+								}
+							},
+							"matchCount": {
+								"type": "integer",
+								"description": "How many matches the query found in all.",
+								"minimum": 0
+							}
+						}
+					}
+				}
+			},
+			"chunk": {
+				"type": "object",
+				"description": "Lines of a file holding matches, with a line on either side.",
+				"required": [
+					"startLine",
+					"content",
+					"ranges"
+				],
+				"properties": {
+					"ranges": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#range"
+						}
+					},
+					"content": {
+						"type": "string",
+						"description": "The lines, each after the first following a newline, with no newline at the end."
+					},
+					"startLine": {
+						"type": "integer",
+						"description": "The first line's number, from 1.",
+						"minimum": 1
+					},
+					"highlights": {
+						"type": "string",
+						"description": "What its highlighting paints over the content, encoded as dev.knotless.getFile's ranges are, the lines read alone. Absent for a language with no grammar."
+					}
+				}
+			},
+			"range": {
+				"type": "object",
+				"description": "A match, or the part of one on one line.",
+				"required": [
+					"line",
+					"byteStart",
+					"byteEnd"
+				],
+				"properties": {
+					"line": {
+						"type": "integer",
+						"description": "The line's number, from 1.",
+						"minimum": 1
+					},
+					"byteEnd": {
+						"type": "integer",
+						"description": "Where it ends, in UTF-8 bytes, exclusive.",
+						"minimum": 0
+					},
+					"byteStart": {
+						"type": "integer",
+						"description": "Where the match starts on the line, in its UTF-8 bytes.",
+						"minimum": 0
+					}
+				}
+			},
+			"fileView": {
+				"type": "object",
+				"description": "A file the query found, with the lines around what it found there.",
+				"required": [
+					"repo",
+					"path",
+					"chunks"
+				],
+				"properties": {
+					"path": {
+						"type": "string",
+						"description": "The file's path in the repository's default branch.",
+						"maxLength": 4096
+					},
+					"repo": {
+						"type": "ref",
+						"ref": "dev.knotless.listRepos#repoView"
+					},
+					"chunks": {
+						"type": "array",
+						"description": "Runs of lines holding matches, in order. Empty when only the path matched.",
+						"items": {
+							"type": "ref",
+							"ref": "#chunk"
+						}
+					},
+					"commit": {
+						"type": "string",
+						"description": "The commit of the default branch that was indexed, whose lines these are: a page of the file links there, as the branch may have moved since.",
+						"maxLength": 64
+					},
+					"language": {
+						"type": "string",
+						"description": "What it is written in, as Zoekt names it from its extension or contents.",
+						"maxLength": 100
+					}
+				}
+			},
+			"languageCount": {
+				"type": "object",
+				"description": "A language files were found in, and how many.",
+				"required": [
+					"name",
+					"files"
+				],
+				"properties": {
+					"name": {
+						"type": "string",
+						"description": "As Zoekt names it, and lang: takes it."
+					},
+					"color": {
+						"type": "string",
+						"description": "Its color, as linguist has it. Absent for a language with none known here."
+					},
+					"files": {
+						"type": "integer",
+						"minimum": 1
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreih7lr3x5w4xnwsnd6kwr4p7zivzac6yqlyibtyv7zknintcqjnx2m",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"main": [
+			"dev.knotless.defs",
+			"dev.knotless.listRepos"
+		],
+		"chunk": [],
+		"range": [],
+		"fileView": [
+			"dev.knotless.defs",
+			"dev.knotless.listRepos"
+		],
+		"languageCount": []
+	}
+}

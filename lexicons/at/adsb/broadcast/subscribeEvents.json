@@ -1,0 +1,168 @@
+{
+	"authority": "did:plc:32thk4eifx4ou6mxevswgjhg",
+	"schema": {
+		"lexicon": 1,
+		"id": "at.adsb.broadcast.subscribeEvents",
+		"description": "Ephemeral event stream from a receiver station. Emits batched aircraft operations per poll cycle. Does not write to any repository.",
+		"defs": {
+			"info": {
+				"type": "object",
+				"required": [
+					"name"
+				],
+				"properties": {
+					"name": {
+						"type": "string",
+						"description": "Operational info message name.",
+						"maxLength": 64,
+						"knownValues": [
+							"OutdatedCursor"
+						]
+					},
+					"message": {
+						"type": "string",
+						"description": "Human-readable info message.",
+						"maxLength": 1024
+					}
+				}
+			},
+			"main": {
+				"type": "subscription",
+				"description": "Subscribe to realtime events from this receiver station.",
+				"parameters": {
+					"type": "params",
+					"properties": {
+						"cursor": {
+							"type": "integer",
+							"description": "Not currently used for backfill. Reserved for future use."
+						}
+					}
+				},
+				"message": {
+					"schema": {
+						"type": "union",
+						"refs": [
+							"#event",
+							"#identity",
+							"#info"
+						]
+					}
+				},
+				"errors": [
+					{
+						"name": "FutureCursor"
+					},
+					{
+						"name": "ConsumerTooSlow"
+					}
+				]
+			},
+			"event": {
+				"type": "object",
+				"description": "A batch of operations from a single poll cycle.",
+				"required": [
+					"seq",
+					"station",
+					"time",
+					"ops"
+				],
+				"properties": {
+					"ops": {
+						"type": "array",
+						"description": "List of operations in this batch.",
+						"items": {
+							"type": "ref",
+							"ref": "#broadcastOp"
+						}
+					},
+					"seq": {
+						"type": "integer",
+						"description": "The stream sequence number of this message."
+					},
+					"time": {
+						"type": "string",
+						"format": "datetime",
+						"description": "Timestamp of the poll cycle that produced this batch."
+					},
+					"station": {
+						"type": "ref",
+						"description": "Strong reference to the emitting receiver's at.adsb.receiver.station record.",
+						"ref": "com.atproto.repo.strongRef"
+					}
+				}
+			},
+			"identity": {
+				"type": "object",
+				"description": "Represents a station coming online or updating its identity.",
+				"required": [
+					"seq",
+					"did",
+					"time"
+				],
+				"properties": {
+					"did": {
+						"type": "string",
+						"format": "did",
+						"description": "DID of the station."
+					},
+					"seq": {
+						"type": "integer",
+						"description": "The stream sequence number of this message."
+					},
+					"time": {
+						"type": "string",
+						"format": "datetime",
+						"description": "Timestamp of when this identity event was produced."
+					},
+					"station": {
+						"type": "ref",
+						"description": "Strong reference to the station record.",
+						"ref": "com.atproto.repo.strongRef"
+					}
+				}
+			},
+			"broadcastOp": {
+				"type": "object",
+				"description": "A single operation within a broadcast event.",
+				"required": [
+					"action",
+					"record"
+				],
+				"properties": {
+					"action": {
+						"type": "string",
+						"description": "The type of operation.",
+						"maxLength": 16,
+						"knownValues": [
+							"create",
+							"update",
+							"delete"
+						]
+					},
+					"record": {
+						"type": "unknown",
+						"description": "The record payload. Shape determined by record's $type field."
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreihe3i3jyhxtzpuax7zg7zl4mabyir6losz2wwlkbsnk4obh7ioebi",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"info": [],
+		"main": [
+			"com.atproto.repo.strongRef"
+		],
+		"event": [
+			"com.atproto.repo.strongRef"
+		],
+		"identity": [
+			"com.atproto.repo.strongRef"
+		],
+		"broadcastOp": []
+	}
+}

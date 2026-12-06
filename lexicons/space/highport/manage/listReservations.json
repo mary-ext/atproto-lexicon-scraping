@@ -1,0 +1,106 @@
+{
+	"authority": "did:plc:ciygg5hma4q7ah2kxaszkyob",
+	"schema": {
+		"lexicon": 1,
+		"id": "space.highport.manage.listReservations",
+		"defs": {
+			"main": {
+				"type": "query",
+				"description": "Names reserved under one of the caller's delegation bases, with who each is reserved for and whether it routes. The base's probe is not included.",
+				"parameters": {
+					"type": "params",
+					"required": [
+						"domain"
+					],
+					"properties": {
+						"limit": {
+							"type": "integer",
+							"description": "Maximum entries to return.",
+							"default": 50,
+							"minimum": 1,
+							"maximum": 100
+						},
+						"cursor": {
+							"type": "string",
+							"description": "Pagination cursor from a previous response."
+						},
+						"domain": {
+							"type": "string",
+							"description": "The base domain.",
+							"maxLength": 253
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"reservations"
+						],
+						"properties": {
+							"cursor": {
+								"type": "string",
+								"description": "Present when more entries exist."
+							},
+							"reservations": {
+								"type": "array",
+								"items": {
+									"type": "ref",
+									"ref": "#reservationView"
+								}
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "NotBaseOwner",
+						"description": "No verified or active registration of that domain belongs to the caller."
+					}
+				]
+			},
+			"reservationView": {
+				"type": "object",
+				"description": "One reserved name.",
+				"required": [
+					"domain"
+				],
+				"properties": {
+					"edge": {
+						"type": "ref",
+						"description": "Whether the name still routes to this service's edge. A name can stop routing while its base still routes, if a record for that name in the base's zone overrides the wildcard.",
+						"ref": "space.highport.defs#edgeReachability"
+					},
+					"domain": {
+						"type": "ref",
+						"description": "The reservation's registration. did is the identity it is reserved for, and delegatedBase is the base.",
+						"ref": "space.highport.defs#domainView"
+					},
+					"takenUpAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "When this service first saw the subject use the name as its handle (its DID document lists at://<domain> and the name resolves back). Set once, and kept even if the handle later changes or the check fails. Absent before then. Releasing the name clears it."
+					},
+					"servingDefaultTile": {
+						"type": "boolean",
+						"description": "Whether this name is serving the base's default tile. False when the base has set none, and false once the subject publishes a site of their own, which replaces it."
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreiaiv4l52s4rlabvonrvy5w7b5wiztujdlodjj3heze4ywno3anakm",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"main": [
+			"space.highport.defs"
+		],
+		"reservationView": [
+			"space.highport.defs"
+		]
+	}
+}

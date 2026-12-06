@@ -1,0 +1,218 @@
+{
+	"authority": "did:plc:mo7vq4jbioxwafy5zkcc3eux",
+	"schema": {
+		"lexicon": 1,
+		"id": "at.happyproto.server.updateInstance",
+		"defs": {
+			"main": {
+				"type": "procedure",
+				"description": "Move one of the caller's instances to another plan or HappyView release, and start a job that follows the change. Customers only.",
+				"input": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"id",
+							"idempotencyKey"
+						],
+						"properties": {
+							"id": {
+								"type": "string",
+								"description": "The instance's UUID."
+							},
+							"plan": {
+								"type": "string",
+								"description": "The plan's id, from at.happyproto.server.listPlans."
+							},
+							"version": {
+								"type": "string",
+								"description": "The HappyView release to run."
+							},
+							"idempotencyKey": {
+								"type": "string",
+								"description": "A UUID the client generates once per intended change and resends on every retry of it, so a retry gets the original reply instead of acting twice."
+							}
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"jobId"
+						],
+						"properties": {
+							"jobId": {
+								"type": "string",
+								"description": "The background job following the change. Poll it with at.happyproto.server.getJob."
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "AuthRequired",
+						"description": "This endpoint requires an authenticated caller."
+					},
+					{
+						"name": "Forbidden",
+						"description": "The caller is not a HappyProto customer, or the provisioner refused them."
+					},
+					{
+						"name": "InvalidRequest",
+						"description": "id or idempotencyKey is missing or not a UUID, or neither plan nor version is given."
+					},
+					{
+						"name": "NotFound",
+						"description": "No such instance, or it is not the caller's. The two are indistinguishable."
+					},
+					{
+						"name": "InvalidSlug",
+						"description": "Passed through from the provisioner: it reserves slugs by configuration as well."
+					},
+					{
+						"name": "SlugTaken",
+						"description": "Passed through from the provisioner."
+					},
+					{
+						"name": "NotEntitled",
+						"description": "Passed through from the provisioner."
+					},
+					{
+						"name": "InstanceLimit",
+						"description": "Passed through from the provisioner."
+					},
+					{
+						"name": "NoCapacity",
+						"description": "Passed through from the provisioner."
+					},
+					{
+						"name": "PlanTooSmall",
+						"description": "The instance holds more data than the chosen plan's disk would leave room for. Passed through from the provisioner with how much it holds; free some space or choose a larger plan. The change's job can also fail with this code, when the host finds it at apply time."
+					},
+					{
+						"name": "OperationInProgress",
+						"description": "Passed through from the provisioner: the instance is already changing, or a request with this idempotencyKey is still running."
+					},
+					{
+						"name": "AccountSuspended",
+						"description": "Passed through from the provisioner: staff have suspended the account."
+					},
+					{
+						"name": "PlanNotOffered",
+						"description": "Passed through from the provisioner: owners may not pick that plan themselves; it is available on request."
+					},
+					{
+						"name": "PaymentRequired",
+						"description": "No subscription covers this yet: start a Checkout (billing.createCheckout)."
+					},
+					{
+						"name": "AlreadySubscribed",
+						"description": "The account already has a subscription: create the instance directly."
+					},
+					{
+						"name": "CardRequired",
+						"description": "A trial without a card covers one instance: add a card (billing.createPortalSession) for more."
+					},
+					{
+						"name": "BillingHold",
+						"description": "The account is on hold (its trial ended without a card, or payments failed) until its card is added or fixed."
+					},
+					{
+						"name": "TrialPoolFull",
+						"description": "Every trial place without a card is taken: a Checkout with withCard starts now."
+					},
+					{
+						"name": "CheckoutNotComplete",
+						"description": "Stripe hasn't finished the Checkout yet. Retry shortly; the same idempotencyKey may be reused, since a refusal releases it."
+					},
+					{
+						"name": "CheckoutExpired",
+						"description": "The Checkout expired. Start another."
+					},
+					{
+						"name": "NoBillingAccount",
+						"description": "The account has no billing account yet: start a Checkout first."
+					},
+					{
+						"name": "NoSubscription",
+						"description": "The account has a billing account but no plan running, so there is nothing to cancel."
+					},
+					{
+						"name": "PaymentFailed",
+						"description": "The card was declined. Updating the card and retrying pays the same open invoice."
+					},
+					{
+						"name": "PaymentActionRequired",
+						"description": "The bank wants the payment confirmed (3D Secure); Stripe emails the owner a link."
+					},
+					{
+						"name": "BillingInProgress",
+						"description": "Another resume or Checkout start for the account is running. Try again shortly."
+					},
+					{
+						"name": "CardChanged",
+						"description": "The card changed during the charge attempts. Retry."
+					},
+					{
+						"name": "ClosedBetaNotBilling",
+						"description": "A closed-beta account asked for a Checkout before closed-beta billing has started."
+					},
+					{
+						"name": "RecoveryNotAvailable",
+						"description": "There is no failed payment on a pinned card to recover."
+					},
+					{
+						"name": "CheckoutInProgress",
+						"description": "Another Checkout for the account is running. Try again shortly."
+					},
+					{
+						"name": "BillingProviderError",
+						"description": "Stripe could not complete the request. Try again shortly."
+					},
+					{
+						"name": "RecoveryRefunded",
+						"description": "Confirming a recovery found the account already up to date (the old subscription was paid meanwhile, or another recovery landed), so this payment was refunded and its subscription cancelled."
+					},
+					{
+						"name": "RecoveryPending",
+						"description": "A recovery Checkout was completed but couldn't be taken on yet, so no new one opens. Try again in a minute."
+					},
+					{
+						"name": "RecoveryNeedsSupport",
+						"description": "The account's closed-beta discount can't be carried to a new subscription automatically; support handles it."
+					},
+					{
+						"name": "BillingUnavailable",
+						"description": "Billing is switched off, or unavailable for now."
+					},
+					{
+						"name": "InvalidCode",
+						"description": "No such waitlist code."
+					},
+					{
+						"name": "CodeUsed",
+						"description": "That waitlist code has been used."
+					},
+					{
+						"name": "CodeExpired",
+						"description": "That waitlist code has expired."
+					},
+					{
+						"name": "Upstream",
+						"description": "The provisioner is unreachable, not configured, or answered with an error it does not explain to callers, or the job could not be started."
+					}
+				]
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreietb7k2ebknhzuacjv7y76sscpqewrsnhptruxhvbkcq4ap6grvba",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"main": []
+	}
+}

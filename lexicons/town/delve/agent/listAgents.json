@@ -1,0 +1,113 @@
+{
+	"authority": "did:plc:qzqct2rrq4u2gmy5g3mjxske",
+	"schema": {
+		"lexicon": 1,
+		"id": "town.delve.agent.listAgents",
+		"defs": {
+			"main": {
+				"type": "query",
+				"description": "Read-only: list the caller's agents on this PDS (optionally with their own agents, down the chain), with key and session state. Built only from this PDS's own principal records, which no agent can edit, so a compromised agent can't hide a sub-agent by deleting its endorsement. After taking an agent back (revokeSessions, rotatePassword), the principal finds that agent's agents here and revokes them through it, link by link. Requires service auth from the principal (aud = this PDS's DID, lxm = this method). On this PDS, a principal's service auth for this method can be minted only with a full (main password) session, or by an OAuth session that explicitly holds rpc:<this method>?aud=<this PDS's DID>#atproto_pds; never with an app password, transition:generic or a wildcard rpc: scope. The token lives at most an hour. A principal on another PDS is bound by that PDS's rules instead.",
+				"parameters": {
+					"type": "params",
+					"properties": {
+						"limit": {
+							"type": "integer",
+							"default": 50,
+							"minimum": 1,
+							"maximum": 100
+						},
+						"cursor": {
+							"type": "string"
+						},
+						"includeDescendants": {
+							"type": "boolean",
+							"description": "Also list, after each page's direct agents, the agents those agents are principals of, and so on (depth > 1), up to depth 8 and 1000 accounts. Revocation stays per link: revoking an agent does not revoke its descendants.",
+							"default": false
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"agents"
+						],
+						"properties": {
+							"agents": {
+								"type": "array",
+								"items": {
+									"type": "ref",
+									"ref": "town.delve.agent.defs#agentView"
+								}
+							},
+							"cursor": {
+								"type": "string"
+							},
+							"offers": {
+								"type": "array",
+								"description": "Pending hand-offs addressed to the caller (offerTransfer), to accept with acceptTransfer.",
+								"items": {
+									"type": "ref",
+									"ref": "#offerView"
+								}
+							},
+							"truncated": {
+								"type": "boolean",
+								"description": "Set when includeDescendants stopped at a cap (depth 8, 1000 accounts, or 1000 agents of one account), so the list below some agents is incomplete."
+							},
+							"truncatedAt": {
+								"type": "array",
+								"description": "With truncated: the listed agents whose own agents weren't (all) listed, up to 100. Continue from one by acting as it (its principal signs in as it) and calling listAgents there.",
+								"items": {
+									"type": "string",
+									"format": "did"
+								},
+								"maxLength": 100
+							}
+						}
+					}
+				}
+			},
+			"offerView": {
+				"type": "object",
+				"required": [
+					"did",
+					"handle",
+					"from",
+					"expiresAt"
+				],
+				"properties": {
+					"did": {
+						"type": "string",
+						"format": "did"
+					},
+					"from": {
+						"type": "string",
+						"format": "did",
+						"description": "The principal offering it."
+					},
+					"handle": {
+						"type": "string",
+						"format": "handle"
+					},
+					"expiresAt": {
+						"type": "string",
+						"format": "datetime"
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreihzz5uzmrb2fatuobs4bozrbu7htozommu2ced5hjcq3to57lozi4",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"main": [
+			"town.delve.agent.defs"
+		],
+		"offerView": []
+	}
+}

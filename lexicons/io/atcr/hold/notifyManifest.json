@@ -1,11 +1,14 @@
 {
 	"authority": "did:web:lexicon.atcr.io",
 	"schema": {
+		"lexicon": 1,
 		"id": "io.atcr.hold.notifyManifest",
 		"defs": {
 			"main": {
 				"type": "procedure",
+				"description": "Notify hold about a manifest push, pull or visibility change. For pushes: records the repository's visibility and the manifest's blobs, creates layer records and optionally posts to Bluesky. For pulls: just increments stats. Pushes and pulls always increment the matching count. For visibility changes: records the new visibility and nothing else, so no counter moves and no manifest body is needed.",
 				"input": {
+					"encoding": "application/json",
 					"schema": {
 						"type": "object",
 						"required": [
@@ -16,8 +19,8 @@
 						"properties": {
 							"tag": {
 								"type": "string",
-								"maxLength": 128,
-								"description": "Image tag (optional, required for Bluesky posts)"
+								"description": "Image tag (optional, required for Bluesky posts)",
+								"maxLength": 128
 							},
 							"userDid": {
 								"type": "string",
@@ -25,15 +28,15 @@
 								"description": "DID of the image owner"
 							},
 							"manifest": {
-								"ref": "#manifestInfo",
 								"type": "ref",
-								"description": "The pushed manifest. Required for 'push'; absent for 'pull' and 'visibility'."
+								"description": "The pushed manifest. Required for 'push'; absent for 'pull' and 'visibility'.",
+								"ref": "#manifestInfo"
 							},
 							"operation": {
 								"type": "string",
+								"description": "Operation type (defaults to 'push' for backward compatibility). 'visibility' records a new visibility for an already pushed manifest and does nothing else; it carries no manifest body and moves no counter.",
 								"default": "push",
 								"maxLength": 16,
-								"description": "Operation type (defaults to 'push' for backward compatibility). 'visibility' records a new visibility for an already pushed manifest and does nothing else; it carries no manifest body and moves no counter.",
 								"knownValues": [
 									"push",
 									"pull",
@@ -42,14 +45,14 @@
 							},
 							"repository": {
 								"type": "string",
-								"maxLength": 256,
-								"description": "Image repository name"
+								"description": "Image repository name",
+								"maxLength": 256
 							},
 							"visibility": {
 								"type": "string",
+								"description": "Visibility of the sailor repository this manifest belongs to. The hold records it against the manifest and enforces it on OCI blob reads: a layer or image config blob named only by private manifests is served to the hold's owner and crew only, even on a public hold. Absent means public. Re-sending the notification with a different value is how a repository is flipped. Honoured on a push only; ignored on a pull, whose token belongs to the puller rather than the repository owner.",
 								"default": "public",
 								"maxLength": 16,
-								"description": "Visibility of the sailor repository this manifest belongs to. The hold records it against the manifest and enforces it on OCI blob reads: a layer or image config blob named only by private manifests is served to the hold's owner and crew only, even on a public hold. Absent means public. Re-sending the notification with a different value is how a repository is flipped. Honoured on a push only; ignored on a pull, whose token belongs to the puller rather than the repository owner.",
 								"knownValues": [
 									"public",
 									"private"
@@ -57,25 +60,14 @@
 							},
 							"manifestDigest": {
 								"type": "string",
-								"maxLength": 128,
-								"description": "Manifest digest for building layer record AT-URIs"
+								"description": "Manifest digest for building layer record AT-URIs",
+								"maxLength": 128
 							}
 						}
-					},
-					"encoding": "application/json"
-				},
-				"errors": [
-					{
-						"name": "InvalidOperation"
-					},
-					{
-						"name": "UserMismatch"
-					},
-					{
-						"name": "QuotaExceeded"
 					}
-				],
+				},
 				"output": {
+					"encoding": "application/json",
 					"schema": {
 						"type": "object",
 						"required": [
@@ -95,8 +87,8 @@
 							},
 							"operation": {
 								"type": "string",
-								"maxLength": 16,
-								"description": "The operation that was performed ('push' or 'pull')"
+								"description": "The operation that was performed ('push' or 'pull')",
+								"maxLength": 16
 							},
 							"postCreated": {
 								"type": "boolean",
@@ -111,10 +103,19 @@
 								"description": "Number of layer records created (push only)"
 							}
 						}
-					},
-					"encoding": "application/json"
+					}
 				},
-				"description": "Notify hold about a manifest push, pull or visibility change. For pushes: records the repository's visibility and the manifest's blobs, creates layer records and optionally posts to Bluesky. For pulls: just increments stats. Pushes and pulls always increment the matching count. For visibility changes: records the new visibility and nothing else, so no counter moves and no manifest body is needed."
+				"errors": [
+					{
+						"name": "InvalidOperation"
+					},
+					{
+						"name": "UserMismatch"
+					},
+					{
+						"name": "QuotaExceeded"
+					}
+				]
 			},
 			"blobInfo": {
 				"type": "object",
@@ -150,38 +151,38 @@
 			},
 			"manifestInfo": {
 				"type": "object",
+				"description": "OCI manifest information",
 				"properties": {
 					"config": {
-						"ref": "#blobInfo",
-						"type": "ref"
+						"type": "ref",
+						"ref": "#blobInfo"
 					},
 					"layers": {
 						"type": "array",
 						"items": {
-							"ref": "#layerInfo",
-							"type": "ref"
+							"type": "ref",
+							"ref": "#layerInfo"
 						}
 					},
 					"subject": {
-						"ref": "#blobInfo",
 						"type": "ref",
-						"description": "Manifest this artifact refers to (attestations, signatures, SBOMs). Absent for ordinary images."
+						"description": "Manifest this artifact refers to (attestations, signatures, SBOMs). Absent for ordinary images.",
+						"ref": "#blobInfo"
 					},
 					"manifests": {
 						"type": "array",
+						"description": "Child manifests for multi-arch images",
 						"items": {
-							"ref": "#childManifestInfo",
-							"type": "ref"
-						},
-						"description": "Child manifests for multi-arch images"
+							"type": "ref",
+							"ref": "#childManifestInfo"
+						}
 					},
 					"mediaType": {
 						"type": "string",
-						"maxLength": 256,
-						"description": "OCI media type"
+						"description": "OCI media type",
+						"maxLength": 256
 					}
-				},
-				"description": "OCI manifest information"
+				}
 			},
 			"platformInfo": {
 				"type": "object",
@@ -207,8 +208,8 @@
 						"maxLength": 128
 					},
 					"platform": {
-						"ref": "#platformInfo",
-						"type": "ref"
+						"type": "ref",
+						"ref": "#platformInfo"
 					},
 					"mediaType": {
 						"type": "string",
@@ -217,10 +218,10 @@
 				}
 			}
 		},
-		"$type": "com.atproto.lexicon.schema",
-		"lexicon": 1
+		"$type": "com.atproto.lexicon.schema"
 	},
 	"meta": {
+		"cid": "bafyreihuiwxnikwoai3qfuveusjn5ibyt3kqzzkmzoeqqqyd6obugb4axy",
 		"indexedAt": 1789527620975
 	},
 	"references": {

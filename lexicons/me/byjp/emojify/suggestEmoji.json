@@ -1,0 +1,103 @@
+{
+	"authority": "did:plc:ephkzpinhaqcabtkugtbzrwu",
+	"schema": {
+		"lexicon": 1,
+		"id": "me.byjp.emojify.suggestEmoji",
+		"defs": {
+			"main": {
+				"type": "query",
+				"description": "Suggest emoji whose meaning best matches a short passage of text.",
+				"parameters": {
+					"type": "params",
+					"required": [
+						"text"
+					],
+					"properties": {
+						"text": {
+							"type": "string",
+							"description": "The passage of text to match, up to 600 units. Despite the maxGraphemes field name, the limit is actually enforced in Unicode code points (runes), not user-perceived graphemes — a single multi-rune grapheme cluster (e.g. a ZWJ family emoji) counts as multiple units toward it. maxLength is in UTF-8 bytes, not runes — emoji-laden input can run up to 4 bytes per rune. Note that the underlying model reads at most 256 tokens (~1300 runes of ordinary English, far fewer for punctuation-dense text); anything beyond that is ignored rather than rejected, and a long passage whose subject is a small fraction of the text tends to yield a generic suggestion.",
+							"maxLength": 2400,
+							"maxGraphemes": 600
+						},
+						"limit": {
+							"type": "integer",
+							"description": "Maximum number of suggestions to return.",
+							"default": 3,
+							"minimum": 1,
+							"maximum": 5
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"suggestions"
+						],
+						"properties": {
+							"suggestions": {
+								"type": "array",
+								"items": {
+									"type": "ref",
+									"ref": "#suggestion"
+								}
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "TextTooLong",
+						"description": "text exceeds the 600-unit limit (counted in Unicode code points/runes, not graphemes)."
+					},
+					{
+						"name": "NoMatch",
+						"description": "no suggestion cleared the minimum score."
+					},
+					{
+						"name": "RateLimitExceeded",
+						"description": "too many requests from this client; slow down and retry."
+					},
+					{
+						"name": "Overloaded",
+						"description": "the server is at capacity and shed this request; retry after a short delay."
+					}
+				]
+			},
+			"suggestion": {
+				"type": "object",
+				"required": [
+					"emoji",
+					"name",
+					"score"
+				],
+				"properties": {
+					"name": {
+						"type": "string",
+						"description": "The emoji's CLDR label."
+					},
+					"emoji": {
+						"type": "string",
+						"description": "The suggested emoji."
+					},
+					"score": {
+						"type": "integer",
+						"description": "A similarity score — cosine similarity between the query and this emoji's meaning, adjusted by a per-emoji penalty that suppresses generically-matching emoji — expressed in per-mille (parts per thousand, 0-1000). This is not basis points (which would be parts per ten-thousand). Divide by 1000 for the 0..1 float value used internally — this is an integer because the lexicon primitive set has no float type.",
+						"minimum": 0,
+						"maximum": 1000
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreihywv7puzx546o2euzkuaieab4pwcohvvlj4eduxtx7jfvr63mxqi",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"main": [],
+		"suggestion": []
+	}
+}

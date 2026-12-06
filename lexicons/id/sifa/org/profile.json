@@ -1,0 +1,228 @@
+{
+	"authority": "did:plc:2f2ahswozqy4v5lvu676375y",
+	"schema": {
+		"lexicon": 1,
+		"id": "id.sifa.org.profile",
+		"description": "Self-declared organization profile. Lives in the organization's PDS. Presence of this record marks the account as presenting as an organization; trust is layered separately by AppViews (Sifa's rendering floor, verification labels, registry matches). Creating this record asserts that the account holder is authorized to represent this organization. The assertion carries Terms-of-Service and legal weight but no trust weight on its own. Independently evaluable by any AppView with zero Sifa dependency.",
+		"defs": {
+			"main": {
+				"type": "record",
+				"description": "The organization's self-declared profile. Singleton: one org declaration per DID, following the app.bsky.actor.profile pattern.",
+				"key": "literal:self",
+				"record": {
+					"type": "object",
+					"required": [
+						"name",
+						"createdAt"
+					],
+					"properties": {
+						"logo": {
+							"type": "blob",
+							"description": "Organization logo image.",
+							"accept": [
+								"image/png",
+								"image/jpeg"
+							],
+							"maxSize": 1000000
+						},
+						"name": {
+							"type": "string",
+							"description": "Organization display name.",
+							"minLength": 1,
+							"maxLength": 2000,
+							"maxGraphemes": 200
+						},
+						"links": {
+							"type": "array",
+							"description": "Featured links surfaced on the org page, owner-edited. Each link's url MUST be an http(s) URL.",
+							"items": {
+								"type": "ref",
+								"ref": "#orgLink"
+							},
+							"maxLength": 20
+						},
+						"labels": {
+							"type": "union",
+							"description": "Self-label values for this organization profile.",
+							"refs": [
+								"com.atproto.label.defs#selfLabels"
+							]
+						},
+						"aliases": {
+							"type": "array",
+							"description": "Alternative names and acronyms the organization is known by (\"also known as\"), owner-declared.",
+							"items": {
+								"type": "string",
+								"maxLength": 2000,
+								"maxGraphemes": 200
+							},
+							"maxLength": 20
+						},
+						"contact": {
+							"type": "string",
+							"description": "Contact email address for the organization. NOT rendered publicly; used for notifications only. Validated as an email address at the app layer."
+						},
+						"founded": {
+							"type": "string",
+							"description": "Founding date, owner-declared. A year (YYYY), month (YYYY-MM), or full date (YYYY-MM-DD). Not an ISO 8601 timestamp -- organizations typically remember only the year.",
+							"maxLength": 10
+						},
+						"website": {
+							"type": "string",
+							"format": "uri",
+							"description": "Official website URL."
+						},
+						"addresses": {
+							"type": "array",
+							"description": "Physical locations for the organization (headquarters, offices), owner-edited on the org page. Each entry mirrors community.lexicon.location.address, but every field is optional and country is NOT ISO-gated at the lexicon layer; Sifa applies country handling and length caps at the app layer. Distinct from id.sifa.profile.location, which is a person's own location record.",
+							"items": {
+								"type": "ref",
+								"ref": "#orgAddress"
+							},
+							"maxLength": 20
+						},
+						"createdAt": {
+							"type": "string",
+							"format": "datetime",
+							"description": "Client-declared timestamp when this organization profile was originally created."
+						},
+						"entityRefs": {
+							"type": "array",
+							"description": "Canonical external entity identifiers this account represents: Wikidata Q-ID URIs (http://www.wikidata.org/entity/Q...), ROR URIs, or LEI URIs. Self-declared; downstream validation (registry match) confirms or fails each binding.",
+							"items": {
+								"type": "string",
+								"format": "uri"
+							},
+							"maxLength": 20
+						},
+						"industries": {
+							"type": "array",
+							"description": "Industry/domain pairs the organization operates in, owner-declared. Each entry has a required industry and an optional domain refinement. Mirrors the person profile's industries field (same id.sifa.defs#industryDomain shape). Self-declared: registry-sourced industry classifications are layered separately by AppViews.",
+							"items": {
+								"type": "ref",
+								"ref": "id.sifa.defs#industryDomain"
+							},
+							"maxLength": 10
+						},
+						"companySize": {
+							"type": "string",
+							"description": "Declared organization headcount band, owner-edited on the org page. A self-declared bucket, never a calculated count. knownValues is non-exhaustive by AT Protocol convention.",
+							"maxLength": 64,
+							"knownValues": [
+								"1-10",
+								"11-50",
+								"51-200",
+								"201-500",
+								"501-1000",
+								"1001-5000",
+								"5001-10000",
+								"10001+"
+							]
+						},
+						"companyType": {
+							"type": "string",
+							"description": "Declared organization form/type, owner-edited on the org page. A self-declared bucket, never a registry fact. knownValues is non-exhaustive by AT Protocol convention; AppViews layer registry legalForm and AI-derived type separately.",
+							"maxLength": 64,
+							"knownValues": [
+								"company",
+								"cooperative",
+								"nonprofit",
+								"foundation",
+								"government",
+								"educational",
+								"research_institute",
+								"healthcare_provider",
+								"professional_association",
+								"agency",
+								"religious",
+								"political",
+								"self_employed"
+							]
+						},
+						"description": {
+							"type": "string",
+							"description": "Organization description / about.",
+							"maxLength": 50000,
+							"maxGraphemes": 5000
+						},
+						"personalProfileVisible": {
+							"type": "boolean",
+							"description": "Whether the account holder's personal profile stays publicly visible alongside this organization profile. For sole traders and one-person businesses whose personal domain is also their trade name: the person and the organization are the same account, and both pages render. When false or absent, the account presents solely as an organization and the personal profile is not rendered.",
+							"default": false
+						}
+					}
+				},
+				"x-skos:note": "ROR is the value anchor.",
+				"x-skos:exactMatch": [
+					"schema:Organization",
+					"org:FormalOrganization"
+				]
+			},
+			"orgLink": {
+				"type": "object",
+				"description": "A featured link surfaced on the org page.",
+				"required": [
+					"name",
+					"url"
+				],
+				"properties": {
+					"url": {
+						"type": "string",
+						"format": "uri",
+						"description": "Link target. MUST be an http(s) URL; other schemes are dropped at the app layer."
+					},
+					"name": {
+						"type": "string",
+						"description": "Display label for the link.",
+						"minLength": 1,
+						"maxLength": 2560,
+						"maxGraphemes": 256
+					}
+				}
+			},
+			"orgAddress": {
+				"type": "object",
+				"description": "A single physical location for the organization. Mirrors community.lexicon.location.address, but every field is optional (country is NOT ISO-gated at the lexicon layer); Sifa applies country handling and length caps at the app layer.",
+				"properties": {
+					"name": {
+						"type": "string",
+						"description": "Optional label for this location (for example, \"Head office\")."
+					},
+					"region": {
+						"type": "string",
+						"description": "Administrative region of the country (for example, a state or province)."
+					},
+					"street": {
+						"type": "string",
+						"description": "Street address."
+					},
+					"country": {
+						"type": "string",
+						"description": "ISO 3166 country code (preferably the 2-letter code). Enforced at the app layer."
+					},
+					"locality": {
+						"type": "string",
+						"description": "Locality of the region (for example, a city)."
+					},
+					"postalCode": {
+						"type": "string",
+						"description": "Postal code of the location."
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreih5arqcpf2vhw4c6ikqxixrkmzf7dhxl2bemi5d32pkfuinyjja4a",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"main": [
+			"com.atproto.label.defs",
+			"id.sifa.defs"
+		],
+		"orgLink": [],
+		"orgAddress": []
+	}
+}

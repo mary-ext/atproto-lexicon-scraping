@@ -1,0 +1,145 @@
+{
+	"authority": "did:plc:dp7v5b5kejmmzzpwmqyf5wj6",
+	"schema": {
+		"lexicon": 1,
+		"id": "lol.atmobin.pass.defs",
+		"description": "Shared definitions for Passat key management. Binary values are raw bytes ($bytes in JSON). See docs/key-management.md for exact HPKE info/AAD construction.",
+		"defs": {
+			"hpkeSealed": {
+				"type": "object",
+				"description": "A 32-byte key sealed to a public key with HPKE (RFC 9180, Base mode, single-shot). Suite identifiers are the RFC 9180 registry values. The info and AAD strings depend on context; see docs.",
+				"required": [
+					"kem",
+					"kdf",
+					"aead",
+					"enc",
+					"ciphertext"
+				],
+				"properties": {
+					"enc": {
+						"type": "bytes",
+						"description": "HPKE encapsulated key.",
+						"maxLength": 133
+					},
+					"kdf": {
+						"type": "integer",
+						"description": "HPKE KDF id: 1 = HKDF-SHA256."
+					},
+					"kem": {
+						"type": "integer",
+						"description": "HPKE KEM id: 16 = DHKEM(P-256, HKDF-SHA256), 32 = DHKEM(X25519, HKDF-SHA256)."
+					},
+					"aead": {
+						"type": "integer",
+						"description": "HPKE AEAD id: 2 = AES-256-GCM, 3 = ChaCha20-Poly1305."
+					},
+					"ciphertext": {
+						"type": "bytes",
+						"description": "HPKE ciphertext of the 32-byte key.",
+						"maxLength": 128
+					}
+				}
+			},
+			"plaintextKey": {
+				"type": "object",
+				"description": "Custodial mode only: the master key seed stored unencrypted. Readable by the PDS operator and anyone who can sign in to the account.",
+				"required": [
+					"mkVersion",
+					"key"
+				],
+				"properties": {
+					"key": {
+						"type": "bytes",
+						"minLength": 32,
+						"maxLength": 32
+					},
+					"mkVersion": {
+						"type": "integer",
+						"minimum": 1
+					}
+				}
+			},
+			"symmetricBox": {
+				"type": "object",
+				"description": "Data encrypted with a symmetric key (XChaCha20-Poly1305).",
+				"required": [
+					"alg",
+					"nonce",
+					"ciphertext"
+				],
+				"properties": {
+					"alg": {
+						"type": "string",
+						"knownValues": [
+							"xchacha20poly1305"
+						]
+					},
+					"nonce": {
+						"type": "bytes",
+						"minLength": 24,
+						"maxLength": 24
+					},
+					"ciphertext": {
+						"type": "bytes",
+						"maxLength": 256
+					}
+				}
+			},
+			"passkeyParams": {
+				"type": "object",
+				"description": "Parameters needed to re-derive a passkey device's key pair from the WebAuthn PRF extension.",
+				"required": [
+					"rpId",
+					"credentialId",
+					"prfSalt"
+				],
+				"properties": {
+					"rpId": {
+						"type": "string",
+						"maxLength": 253
+					},
+					"prfSalt": {
+						"type": "bytes",
+						"minLength": 32,
+						"maxLength": 32
+					},
+					"credentialId": {
+						"type": "bytes",
+						"maxLength": 1023
+					}
+				}
+			},
+			"sealedMasterKey": {
+				"type": "object",
+				"description": "A master key generation sealed to a device public key.",
+				"required": [
+					"mkVersion",
+					"sealed"
+				],
+				"properties": {
+					"sealed": {
+						"type": "ref",
+						"ref": "#hpkeSealed"
+					},
+					"mkVersion": {
+						"type": "integer",
+						"description": "Master key generation this ciphertext contains.",
+						"minimum": 1
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreigj7xyub65riuye7aaiwnq2gzd5ue4halxzois3j3z4astci6dsnu",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"hpkeSealed": [],
+		"plaintextKey": [],
+		"symmetricBox": [],
+		"passkeyParams": [],
+		"sealedMasterKey": []
+	}
+}

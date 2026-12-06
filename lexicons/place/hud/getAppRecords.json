@@ -1,0 +1,107 @@
+{
+	"authority": "did:plc:3tzbz4pml36u4mkresb6pdhv",
+	"schema": {
+		"lexicon": 1,
+		"id": "place.hud.getAppRecords",
+		"description": "Public records a frame app reads, by their at-uris.",
+		"defs": {
+			"main": {
+				"type": "query",
+				"description": "Records of the collections a frame app names in its reads, by their at-uris, each read as no one from its author's PDS (com.atproto.repo.getRecord), checked against its collection's lexicon where HUD resolves one, and kept a minute. One that can't be read, or does not match its lexicon, is missing. In a private instance of the app, the same: these are the public network's records. No auth required; each address asks at most 120 times a minute, with listAppEntries, listAppRecords, getShared and callSharedTool.",
+				"parameters": {
+					"type": "params",
+					"required": [
+						"app",
+						"uris"
+					],
+					"properties": {
+						"app": {
+							"type": "string",
+							"format": "at-uri",
+							"description": "The app's place.hud.app record."
+						},
+						"uris": {
+							"type": "array",
+							"description": "The records, each of a collection the app reads, its authority a DID or a handle.",
+							"items": {
+								"type": "string",
+								"format": "at-uri"
+							},
+							"minLength": 1,
+							"maxLength": 100
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"records",
+							"missing"
+						],
+						"properties": {
+							"missing": {
+								"type": "array",
+								"description": "Those not read, as they were asked.",
+								"items": {
+									"type": "ref",
+									"ref": "#missing"
+								},
+								"maxLength": 100
+							},
+							"records": {
+								"type": "array",
+								"description": "Those read, in the order asked, each by its author's DID.",
+								"items": {
+									"type": "ref",
+									"ref": "place.hud.listAppRecords#record"
+								}
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "NotFound",
+						"description": "HUD has no frame app of this id."
+					},
+					{
+						"name": "InvalidRequest",
+						"description": "The input is not what the method takes: a record of a collection the app does not name in its reads, among others."
+					},
+					{
+						"name": "RateLimitExceeded",
+						"description": "This address asked too often in the last minute: ask again in a minute."
+					}
+				]
+			},
+			"missing": {
+				"type": "object",
+				"description": "A record that could not be read, or does not match its lexicon, or this server refuses.",
+				"required": [
+					"uri"
+				],
+				"properties": {
+					"uri": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "As it was asked."
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreidstuczapl54mau7llpzurumcshbumwga4el33ay6znlhqkwg2wbm",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"main": [
+			"place.hud.defs",
+			"place.hud.listAppRecords"
+		],
+		"missing": []
+	}
+}

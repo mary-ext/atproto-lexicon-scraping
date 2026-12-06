@@ -1,0 +1,189 @@
+{
+	"authority": "did:plc:7xpidgypnzfc2ko54arghltp",
+	"schema": {
+		"lexicon": 1,
+		"id": "art.mybeats.composition",
+		"description": "A piece of music written in Strudel code. One format for every composition: empty, in progress or finished; unpublished or published.",
+		"defs": {
+			"link": {
+				"type": "object",
+				"required": [
+					"name"
+				],
+				"properties": {
+					"name": {
+						"type": "string",
+						"description": "The linked composition's link name: lower-case letters and digits in runs joined by single hyphens, made from its title.",
+						"minLength": 1,
+						"maxLength": 100
+					}
+				}
+			},
+			"main": {
+				"type": "record",
+				"description": "One composition: its Strudel code, and what is known about it. WHERE THE RECORD LIVES is what makes it public or private, never a field: in a person's public repository it is published; in their drafts space (art.mybeats.drafts) it is not. A record in the public repository is expected to have a title and code that plays as it stands; an empty or untitled composition may exist only in the drafts space. Record key: in the public repository, a key made by the account's server; in the drafts space, the composition's own id, chosen at random by the app when it is made, so that the same composition is the same record on every device.",
+				"key": "any",
+				"record": {
+					"type": "object",
+					"required": [
+						"code",
+						"createdAt"
+					],
+					"properties": {
+						"code": {
+							"type": "string",
+							"description": "Strudel code. In the public repository it plays as it stands, with nothing else needed. In the drafts space it may be empty, may not play yet, and may play other compositions of the same space by name.",
+							"maxLength": 900000
+						},
+						"kind": {
+							"type": "string",
+							"description": "How large the piece is: a beat (a short drum loop), a snippet (a phrase) or a whole composition. Absent means composition. Readers should accept a value they do not know.",
+							"maxLength": 640,
+							"maxGraphemes": 64,
+							"knownValues": [
+								"beat",
+								"snippet",
+								"composition"
+							]
+						},
+						"tags": {
+							"type": "array",
+							"description": "Free labels.",
+							"items": {
+								"type": "string",
+								"maxLength": 640,
+								"maxGraphemes": 64
+							},
+							"maxLength": 16
+						},
+						"draft": {
+							"type": "ref",
+							"description": "What the app remembers about an unpublished composition. ONLY in the drafts space: it is never written to the public repository, and a reader that finds one in a public record ignores it and follows nothing in it.",
+							"ref": "#draft"
+						},
+						"title": {
+							"type": "string",
+							"description": "The composition's name. May be absent or empty in the drafts space.",
+							"maxLength": 1000,
+							"maxGraphemes": 100
+						},
+						"remixOf": {
+							"type": "union",
+							"description": "The piece this one was made from. The maker's own statement: a link, not a proof. In the public repository it is only ever a published piece.",
+							"refs": [
+								"#publishedPiece",
+								"#ownDraft"
+							]
+						},
+						"createdAt": {
+							"type": "string",
+							"format": "datetime",
+							"description": "When the composition was first saved. An edit keeps it."
+						},
+						"updatedAt": {
+							"type": "string",
+							"format": "datetime",
+							"description": "When the composition was last changed."
+						},
+						"description": {
+							"type": "string",
+							"description": "A short description of the piece.",
+							"maxLength": 5000,
+							"maxGraphemes": 500
+						}
+					}
+				}
+			},
+			"draft": {
+				"type": "object",
+				"description": "Private working state of an unpublished composition.",
+				"properties": {
+					"links": {
+						"type": "array",
+						"description": "The other compositions of this space the person has let this one play. A composition plays another only when it is named here.",
+						"items": {
+							"type": "ref",
+							"ref": "#link"
+						},
+						"maxLength": 32
+					},
+					"source": {
+						"type": "ref",
+						"description": "The starter this composition was made from.",
+						"ref": "#fromStarter"
+					},
+					"published": {
+						"type": "ref",
+						"description": "This composition's public copy: the record in the person's public repository it was last published to, at the version that was written.",
+						"ref": "com.atproto.repo.strongRef"
+					}
+				}
+			},
+			"ownDraft": {
+				"type": "object",
+				"description": "An unpublished composition in the SAME drafts space as this record. Only ever in the drafts space.",
+				"required": [
+					"id"
+				],
+				"properties": {
+					"id": {
+						"type": "string",
+						"description": "That composition's record key in this space.",
+						"minLength": 1,
+						"maxLength": 64
+					}
+				}
+			},
+			"fromStarter": {
+				"type": "object",
+				"required": [
+					"starter"
+				],
+				"properties": {
+					"starter": {
+						"type": "string",
+						"description": "The starter's id.",
+						"minLength": 1,
+						"maxLength": 40
+					}
+				}
+			},
+			"publishedPiece": {
+				"type": "object",
+				"description": "A published composition, in anyone's public repository.",
+				"required": [
+					"uri"
+				],
+				"properties": {
+					"cid": {
+						"type": "string",
+						"format": "cid",
+						"description": "The version of that composition this one was made from, when it is known."
+					},
+					"uri": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "The address of the published composition."
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreieptu7wpvlurx6bmv4k2rd23csrkpwn6tan532g5khl63lmw7hwim",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"link": [],
+		"main": [
+			"com.atproto.repo.strongRef"
+		],
+		"draft": [
+			"com.atproto.repo.strongRef"
+		],
+		"ownDraft": [],
+		"fromStarter": [],
+		"publishedPiece": []
+	}
+}

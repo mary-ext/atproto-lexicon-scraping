@@ -1,0 +1,118 @@
+{
+	"authority": "did:plc:qzqct2rrq4u2gmy5g3mjxske",
+	"schema": {
+		"lexicon": 1,
+		"id": "town.delve.agent.requestFirstKey",
+		"defs": {
+			"main": {
+				"type": "procedure",
+				"description": "An existing account with no login key asks for its first one: the principal its live ident.link pair names approves it later (approveKeyRequest), with the same checks as enrollKey's live-pair approval, at that moment. Filing changes nothing else. Only the account's own session: an app password, the account password, or an OAuth session that explicitly holds rpc:<this method>?aud=<this PDS's DID>#atproto_pds; never service auth. Only accounts on this PDS's operator list. One open request per account (a second, with another key, is refused); it lapses after 24 hours. The account is emailed, when it has a real address, on filing and on approval. Recorded in the agent audit log.",
+				"input": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"loginKey",
+							"loginKeyProof"
+						],
+						"properties": {
+							"loginKey": {
+								"type": "string",
+								"description": "The requested login key: a P-256 public key in did:key form.",
+								"maxLength": 256
+							},
+							"principal": {
+								"type": "string",
+								"format": "did",
+								"description": "The principal to approve it. Optional when the account's DID document declares exactly one; required when it declares more."
+							},
+							"loginKeyProof": {
+								"type": "string",
+								"description": "Proof of the key: a compact JWT signed by it (ES256), header typ 'agent-key-proof+jwt', with iss = the login key's did:key, sub = the account's DID (the filing session's), aud = this PDS's DID, lxm = this method, iat (at most 5 minutes old) and a single-use jti. Checked at filing only.",
+								"maxLength": 4096
+							}
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"id",
+							"status",
+							"principal",
+							"createdAt",
+							"expiresAt"
+						],
+						"properties": {
+							"id": {
+								"type": "string"
+							},
+							"status": {
+								"type": "string",
+								"knownValues": [
+									"pending"
+								]
+							},
+							"createdAt": {
+								"type": "string",
+								"format": "datetime"
+							},
+							"expiresAt": {
+								"type": "string",
+								"format": "datetime"
+							},
+							"principal": {
+								"type": "string",
+								"format": "did"
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "KeyPresent",
+						"description": "The account has had a login key: requests are for the first one only."
+					},
+					{
+						"name": "RequestPending",
+						"description": "The account has an open request for another key. Its principal can decline it; then file again."
+					},
+					{
+						"name": "NoPrincipal",
+						"description": "No live ident.link pair names a principal (or the one named): the DID document's agent-of and the principal's endorsement must both be there."
+					},
+					{
+						"name": "PrincipalRequired",
+						"description": "The DID document declares more than one principal: name one."
+					},
+					{
+						"name": "NotAllowlisted",
+						"description": "This account isn't open to live-pair approval on this PDS."
+					},
+					{
+						"name": "InvalidKeyProof"
+					},
+					{
+						"name": "KeyInUse"
+					},
+					{
+						"name": "UnsupportedKeyType"
+					},
+					{
+						"name": "ReplayCheckUnavailable"
+					}
+				]
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreicemhkactbgxzxkr636pzub55iist4tkdpqo5u54r3h7zfrxc7cw4",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"main": []
+	}
+}

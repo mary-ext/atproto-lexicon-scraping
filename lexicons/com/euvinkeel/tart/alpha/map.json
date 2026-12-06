@@ -1,0 +1,242 @@
+{
+	"authority": "did:plc:corxojozifm2dum26vhihrvx",
+	"schema": {
+		"lexicon": 1,
+		"id": "com.euvinkeel.tart.alpha.map",
+		"defs": {
+			"main": {
+				"type": "record",
+				"description": "A layer of a person's opinion of how trainers relate: adds nodes/edges/positions and can hide those of its base chain.",
+				"key": "tid",
+				"record": {
+					"type": "object",
+					"required": [
+						"title",
+						"nodes",
+						"edges",
+						"createdAt"
+					],
+					"properties": {
+						"base": {
+							"type": "ref",
+							"description": "Referenced map this one layers on top of (remix).",
+							"ref": "com.euvinkeel.tart.alpha.defs#ref"
+						},
+						"color": {
+							"type": "string",
+							"description": "Optional tint for the map, as #rrggbb: readers wash its card and canvas background with it, so maps tell apart at a glance. Without one, a reader's own neutral (white to light gray).",
+							"maxLength": 7
+						},
+						"edges": {
+							"type": "array",
+							"items": {
+								"type": "ref",
+								"ref": "com.euvinkeel.tart.alpha.defs#ref"
+							},
+							"maxLength": 5000
+						},
+						"nodes": {
+							"type": "array",
+							"items": {
+								"type": "ref",
+								"ref": "#node"
+							},
+							"maxLength": 2000
+						},
+						"title": {
+							"type": "string",
+							"maxLength": 300
+						},
+						"merged": {
+							"type": "array",
+							"description": "Other maps merged in (sibling or downstream forks): the latest pin per map.",
+							"items": {
+								"type": "ref",
+								"ref": "#source"
+							},
+							"maxLength": 50
+						},
+						"includes": {
+							"type": "array",
+							"description": "Whole maps shown inside this one as groups, pinned like submodules; updated only on request.",
+							"items": {
+								"type": "ref",
+								"ref": "#include"
+							},
+							"maxLength": 50
+						},
+						"upstream": {
+							"type": "ref",
+							"description": "The map this fork pulls from, pinned at the version last merged (the merge base). See THEORY4.md.",
+							"ref": "#source"
+						},
+						"createdAt": {
+							"type": "string",
+							"format": "datetime"
+						},
+						"lastMerge": {
+							"type": "ref",
+							"description": "The most recent merge, kept so it can be undone.",
+							"ref": "#lastMerge"
+						},
+						"updatedAt": {
+							"type": "string",
+							"format": "datetime",
+							"description": "Last edit. In a circle space every member's layer on a map is merged, most recently updated first."
+						},
+						"clonedFrom": {
+							"type": "ref",
+							"description": "Map this one was copied from (provenance only, never updated). A fork tracks its source in `upstream` instead.",
+							"ref": "com.euvinkeel.tart.alpha.defs#ref"
+						},
+						"description": {
+							"type": "string",
+							"maxLength": 3000
+						},
+						"hiddenEdges": {
+							"type": "array",
+							"description": "Edges this layer hides from its base chain.",
+							"items": {
+								"type": "ref",
+								"ref": "com.euvinkeel.tart.alpha.defs#ref"
+							},
+							"maxLength": 5000
+						},
+						"hiddenNodes": {
+							"type": "array",
+							"description": "Trainers this layer hides from its base chain.",
+							"items": {
+								"type": "ref",
+								"ref": "com.euvinkeel.tart.alpha.defs#ref"
+							},
+							"maxLength": 2000
+						}
+					}
+				}
+			},
+			"node": {
+				"type": "object",
+				"required": [
+					"trainer"
+				],
+				"properties": {
+					"x": {
+						"type": "integer"
+					},
+					"y": {
+						"type": "integer"
+					},
+					"movedAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "When this layer last set the position. Positions resolve per node: lowest rank (remix over base), then newest."
+					},
+					"trainer": {
+						"type": "ref",
+						"ref": "com.euvinkeel.tart.alpha.defs#ref"
+					}
+				}
+			},
+			"source": {
+				"type": "object",
+				"required": [
+					"map",
+					"snapshot"
+				],
+				"properties": {
+					"map": {
+						"type": "ref",
+						"description": "The map version last merged.",
+						"ref": "com.euvinkeel.tart.alpha.defs#ref"
+					},
+					"snapshot": {
+						"type": "ref",
+						"description": "com.euvinkeel.tart.alpha.snapshot holding that version (a repo only keeps current records).",
+						"ref": "com.euvinkeel.tart.alpha.defs#ref"
+					}
+				}
+			},
+			"include": {
+				"type": "object",
+				"required": [
+					"map",
+					"snapshot"
+				],
+				"properties": {
+					"x": {
+						"type": "integer",
+						"description": "The group's offset in this map."
+					},
+					"y": {
+						"type": "integer"
+					},
+					"map": {
+						"type": "ref",
+						"description": "The included map, pinned.",
+						"ref": "com.euvinkeel.tart.alpha.defs#ref"
+					},
+					"movedAt": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"snapshot": {
+						"type": "ref",
+						"description": "com.euvinkeel.tart.alpha.snapshot holding the pinned version.",
+						"ref": "com.euvinkeel.tart.alpha.defs#ref"
+					}
+				}
+			},
+			"lastMerge": {
+				"type": "object",
+				"required": [
+					"before",
+					"after",
+					"at"
+				],
+				"properties": {
+					"at": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"from": {
+						"type": "string",
+						"format": "uri",
+						"description": "The map merged from."
+					},
+					"after": {
+						"type": "ref",
+						"description": "com.euvinkeel.tart.alpha.snapshot of this map just after it: undo merges (after → now) into before.",
+						"ref": "com.euvinkeel.tart.alpha.defs#ref"
+					},
+					"before": {
+						"type": "ref",
+						"description": "com.euvinkeel.tart.alpha.snapshot of this map just before the merge (its lineage fields included).",
+						"ref": "com.euvinkeel.tart.alpha.defs#ref"
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreig4v7hmfdexf33g2aakfywar3evxef7fd5cudtwnehtsl4wuv7w7y",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"main": [
+			"com.euvinkeel.tart.alpha.defs"
+		],
+		"node": [
+			"com.euvinkeel.tart.alpha.defs"
+		],
+		"source": [
+			"com.euvinkeel.tart.alpha.defs"
+		],
+		"include": [
+			"com.euvinkeel.tart.alpha.defs"
+		],
+		"lastMerge": [
+			"com.euvinkeel.tart.alpha.defs"
+		]
+	}
+}

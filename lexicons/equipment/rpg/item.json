@@ -1,0 +1,314 @@
+{
+	"authority": "did:plc:kwgllf365cwmxbnxitx4pjdj",
+	"schema": {
+		"lexicon": 1,
+		"id": "equipment.rpg.item",
+		"description": "A player's owned item, accepted from a provider's give record. Lives on the player's PDS.",
+		"defs": {
+			"main": {
+				"type": "record",
+				"description": "An item in the player's inventory. Self-contained with all data needed for rendering and display. The give URI and assetCid enable verification against the provider's attestation. Each record is one item.",
+				"key": "any",
+				"record": {
+					"type": "object",
+					"required": [
+						"item",
+						"title",
+						"give",
+						"provider",
+						"acceptedAt"
+					],
+					"properties": {
+						"give": {
+							"type": "string",
+							"format": "at-uri",
+							"description": "AT URI of the equipment.rpg.give record on the provider's PDS."
+						},
+						"icon": {
+							"type": "blob",
+							"description": "Small standalone icon for the item (e.g. 64x64 PNG). Used in inventory displays and profile panels.",
+							"accept": [
+								"image/png"
+							]
+						},
+						"item": {
+							"type": "string",
+							"description": "Item identifier matching the give record (e.g. 'popcorn', 'theatre_shirt').",
+							"maxLength": 50
+						},
+						"kind": {
+							"type": "string",
+							"description": "Item kind. 'layer' for sprite-generator wearables (requires category + asset). For non-wearable inventory items, use any descriptive type string such as 'badge', 'potion', 'map', 'key', 'ticket', etc. This value is shown as the item's type label in the player's inventory. Defaults to 'layer' if omitted.",
+							"maxLength": 20
+						},
+						"asset": {
+							"type": "blob",
+							"description": "The item's sprite layer artwork (144x192 PNG). Required for 'layer' items, optional for 'inventory' items.",
+							"accept": [
+								"image/png"
+							]
+						},
+						"stats": {
+							"type": "unknown",
+							"description": "Item properties copied from the give record at acceptance time."
+						},
+						"title": {
+							"type": "string",
+							"description": "Display name for the item.",
+							"maxLength": 100
+						},
+						"zSlot": {
+							"type": "integer",
+							"description": "Legacy all-direction draw-order slot. zSlotByDir takes precedence.",
+							"minimum": 0,
+							"maximum": 30
+						},
+						"context": {
+							"type": "string",
+							"description": "Origin description copied from the give record.",
+							"maxLength": 200
+						},
+						"iconCid": {
+							"type": "string",
+							"description": "CID of the canonical icon PNG, copied from the give. Matches the icon blob's ref when the copy is genuine. Omit if there's no icon.",
+							"maxLength": 200
+						},
+						"assetCid": {
+							"type": "string",
+							"description": "CID of the canonical asset PNG, copied from the give. Matches the asset blob's ref when the copy is genuine.",
+							"maxLength": 200
+						},
+						"category": {
+							"type": "string",
+							"description": "Generator layer category for 'layer' items (e.g. 'tops', 'righthand'). Ignored for 'inventory' items.",
+							"maxLength": 30
+						},
+						"channels": {
+							"type": "array",
+							"description": "Color channels defined by this item's colorway. Each entry names a recolorable region and declares its sentinel color and optional default.",
+							"items": {
+								"type": "ref",
+								"ref": "#channel"
+							},
+							"maxLength": 8
+						},
+						"colorway": {
+							"type": "blob",
+							"description": "Colorway map (_c) for the asset. A 144x192 PNG with sentinel-colored pixels indicating recolorable regions. Required for 'layer' items that support recoloring.",
+							"accept": [
+								"image/png"
+							]
+						},
+						"fitClass": {
+							"type": "string",
+							"description": "Fit-class tag for this item (format <category>.<name>) used by class-based suppression.",
+							"maxLength": 90
+						},
+						"provider": {
+							"type": "string",
+							"format": "did",
+							"description": "DID of the provider who gave this item."
+						},
+						"suppress": {
+							"type": "ref",
+							"ref": "#suppressionRules"
+						},
+						"acceptedAt": {
+							"type": "string",
+							"format": "datetime",
+							"description": "When the player accepted this item."
+						},
+						"behindRows": {
+							"type": "array",
+							"description": "Sprite-sheet row indices (0-3) where this layer composites behind the body via destination-over blending. Row 0=down, 1=left, 2=right, 3=up. Omit for normal source-over on all rows.",
+							"items": {
+								"type": "integer",
+								"minimum": 0,
+								"maximum": 3
+							},
+							"maxLength": 4
+						},
+						"suppressAs": {
+							"type": "string",
+							"description": "When this item is suppressed, render this same-category item name instead (e.g. replace pigtails with basic short).",
+							"maxLength": 120
+						},
+						"zSlotByDir": {
+							"type": "unknown",
+							"description": "Per-direction draw-order slots [down, left, right, up]. Entries are non-negative integers or null when the category default applies."
+						},
+						"bodyTypeAlt": {
+							"type": "unknown",
+							"description": "Per-body-class alternate artwork map. Keys such as body.feminine map to structured fallbacks matching #fallback."
+						},
+						"description": {
+							"type": "string",
+							"description": "Flavour text or description.",
+							"maxLength": 500
+						},
+						"submaskRule": {
+							"type": "string",
+							"description": "Controls which external subtractive masks may affect this asset. Omission means respect-all.",
+							"maxLength": 24,
+							"knownValues": [
+								"respect-all",
+								"ignore-all",
+								"ignore-layers-above",
+								"ignore-layers-below"
+							]
+						},
+						"suppressLayers": {
+							"type": "array",
+							"description": "Layer IDs that should be hidden while this item is equipped (e.g. a hat suppressing hair and bangs).",
+							"items": {
+								"type": "string",
+								"maxLength": 30
+							},
+							"maxLength": 20
+						},
+						"suppressClasses": {
+							"type": "array",
+							"description": "Fit-class identifiers that should be hidden while this item is equipped (e.g. hide all items tagged hair.*).",
+							"items": {
+								"type": "string",
+								"maxLength": 90
+							},
+							"maxLength": 20
+						},
+						"suppressSpecific": {
+							"type": "unknown",
+							"description": "Per-suppressor override map. Values may be a structured #fallback or a rule with default and bodyTypeAlt fallbacks. The active body-specific value takes priority over the class default, then suppressAs."
+						},
+						"submaskExclusions": {
+							"type": "ref",
+							"description": "Target-side exceptions to submaskRule. The layers array contains exact canonical source layer IDs and the classes array contains exact source layerClass or fitClass values; matching source masks are skipped before submaskRule is evaluated. Omission or empty arrays means no source-specific exclusions.",
+							"ref": "#submaskExclusions"
+						},
+						"suppressAsFallback": {
+							"type": "ref",
+							"description": "Self-contained artwork for suppressAs when the fallback is not otherwise available to the generator.",
+							"ref": "#fallback"
+						}
+					}
+				}
+			},
+			"channel": {
+				"type": "object",
+				"required": [
+					"name"
+				],
+				"properties": {
+					"name": {
+						"type": "string",
+						"description": "Channel identifier such as main, sub1, brim, or ribbon.",
+						"maxLength": 20
+					},
+					"color": {
+						"type": "string",
+						"description": "Sentinel hex color in the colorway map.",
+						"maxLength": 7
+					},
+					"defaultColor": {
+						"type": "string",
+						"description": "Suggested default hex color for the color picker.",
+						"maxLength": 7
+					}
+				}
+			},
+			"fallback": {
+				"type": "object",
+				"description": "Self-contained alternate artwork used for suppression or body-type adaptation.",
+				"required": [
+					"assetName",
+					"asset"
+				],
+				"properties": {
+					"asset": {
+						"type": "blob",
+						"accept": [
+							"image/png"
+						],
+						"maxSize": 1000000
+					},
+					"colorway": {
+						"type": "blob",
+						"accept": [
+							"image/png"
+						],
+						"maxSize": 1000000
+					},
+					"assetName": {
+						"type": "string",
+						"maxLength": 120
+					}
+				}
+			},
+			"suppressionRules": {
+				"type": "object",
+				"description": "Layer categories and fit classes hidden while this item is active.",
+				"properties": {
+					"classes": {
+						"type": "array",
+						"items": {
+							"type": "string",
+							"maxLength": 90
+						},
+						"maxLength": 20
+					},
+					"categories": {
+						"type": "array",
+						"items": {
+							"type": "string",
+							"maxLength": 30
+						},
+						"maxLength": 20
+					},
+					"layerClasses": {
+						"type": "array",
+						"items": {
+							"type": "string",
+							"maxLength": 90
+						},
+						"maxLength": 20
+					}
+				}
+			},
+			"submaskExclusions": {
+				"type": "object",
+				"description": "Target-side exceptions for subtractive masks. List exact canonical source layer IDs in layers, or exact source layerClass or fitClass values in classes; matching source masks must not erase the target item. Omission or empty arrays means no source-specific exclusions.",
+				"properties": {
+					"layers": {
+						"type": "array",
+						"description": "Exact canonical source layer IDs whose subtractive masks must be skipped.",
+						"items": {
+							"type": "string",
+							"maxLength": 30
+						},
+						"maxLength": 32
+					},
+					"classes": {
+						"type": "array",
+						"description": "Exact source layerClass or fitClass values whose subtractive masks must be skipped.",
+						"items": {
+							"type": "string",
+							"maxLength": 90
+						},
+						"maxLength": 64
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreiduzwyrizqsqwkfoi3ldqbuc6a72uh5a2z7srlm5l5lelbfwvxofq",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"main": [],
+		"channel": [],
+		"fallback": [],
+		"suppressionRules": [],
+		"submaskExclusions": []
+	}
+}

@@ -1,0 +1,246 @@
+{
+	"authority": "did:plc:mtr7qrqtcyseedx3jyr5o7db",
+	"schema": {
+		"lexicon": 1,
+		"id": "community.lexicon.calendar.event",
+		"defs": {
+			"uri": {
+				"type": "object",
+				"description": "A URI associated with the event.",
+				"required": [
+					"uri"
+				],
+				"properties": {
+					"uri": {
+						"type": "string",
+						"format": "uri"
+					},
+					"name": {
+						"type": "string",
+						"description": "The display name of the URI."
+					}
+				}
+			},
+			"main": {
+				"type": "record",
+				"description": "A calendar event.",
+				"key": "tid",
+				"record": {
+					"type": "object",
+					"required": [
+						"createdAt",
+						"name"
+					],
+					"properties": {
+						"mode": {
+							"type": "ref",
+							"description": "The attendance mode of the event.",
+							"ref": "community.lexicon.calendar.event#mode"
+						},
+						"name": {
+							"type": "string",
+							"description": "The name of the event."
+						},
+						"uris": {
+							"type": "array",
+							"description": "URIs associated with the event.",
+							"items": {
+								"type": "ref",
+								"ref": "community.lexicon.calendar.event#uri"
+							}
+						},
+						"media": {
+							"type": "array",
+							"description": "Images associated with the event, with roles indicating their intended use.",
+							"items": {
+								"type": "ref",
+								"ref": "community.lexicon.calendar.event#media"
+							},
+							"maxLength": 16
+						},
+						"endsAt": {
+							"type": "string",
+							"format": "datetime",
+							"description": "Client-declared timestamp when the event ends."
+						},
+						"status": {
+							"type": "ref",
+							"description": "The status of the event.",
+							"ref": "community.lexicon.calendar.event#status"
+						},
+						"startsAt": {
+							"type": "string",
+							"format": "datetime",
+							"description": "Client-declared timestamp when the event starts."
+						},
+						"createdAt": {
+							"type": "string",
+							"format": "datetime",
+							"description": "Client-declared timestamp when the event was created."
+						},
+						"locations": {
+							"type": "array",
+							"description": "The locations where the event takes place.",
+							"items": {
+								"type": "union",
+								"refs": [
+									"community.lexicon.calendar.event#uri",
+									"community.lexicon.location.address",
+									"community.lexicon.location.fsq",
+									"community.lexicon.location.geo",
+									"community.lexicon.location.hthree"
+								]
+							}
+						},
+						"description": {
+							"type": "string",
+							"description": "The description of the event."
+						},
+						"rsvpExpected": {
+							"type": "boolean",
+							"description": "Whether a response is requested from attendees."
+						}
+					}
+				}
+			},
+			"mode": {
+				"type": "string",
+				"description": "The mode of the event.",
+				"default": "community.lexicon.calendar.event#inperson",
+				"knownValues": [
+					"community.lexicon.calendar.event#hybrid",
+					"community.lexicon.calendar.event#inperson",
+					"community.lexicon.calendar.event#virtual"
+				]
+			},
+			"media": {
+				"type": "object",
+				"description": "An image associated with the event. Multiple images may have the same role.",
+				"required": [
+					"content",
+					"role"
+				],
+				"properties": {
+					"alt": {
+						"type": "string",
+						"description": "Alternative text describing the image for accessibility. Optional but producers should provide meaningful alternative text.",
+						"maxLength": 20000,
+						"maxGraphemes": 2000
+					},
+					"role": {
+						"type": "string",
+						"description": "The intended use of the image. Suggested roles are thumbnail (a preview image, preferably square), flyer (a portrait promotional image), and header (a wide image displayed above the event). Other roles are allowed. Roles are display hints, not aspect ratio constraints; consumers should use aspect_ratio when available.",
+						"minLength": 1,
+						"maxLength": 128,
+						"knownValues": [
+							"thumbnail",
+							"flyer",
+							"header"
+						]
+					},
+					"content": {
+						"type": "blob",
+						"description": "The image file.",
+						"accept": [
+							"image/*"
+						],
+						"maxSize": 10000000
+					},
+					"aspect_ratio": {
+						"type": "ref",
+						"description": "The image's width-to-height ratio. Producers should provide this when known.",
+						"ref": "community.lexicon.calendar.event#aspectRatio"
+					}
+				}
+			},
+			"hybrid": {
+				"type": "token",
+				"description": "A hybrid event that takes place both online and offline."
+			},
+			"status": {
+				"type": "string",
+				"description": "The status of the event.",
+				"default": "community.lexicon.calendar.event#scheduled",
+				"knownValues": [
+					"community.lexicon.calendar.event#cancelled",
+					"community.lexicon.calendar.event#planned",
+					"community.lexicon.calendar.event#postponed",
+					"community.lexicon.calendar.event#rescheduled",
+					"community.lexicon.calendar.event#scheduled"
+				]
+			},
+			"planned": {
+				"type": "token",
+				"description": "The event has been created, but not finalized."
+			},
+			"virtual": {
+				"type": "token",
+				"description": "A virtual event that takes place online."
+			},
+			"inperson": {
+				"type": "token",
+				"description": "An in-person event that takes place offline."
+			},
+			"cancelled": {
+				"type": "token",
+				"description": "The event has been cancelled."
+			},
+			"postponed": {
+				"type": "token",
+				"description": "The event has been postponed and a new start date has not been set."
+			},
+			"scheduled": {
+				"type": "token",
+				"description": "The event has been created and scheduled."
+			},
+			"aspectRatio": {
+				"type": "object",
+				"description": "The image's width-to-height ratio. Values may be pixel dimensions or proportional dimensions.",
+				"required": [
+					"width",
+					"height"
+				],
+				"properties": {
+					"width": {
+						"type": "integer",
+						"minimum": 1
+					},
+					"height": {
+						"type": "integer",
+						"minimum": 1
+					}
+				}
+			},
+			"rescheduled": {
+				"type": "token",
+				"description": "The event has been rescheduled."
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreigqh6tvhgfifv647ns2jck3gwe6hvmqsehbow7zuhoviwle2esysm",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"uri": [],
+		"main": [
+			"community.lexicon.location.address",
+			"community.lexicon.location.fsq",
+			"community.lexicon.location.geo",
+			"community.lexicon.location.hthree"
+		],
+		"mode": [],
+		"media": [],
+		"hybrid": [],
+		"status": [],
+		"planned": [],
+		"virtual": [],
+		"inperson": [],
+		"cancelled": [],
+		"postponed": [],
+		"scheduled": [],
+		"aspectRatio": [],
+		"rescheduled": []
+	}
+}

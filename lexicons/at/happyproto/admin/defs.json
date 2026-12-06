@@ -1,0 +1,400 @@
+{
+	"authority": "did:plc:mo7vq4jbioxwafy5zkcc3eux",
+	"schema": {
+		"lexicon": 1,
+		"id": "at.happyproto.admin.defs",
+		"defs": {
+			"event": {
+				"type": "object",
+				"description": "One line of a request's timeline.",
+				"required": [
+					"at",
+					"kind"
+				],
+				"properties": {
+					"at": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"kind": {
+						"type": "string",
+						"knownValues": [
+							"requested",
+							"dispatched",
+							"step_started",
+							"step_finished",
+							"ordering",
+							"configuring",
+							"verifying",
+							"registered",
+							"failed",
+							"cancelled",
+							"retried",
+							"cancel_requested",
+							"deploy_cancelled"
+						]
+					},
+					"runUrl": {
+						"type": "string",
+						"format": "uri",
+						"description": "The GitHub Actions run the event came from."
+					},
+					"message": {
+						"type": "string",
+						"description": "What happened, in the provisioner's words."
+					}
+				}
+			},
+			"sealing": {
+				"type": "object",
+				"required": [
+					"previousKeyLive",
+					"remaining",
+					"unreadable"
+				],
+				"properties": {
+					"remaining": {
+						"type": "integer",
+						"description": "Values only the old key opens. The old key is retired once this reaches 0.",
+						"minimum": 0
+					},
+					"unreadable": {
+						"type": "integer",
+						"description": "Values neither key opens. They were unreadable before the rotation, too.",
+						"minimum": 0
+					},
+					"previousKeyLive": {
+						"type": "boolean",
+						"description": "Whether the instance runs with both keys. False when its rotate_key has not reached it, for instance because it failed: then remaining reads 0 without anything being re-sealed, and retrying the instance sends both keys again."
+					}
+				}
+			},
+			"trigger": {
+				"type": "object",
+				"description": "Free capacity when the request was made, and the thresholds it was below.",
+				"properties": {
+					"hosts": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#triggerHost"
+						}
+					},
+					"lowSince": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"freeDiskGb": {
+						"type": "integer"
+					},
+					"thresholds": {
+						"type": "ref",
+						"ref": "#thresholds"
+					},
+					"freeMemoryMb": {
+						"type": "integer"
+					}
+				}
+			},
+			"autoscale": {
+				"type": "object",
+				"description": "The autoscaler's settings and what it is waiting on.",
+				"required": [
+					"enabled",
+					"paused",
+					"current"
+				],
+				"properties": {
+					"hosts": {
+						"type": "integer",
+						"description": "Hosts that are not retired."
+					},
+					"paused": {
+						"type": "boolean",
+						"description": "Paused by staff: no new requests, though one under way carries on."
+					},
+					"costEur": {
+						"type": "string",
+						"description": "What each host it orders costs a month, in euros, as a decimal string."
+					},
+					"current": {
+						"type": "ref",
+						"ref": "#freeCapacity"
+					},
+					"enabled": {
+						"type": "boolean",
+						"description": "On in the provisioner's config, with the GitHub App set up."
+					},
+					"inFlight": {
+						"type": "integer",
+						"description": "Requests under way: 0 or 1."
+					},
+					"lowSince": {
+						"type": "string",
+						"format": "datetime",
+						"description": "Since when free capacity has been below a threshold. Absent while it is fine."
+					},
+					"maxHosts": {
+						"type": "integer",
+						"description": "The most hosts it may bring the fleet to."
+					},
+					"pausedAt": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"pausedBy": {
+						"type": "string",
+						"format": "did",
+						"description": "The staff DID that paused it."
+					},
+					"blockedBy": {
+						"type": "string",
+						"description": "A failed request that holds off new ones until staff retry or cancel it."
+					},
+					"thresholds": {
+						"type": "ref",
+						"ref": "#thresholds"
+					},
+					"cooldownUntil": {
+						"type": "string",
+						"format": "datetime",
+						"description": "No new request before this. Absent once it has passed."
+					}
+				}
+			},
+			"keyFailure": {
+				"type": "object",
+				"required": [
+					"operationId",
+					"kind"
+				],
+				"properties": {
+					"kind": {
+						"type": "string",
+						"description": "The operation's kind, as on #operation."
+					},
+					"errorCode": {
+						"type": "string",
+						"description": "The provisioner's error code. KeyMismatch: the host refused an apply that would drop the key the instance seals with. It needs an operator, not a retry.",
+						"knownValues": [
+							"KeyMismatch"
+						]
+					},
+					"operationId": {
+						"type": "string"
+					}
+				}
+			},
+			"thresholds": {
+				"type": "object",
+				"description": "When the autoscaler orders a host: free capacity across active hosts below either figure for sustainSecs, and no request in the last cooldownSecs.",
+				"properties": {
+					"freeDiskGb": {
+						"type": "integer"
+					},
+					"sustainSecs": {
+						"type": "integer"
+					},
+					"cooldownSecs": {
+						"type": "integer"
+					},
+					"freeMemoryMb": {
+						"type": "integer"
+					}
+				}
+			},
+			"hostRequest": {
+				"type": "object",
+				"description": "A tenant host the autoscaler asked for.",
+				"required": [
+					"id",
+					"name",
+					"state",
+					"createdAt"
+				],
+				"properties": {
+					"id": {
+						"type": "string",
+						"description": "A UUID."
+					},
+					"name": {
+						"type": "string",
+						"description": "The host's name, like tenant-4."
+					},
+					"error": {
+						"type": "string",
+						"description": "Why it failed."
+					},
+					"state": {
+						"type": "string",
+						"knownValues": [
+							"requested",
+							"ordering",
+							"configuring",
+							"verifying",
+							"registered",
+							"failed",
+							"cancelling",
+							"cancelled"
+						]
+					},
+					"events": {
+						"type": "array",
+						"description": "Oldest first. Only on a single request.",
+						"items": {
+							"type": "ref",
+							"ref": "#event"
+						}
+					},
+					"costEur": {
+						"type": "string",
+						"description": "The host's monthly cost in euros, as a decimal string."
+					},
+					"trigger": {
+						"type": "ref",
+						"ref": "#trigger"
+					},
+					"createdAt": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"updatedAt": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"finishedAt": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"currentStep": {
+						"type": "string",
+						"description": "The workflow step running now."
+					},
+					"requestedBy": {
+						"type": "string",
+						"description": "system, or the staff DID."
+					},
+					"cancelRunUrl": {
+						"type": "string",
+						"format": "uri"
+					},
+					"deployRunUrl": {
+						"type": "string",
+						"format": "uri"
+					},
+					"dispatchedAt": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"workflowRunUrl": {
+						"type": "string",
+						"format": "uri"
+					}
+				}
+			},
+			"triggerHost": {
+				"type": "object",
+				"properties": {
+					"name": {
+						"type": "string"
+					},
+					"freeDiskGb": {
+						"type": "integer"
+					},
+					"freeMemoryMb": {
+						"type": "integer"
+					}
+				}
+			},
+			"freeCapacity": {
+				"type": "object",
+				"description": "Free capacity across the active hosts. An over-committed host counts as none.",
+				"properties": {
+					"freeDiskGb": {
+						"type": "integer"
+					},
+					"freeMemoryMb": {
+						"type": "integer"
+					}
+				}
+			},
+			"encryptionKey": {
+				"type": "object",
+				"description": "An instance's encryption key and where it is in a rotation.",
+				"required": [
+					"stage",
+					"canRotate"
+				],
+				"properties": {
+					"stage": {
+						"type": "string",
+						"description": "none: one key. rotating: a new key is made but not live yet. sealing: it is live and HappyView is re-sealing what the old key sealed. retiring: the old key is being removed. failed: the instance is failed and its latest operation is a failed rotate_key or retire_key; retrying the instance sends its keys again.",
+						"knownValues": [
+							"none",
+							"rotating",
+							"sealing",
+							"retiring",
+							"failed"
+						]
+					},
+					"failure": {
+						"type": "ref",
+						"description": "The instance's latest operation, when it failed and the instance with it. Any kind: a KeyMismatch can fail an update or an upgrade too.",
+						"ref": "#keyFailure"
+					},
+					"sealing": {
+						"type": "ref",
+						"description": "Only while sealing, and only when the instance's host answered.",
+						"ref": "#sealing"
+					},
+					"blockedBy": {
+						"type": "string",
+						"description": "Why a rotation cannot start now, when it cannot: the code rotateEncryptionKey would refuse with.",
+						"knownValues": [
+							"OperationInProgress",
+							"RotationInProgress",
+							"InstanceStopped",
+							"NotLive",
+							"RotationUnsupported",
+							"AgentUnreachable",
+							"NotSettled"
+						]
+					},
+					"canRotate": {
+						"type": "boolean",
+						"description": "Whether a rotation can start now."
+					},
+					"operation": {
+						"type": "ref",
+						"description": "The rotate_key or retire_key operation in progress, if any.",
+						"ref": "at.happyproto.admin.listInstances#operation"
+					},
+					"rotatedAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "When the current key became current. Absent for the key the instance was created with."
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreigoqvyf6ixwd3ggbyduqkn77buvjfih2p6t7vxjm27m4ud6it652u",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"event": [],
+		"sealing": [],
+		"trigger": [],
+		"autoscale": [],
+		"keyFailure": [],
+		"thresholds": [],
+		"hostRequest": [],
+		"triggerHost": [],
+		"freeCapacity": [],
+		"encryptionKey": [
+			"at.happyproto.admin.listInstances"
+		]
+	}
+}

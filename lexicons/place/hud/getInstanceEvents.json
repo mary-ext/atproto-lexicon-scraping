@@ -1,0 +1,85 @@
+{
+	"authority": "did:plc:3tzbz4pml36u4mkresb6pdhv",
+	"schema": {
+		"lexicon": 1,
+		"id": "place.hud.getInstanceEvents",
+		"description": "A private instance's changes, as server-sent events.",
+		"defs": {
+			"main": {
+				"type": "query",
+				"description": "A private instance of a frame app, live: an open stream of server-sent events (text/event-stream), while the person is one of its members. Each event's data is one JSON object, typed by its $type: #changedEvent (a member's repo in it changed, as its host told HUD, and HUD read it again: read its entries again) or #goneEvent (it was deleted, and the stream ends). HUD hears of changes as the instance's syncer (com.atproto.space.notifySpaceUpdate); where its host can't tell HUD, none come, and a page reads again every 30 seconds. A comment, ping, comes every 25 seconds when nothing else does. Requires auth: the workspace's web session (its cookie) or a HUD access token as Bearer.",
+				"parameters": {
+					"type": "params",
+					"required": [
+						"instance"
+					],
+					"properties": {
+						"instance": {
+							"type": "string",
+							"format": "at-uri",
+							"description": "The instance's space, at:space/<authority DID>/place.hud.app.instance/<key>."
+						}
+					}
+				},
+				"output": {
+					"encoding": "text/event-stream"
+				},
+				"errors": [
+					{
+						"name": "InvalidRequest",
+						"description": "Not a space of place.hud.app.instance."
+					},
+					{
+						"name": "NotFound",
+						"description": "It was deleted."
+					},
+					{
+						"name": "NotAMember",
+						"description": "The person is not one of its members, or there is no such instance."
+					},
+					{
+						"name": "CannotRead",
+						"description": "The person's PDS gives no delegation token to read it with."
+					},
+					{
+						"name": "AuthRequired",
+						"description": "No live web session or HUD access token: sign in."
+					},
+					{
+						"name": "UpstreamFailure",
+						"description": "A PDS refused, or could not be reached."
+					}
+				]
+			},
+			"goneEvent": {
+				"type": "object",
+				"description": "It was deleted: no one reads it from now on.",
+				"properties": {}
+			},
+			"changedEvent": {
+				"type": "object",
+				"description": "A member's repo in it changed: read its entries again.",
+				"required": [
+					"version"
+				],
+				"properties": {
+					"version": {
+						"type": "string",
+						"description": "The instance's version once HUD read it again, as getInstance and listAppEntries answer it.",
+						"maxLength": 128
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreiha3rpccklbgq3ix6w6uwrnghnjkr3h6jzcqzkbzwg3ajlf4s6fuy",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"main": [],
+		"goneEvent": [],
+		"changedEvent": []
+	}
+}

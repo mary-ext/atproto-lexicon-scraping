@@ -1,0 +1,386 @@
+{
+	"authority": "did:plc:np7ezqujtsry4bkogisaabul",
+	"schema": {
+		"lexicon": 1,
+		"id": "org.cairnsproto.draft.mark",
+		"description": "Typed pointers into a source. Marks point at the original source, never a rendering, and never contain the answer. Marks nest through refinedBy. Ranges include start and exclude end.",
+		"defs": {
+			"box": {
+				"type": "object",
+				"required": [
+					"x0",
+					"y0",
+					"x1",
+					"y1"
+				],
+				"properties": {
+					"x0": {
+						"type": "integer"
+					},
+					"x1": {
+						"type": "integer"
+					},
+					"y0": {
+						"type": "integer"
+					},
+					"y1": {
+						"type": "integer"
+					}
+				}
+			},
+			"gitPath": {
+				"type": "object",
+				"required": [
+					"commit",
+					"path"
+				],
+				"properties": {
+					"path": {
+						"type": "string",
+						"maxLength": 4096
+					},
+					"commit": {
+						"type": "string",
+						"description": "Full commit hash.",
+						"minLength": 40,
+						"maxLength": 64
+					},
+					"refinedBy": {
+						"type": "ref",
+						"ref": "#refinement"
+					}
+				}
+			},
+			"intRange": {
+				"type": "object",
+				"required": [
+					"start",
+					"end"
+				],
+				"properties": {
+					"end": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"start": {
+						"type": "integer",
+						"minimum": 0
+					}
+				}
+			},
+			"mediaTime": {
+				"type": "object",
+				"required": [
+					"startMs",
+					"endMs"
+				],
+				"properties": {
+					"endMs": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"startMs": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"refinedBy": {
+						"type": "ref",
+						"ref": "#refinement"
+					}
+				}
+			},
+			"pdfRegion": {
+				"type": "object",
+				"required": [
+					"page"
+				],
+				"properties": {
+					"bbox": {
+						"type": "ref",
+						"description": "In hundredths of a PDF point, origin at the page's lower left.",
+						"ref": "#box"
+					},
+					"page": {
+						"type": "integer",
+						"description": "1-based page number.",
+						"minimum": 1
+					},
+					"refinedBy": {
+						"type": "ref",
+						"ref": "#refinement"
+					}
+				}
+			},
+			"textQuote": {
+				"type": "object",
+				"required": [
+					"exact"
+				],
+				"properties": {
+					"exact": {
+						"type": "string",
+						"maxLength": 10000
+					},
+					"prefix": {
+						"type": "string",
+						"maxLength": 1000
+					},
+					"suffix": {
+						"type": "string",
+						"maxLength": 1000
+					},
+					"refinedBy": {
+						"type": "ref",
+						"ref": "#refinement"
+					}
+				}
+			},
+			"refinement": {
+				"type": "object",
+				"description": "A finer mark inside the enclosing one, such as a page inside an archive member.",
+				"required": [
+					"mark"
+				],
+				"properties": {
+					"mark": {
+						"type": "union",
+						"refs": [
+							"#pdfRegion",
+							"#imageRegion",
+							"#sheetRange",
+							"#tableRange",
+							"#textQuote",
+							"#cssSelector",
+							"#textPosition",
+							"#gitPath",
+							"#jsonPointer",
+							"#archiveMember",
+							"#mediaTime",
+							"#spaceRange"
+						]
+					}
+				}
+			},
+			"sheetRange": {
+				"type": "object",
+				"required": [
+					"sheet",
+					"range"
+				],
+				"properties": {
+					"range": {
+						"type": "string",
+						"description": "A1 notation, such as B2:F40.",
+						"maxLength": 64
+					},
+					"sheet": {
+						"type": "string",
+						"maxLength": 256
+					},
+					"refinedBy": {
+						"type": "ref",
+						"ref": "#refinement"
+					}
+				}
+			},
+			"spaceRange": {
+				"type": "object",
+				"description": "A region of a search space. Bounds are decimal integer strings so they are not limited to 64 bits.",
+				"required": [
+					"space"
+				],
+				"properties": {
+					"end": {
+						"type": "string",
+						"maxLength": 1024
+					},
+					"space": {
+						"type": "ref",
+						"description": "Hash of the search-space definition source.",
+						"ref": "org.cairnsproto.draft.defs#hash"
+					},
+					"start": {
+						"type": "string",
+						"maxLength": 1024
+					},
+					"coordinates": {
+						"type": "array",
+						"items": {
+							"type": "string",
+							"maxLength": 1024
+						},
+						"maxLength": 64
+					}
+				}
+			},
+			"tableRange": {
+				"type": "object",
+				"required": [
+					"headerRows",
+					"rows"
+				],
+				"properties": {
+					"rows": {
+						"type": "ref",
+						"description": "0-based data rows, after the header rows.",
+						"ref": "#intRange"
+					},
+					"columns": {
+						"type": "array",
+						"items": {
+							"type": "string",
+							"maxLength": 256
+						},
+						"maxLength": 1024
+					},
+					"refinedBy": {
+						"type": "ref",
+						"ref": "#refinement"
+					},
+					"headerRows": {
+						"type": "integer",
+						"minimum": 0
+					}
+				}
+			},
+			"cssSelector": {
+				"type": "object",
+				"required": [
+					"value"
+				],
+				"properties": {
+					"value": {
+						"type": "string",
+						"maxLength": 2000
+					},
+					"refinedBy": {
+						"type": "ref",
+						"ref": "#refinement"
+					}
+				}
+			},
+			"imageRegion": {
+				"type": "object",
+				"required": [
+					"bbox"
+				],
+				"properties": {
+					"bbox": {
+						"type": "ref",
+						"description": "In pixels, origin at the top left.",
+						"ref": "#box"
+					},
+					"frame": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"refinedBy": {
+						"type": "ref",
+						"ref": "#refinement"
+					}
+				}
+			},
+			"jsonPointer": {
+				"type": "object",
+				"required": [
+					"pointer"
+				],
+				"properties": {
+					"pointer": {
+						"type": "string",
+						"description": "RFC 6901 pointer.",
+						"maxLength": 4096
+					},
+					"refinedBy": {
+						"type": "ref",
+						"ref": "#refinement"
+					}
+				}
+			},
+			"textPosition": {
+				"type": "object",
+				"description": "Set lines, chars, or both.",
+				"properties": {
+					"chars": {
+						"type": "ref",
+						"description": "0-based Unicode scalar offsets.",
+						"ref": "#intRange"
+					},
+					"lines": {
+						"type": "ref",
+						"description": "1-based line numbers.",
+						"ref": "#intRange"
+					},
+					"refinedBy": {
+						"type": "ref",
+						"ref": "#refinement"
+					}
+				}
+			},
+			"archiveMember": {
+				"type": "object",
+				"required": [
+					"path"
+				],
+				"properties": {
+					"path": {
+						"type": "string",
+						"maxLength": 4096
+					},
+					"refinedBy": {
+						"type": "ref",
+						"ref": "#refinement"
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreifzxhkxyul5pv6u3b34amwwijahcy4lpynfiphs5xmdaacyldttgq",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"box": [],
+		"gitPath": [
+			"org.cairnsproto.draft.defs"
+		],
+		"intRange": [],
+		"mediaTime": [
+			"org.cairnsproto.draft.defs"
+		],
+		"pdfRegion": [
+			"org.cairnsproto.draft.defs"
+		],
+		"textQuote": [
+			"org.cairnsproto.draft.defs"
+		],
+		"refinement": [
+			"org.cairnsproto.draft.defs"
+		],
+		"sheetRange": [
+			"org.cairnsproto.draft.defs"
+		],
+		"spaceRange": [
+			"org.cairnsproto.draft.defs"
+		],
+		"tableRange": [
+			"org.cairnsproto.draft.defs"
+		],
+		"cssSelector": [
+			"org.cairnsproto.draft.defs"
+		],
+		"imageRegion": [
+			"org.cairnsproto.draft.defs"
+		],
+		"jsonPointer": [
+			"org.cairnsproto.draft.defs"
+		],
+		"textPosition": [
+			"org.cairnsproto.draft.defs"
+		],
+		"archiveMember": [
+			"org.cairnsproto.draft.defs"
+		]
+	}
+}

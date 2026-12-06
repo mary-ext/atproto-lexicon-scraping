@@ -1,0 +1,347 @@
+{
+	"authority": "did:plc:corxojozifm2dum26vhihrvx",
+	"schema": {
+		"lexicon": 1,
+		"id": "com.euvinkeel.tart.alpha.defs",
+		"defs": {
+			"ref": {
+				"type": "object",
+				"description": "Strong reference (same shape as com.atproto.repo.strongRef): a record pinned by uri and content CID.",
+				"required": [
+					"uri",
+					"cid"
+				],
+				"properties": {
+					"cid": {
+						"type": "string",
+						"format": "cid"
+					},
+					"uri": {
+						"type": "string",
+						"format": "at-uri"
+					}
+				}
+			},
+			"link": {
+				"type": "object",
+				"description": "An embeddable item rendered as a rich link in pass 1.",
+				"required": [
+					"url"
+				],
+				"properties": {
+					"alt": {
+						"type": "string",
+						"maxLength": 2000
+					},
+					"url": {
+						"type": "string",
+						"format": "uri"
+					},
+					"kind": {
+						"type": "string",
+						"knownValues": [
+							"lexidraw",
+							"youtube",
+							"image",
+							"webtile",
+							"web"
+						]
+					}
+				}
+			},
+			"rive": {
+				"type": "object",
+				"description": "A Rive animation (a .riv file) played with the official Rive runtime: the named state machine, else the first animation. With motion reduced, its first frame stands still.",
+				"required": [
+					"blob",
+					"alt"
+				],
+				"properties": {
+					"alt": {
+						"type": "string",
+						"description": "What the animation shows, read aloud in its place.",
+						"maxLength": 2000
+					},
+					"blob": {
+						"type": "blob",
+						"accept": [
+							"application/octet-stream"
+						],
+						"maxSize": 2000000
+					},
+					"artboard": {
+						"type": "string",
+						"description": "The artboard to show. Defaults to the file's default artboard.",
+						"maxLength": 200
+					},
+					"stateMachine": {
+						"type": "string",
+						"description": "The state machine to play. Defaults to the artboard's first state machine, else its first animation.",
+						"maxLength": 200
+					}
+				}
+			},
+			"tile": {
+				"type": "object",
+				"description": "A Web Tile (ing.dasl.masl) shown inline in a tutorial, sandboxed, to try out. Never graded: the host sends it no challenge and records nothing it sends. Its record must be public, where tile loaders read it.",
+				"required": [
+					"tile",
+					"alt"
+				],
+				"properties": {
+					"alt": {
+						"type": "string",
+						"description": "What the tile shows or does, for anyone who can't use it.",
+						"maxLength": 2000
+					},
+					"tile": {
+						"type": "ref",
+						"description": "The tile's ing.dasl.masl record, pinned by uri + record CID, as a webtile trainer's.",
+						"ref": "#ref"
+					},
+					"aspectRatio": {
+						"type": "ref",
+						"description": "Overrides the size the tile's manifest asks for.",
+						"ref": "#aspectRatio"
+					}
+				}
+			},
+			"image": {
+				"type": "object",
+				"description": "A picture or GIF, stored as a blob next to the record that holds it (in a space, the space's copy of the blob). Shown at its aspect ratio, with alt text for anyone who can't see it.",
+				"required": [
+					"blob",
+					"alt"
+				],
+				"properties": {
+					"alt": {
+						"type": "string",
+						"description": "What the picture shows, read aloud in its place.",
+						"maxLength": 2000
+					},
+					"blob": {
+						"type": "blob",
+						"accept": [
+							"image/png",
+							"image/jpeg",
+							"image/gif",
+							"image/webp",
+							"image/avif",
+							"image/svg+xml"
+						],
+						"maxSize": 1000000
+					},
+					"aspectRatio": {
+						"type": "ref",
+						"ref": "#aspectRatio"
+					}
+				}
+			},
+			"video": {
+				"type": "object",
+				"description": "A short video, stored as a blob next to the record that holds it (in a space, the space's copy of the blob). Played muted and looping, at its aspect ratio, with alt text for anyone who can't see it.",
+				"required": [
+					"blob",
+					"alt"
+				],
+				"properties": {
+					"alt": {
+						"type": "string",
+						"description": "What the video shows, read aloud in its place.",
+						"maxLength": 2000
+					},
+					"blob": {
+						"type": "blob",
+						"accept": [
+							"video/mp4",
+							"video/webm"
+						],
+						"maxSize": 10000000
+					},
+					"aspectRatio": {
+						"type": "ref",
+						"ref": "#aspectRatio"
+					}
+				}
+			},
+			"example": {
+				"type": "object",
+				"description": "A worked example, revealed one step at a time: each step adds its code below the code so far and says what it does.",
+				"required": [
+					"lang",
+					"steps"
+				],
+				"properties": {
+					"lang": {
+						"type": "string",
+						"description": "The language of the code, for its colours.",
+						"maxLength": 50,
+						"knownValues": [
+							"luau",
+							"lua",
+							"typescript",
+							"python",
+							"text"
+						]
+					},
+					"steps": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#exampleStep"
+						},
+						"minLength": 1,
+						"maxLength": 30
+					}
+				}
+			},
+			"markdown": {
+				"type": "object",
+				"required": [
+					"content"
+				],
+				"properties": {
+					"content": {
+						"type": "string",
+						"maxLength": 20000
+					}
+				}
+			},
+			"richInfo": {
+				"type": "array",
+				"description": "Sequential info: markdown and embeddable links.",
+				"items": {
+					"type": "union",
+					"refs": [
+						"#markdown",
+						"#link"
+					]
+				},
+				"maxLength": 64
+			},
+			"aspectRatio": {
+				"type": "object",
+				"description": "Width and height of a picture or animation, so the space it needs is kept before it loads (as app.bsky.embed.defs#aspectRatio).",
+				"required": [
+					"width",
+					"height"
+				],
+				"properties": {
+					"width": {
+						"type": "integer",
+						"minimum": 1
+					},
+					"height": {
+						"type": "integer",
+						"minimum": 1
+					}
+				}
+			},
+			"exampleStep": {
+				"type": "object",
+				"required": [
+					"code",
+					"note"
+				],
+				"properties": {
+					"code": {
+						"type": "string",
+						"description": "The lines this step adds.",
+						"maxLength": 5000
+					},
+					"note": {
+						"type": "string",
+						"description": "What they do, in markdown.",
+						"maxLength": 2000
+					}
+				}
+			},
+			"tileOutcome": {
+				"type": "object",
+				"description": "Webtile trainer → host over data.js when the trainee finishes. Self-reported by code running in the trainee's browser.",
+				"required": [
+					"nonce",
+					"correct",
+					"durationMs"
+				],
+				"properties": {
+					"nonce": {
+						"type": "string",
+						"description": "The nonce of the challenge this answers.",
+						"maxLength": 100
+					},
+					"score": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"total": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"answers": {
+						"type": "array",
+						"description": "What the trainee entered or picked, in order.",
+						"items": {
+							"type": "string",
+							"maxLength": 300
+						},
+						"maxLength": 100
+					},
+					"correct": {
+						"type": "boolean"
+					},
+					"durationMs": {
+						"type": "integer",
+						"minimum": 0
+					}
+				}
+			},
+			"tileChallenge": {
+				"type": "object",
+				"description": "Host → webtile trainer over Tiles Protocol data.js: everything the tile needs, plus a fresh nonce to echo back.",
+				"required": [
+					"nonce"
+				],
+				"properties": {
+					"nonce": {
+						"type": "string",
+						"maxLength": 100
+					},
+					"prompt": {
+						"type": "ref",
+						"ref": "#richInfo"
+					},
+					"trainer": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "The trainer record being attempted, when the host knows it."
+					},
+					"timeLimitMs": {
+						"type": "integer",
+						"minimum": 0
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreigacoiyzznnwjag4elndrt42s37m77nmpdab6m7vhx23ahvedscpm",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"ref": [],
+		"link": [],
+		"rive": [],
+		"tile": [],
+		"image": [],
+		"video": [],
+		"example": [],
+		"markdown": [],
+		"richInfo": [],
+		"aspectRatio": [],
+		"exampleStep": [],
+		"tileOutcome": [],
+		"tileChallenge": []
+	}
+}

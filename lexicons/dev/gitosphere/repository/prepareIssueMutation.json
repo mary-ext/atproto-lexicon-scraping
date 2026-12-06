@@ -1,0 +1,298 @@
+{
+	"authority": "did:plc:iz47txlteeb2ojtp5ygiqet6",
+	"schema": {
+		"lexicon": 1,
+		"id": "dev.gitosphere.repository.prepareIssueMutation",
+		"description": "Manages authorization, acceptance, and migration of Issue changes.",
+		"defs": {
+			"main": {
+				"type": "procedure",
+				"input": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"realmId",
+							"repositoryId",
+							"idempotencyKey",
+							"intent"
+						],
+						"properties": {
+							"dryRun": {
+								"type": "boolean"
+							},
+							"intent": {
+								"type": "union",
+								"refs": [
+									"#createIntent",
+									"#editIntent",
+									"#editTitleIntent",
+									"#stateIntent",
+									"#relationIntent"
+								],
+								"closed": true
+							},
+							"realmId": {
+								"type": "string",
+								"minLength": 1,
+								"maxLength": 64
+							},
+							"baseRevision": {
+								"type": "string"
+							},
+							"repositoryId": {
+								"type": "string",
+								"minLength": 36,
+								"maxLength": 36
+							},
+							"idempotencyKey": {
+								"type": "ref",
+								"ref": "dev.gitosphere.defs#idempotencyKey"
+							}
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"replayed",
+							"accepted"
+						],
+						"properties": {
+							"record": {
+								"type": "ref",
+								"ref": "dev.gitosphere.repository.issueMutation"
+							},
+							"accepted": {
+								"type": "boolean"
+							},
+							"replayed": {
+								"type": "boolean"
+							},
+							"recordKey": {
+								"type": "string"
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "InvalidRequest"
+					},
+					{
+						"name": "ValidationFailed"
+					},
+					{
+						"name": "AuthenticationRequired"
+					},
+					{
+						"name": "AccessDenied"
+					},
+					{
+						"name": "RepositoryMismatch"
+					},
+					{
+						"name": "RecordNotFound"
+					},
+					{
+						"name": "Conflict"
+					},
+					{
+						"name": "IdempotencyConflict"
+					},
+					{
+						"name": "DependencyUnavailable"
+					},
+					{
+						"name": "InternalServerError"
+					},
+					{
+						"name": "InvitationRequired",
+						"description": "An invitation is required to use this service."
+					},
+					{
+						"name": "AccountSuspended",
+						"description": "Service access for this DID is suspended."
+					},
+					{
+						"name": "ServicePaused",
+						"description": "An administrator has paused new requests for this target."
+					}
+				]
+			},
+			"editIntent": {
+				"type": "object",
+				"required": [
+					"operation",
+					"number",
+					"title",
+					"bodyDocumentFormat"
+				],
+				"properties": {
+					"body": {
+						"type": "string",
+						"description": "Canonical Markdown body. Required when bodyDocumentFormat is gsp-markdown-v1.",
+						"maxLength": 100000,
+						"maxGraphemes": 10000
+					},
+					"title": {
+						"type": "string",
+						"maxLength": 2560
+					},
+					"number": {
+						"type": "integer",
+						"minimum": 1
+					},
+					"operation": {
+						"type": "string",
+						"enum": [
+							"edit"
+						]
+					},
+					"bodyDocumentFormat": {
+						"type": "string",
+						"description": "gsp-markdown-v1 makes body the canonical Markdown.",
+						"knownValues": [
+							"gsp-markdown-v1"
+						]
+					}
+				}
+			},
+			"stateIntent": {
+				"type": "object",
+				"required": [
+					"operation",
+					"number",
+					"state"
+				],
+				"properties": {
+					"state": {
+						"type": "string",
+						"enum": [
+							"open",
+							"closed"
+						]
+					},
+					"number": {
+						"type": "integer",
+						"minimum": 1
+					},
+					"operation": {
+						"type": "string",
+						"enum": [
+							"state"
+						]
+					}
+				}
+			},
+			"createIntent": {
+				"type": "object",
+				"required": [
+					"operation",
+					"title",
+					"bodyDocumentFormat"
+				],
+				"properties": {
+					"body": {
+						"type": "string",
+						"description": "Canonical Markdown body. Required when bodyDocumentFormat is gsp-markdown-v1.",
+						"maxLength": 100000,
+						"maxGraphemes": 10000
+					},
+					"title": {
+						"type": "string",
+						"maxLength": 2560
+					},
+					"operation": {
+						"type": "string",
+						"enum": [
+							"create"
+						]
+					},
+					"bodyDocumentFormat": {
+						"type": "string",
+						"description": "gsp-markdown-v1 makes body the canonical Markdown.",
+						"knownValues": [
+							"gsp-markdown-v1"
+						]
+					}
+				}
+			},
+			"relationIntent": {
+				"type": "object",
+				"required": [
+					"operation",
+					"number",
+					"target",
+					"relation",
+					"relationRevision"
+				],
+				"properties": {
+					"number": {
+						"type": "integer",
+						"minimum": 1
+					},
+					"target": {
+						"type": "string",
+						"format": "at-uri"
+					},
+					"relation": {
+						"type": "string"
+					},
+					"operation": {
+						"type": "string",
+						"enum": [
+							"relation"
+						]
+					},
+					"relationRevision": {
+						"type": "string"
+					}
+				}
+			},
+			"editTitleIntent": {
+				"type": "object",
+				"required": [
+					"operation",
+					"number",
+					"title"
+				],
+				"properties": {
+					"title": {
+						"type": "string",
+						"maxLength": 2560
+					},
+					"number": {
+						"type": "integer",
+						"minimum": 1
+					},
+					"operation": {
+						"type": "string",
+						"enum": [
+							"edit"
+						]
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreieztxny7icjae6ikdlqz4u2mshsudpwucssqoufebai6fcwghw6au",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"main": [
+			"dev.gitosphere.defs",
+			"dev.gitosphere.repository.issueMutation",
+			"dev.gitosphere.repository.issueRelation"
+		],
+		"editIntent": [],
+		"stateIntent": [],
+		"createIntent": [],
+		"relationIntent": [],
+		"editTitleIntent": []
+	}
+}

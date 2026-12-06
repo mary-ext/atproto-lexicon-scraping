@@ -1,0 +1,825 @@
+{
+	"authority": "did:plc:e7rftrdyz5e2rw4y6ocszew2",
+	"schema": {
+		"lexicon": 1,
+		"id": "social.grain.group.defs",
+		"defs": {
+			"rule": {
+				"type": "object",
+				"description": "One of a group's rules, an org.atgrp.rule in its meta space, in the group's order.",
+				"required": [
+					"uri",
+					"title"
+				],
+				"properties": {
+					"uri": {
+						"type": "string",
+						"format": "at-uri"
+					},
+					"text": {
+						"type": "string"
+					},
+					"title": {
+						"type": "string"
+					},
+					"position": {
+						"type": "integer",
+						"description": "Its place in the group's order, from 1, as people see it numbered.",
+						"minimum": 1
+					}
+				}
+			},
+			"groupRef": {
+				"type": "object",
+				"description": "The group whose pool a gallery was in, of the opensocial prototype (galleryView.group). Not set for an org.atgrp group: galleryView.inGroup names that.",
+				"required": [
+					"did",
+					"handle",
+					"item"
+				],
+				"properties": {
+					"did": {
+						"type": "string",
+						"format": "did"
+					},
+					"item": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "The social.grain.group.item that pools this gallery."
+					},
+					"handle": {
+						"type": "string"
+					},
+					"displayName": {
+						"type": "string"
+					}
+				}
+			},
+			"groupView": {
+				"type": "object",
+				"description": "A group on its group-host (org.atgrp), as Grain shows it: its public profile and rules from its meta space, and, where the viewer may read the roster, its members, read by grain-serve through the session an admin of the group gave Grain. An account's profile carries it as `group`.",
+				"required": [
+					"did",
+					"handle"
+				],
+				"properties": {
+					"did": {
+						"type": "string",
+						"format": "did"
+					},
+					"url": {
+						"type": "string",
+						"format": "uri",
+						"description": "Where the group is run: its page on its group-host, for the profile's link slot."
+					},
+					"host": {
+						"type": "string",
+						"description": "The service the group's members reach its group-host at, through their own PDS (atproto-proxy): the host's DID and #atgrp, as did:web:groups.grain.social#atgrp. The group's own host, wherever it runs; absent where the host names no such service.",
+						"maxLength": 2100
+					},
+					"rules": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#rule"
+						}
+					},
+					"avatar": {
+						"type": "string",
+						"format": "uri"
+					},
+					"handle": {
+						"type": "string"
+					},
+					"viewer": {
+						"type": "ref",
+						"ref": "#viewerState"
+					},
+					"members": {
+						"type": "array",
+						"description": "The first members, only for a viewer who may read the roster.",
+						"items": {
+							"type": "ref",
+							"ref": "#memberView"
+						}
+					},
+					"website": {
+						"type": "string",
+						"format": "uri",
+						"description": "The group's own website, from its about record (org.atgrp.about)."
+					},
+					"galleries": {
+						"type": "string",
+						"description": "The group's gallery mode, where its new galleries go: public galleries (ordinary galleries with a social.grain.group.submission), members-only ones (the social.grain.group.pool space), or none yet, for a group Grain is not connected to. A group with a pool goes either way (social.grain.group.setGalleryMode) while its face is anyone's, and keeps the galleries it holds of both kinds: its pool's to its members, and its public ones to its members and, while it is public, to anyone who sees it. A secret group, whose face is its members' alone, is always members-only, whichever way it was set: its new galleries go into its pool, or nowhere until it has one.",
+						"knownValues": [
+							"public",
+							"members",
+							"none"
+						]
+					},
+					"poolCount": {
+						"type": "integer",
+						"description": "Galleries in the group: its public pool's, or its members-only pool's to a member."
+					},
+					"joinPolicy": {
+						"type": "string",
+						"description": "How to get in, from the group's public profile: anyone, by a request an admin approves, or by invite alone.",
+						"knownValues": [
+							"open",
+							"request",
+							"invite"
+						]
+					},
+					"description": {
+						"type": "string"
+					},
+					"displayName": {
+						"type": "string"
+					},
+					"memberCount": {
+						"type": "integer",
+						"description": "Only for a viewer who may read the roster."
+					},
+					"pendingCount": {
+						"type": "integer",
+						"description": "Submissions awaiting review, of the opensocial prototype, where the group reviewed them. Not set for an org.atgrp group: a member's submission is in the group as it is written."
+					},
+					"requestCount": {
+						"type": "integer",
+						"description": "Join requests waiting, only for a viewer holding admit."
+					},
+					"lastActivityAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "When the group's galleries last changed."
+					}
+				}
+			},
+			"memberView": {
+				"type": "object",
+				"required": [
+					"did",
+					"handle"
+				],
+				"properties": {
+					"did": {
+						"type": "string",
+						"format": "did"
+					},
+					"role": {
+						"type": "string",
+						"description": "The role to show beside the name, such as Admin or Moderator; none for a plain member."
+					},
+					"avatar": {
+						"type": "string",
+						"format": "uri"
+					},
+					"handle": {
+						"type": "string",
+						"format": "handle"
+					},
+					"displayName": {
+						"type": "string"
+					}
+				}
+			},
+			"photoInput": {
+				"type": "object",
+				"required": [
+					"photo",
+					"aspectRatio"
+				],
+				"properties": {
+					"alt": {
+						"type": "string"
+					},
+					"photo": {
+						"type": "blob",
+						"accept": [
+							"image/*"
+						],
+						"maxSize": 1000000
+					},
+					"aspectRatio": {
+						"type": "ref",
+						"ref": "social.grain.defs#aspectRatio"
+					}
+				}
+			},
+			"poolAuthor": {
+				"type": "object",
+				"required": [
+					"did"
+				],
+				"properties": {
+					"did": {
+						"type": "string",
+						"format": "did"
+					},
+					"avatar": {
+						"type": "string"
+					},
+					"handle": {
+						"type": "string"
+					},
+					"avatarThumb": {
+						"type": "string",
+						"description": "The avatar drawn small, 144 pixels square, for faces in lines and lists."
+					},
+					"displayName": {
+						"type": "string"
+					}
+				}
+			},
+			"postTarget": {
+				"type": "object",
+				"description": "Where a member's gallery posted to a group goes: one of its two keys, by how the group's galleries are kept.",
+				"properties": {
+					"pool": {
+						"type": "string",
+						"format": "did",
+						"description": "The group, whose galleries are members-only: the gallery, its photos and items go into the viewer's repo in the group's social.grain.group.pool space."
+					},
+					"submission": {
+						"type": "string",
+						"format": "did",
+						"description": "The group, whose galleries are public: the gallery goes into the viewer's own repo, with a social.grain.group.submission naming the group beside it."
+					}
+				}
+			},
+			"galleryItem": {
+				"type": "object",
+				"required": [
+					"uri",
+					"did",
+					"cid",
+					"position"
+				],
+				"properties": {
+					"alt": {
+						"type": "string"
+					},
+					"cid": {
+						"type": "string",
+						"format": "cid",
+						"description": "Blob CID. Fetch through the space, never the CDN."
+					},
+					"did": {
+						"type": "string",
+						"format": "did",
+						"description": "Repo holding the photo, and its blob."
+					},
+					"uri": {
+						"type": "string",
+						"description": "Space URI of the photo record."
+					},
+					"position": {
+						"type": "integer"
+					},
+					"aspectRatio": {
+						"type": "ref",
+						"ref": "social.grain.defs#aspectRatio"
+					}
+				}
+			},
+			"poolComment": {
+				"type": "object",
+				"required": [
+					"uri",
+					"rkey",
+					"text",
+					"author"
+				],
+				"properties": {
+					"uri": {
+						"type": "string",
+						"format": "at-uri"
+					},
+					"rkey": {
+						"type": "string"
+					},
+					"text": {
+						"type": "string"
+					},
+					"author": {
+						"type": "ref",
+						"ref": "#poolAuthor"
+					},
+					"facets": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "app.bsky.richtext.facet"
+						}
+					},
+					"replyTo": {
+						"type": "string",
+						"format": "at-uri"
+					},
+					"createdAt": {
+						"type": "string",
+						"format": "datetime"
+					}
+				}
+			},
+			"poolGallery": {
+				"type": "object",
+				"required": [
+					"space",
+					"did",
+					"rkey",
+					"title",
+					"photoCount"
+				],
+				"properties": {
+					"did": {
+						"type": "string",
+						"format": "did",
+						"description": "Whose gallery it is."
+					},
+					"uri": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "What a favourite or a comment names."
+					},
+					"rkey": {
+						"type": "string"
+					},
+					"cover": {
+						"type": "ref",
+						"ref": "#galleryItem"
+					},
+					"space": {
+						"type": "string"
+					},
+					"title": {
+						"type": "string"
+					},
+					"avatar": {
+						"type": "string",
+						"description": "The author's Grain profile picture, a public record of their own."
+					},
+					"handle": {
+						"type": "string"
+					},
+					"favCount": {
+						"type": "integer"
+					},
+					"createdAt": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"viewerFav": {
+						"type": "string"
+					},
+					"photoCount": {
+						"type": "integer"
+					},
+					"avatarThumb": {
+						"type": "string",
+						"description": "The author's Grain profile picture drawn small, 144 pixels square, for faces in lines and lists."
+					},
+					"description": {
+						"type": "string"
+					},
+					"displayName": {
+						"type": "string"
+					},
+					"commentCount": {
+						"type": "integer"
+					}
+				}
+			},
+			"viewerState": {
+				"type": "object",
+				"description": "Where the viewer stands with a group. Absent signed out.",
+				"properties": {
+					"post": {
+						"type": "ref",
+						"description": "Where a gallery the viewer posts to this group goes, for a member of a group whose galleries Grain reads; given with spacesUnsupported too, where it is not yet possible. None for a secret group with no pool yet: nothing is posted to it until it has one.",
+						"ref": "#postTarget"
+					},
+					"role": {
+						"type": "string",
+						"description": "The role to show beside the viewer's name, such as Admin; none for a plain member."
+					},
+					"acting": {
+						"type": "boolean",
+						"description": "The viewer is signed in as this group, of the opensocial prototype. Not set for an org.atgrp group, which members run by their roles."
+					},
+					"member": {
+						"type": "boolean",
+						"description": "The viewer is a member of this group, as its host says."
+					},
+					"canPost": {
+						"type": "boolean",
+						"description": "The viewer may post here: a member, and for members-only galleries, of a group with its pool, on a PDS that serves spaces."
+					},
+					"pending": {
+						"type": "boolean",
+						"description": "The viewer's request to join waits."
+					},
+					"lastAdmin": {
+						"type": "boolean",
+						"description": "The viewer is the only member whose role configures the group, its only admin: its host refuses their stepping down or leaving until someone else is one."
+					},
+					"manageUrl": {
+						"type": "string",
+						"format": "uri",
+						"description": "Where the viewer runs the group: its page at its group-host, which opens the host's console for it. Only for a member holding a role past membership, such as an admin or a moderator, whose work there is done at the host."
+					},
+					"connectUrl": {
+						"type": "string",
+						"format": "uri",
+						"description": "Where an admin connects Grain to the group, while Grain reads none of it (galleries none): grain-serve's start of the approval at the group's host. For a viewer holding group.configure, or for anyone signed in where Grain knows no roster of the group to tell its admins by; the host lets only those its roles allow approve it."
+					},
+					"submission": {
+						"type": "ref",
+						"description": "The viewer's standing for the gallery named in the request, if one was.",
+						"ref": "#submissionState"
+					},
+					"avatarNotice": {
+						"type": "ref",
+						"description": "Home's card asking the viewer to give the group a picture: for a viewer holding group.configure, while the group has none.",
+						"ref": "#avatarNotice"
+					},
+					"galleryCount": {
+						"type": "integer",
+						"description": "How many of the viewer's galleries the group's members-only pool holds, for them to delete there (social.grain.group.getPoolDeletionPlan). Absent where it holds none.",
+						"minimum": 1
+					},
+					"membersOnlyUrl": {
+						"type": "string",
+						"format": "uri",
+						"description": "Where an admin makes the group's galleries members-only, while it has no pool yet: grain-serve's start of an approval at the group's host that makes the group's pool (social.grain.group.pool) and connects Grain again to read it. For a viewer holding group.configure; the host makes the pool only for those whose roles may make spaces. A secret group needs its pool before anyone posts to it. Once it has a pool, canSetGalleryMode says so instead."
+					},
+					"inviteDismissed": {
+						"type": "boolean",
+						"description": "The viewer dismissed this group's invite in Grain (social.grain.group.dismissInvite), so Grain shows it no more. Only on a group's profile."
+					},
+					"canSetGalleryMode": {
+						"type": "boolean",
+						"description": "The viewer may set the group's gallery mode, members-only or public, at once (social.grain.group.setGalleryMode): their roles hold group.configure, the group has its pool, and its face is anyone's, as a secret group's galleries are members-only."
+					},
+					"spacesUnsupported": {
+						"type": "boolean",
+						"description": "Members-only galleries in the group's pool, and the viewer's PDS serves no spaces."
+					}
+				}
+			},
+			"avatarNotice": {
+				"type": "object",
+				"description": "Home's card asking an admin to give a group with no picture one, at its host.",
+				"required": [
+					"notice",
+					"dismissed"
+				],
+				"properties": {
+					"notice": {
+						"type": "string",
+						"description": "The notice a dismissedNoticesPref holds to dismiss the card: groupAvatar-<the group's DID>.",
+						"maxLength": 64
+					},
+					"dismissed": {
+						"type": "boolean",
+						"description": "Whether the viewer dismissed the card, the notice of their dismissedNoticesPref."
+					}
+				}
+			},
+			"memberCounts": {
+				"type": "object",
+				"description": "How many a getMembers answer finds: all members, and with q, those it matched in each section.",
+				"properties": {
+					"all": {
+						"type": "integer",
+						"description": "Every member, whatever q."
+					},
+					"admins": {
+						"type": "integer"
+					},
+					"members": {
+						"type": "integer"
+					},
+					"requests": {
+						"type": "integer",
+						"description": "Only for a viewer holding admit."
+					}
+				}
+			},
+			"poolFeedItem": {
+				"type": "object",
+				"required": [
+					"space",
+					"group",
+					"did",
+					"rkey",
+					"title",
+					"photoCount",
+					"items"
+				],
+				"properties": {
+					"did": {
+						"type": "string",
+						"format": "did",
+						"description": "Whose gallery it is."
+					},
+					"uri": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "What a favourite or a comment names."
+					},
+					"rkey": {
+						"type": "string"
+					},
+					"group": {
+						"type": "string",
+						"format": "did",
+						"description": "Whose pool it is in."
+					},
+					"items": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#galleryItem"
+						}
+					},
+					"space": {
+						"type": "string"
+					},
+					"title": {
+						"type": "string"
+					},
+					"avatar": {
+						"type": "string",
+						"description": "The author's Grain profile picture, a public record of their own."
+					},
+					"handle": {
+						"type": "string"
+					},
+					"favCount": {
+						"type": "integer"
+					},
+					"createdAt": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"viewerFav": {
+						"type": "string"
+					},
+					"photoCount": {
+						"type": "integer"
+					},
+					"avatarThumb": {
+						"type": "string",
+						"description": "The author's Grain profile picture drawn small, 144 pixels square, for faces in lines and lists."
+					},
+					"description": {
+						"type": "string"
+					},
+					"displayName": {
+						"type": "string"
+					},
+					"commentCount": {
+						"type": "integer"
+					}
+				}
+			},
+			"galleryRecord": {
+				"type": "object",
+				"required": [
+					"uri",
+					"title"
+				],
+				"properties": {
+					"uri": {
+						"type": "string",
+						"format": "at-uri"
+					},
+					"title": {
+						"type": "string"
+					},
+					"createdAt": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"description": {
+						"type": "string"
+					}
+				}
+			},
+			"groupViewBasic": {
+				"type": "object",
+				"description": "A group named in passing: a pill on a person's profile, an invite, the group a members list or its rules are of.",
+				"required": [
+					"did",
+					"handle"
+				],
+				"properties": {
+					"did": {
+						"type": "string",
+						"format": "did"
+					},
+					"host": {
+						"type": "string",
+						"description": "The service the group's members reach its group-host at: as groupView's host.",
+						"maxLength": 2100
+					},
+					"avatar": {
+						"type": "string",
+						"format": "uri"
+					},
+					"handle": {
+						"type": "string",
+						"format": "handle"
+					},
+					"displayName": {
+						"type": "string"
+					}
+				}
+			},
+			"submissionView": {
+				"type": "object",
+				"required": [
+					"uri",
+					"cid",
+					"group",
+					"gallery",
+					"createdAt"
+				],
+				"properties": {
+					"cid": {
+						"type": "string",
+						"format": "cid"
+					},
+					"uri": {
+						"type": "string",
+						"format": "at-uri"
+					},
+					"group": {
+						"type": "string",
+						"format": "did"
+					},
+					"gallery": {
+						"type": "ref",
+						"ref": "social.grain.gallery.defs#galleryView"
+					},
+					"createdAt": {
+						"type": "string",
+						"format": "datetime"
+					}
+				}
+			},
+			"joinRequestView": {
+				"type": "object",
+				"required": [
+					"did",
+					"handle",
+					"createdAt"
+				],
+				"properties": {
+					"did": {
+						"type": "string",
+						"format": "did"
+					},
+					"avatar": {
+						"type": "string",
+						"format": "uri"
+					},
+					"handle": {
+						"type": "string",
+						"format": "handle"
+					},
+					"message": {
+						"type": "string"
+					},
+					"createdAt": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"displayName": {
+						"type": "string"
+					}
+				}
+			},
+			"submissionState": {
+				"type": "object",
+				"required": [
+					"uri",
+					"status"
+				],
+				"properties": {
+					"uri": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "The submission record."
+					},
+					"item": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "The group's item record, once accepted."
+					},
+					"status": {
+						"type": "string",
+						"knownValues": [
+							"pending",
+							"accepted",
+							"declined"
+						]
+					}
+				}
+			},
+			"galleryGroupView": {
+				"type": "object",
+				"description": "The group a gallery is in, as its card and page show it: the group in passing, the author's submission that put it there (public galleries), the group's rules (to cite one in a report), and where the viewer stands with it.",
+				"required": [
+					"did",
+					"handle"
+				],
+				"properties": {
+					"did": {
+						"type": "string",
+						"format": "did"
+					},
+					"host": {
+						"type": "string",
+						"description": "The service the group's members reach its group-host at: as groupView's host.",
+						"maxLength": 2100
+					},
+					"rules": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#rule"
+						}
+					},
+					"avatar": {
+						"type": "string",
+						"format": "uri"
+					},
+					"handle": {
+						"type": "string",
+						"format": "handle"
+					},
+					"viewer": {
+						"type": "ref",
+						"ref": "#viewerState"
+					},
+					"submission": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "The author's social.grain.group.submission of this gallery; deleting it takes the gallery out of the group."
+					},
+					"displayName": {
+						"type": "string"
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreibh4augiecc34vq6txlak6lzhpdzaavgvdvntnru2gwzwtw32sk6q",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"rule": [],
+		"groupRef": [],
+		"groupView": [],
+		"memberView": [],
+		"photoInput": [
+			"social.grain.defs"
+		],
+		"poolAuthor": [],
+		"postTarget": [],
+		"galleryItem": [
+			"social.grain.defs"
+		],
+		"poolComment": [
+			"app.bsky.richtext.facet"
+		],
+		"poolGallery": [
+			"social.grain.defs"
+		],
+		"viewerState": [],
+		"avatarNotice": [],
+		"memberCounts": [],
+		"poolFeedItem": [
+			"social.grain.defs"
+		],
+		"galleryRecord": [],
+		"groupViewBasic": [],
+		"submissionView": [
+			"app.bsky.richtext.facet",
+			"com.atproto.label.defs",
+			"community.lexicon.location.address",
+			"community.lexicon.location.hthree",
+			"social.grain.actor.defs",
+			"social.grain.defs",
+			"social.grain.gallery.defs",
+			"social.grain.photo.defs"
+		],
+		"joinRequestView": [],
+		"submissionState": [],
+		"galleryGroupView": []
+	}
+}

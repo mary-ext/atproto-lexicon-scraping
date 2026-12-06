@@ -1,0 +1,268 @@
+{
+	"authority": "did:plc:lrtzzib3ycggsodkfidzuorw",
+	"schema": {
+		"lexicon": 1,
+		"id": "org.cannadb.strainEdit",
+		"defs": {
+			"main": {
+				"type": "record",
+				"description": "A field-level edit to a strain's living document (collaborative editing). Targets a strain via `subject` (the anchor record of the entity) and carries a sparse patch: scalar field overwrites in `set`, additive ops on open array fields in `add`/`remove`, and field clears in `unset`. The AppView folds accepted edits over the anchor record to materialize the canonical document; this record is one signed contribution, attributed to its publisher DID. See docs/05-collaborative-strains.md.",
+				"key": "tid",
+				"record": {
+					"type": "object",
+					"required": [
+						"subject",
+						"createdAt"
+					],
+					"properties": {
+						"add": {
+							"type": "ref",
+							"description": "Values to add to open array fields (union at fold time).",
+							"ref": "#arrayFields"
+						},
+						"set": {
+							"type": "ref",
+							"description": "Scalar and object-valued fields to overwrite (last-writer-wins per field at fold time).",
+							"ref": "#scalarFields"
+						},
+						"unset": {
+							"type": "array",
+							"description": "Field names to clear. Each must be an editable field of org.cannadb.strain.",
+							"items": {
+								"type": "string",
+								"description": "An editable strain field name to clear, e.g., \"growthOdour\"."
+							}
+						},
+						"remove": {
+							"type": "ref",
+							"description": "Values to remove from open array fields (set-difference at fold time).",
+							"ref": "#arrayFields"
+						},
+						"basedOn": {
+							"type": "string",
+							"description": "Materialized revision hash this edit was authored against, for conflict detection. Optional; absent for blind edits."
+						},
+						"subject": {
+							"type": "string",
+							"format": "at-uri",
+							"description": "AT-URI of the org.cannadb.strain record anchoring the entity this edit targets."
+						},
+						"summary": {
+							"type": "string",
+							"description": "Short human edit summary (the commit message). Capped at 200 graphemes (2000 bytes).",
+							"maxLength": 2000,
+							"maxGraphemes": 200
+						},
+						"createdAt": {
+							"type": "string",
+							"format": "datetime",
+							"description": "Client-declared timestamp when this edit was created. Also the fold ordering key (ties broken by record URI)."
+						}
+					}
+				}
+			},
+			"arrayFields": {
+				"type": "object",
+				"description": "Open array fields that support additive add/remove merge. Lineage arrays (parents/versionOf and their parallel name arrays) are NOT here — they are replaced wholesale via `set` because their parallel-index structure does not merge element-wise.",
+				"properties": {
+					"effects": {
+						"type": "array",
+						"items": {
+							"type": "string"
+						}
+					},
+					"flavors": {
+						"type": "array",
+						"items": {
+							"type": "string"
+						}
+					},
+					"terpenes": {
+						"type": "array",
+						"items": {
+							"type": "string"
+						}
+					},
+					"alsoKnownAs": {
+						"type": "array",
+						"items": {
+							"type": "string"
+						}
+					},
+					"characteristics": {
+						"type": "array",
+						"items": {
+							"type": "string"
+						}
+					},
+					"medicinalEffects": {
+						"type": "array",
+						"items": {
+							"type": "string"
+						}
+					},
+					"seedAvailability": {
+						"type": "array",
+						"items": {
+							"type": "string",
+							"knownValues": [
+								"regular",
+								"feminized",
+								"autoflower",
+								"clone_only"
+							]
+						}
+					}
+				}
+			},
+			"scalarFields": {
+				"type": "object",
+				"description": "The strain's scalar and object-valued fields, all optional. Mirrors org.cannadb.strain. Range/yield objects reference the same shapes the strain lexicon defines. Identity fields (name, kind, breeder, holder) are expressible here; whether such an edit is accepted is an AppView fold/governance concern, not a lexicon constraint.",
+				"properties": {
+					"kind": {
+						"type": "string",
+						"knownValues": [
+							"strain",
+							"cut"
+						]
+					},
+					"name": {
+						"type": "string"
+					},
+					"yield": {
+						"type": "ref",
+						"ref": "org.cannadb.strain#yieldRange"
+					},
+					"height": {
+						"type": "ref",
+						"ref": "org.cannadb.strain#heightRange"
+					},
+					"holder": {
+						"type": "string",
+						"format": "at-uri"
+					},
+					"breeder": {
+						"type": "string",
+						"format": "at-uri"
+					},
+					"parents": {
+						"type": "array",
+						"items": {
+							"type": "string",
+							"format": "at-uri"
+						}
+					},
+					"cbdRange": {
+						"type": "ref",
+						"ref": "org.cannadb.strain#cannabinoidRange"
+					},
+					"thcRange": {
+						"type": "ref",
+						"ref": "org.cannadb.strain#cannabinoidRange"
+					},
+					"cycleTime": {
+						"type": "ref",
+						"ref": "org.cannadb.strain#dayRange"
+					},
+					"sourceUrl": {
+						"type": "string",
+						"format": "uri"
+					},
+					"versionOf": {
+						"type": "array",
+						"items": {
+							"type": "string",
+							"format": "at-uri"
+						}
+					},
+					"autoflower": {
+						"type": "boolean"
+					},
+					"generation": {
+						"type": "string"
+					},
+					"holderName": {
+						"type": "string"
+					},
+					"originYear": {
+						"type": "integer"
+					},
+					"breederName": {
+						"type": "string"
+					},
+					"cbdDominant": {
+						"type": "boolean"
+					},
+					"description": {
+						"type": "string"
+					},
+					"growthOdour": {
+						"type": "string",
+						"knownValues": [
+							"low",
+							"medium",
+							"high"
+						]
+					},
+					"parentNames": {
+						"type": "array",
+						"items": {
+							"type": "string"
+						}
+					},
+					"thcCbdRatio": {
+						"type": "string"
+					},
+					"indicaSativa": {
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 100
+					},
+					"originRegion": {
+						"type": "string"
+					},
+					"growDifficulty": {
+						"type": "string",
+						"knownValues": [
+							"easy",
+							"intermediate",
+							"hard"
+						]
+					},
+					"versionOfNames": {
+						"type": "array",
+						"items": {
+							"type": "string"
+						}
+					},
+					"cultivationNotes": {
+						"type": "string"
+					},
+					"shortDescription": {
+						"type": "string"
+					},
+					"parentBreederNames": {
+						"type": "array",
+						"items": {
+							"type": "string"
+						}
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreibfqzuhdlffbu6agh2k5e6jrpu4j3vpviqv7txsb7qcy4bmzqccc4",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"main": [
+			"org.cannadb.strain"
+		],
+		"arrayFields": [],
+		"scalarFields": [
+			"org.cannadb.strain"
+		]
+	}
+}

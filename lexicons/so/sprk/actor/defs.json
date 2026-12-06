@@ -1,0 +1,618 @@
+{
+	"authority": "did:plc:cveom2iroj3mt747sd4qqnr2",
+	"schema": {
+		"lexicon": 1,
+		"id": "so.sprk.actor.defs",
+		"defs": {
+			"mutedWord": {
+				"type": "object",
+				"description": "A word that the account owner has muted.",
+				"required": [
+					"value",
+					"targets"
+				],
+				"properties": {
+					"id": {
+						"type": "string"
+					},
+					"value": {
+						"type": "string",
+						"description": "The muted word itself.",
+						"maxLength": 10000,
+						"maxGraphemes": 1000
+					},
+					"targets": {
+						"type": "array",
+						"description": "The intended targets of the muted word.",
+						"items": {
+							"type": "ref",
+							"ref": "so.sprk.actor.defs#mutedWordTarget"
+						}
+					},
+					"expiresAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "The date and time at which the muted word will expire and no longer be applied."
+					},
+					"actorTarget": {
+						"type": "string",
+						"description": "Groups of users to apply the muted word to. If undefined, applies to all users.",
+						"default": "all",
+						"knownValues": [
+							"all",
+							"exclude-following"
+						]
+					}
+				}
+			},
+			"savedFeed": {
+				"type": "object",
+				"required": [
+					"id",
+					"type",
+					"value",
+					"pinned"
+				],
+				"properties": {
+					"id": {
+						"type": "string"
+					},
+					"type": {
+						"type": "string",
+						"knownValues": [
+							"feed",
+							"timeline"
+						]
+					},
+					"value": {
+						"type": "string"
+					},
+					"pinned": {
+						"type": "boolean"
+					}
+				}
+			},
+			"preferences": {
+				"type": "array",
+				"items": {
+					"type": "union",
+					"refs": [
+						"#contentLabelPref",
+						"#savedFeedsPref",
+						"#personalDetailsPref",
+						"#feedViewPref",
+						"#threadViewPref",
+						"#interestsPref",
+						"#mutedWordsPref",
+						"#hiddenPostsPref",
+						"#labelersPref"
+					]
+				}
+			},
+			"profileView": {
+				"type": "object",
+				"required": [
+					"did",
+					"handle"
+				],
+				"properties": {
+					"did": {
+						"type": "string",
+						"format": "did"
+					},
+					"avatar": {
+						"type": "string",
+						"format": "uri"
+					},
+					"handle": {
+						"type": "string",
+						"format": "handle"
+					},
+					"labels": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "com.atproto.label.defs#label"
+						}
+					},
+					"viewer": {
+						"type": "ref",
+						"ref": "#viewerState"
+					},
+					"stories": {
+						"type": "array",
+						"description": "Recent stories from this profile author.",
+						"items": {
+							"type": "ref",
+							"ref": "so.sprk.story.defs#storyView"
+						}
+					},
+					"createdAt": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"indexedAt": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"associated": {
+						"type": "ref",
+						"ref": "#profileAssociated"
+					},
+					"description": {
+						"type": "string",
+						"maxLength": 2560,
+						"maxGraphemes": 256
+					},
+					"displayName": {
+						"type": "string",
+						"maxLength": 640,
+						"maxGraphemes": 64
+					}
+				}
+			},
+			"viewerState": {
+				"type": "object",
+				"description": "Metadata about the requesting account's relationship with the subject account. Only has meaningful content for authed requests.",
+				"properties": {
+					"muted": {
+						"type": "boolean"
+					},
+					"blocking": {
+						"type": "string",
+						"format": "at-uri"
+					},
+					"blockedBy": {
+						"type": "boolean"
+					},
+					"following": {
+						"type": "string",
+						"format": "at-uri"
+					},
+					"followedBy": {
+						"type": "string",
+						"format": "at-uri"
+					},
+					"knownFollowers": {
+						"type": "ref",
+						"ref": "#knownFollowers"
+					}
+				}
+			},
+			"feedViewPref": {
+				"type": "object",
+				"required": [
+					"feed"
+				],
+				"properties": {
+					"feed": {
+						"type": "string",
+						"description": "The URI of the feed, or an identifier which describes the feed."
+					},
+					"hideReplies": {
+						"type": "boolean",
+						"description": "Hide replies in the feed."
+					},
+					"hideReposts": {
+						"type": "boolean",
+						"description": "Hide reposts in the feed."
+					},
+					"hideQuotePosts": {
+						"type": "boolean",
+						"description": "Hide quote posts in the feed."
+					},
+					"hideRepliesByLikeCount": {
+						"type": "integer",
+						"description": "Hide replies in the feed if they do not have this number of likes."
+					},
+					"hideRepliesByUnfollowed": {
+						"type": "boolean",
+						"description": "Hide replies in the feed if they are not by followed users.",
+						"default": true
+					}
+				}
+			},
+			"labelersPref": {
+				"type": "object",
+				"required": [
+					"labelers"
+				],
+				"properties": {
+					"labelers": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#labelerPrefItem"
+						}
+					}
+				}
+			},
+			"interestsPref": {
+				"type": "object",
+				"required": [
+					"tags"
+				],
+				"properties": {
+					"tags": {
+						"type": "array",
+						"description": "A list of tags which describe the account owner's interests gathered during onboarding.",
+						"items": {
+							"type": "string",
+							"maxLength": 640,
+							"maxGraphemes": 64
+						},
+						"maxLength": 100
+					}
+				}
+			},
+			"knownFollowers": {
+				"type": "object",
+				"description": "The subject's followers whom you also follow",
+				"required": [
+					"count",
+					"followers"
+				],
+				"properties": {
+					"count": {
+						"type": "integer"
+					},
+					"followers": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#profileViewBasic"
+						},
+						"minLength": 0,
+						"maxLength": 5
+					}
+				}
+			},
+			"mutedWordsPref": {
+				"type": "object",
+				"required": [
+					"items"
+				],
+				"properties": {
+					"items": {
+						"type": "array",
+						"description": "A list of words the account owner has muted.",
+						"items": {
+							"type": "ref",
+							"ref": "so.sprk.actor.defs#mutedWord"
+						}
+					}
+				}
+			},
+			"savedFeedsPref": {
+				"type": "object",
+				"required": [
+					"items"
+				],
+				"properties": {
+					"items": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "so.sprk.actor.defs#savedFeed"
+						}
+					}
+				}
+			},
+			"threadViewPref": {
+				"type": "object",
+				"properties": {
+					"sort": {
+						"type": "string",
+						"description": "Sorting mode for threads.",
+						"knownValues": [
+							"oldest",
+							"newest",
+							"most-likes",
+							"random",
+							"hotness"
+						]
+					}
+				}
+			},
+			"hiddenPostsPref": {
+				"type": "object",
+				"required": [
+					"items"
+				],
+				"properties": {
+					"items": {
+						"type": "array",
+						"description": "A list of URIs of posts the account owner has hidden.",
+						"items": {
+							"type": "string",
+							"format": "at-uri"
+						}
+					}
+				}
+			},
+			"labelerPrefItem": {
+				"type": "object",
+				"required": [
+					"did"
+				],
+				"properties": {
+					"did": {
+						"type": "string",
+						"format": "did"
+					}
+				}
+			},
+			"mutedWordTarget": {
+				"type": "string",
+				"maxLength": 640,
+				"maxGraphemes": 64,
+				"knownValues": [
+					"content",
+					"tag"
+				]
+			},
+			"contentLabelPref": {
+				"type": "object",
+				"required": [
+					"label",
+					"visibility"
+				],
+				"properties": {
+					"label": {
+						"type": "string"
+					},
+					"labelerDid": {
+						"type": "string",
+						"format": "did",
+						"description": "Which labeler does this preference apply to? If undefined, applies globally."
+					},
+					"visibility": {
+						"type": "string",
+						"knownValues": [
+							"ignore",
+							"show",
+							"warn",
+							"hide"
+						]
+					}
+				}
+			},
+			"profileViewBasic": {
+				"type": "object",
+				"required": [
+					"did",
+					"handle"
+				],
+				"properties": {
+					"did": {
+						"type": "string",
+						"format": "did"
+					},
+					"avatar": {
+						"type": "string",
+						"format": "uri"
+					},
+					"handle": {
+						"type": "string",
+						"format": "handle"
+					},
+					"labels": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "com.atproto.label.defs#label"
+						}
+					},
+					"viewer": {
+						"type": "ref",
+						"ref": "#viewerState"
+					},
+					"stories": {
+						"type": "array",
+						"description": "Recent stories from this profile author.",
+						"items": {
+							"type": "ref",
+							"ref": "com.atproto.repo.strongRef"
+						}
+					},
+					"createdAt": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"associated": {
+						"type": "ref",
+						"ref": "#profileAssociated"
+					},
+					"displayName": {
+						"type": "string",
+						"maxLength": 640,
+						"maxGraphemes": 64
+					}
+				}
+			},
+			"profileAssociated": {
+				"type": "object",
+				"properties": {
+					"chat": {
+						"type": "ref",
+						"ref": "#profileAssociatedChat"
+					},
+					"labeler": {
+						"type": "boolean"
+					},
+					"feedgens": {
+						"type": "integer"
+					}
+				}
+			},
+			"personalDetailsPref": {
+				"type": "object",
+				"properties": {
+					"birthDate": {
+						"type": "string",
+						"format": "datetime",
+						"description": "The birth date of account owner."
+					}
+				}
+			},
+			"profileViewDetailed": {
+				"type": "object",
+				"required": [
+					"did",
+					"handle"
+				],
+				"properties": {
+					"did": {
+						"type": "string",
+						"format": "did"
+					},
+					"avatar": {
+						"type": "string",
+						"format": "uri"
+					},
+					"banner": {
+						"type": "string",
+						"format": "uri"
+					},
+					"handle": {
+						"type": "string",
+						"format": "handle"
+					},
+					"labels": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "com.atproto.label.defs#label"
+						}
+					},
+					"viewer": {
+						"type": "ref",
+						"ref": "#viewerState"
+					},
+					"stories": {
+						"type": "array",
+						"description": "Recent stories from this profile author.",
+						"items": {
+							"type": "ref",
+							"ref": "so.sprk.story.defs#storyView"
+						}
+					},
+					"createdAt": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"indexedAt": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"associated": {
+						"type": "ref",
+						"ref": "#profileAssociated"
+					},
+					"pinnedPost": {
+						"type": "ref",
+						"ref": "com.atproto.repo.strongRef"
+					},
+					"postsCount": {
+						"type": "integer"
+					},
+					"description": {
+						"type": "string",
+						"maxLength": 2560,
+						"maxGraphemes": 256
+					},
+					"displayName": {
+						"type": "string",
+						"maxLength": 640,
+						"maxGraphemes": 64
+					},
+					"followsCount": {
+						"type": "integer"
+					},
+					"followersCount": {
+						"type": "integer"
+					}
+				}
+			},
+			"profileAssociatedChat": {
+				"type": "object",
+				"required": [
+					"allowIncoming"
+				],
+				"properties": {
+					"allowIncoming": {
+						"type": "string",
+						"knownValues": [
+							"all",
+							"none",
+							"following"
+						]
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreiblecghufeponvntdealnbslq5u4a56azvtlnv2iu6krhhgyya5cu",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"mutedWord": [],
+		"savedFeed": [],
+		"preferences": [],
+		"profileView": [
+			"com.atproto.label.defs",
+			"com.atproto.repo.strongRef",
+			"so.sprk.embed.defs",
+			"so.sprk.embed.mention",
+			"so.sprk.embed.record",
+			"so.sprk.feed.defs",
+			"so.sprk.media.defs",
+			"so.sprk.media.image",
+			"so.sprk.media.images",
+			"so.sprk.media.video",
+			"so.sprk.sound.defs",
+			"so.sprk.story.defs"
+		],
+		"viewerState": [
+			"com.atproto.label.defs",
+			"com.atproto.repo.strongRef"
+		],
+		"feedViewPref": [],
+		"labelersPref": [],
+		"interestsPref": [],
+		"knownFollowers": [
+			"com.atproto.label.defs",
+			"com.atproto.repo.strongRef"
+		],
+		"mutedWordsPref": [],
+		"savedFeedsPref": [],
+		"threadViewPref": [],
+		"hiddenPostsPref": [],
+		"labelerPrefItem": [],
+		"mutedWordTarget": [],
+		"contentLabelPref": [],
+		"profileViewBasic": [
+			"com.atproto.label.defs",
+			"com.atproto.repo.strongRef"
+		],
+		"profileAssociated": [],
+		"personalDetailsPref": [],
+		"profileViewDetailed": [
+			"com.atproto.label.defs",
+			"com.atproto.repo.strongRef",
+			"so.sprk.embed.defs",
+			"so.sprk.embed.mention",
+			"so.sprk.embed.record",
+			"so.sprk.feed.defs",
+			"so.sprk.media.defs",
+			"so.sprk.media.image",
+			"so.sprk.media.images",
+			"so.sprk.media.video",
+			"so.sprk.sound.defs",
+			"so.sprk.story.defs"
+		],
+		"profileAssociatedChat": []
+	}
+}

@@ -1,0 +1,136 @@
+{
+	"authority": "did:plc:4jwu5r3kihk5btmr7nqtvt2r",
+	"schema": {
+		"lexicon": 1,
+		"id": "app.knightsky.game",
+		"defs": {
+			"main": {
+				"type": "record",
+				"description": "A player's mutable copy of a chess game. Without challenge this record is an invitation; with challenge it accepts the referenced invitation. Update the same record key after each move, draw offer, or game end.",
+				"key": "tid",
+				"record": {
+					"type": "object",
+					"required": [
+						"opponent",
+						"color",
+						"pgn",
+						"fen",
+						"status"
+					],
+					"properties": {
+						"fen": {
+							"type": "string",
+							"description": "The six-field FEN after replaying pgn, or the standard initial position before any moves. Clients must validate it with the chess engine and compare it with the replayed position.",
+							"minLength": 1,
+							"maxLength": 256
+						},
+						"pgn": {
+							"type": "string",
+							"description": "Full mainline move history in PGN from the standard initial position. An empty string is allowed before the first move. Clients must replay and validate the moves rather than trust this text.",
+							"maxLength": 262144
+						},
+						"clock": {
+							"type": "ref",
+							"description": "Present in timed games, absent in untimed games. The challenger sets initialMs and incrementMs; the accepting player copies them, and neither player changes them later.",
+							"ref": "#clock"
+						},
+						"color": {
+							"type": "string",
+							"description": "The record owner's color, not the opponent's color.",
+							"enum": [
+								"white",
+								"black"
+							]
+						},
+						"result": {
+							"type": "string",
+							"description": "The outcome from this record owner's perspective. Present only when status is ended. A claim by the owner: clients must verify it.",
+							"enum": [
+								"win",
+								"loss",
+								"draw"
+							]
+						},
+						"status": {
+							"type": "string",
+							"description": "active: the game is in progress. drawOffered: the game is in progress and this record's owner offers a draw. ended: this record's owner considers the game over; termination and result must then be present (enforced by clients, not the Lexicon).",
+							"enum": [
+								"active",
+								"drawOffered",
+								"ended"
+							]
+						},
+						"opponent": {
+							"type": "string",
+							"format": "did",
+							"description": "DID of the opposing player. The record owner's DID is taken from the repository, not this field."
+						},
+						"challenge": {
+							"type": "ref",
+							"description": "Present only on the accepting player's record. Identifies the challenger's app.knightsky.game record and its CID at acceptance; retain this reference unchanged on later updates.",
+							"ref": "com.atproto.repo.strongRef"
+						},
+						"termination": {
+							"type": "string",
+							"description": "How the game ended. Present only when status is ended. A claim by the owner: clients must verify it against the replayed history and the opponent's record.",
+							"minLength": 1,
+							"knownValues": [
+								"checkmate",
+								"resignation",
+								"agreement",
+								"timeout",
+								"stalemate",
+								"insufficientMaterial",
+								"threefoldRepetition",
+								"fivefoldRepetition",
+								"fiftyMoveRule",
+								"seventyFiveMoveRule"
+							]
+						}
+					}
+				}
+			},
+			"clock": {
+				"type": "object",
+				"required": [
+					"initialMs",
+					"incrementMs",
+					"remainingMs"
+				],
+				"properties": {
+					"movedAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "When the owner made their latest move. Absent before the owner's first move. Lets a client rebuilding from the PDS work out how long the current turn has run."
+					},
+					"initialMs": {
+						"type": "integer",
+						"description": "Each player's starting time in milliseconds.",
+						"minimum": 1
+					},
+					"incrementMs": {
+						"type": "integer",
+						"description": "Milliseconds added to a player's clock after each of their moves.",
+						"minimum": 0
+					},
+					"remainingMs": {
+						"type": "integer",
+						"description": "The owner's time left in milliseconds after their latest move, including any increment. Equals initialMs before the owner's first move. A claim by the owner: clients check it against observed timing and reject with badClock if it does not add up.",
+						"minimum": 0
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreigktb2hybwvqfhnhlld4flb2o2dy7duipr6x75ebc6hbin2lpn3bu",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"main": [
+			"com.atproto.repo.strongRef"
+		],
+		"clock": []
+	}
+}

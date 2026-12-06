@@ -1,0 +1,274 @@
+{
+	"authority": "did:plc:mo7vq4jbioxwafy5zkcc3eux",
+	"schema": {
+		"lexicon": 1,
+		"id": "at.happyproto.fleet.getCapacity",
+		"defs": {
+			"main": {
+				"type": "query",
+				"description": "Store capacity: the latest totals, a daily trend, per-collection counts and what each tenant holds. Proxied from the provisioner. Admin only.",
+				"parameters": {
+					"type": "params",
+					"properties": {
+						"to": {
+							"type": "string",
+							"format": "datetime",
+							"description": "End of the range. Defaults to now."
+						},
+						"from": {
+							"type": "string",
+							"format": "datetime",
+							"description": "Start of the range. Defaults to 30 days before `to`."
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"trend",
+							"collections",
+							"tenants"
+						],
+						"properties": {
+							"trend": {
+								"type": "array",
+								"items": {
+									"type": "ref",
+									"ref": "#trendPoint"
+								}
+							},
+							"latest": {
+								"type": "ref",
+								"ref": "#totals"
+							},
+							"tenants": {
+								"type": "array",
+								"items": {
+									"type": "ref",
+									"ref": "#tenant"
+								}
+							},
+							"collections": {
+								"type": "array",
+								"items": {
+									"type": "ref",
+									"ref": "#collection"
+								}
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "AuthRequired",
+						"description": "This endpoint requires an authenticated caller."
+					},
+					{
+						"name": "Forbidden",
+						"description": "The caller is not HappyProto staff, or the provisioner does not treat them as staff."
+					},
+					{
+						"name": "InvalidRequest",
+						"description": "The provisioner refused the range or grain, for example a range that runs backwards or is too long."
+					},
+					{
+						"name": "NotFound",
+						"description": "Passed through from the provisioner."
+					},
+					{
+						"name": "InvalidSlug",
+						"description": "Passed through from the provisioner."
+					},
+					{
+						"name": "SlugTaken",
+						"description": "Passed through from the provisioner."
+					},
+					{
+						"name": "NotEntitled",
+						"description": "Passed through from the provisioner."
+					},
+					{
+						"name": "InstanceLimit",
+						"description": "Passed through from the provisioner."
+					},
+					{
+						"name": "NoCapacity",
+						"description": "Passed through from the provisioner."
+					},
+					{
+						"name": "OperationInProgress",
+						"description": "Passed through from the provisioner."
+					},
+					{
+						"name": "AccountSuspended",
+						"description": "Passed through from the provisioner: staff have suspended the account."
+					},
+					{
+						"name": "PlanNotOffered",
+						"description": "Passed through from the provisioner: owners may not pick that plan themselves; it is available on request."
+					},
+					{
+						"name": "Upstream",
+						"description": "The provisioner could not complete the request."
+					}
+				]
+			},
+			"tenant": {
+				"type": "object",
+				"required": [
+					"id",
+					"slug"
+				],
+				"properties": {
+					"id": {
+						"type": "string"
+					},
+					"plan": {
+						"type": "string"
+					},
+					"slug": {
+						"type": "string"
+					},
+					"seats": {
+						"type": "integer"
+					},
+					"gaps7d": {
+						"type": "integer",
+						"description": "Hours with no usage report in the last 7 days."
+					},
+					"lastHour": {
+						"type": "ref",
+						"ref": "#tenantLastHour"
+					},
+					"diskBytes": {
+						"type": "integer"
+					},
+					"apiClients": {
+						"type": "integer"
+					},
+					"recordsVisible": {
+						"type": "integer"
+					},
+					"collectionCount": {
+						"type": "integer"
+					}
+				}
+			},
+			"totals": {
+				"type": "object",
+				"description": "The newest hourly snapshot of the shared store. Absent before the first one.",
+				"required": [
+					"hour"
+				],
+				"properties": {
+					"hour": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"records": {
+						"type": "integer"
+					},
+					"feedBytes": {
+						"type": "integer"
+					},
+					"overlayBytes": {
+						"type": "integer"
+					},
+					"recordsBytes": {
+						"type": "integer"
+					},
+					"databaseBytes": {
+						"type": "integer"
+					},
+					"diskFreeBytes": {
+						"type": "integer"
+					},
+					"diskCapacityBytes": {
+						"type": "integer"
+					},
+					"recordsIndexBytes": {
+						"type": "integer"
+					}
+				}
+			},
+			"collection": {
+				"type": "object",
+				"required": [
+					"nsid"
+				],
+				"properties": {
+					"nsid": {
+						"type": "string"
+					},
+					"crawl": {
+						"type": "string"
+					},
+					"records": {
+						"type": "integer"
+					},
+					"configured": {
+						"type": "boolean"
+					},
+					"subscribers": {
+						"type": "integer"
+					}
+				}
+			},
+			"trendPoint": {
+				"type": "object",
+				"required": [
+					"day"
+				],
+				"properties": {
+					"day": {
+						"type": "string",
+						"description": "UTC date, YYYY-MM-DD."
+					},
+					"records": {
+						"type": "integer"
+					},
+					"databaseBytes": {
+						"type": "integer"
+					}
+				}
+			},
+			"tenantLastHour": {
+				"type": "object",
+				"required": [
+					"hour"
+				],
+				"properties": {
+					"hour": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"cpuUsec": {
+						"type": "integer",
+						"description": "CPU time used in the hour, in microseconds."
+					},
+					"egressBytes": {
+						"type": "integer"
+					},
+					"memAvgBytes": {
+						"type": "integer"
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreialdja6g2mhgys42rt75qvoqaypxvvvmq4bmo5zlhkcxfzgzse5au",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"main": [],
+		"tenant": [],
+		"totals": [],
+		"collection": [],
+		"trendPoint": [],
+		"tenantLastHour": []
+	}
+}

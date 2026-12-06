@@ -1,0 +1,179 @@
+{
+	"authority": "did:plc:yqsg7znbbhfmj3a2nrpnaerk",
+	"schema": {
+		"lexicon": 1,
+		"id": "dev.knotless.createCommit",
+		"description": "Commits file changes to a branch through a gateway its owner has delegated writes to, without a clone. Commits to one branch that arrive together are built into one chain and written as one ref update. Requires a service token from the caller's PDS, audience the gateway's DID, for this method; the caller must be the owner or a collaborator.",
+		"defs": {
+			"edit": {
+				"type": "object",
+				"description": "One replacement in a text file.",
+				"required": [
+					"old",
+					"new"
+				],
+				"properties": {
+					"new": {
+						"type": "string",
+						"description": "What takes its place.",
+						"maxLength": 20000
+					},
+					"old": {
+						"type": "string",
+						"description": "Text the file holds exactly once.",
+						"minLength": 1,
+						"maxLength": 20000
+					}
+				}
+			},
+			"main": {
+				"type": "procedure",
+				"description": "Fails with 409 when a change touches a path that moved since `base`, or when the branch kept moving under the batch.",
+				"input": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"repo",
+							"name",
+							"branch",
+							"message",
+							"changes"
+						],
+						"properties": {
+							"base": {
+								"type": "string",
+								"description": "The hex object ID of the commit the changes were made against. Without it the changes apply to whatever the branch holds.",
+								"minLength": 40,
+								"maxLength": 64
+							},
+							"name": {
+								"type": "string",
+								"description": "The repository's name: its dev.knotless.repo record key.",
+								"maxLength": 100
+							},
+							"repo": {
+								"type": "string",
+								"format": "did",
+								"description": "The repository's owner."
+							},
+							"author": {
+								"type": "ref",
+								"ref": "#author"
+							},
+							"branch": {
+								"type": "string",
+								"description": "Without refs/heads/. Created when absent, from `base`, or else from the default branch's tip.",
+								"maxLength": 255
+							},
+							"changes": {
+								"type": "array",
+								"items": {
+									"type": "ref",
+									"ref": "#change"
+								}
+							},
+							"message": {
+								"type": "string",
+								"maxLength": 20000
+							}
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"sha",
+							"changed",
+							"batched"
+						],
+						"properties": {
+							"sha": {
+								"type": "string",
+								"description": "The hex object ID of the commit, or of the branch tip when nothing changed.",
+								"minLength": 40,
+								"maxLength": 64
+							},
+							"parent": {
+								"type": "string",
+								"description": "The hex object ID the commit was built on; absent for a branch's first commit.",
+								"minLength": 40,
+								"maxLength": 64
+							},
+							"batched": {
+								"type": "integer",
+								"description": "How many commits went out in the write that carried this one.",
+								"minimum": 0
+							},
+							"changed": {
+								"type": "boolean",
+								"description": "False when the changes left the tree as it was, and no commit was made."
+							}
+						}
+					}
+				}
+			},
+			"author": {
+				"type": "object",
+				"description": "Who the commit names as its author, when not the gateway's default.",
+				"required": [
+					"name",
+					"email"
+				],
+				"properties": {
+					"name": {
+						"type": "string",
+						"maxLength": 1000
+					},
+					"email": {
+						"type": "string",
+						"maxLength": 1000
+					}
+				}
+			},
+			"change": {
+				"type": "object",
+				"description": "One path written, edited or deleted.",
+				"required": [
+					"path"
+				],
+				"properties": {
+					"data": {
+						"type": "bytes",
+						"description": "The file's new contents; absent, with no `edits`, to delete it."
+					},
+					"path": {
+						"type": "string",
+						"description": "Relative to the repository root.",
+						"maxLength": 4096
+					},
+					"edits": {
+						"type": "array",
+						"description": "Replacements in the file as the commit's parent holds it, made in order, when `data` is absent. The file keeps its mode. Fails with 409 when one's `old` is not in the file exactly once.",
+						"items": {
+							"type": "ref",
+							"ref": "#edit"
+						}
+					},
+					"executable": {
+						"type": "boolean",
+						"default": false
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreic7log7ym5iviz7wwnz6djxv5s7q5nmtgfwlogdrfsgvfh425wrre",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"edit": [],
+		"main": [],
+		"author": [],
+		"change": []
+	}
+}

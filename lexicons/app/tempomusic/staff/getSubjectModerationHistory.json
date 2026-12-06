@@ -1,0 +1,84 @@
+{
+	"authority": "did:plc:pxsuqmultto34oks44m2lgxm",
+	"schema": {
+		"lexicon": 1,
+		"id": "app.tempomusic.staff.getSubjectModerationHistory",
+		"defs": {
+			"main": {
+				"type": "query",
+				"description": "Audit timeline for a single subject (post URI, reply URI, or account DID). Returns every moderation_audit row referencing the subject, in reverse-chronological order. Used by the moderator UI to answer 'what has ever happened to this content/account'. Requires the caller to be an active moderator.",
+				"parameters": {
+					"type": "params",
+					"properties": {
+						"limit": {
+							"type": "integer",
+							"default": 50,
+							"minimum": 1,
+							"maximum": 100
+						},
+						"cursor": {
+							"type": "string",
+							"maxLength": 1024
+						},
+						"subjectDid": {
+							"type": "string",
+							"format": "did",
+							"description": "Actor DID. Returns every audit row whose subject_did denormalization matches: account-level actions on this DID AND per-record actions on posts/replies authored by this DID. Use this for the 'show me everything that ever happened involving this actor' view. Mutually exclusive with subjectUri."
+						},
+						"subjectUri": {
+							"type": "string",
+							"format": "at-uri",
+							"description": "AT-URI of a single post or reply subject. Returns only audit rows whose subject_key matches this URI exactly. Mutually exclusive with subjectDid."
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"items"
+						],
+						"properties": {
+							"items": {
+								"type": "array",
+								"items": {
+									"type": "ref",
+									"ref": "app.tempomusic.staff.defs#auditEntryView"
+								}
+							},
+							"cursor": {
+								"type": "string",
+								"maxLength": 1024
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "Forbidden",
+						"description": "Caller is not an active moderator."
+					},
+					{
+						"name": "InvalidSubject",
+						"description": "Neither subjectUri nor subjectDid was provided, or both were provided."
+					},
+					{
+						"name": "InvalidCursor"
+					}
+				]
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreid2kyw32p6erk3z7tldiw5dswk3322gpvwlsvnyitvvpt33c2ybpm",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"main": [
+			"app.tempomusic.moderation.defs",
+			"app.tempomusic.staff.defs"
+		]
+	}
+}

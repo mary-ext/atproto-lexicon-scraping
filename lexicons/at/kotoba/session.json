@@ -1,0 +1,175 @@
+{
+	"authority": "did:plc:o5f3cgna5sku4p6iitld6mxs",
+	"schema": {
+		"lexicon": 1,
+		"id": "at.kotoba.session",
+		"defs": {
+			"card": {
+				"type": "object",
+				"description": "One answered card. `answer` is what the user produced (the correct reading is derivable by joining packRef+glyph; not stored, per SPEC §3.2).",
+				"required": [
+					"glyph",
+					"type",
+					"mode",
+					"correct",
+					"parseMs",
+					"totalMs",
+					"ts"
+				],
+				"properties": {
+					"ts": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"mode": {
+						"type": "string",
+						"description": "How the card was answered. tap = pick the romaji reading, type = write it out, meaning = pick the English gloss (a word, or a derived verb form — see `type`), choice = pick the answer to a grammar prompt from its authored options.",
+						"knownValues": [
+							"tap",
+							"type",
+							"meaning",
+							"choice"
+						]
+					},
+					"type": {
+						"type": "string",
+						"description": "Open string; matches the pack item's type. `conjugation` is a de-conjugation card (#146) — a verb form derived at session time rather than authored in the pack, keyed on the conjugated surface."
+					},
+					"glyph": {
+						"type": "string",
+						"description": "The item's SRS state key: the prompt glyph for a recognition card, `grammar:<id>` for a grammar one (which has no glyph)."
+					},
+					"answer": {
+						"type": "string",
+						"description": "What the user answered. Optional: may be absent on a skip/timeout (app-side `given` is nullable)."
+					},
+					"correct": {
+						"type": "boolean"
+					},
+					"parseMs": {
+						"type": "integer",
+						"description": "render -> first response/keystroke."
+					},
+					"totalMs": {
+						"type": "integer",
+						"description": "render -> submit (tap: == parseMs)."
+					},
+					"distractors": {
+						"type": "array",
+						"description": "The other options offered beside the answer: romaji on a tap card, English glosses on a meaning card. Absent for type, which has no grid.",
+						"items": {
+							"type": "string"
+						}
+					}
+				}
+			},
+			"main": {
+				"type": "record",
+				"description": "One practice session: the full per-card interaction array, the config that drove it, and session-level rollups. Append-only stack; TID rkeys (time-ordered).",
+				"key": "tid",
+				"record": {
+					"type": "object",
+					"required": [
+						"startedAt",
+						"endedAt",
+						"cards",
+						"rollup"
+					],
+					"properties": {
+						"cards": {
+							"type": "array",
+							"items": {
+								"type": "ref",
+								"ref": "#card"
+							}
+						},
+						"config": {
+							"type": "ref",
+							"ref": "#config"
+						},
+						"rollup": {
+							"type": "ref",
+							"ref": "#rollup"
+						},
+						"endedAt": {
+							"type": "string",
+							"format": "datetime"
+						},
+						"packRef": {
+							"type": "string",
+							"format": "at-uri",
+							"description": "at:// URI of the lesson.pack record that drove this session."
+						},
+						"startedAt": {
+							"type": "string",
+							"format": "datetime"
+						}
+					}
+				}
+			},
+			"config": {
+				"type": "object",
+				"description": "The setup choices that drove the session (enables Drill-again + analytics slicing).",
+				"required": [
+					"length",
+					"focus",
+					"recall",
+					"cardStyle"
+				],
+				"properties": {
+					"focus": {
+						"type": "string",
+						"description": "Open. all | hiragana | katakana."
+					},
+					"length": {
+						"type": "integer",
+						"description": "10 | 20 | full-count."
+					},
+					"recall": {
+						"type": "string",
+						"description": "Open. tap | mixed | type | meaning | read (type + meaning)."
+					},
+					"cardStyle": {
+						"type": "string",
+						"description": "Open. genko | hanko | ma."
+					}
+				}
+			},
+			"rollup": {
+				"type": "object",
+				"description": "Precomputed so range scans avoid touching the per-card array.",
+				"required": [
+					"n",
+					"correct",
+					"medianParseMs"
+				],
+				"properties": {
+					"n": {
+						"type": "integer"
+					},
+					"byType": {
+						"type": "unknown",
+						"description": "Map keyed by type string -> { n, correct }. `unknown` because lexicons have no dynamic-key map type (see README)."
+					},
+					"correct": {
+						"type": "integer"
+					},
+					"medianParseMs": {
+						"type": "integer"
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreiau2yszseeyy6qssxivgavbwnnr7ngyt6hnleugrmldfdiestnqg4",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"card": [],
+		"main": [],
+		"config": [],
+		"rollup": []
+	}
+}

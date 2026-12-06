@@ -1,0 +1,201 @@
+{
+	"authority": "did:plc:yqsg7znbbhfmj3a2nrpnaerk",
+	"schema": {
+		"lexicon": 1,
+		"id": "dev.knotless.getProfile",
+		"description": "How an account shows on knotless.",
+		"defs": {
+			"main": {
+				"type": "query",
+				"description": "How an account shows on knotless: its dev.knotless.profile, field by field over its app.bsky.actor.profile, with its follows as the appview counts them. Optional authentication: with an asker, whether it follows the account.",
+				"parameters": {
+					"type": "params",
+					"required": [
+						"actor"
+					],
+					"properties": {
+						"actor": {
+							"type": "string",
+							"format": "at-identifier",
+							"description": "The account, by DID or handle."
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "ref",
+						"ref": "#profileView"
+					}
+				},
+				"errors": [
+					{
+						"name": "ProfileNotFound",
+						"description": "No account by that DID or handle."
+					}
+				]
+			},
+			"orgView": {
+				"type": "object",
+				"description": "An organization an account is a member of.",
+				"required": [
+					"actor"
+				],
+				"properties": {
+					"actor": {
+						"type": "ref",
+						"ref": "dev.knotless.defs#actorView"
+					}
+				}
+			},
+			"badgeView": {
+				"type": "object",
+				"description": "A badge an account earned, at the highest tier its count reached.",
+				"required": [
+					"kind",
+					"tier",
+					"count"
+				],
+				"properties": {
+					"kind": {
+						"type": "string",
+						"description": "Which badge: `upstream`, pulls merged into repositories of other accounts; `second-pair`, pulls of other accounts commented on before they merged; `peacemaker`, pulls landed after the merge queue ejected them for a conflict; `forked-and-fixed`, pulls merged into its repositories from forks of them; `good-company`, pulls the merge queue landed in a batch of five or more; `smooth-landing`, pulls the merge queue landed without ever ejecting them; `bisected`, pulls found by halving a batch that failed; `shipped`, releases published; `stargazer`, stars on its most starred repository; `carry-your-own`, an account on a PDS holding five accounts or fewer; `moved-house`, an account whose DID document named another PDS before; `first-light`, an account here with a repository before knotless 1.0. A kind is never reused for another meaning.",
+						"knownValues": [
+							"upstream",
+							"second-pair",
+							"peacemaker",
+							"forked-and-fixed",
+							"good-company",
+							"smooth-landing",
+							"bisected",
+							"shipped",
+							"stargazer",
+							"carry-your-own",
+							"moved-house",
+							"first-light"
+						]
+					},
+					"next": {
+						"type": "integer",
+						"description": "The count the next tier starts at. Absent at the highest tier.",
+						"minimum": 1
+					},
+					"tier": {
+						"type": "integer",
+						"description": "The highest tier its count reached, from 1 to 4. A badge earned once, as `forked-and-fixed`, `bisected`, `carry-your-own`, `moved-house` and `first-light` are, has only the first.",
+						"minimum": 1,
+						"maximum": 4
+					},
+					"count": {
+						"type": "integer",
+						"description": "What the badge counts, as the appview counted it.",
+						"minimum": 0
+					}
+				}
+			},
+			"profileView": {
+				"type": "object",
+				"description": "An account as knotless shows it.",
+				"required": [
+					"did"
+				],
+				"properties": {
+					"bot": {
+						"type": "boolean",
+						"description": "Whether the account says it is a bot, as its dev.knotless.profile's `bot`. Absent when it is not."
+					},
+					"did": {
+						"type": "string",
+						"format": "did"
+					},
+					"orgs": {
+						"type": "array",
+						"description": "The organizations it is a member of in public, as the appview has indexed them; to the account itself, asking, its hidden memberships too. Absent when none.",
+						"items": {
+							"type": "ref",
+							"ref": "#orgView"
+						}
+					},
+					"links": {
+						"type": "array",
+						"description": "Only http and https addresses.",
+						"items": {
+							"type": "ref",
+							"ref": "dev.knotless.defs#link"
+						},
+						"maxLength": 10
+					},
+					"avatar": {
+						"type": "string",
+						"format": "uri",
+						"description": "The account's picture: from Bluesky's CDN, or, for one its dev.knotless.profile names, from this appview."
+					},
+					"badges": {
+						"type": "array",
+						"description": "The badges it earned, in the order knotless shows them, as the appview counts them from what it has indexed: none it could not count again from accounts' records. Absent when none, or when the appview keeps no index.",
+						"items": {
+							"type": "ref",
+							"ref": "#badgeView"
+						}
+					},
+					"handle": {
+						"type": "string",
+						"description": "The handle the account claims, when it resolves back to it; else the DID."
+					},
+					"viewer": {
+						"type": "ref",
+						"description": "What the account asking has to do with it; absent when no one asks.",
+						"ref": "dev.knotless.defs#actorViewerState"
+					},
+					"pronouns": {
+						"type": "string",
+						"maxLength": 200,
+						"maxGraphemes": 20
+					},
+					"description": {
+						"type": "string",
+						"description": "The account's bio.",
+						"maxLength": 2560,
+						"maxGraphemes": 256
+					},
+					"displayName": {
+						"type": "string",
+						"maxLength": 640,
+						"maxGraphemes": 64
+					},
+					"followsCount": {
+						"type": "integer",
+						"description": "How many accounts it follows on knotless, when the appview keeps an index.",
+						"minimum": 0
+					},
+					"organization": {
+						"type": "boolean",
+						"description": "Whether the account is an organization, keeping a public dev.knotless.org record, as the appview has indexed it. Absent when it is not."
+					},
+					"followersCount": {
+						"type": "integer",
+						"description": "How many accounts follow it on knotless, when the appview keeps an index.",
+						"minimum": 0
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreicllm7hg7douzjpcvdg2fc3oxohcprpbguidarazegqv5bs5fxbsu",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"main": [
+			"dev.knotless.defs"
+		],
+		"orgView": [
+			"dev.knotless.defs"
+		],
+		"badgeView": [],
+		"profileView": [
+			"dev.knotless.defs"
+		]
+	}
+}

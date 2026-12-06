@@ -1,0 +1,591 @@
+{
+	"authority": "did:plc:zieub5temeseyvmogjy2qv7w",
+	"schema": {
+		"lexicon": 1,
+		"id": "com.dryan.timeline.entry",
+		"description": "The dryan.com timeline's per-entry data, carried in the `content` open union of a site.standard.document record. The document holds what every entry shares (title, path, publishedAt, description, textContent, tags, coverImage); this holds the entry type, the day it belongs to, and the type-specific detail. atproto records cannot carry floats, so measurements that are not whole numbers (speeds, heart rates, coordinates) are decimal strings.",
+		"defs": {
+			"book": {
+				"type": "object",
+				"properties": {
+					"asin": {
+						"type": "string"
+					},
+					"isbn": {
+						"type": "string"
+					},
+					"author": {
+						"type": "string"
+					},
+					"coverUrl": {
+						"type": "string",
+						"format": "uri"
+					},
+					"subtitle": {
+						"type": "string"
+					},
+					"amazonUrl": {
+						"type": "string",
+						"format": "uri"
+					},
+					"reviewUrl": {
+						"type": "string",
+						"format": "uri"
+					},
+					"highlights": {
+						"type": "array",
+						"description": "Kindle highlights and notes, oldest first.",
+						"items": {
+							"type": "ref",
+							"ref": "#highlight"
+						}
+					},
+					"dateStarted": {
+						"type": "string"
+					},
+					"goodreadsId": {
+						"type": "string"
+					},
+					"dateFinished": {
+						"type": "string"
+					},
+					"goodreadsUrl": {
+						"type": "string",
+						"format": "uri"
+					},
+					"bookshopOrgUrl": {
+						"type": "string",
+						"format": "uri"
+					},
+					"openLibraryUrl": {
+						"type": "string",
+						"format": "uri"
+					}
+				}
+			},
+			"code": {
+				"type": "object",
+				"required": [
+					"repo",
+					"event"
+				],
+				"properties": {
+					"url": {
+						"type": "string",
+						"format": "uri"
+					},
+					"repo": {
+						"type": "string",
+						"description": "owner/name on GitHub."
+					},
+					"event": {
+						"type": "string",
+						"description": "GitHub event type (push, pull_request, issue_comment...)."
+					},
+					"action": {
+						"type": "string"
+					},
+					"commits": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#commit"
+						}
+					},
+					"commitCount": {
+						"type": "integer"
+					},
+					"githubEventId": {
+						"type": "string"
+					}
+				}
+			},
+			"game": {
+				"type": "object",
+				"required": [
+					"platform"
+				],
+				"properties": {
+					"date": {
+						"type": "string",
+						"description": "YYYY-MM-DD of the session."
+					},
+					"stars": {
+						"type": "integer"
+					},
+					"titles": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#gameTitle"
+						}
+					},
+					"leagueId": {
+						"type": "integer",
+						"description": "Hearthstone ranked league."
+					},
+					"platform": {
+						"type": "string",
+						"knownValues": [
+							"xbox",
+							"hearthstone"
+						]
+					},
+					"starLevel": {
+						"type": "integer"
+					},
+					"legendRank": {
+						"type": "integer"
+					}
+				}
+			},
+			"link": {
+				"type": "object",
+				"required": [
+					"url"
+				],
+				"properties": {
+					"url": {
+						"type": "string",
+						"format": "uri"
+					},
+					"note": {
+						"type": "string"
+					}
+				}
+			},
+			"main": {
+				"type": "object",
+				"required": [
+					"entryType"
+				],
+				"properties": {
+					"detail": {
+						"type": "union",
+						"refs": [
+							"#article",
+							"#photo",
+							"#book",
+							"#video",
+							"#link",
+							"#movie",
+							"#restaurant",
+							"#activity",
+							"#code",
+							"#game",
+							"#achievement"
+						]
+					},
+					"timezone": {
+						"type": "string",
+						"description": "IANA zone the entry happened in; localDate is derived from publishedAt in this zone."
+					},
+					"entryType": {
+						"type": "string",
+						"knownValues": [
+							"article",
+							"photo",
+							"book",
+							"video",
+							"link",
+							"movie",
+							"restaurant",
+							"activity.walk",
+							"activity.hike",
+							"activity.cycle",
+							"activity.kayak",
+							"activity.drive",
+							"activity.other",
+							"code",
+							"game",
+							"game.achievement"
+						]
+					},
+					"localDate": {
+						"type": "string",
+						"description": "YYYY-MM-DD: the day the entry is filed under on the site."
+					}
+				}
+			},
+			"movie": {
+				"type": "object",
+				"properties": {
+					"year": {
+						"type": "integer"
+					},
+					"liked": {
+						"type": "boolean"
+					},
+					"rating": {
+						"type": "string",
+						"description": "Star rating as a decimal string, absent when unrated."
+					},
+					"tmdbId": {
+						"type": "string",
+						"description": "The Movie Database id."
+					},
+					"rewatch": {
+						"type": "boolean"
+					},
+					"posterUrl": {
+						"type": "string",
+						"format": "uri"
+					},
+					"letterboxdUrl": {
+						"type": "string",
+						"format": "uri"
+					}
+				}
+			},
+			"photo": {
+				"type": "object",
+				"properties": {
+					"exif": {
+						"type": "unknown",
+						"description": "Camera and capture metadata as extracted at upload; non-integer numbers are decimal strings."
+					},
+					"altText": {
+						"type": "string"
+					},
+					"imageUrl": {
+						"type": "string",
+						"format": "uri",
+						"description": "Full-size delivery URL; coverImage on the document is the copy under atproto's blob cap."
+					},
+					"contentHash": {
+						"type": "string",
+						"description": "sha256 fingerprint used for duplicate detection."
+					}
+				}
+			},
+			"point": {
+				"type": "object",
+				"required": [
+					"latitude",
+					"longitude"
+				],
+				"properties": {
+					"latitude": {
+						"type": "string",
+						"description": "Decimal degrees as a string."
+					},
+					"longitude": {
+						"type": "string",
+						"description": "Decimal degrees as a string."
+					}
+				}
+			},
+			"video": {
+				"type": "object",
+				"required": [
+					"url"
+				],
+				"properties": {
+					"url": {
+						"type": "string",
+						"format": "uri"
+					},
+					"note": {
+						"type": "string"
+					},
+					"videoId": {
+						"type": "string"
+					},
+					"provider": {
+						"type": "string",
+						"knownValues": [
+							"youtube",
+							"vimeo"
+						]
+					},
+					"authorUrl": {
+						"type": "string",
+						"format": "uri"
+					},
+					"authorName": {
+						"type": "string"
+					},
+					"thumbnailUrl": {
+						"type": "string",
+						"format": "uri"
+					},
+					"durationSeconds": {
+						"type": "integer"
+					}
+				}
+			},
+			"bounds": {
+				"type": "object",
+				"required": [
+					"minLatitude",
+					"maxLatitude",
+					"minLongitude",
+					"maxLongitude"
+				],
+				"properties": {
+					"maxLatitude": {
+						"type": "string"
+					},
+					"minLatitude": {
+						"type": "string"
+					},
+					"maxLongitude": {
+						"type": "string"
+					},
+					"minLongitude": {
+						"type": "string"
+					}
+				}
+			},
+			"commit": {
+				"type": "object",
+				"required": [
+					"sha"
+				],
+				"properties": {
+					"sha": {
+						"type": "string"
+					},
+					"message": {
+						"type": "string"
+					}
+				}
+			},
+			"article": {
+				"type": "object",
+				"properties": {
+					"shareImage": {
+						"type": "string",
+						"description": "Filename of the article's share graphic on the site."
+					},
+					"description": {
+						"type": "string"
+					},
+					"crosspostedFrom": {
+						"type": "ref",
+						"ref": "#crosspost"
+					}
+				}
+			},
+			"activity": {
+				"type": "object",
+				"properties": {
+					"end": {
+						"type": "ref",
+						"ref": "#point"
+					},
+					"start": {
+						"type": "ref",
+						"ref": "#point"
+					},
+					"bounds": {
+						"type": "ref",
+						"ref": "#bounds"
+					},
+					"source": {
+						"type": "string",
+						"description": "Where the track came from (Strava, AllTrails, onX...)."
+					},
+					"maxSpeed": {
+						"type": "string",
+						"description": "Metres per second, decimal string."
+					},
+					"polyline": {
+						"type": "string",
+						"description": "Google encoded polyline of the track."
+					},
+					"sourceId": {
+						"type": "string",
+						"description": "The activity's id at the source, e.g. the Strava activity id."
+					},
+					"sourceUrl": {
+						"type": "string",
+						"format": "uri"
+					},
+					"sportType": {
+						"type": "string"
+					},
+					"averageSpeed": {
+						"type": "string",
+						"description": "Metres per second, decimal string."
+					},
+					"maxHeartrate": {
+						"type": "string",
+						"description": "Beats per minute, decimal string."
+					},
+					"distanceMeters": {
+						"type": "integer"
+					},
+					"averageHeartrate": {
+						"type": "string",
+						"description": "Beats per minute, decimal string."
+					},
+					"movingTimeSeconds": {
+						"type": "integer"
+					},
+					"elapsedTimeSeconds": {
+						"type": "integer"
+					},
+					"maxElevationMeters": {
+						"type": "integer"
+					},
+					"minElevationMeters": {
+						"type": "integer"
+					},
+					"elevationGainMeters": {
+						"type": "integer"
+					},
+					"elevationLossMeters": {
+						"type": "integer"
+					}
+				}
+			},
+			"crosspost": {
+				"type": "object",
+				"required": [
+					"url"
+				],
+				"properties": {
+					"url": {
+						"type": "string",
+						"format": "uri"
+					},
+					"name": {
+						"type": "string"
+					}
+				}
+			},
+			"gameTitle": {
+				"type": "object",
+				"required": [
+					"name"
+				],
+				"properties": {
+					"name": {
+						"type": "string"
+					},
+					"logoUrl": {
+						"type": "string",
+						"format": "uri"
+					}
+				}
+			},
+			"highlight": {
+				"type": "object",
+				"required": [
+					"text"
+				],
+				"properties": {
+					"note": {
+						"type": "string"
+					},
+					"text": {
+						"type": "string"
+					},
+					"location": {
+						"type": "string",
+						"description": "Kindle location number."
+					},
+					"highlightedAt": {
+						"type": "string",
+						"format": "datetime"
+					}
+				}
+			},
+			"restaurant": {
+				"type": "object",
+				"description": "One dated visit to a restaurant, bar or cafe.",
+				"properties": {
+					"city": {
+						"type": "string"
+					},
+					"beliUrl": {
+						"type": "string",
+						"format": "uri",
+						"description": "The place's page on Beli."
+					},
+					"country": {
+						"type": "string"
+					},
+					"category": {
+						"type": "string",
+						"description": "Beli's category code for the place.",
+						"knownValues": [
+							"RES",
+							"BAR",
+							"DES",
+							"BAK",
+							"COF"
+						]
+					},
+					"photoUrls": {
+						"type": "array",
+						"items": {
+							"type": "string",
+							"format": "uri"
+						}
+					},
+					"neighborhood": {
+						"type": "string"
+					}
+				}
+			},
+			"achievement": {
+				"type": "object",
+				"required": [
+					"game",
+					"platform"
+				],
+				"properties": {
+					"game": {
+						"type": "string"
+					},
+					"iconUrl": {
+						"type": "string",
+						"format": "uri"
+					},
+					"platform": {
+						"type": "string",
+						"knownValues": [
+							"xbox"
+						]
+					},
+					"description": {
+						"type": "string"
+					},
+					"xboxTitleId": {
+						"type": "integer"
+					},
+					"achievementId": {
+						"type": "string"
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreic2obinnnockicydn2i3cjl5cdha7lfgklnar6aajdj2c62hjmpg4",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"book": [],
+		"code": [],
+		"game": [],
+		"link": [],
+		"main": [],
+		"movie": [],
+		"photo": [],
+		"point": [],
+		"video": [],
+		"bounds": [],
+		"commit": [],
+		"article": [],
+		"activity": [],
+		"crosspost": [],
+		"gameTitle": [],
+		"highlight": [],
+		"restaurant": [],
+		"achievement": []
+	}
+}

@@ -1,0 +1,344 @@
+{
+	"authority": "did:plc:uqat5a7hrbww3snbbinxgwah",
+	"schema": {
+		"lexicon": 1,
+		"id": "app.bivri.actor.defs",
+		"description": "Actor view type definitions. Tiered like app.bsky.actor.defs so embedded views stay cheap: basic is embedded in feed items, detailed is served by getProfile.",
+		"defs": {
+			"consent": {
+				"type": "object",
+				"description": "Server-local age confirmation and accepted Policy Version identifiers. Contains no birth date.",
+				"required": [
+					"ageConfirmedAt",
+					"termsVersion",
+					"privacyVersion"
+				],
+				"properties": {
+					"termsVersion": {
+						"type": "string",
+						"maxLength": 400,
+						"maxGraphemes": 100
+					},
+					"ageConfirmedAt": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"privacyVersion": {
+						"type": "string",
+						"maxLength": 400,
+						"maxGraphemes": 100
+					}
+				}
+			},
+			"profileLink": {
+				"type": "object",
+				"required": [
+					"url"
+				],
+				"properties": {
+					"url": {
+						"type": "string",
+						"format": "uri"
+					},
+					"title": {
+						"type": "string"
+					}
+				}
+			},
+			"profileView": {
+				"type": "object",
+				"description": "Author view for lists and search results. Adds the profile bio to the basic view.",
+				"required": [
+					"did",
+					"handle"
+				],
+				"properties": {
+					"bio": {
+						"type": "string",
+						"maxGraphemes": 256
+					},
+					"did": {
+						"type": "string",
+						"format": "did"
+					},
+					"avatar": {
+						"type": "string",
+						"format": "uri",
+						"description": "Avatar image URL"
+					},
+					"handle": {
+						"type": "string",
+						"format": "handle"
+					},
+					"viewer": {
+						"type": "ref",
+						"description": "The requesting account's own relationship to this actor. Present on every authenticated read, absent on an unauthenticated one.",
+						"ref": "app.bivri.actor.defs#viewerState"
+					},
+					"indexedAt": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"displayName": {
+						"type": "string",
+						"maxGraphemes": 64
+					}
+				}
+			},
+			"viewerState": {
+				"type": "object",
+				"description": "What the requesting account has done about this actor, and whether this actor has shut the requester out. `following` names the requester's own record, because a mutation is undone by deleting the record that made it and only the record's URI identifies it. Mutes and blocks are private server-side state rather than records, so they are reported as flags; an absent flag means false.",
+				"properties": {
+					"muted": {
+						"type": "boolean",
+						"description": "The requester has muted this actor with app.bivri.graph.muteActor. Absent means false. A mute is a display preference: the server still serves the actor's content and a client decides how to present it."
+					},
+					"blocking": {
+						"type": "boolean",
+						"description": "The requester has blocked this actor with app.bivri.graph.blockActor. Absent means false."
+					},
+					"blockedBy": {
+						"type": "boolean",
+						"description": "This actor has blocked the requester. Absent means false. While it is true the server refuses new interactions between the two accounts with the error Blocked."
+					},
+					"following": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "The requester's app.bivri.graph.follow record for this actor, absent when the requester does not follow them. Pass it to app.bivri.graph.deleteFollow to unfollow."
+					}
+				}
+			},
+			"profileViewBasic": {
+				"type": "object",
+				"description": "Minimal author view embedded in feed items. Carries only what a card renders, so a client does not fetch the author again for every artwork.",
+				"required": [
+					"did",
+					"handle"
+				],
+				"properties": {
+					"did": {
+						"type": "string",
+						"format": "did"
+					},
+					"avatar": {
+						"type": "string",
+						"format": "uri",
+						"description": "Avatar image URL"
+					},
+					"handle": {
+						"type": "string",
+						"format": "handle"
+					},
+					"viewer": {
+						"type": "ref",
+						"description": "The requesting account's own relationship to this actor. Present on every authenticated read, absent on an unauthenticated one.",
+						"ref": "app.bivri.actor.defs#viewerState"
+					},
+					"displayName": {
+						"type": "string",
+						"maxGraphemes": 64
+					}
+				}
+			},
+			"interestPreferences": {
+				"type": "array",
+				"description": "The account's durable set of canonical Artwork Tags used to select its initial feed. Values are exact Tag strings returned by Bivri's real Tag search. Order and duplicates carry no meaning; the server returns one copy of each Tag in lexical order.",
+				"items": {
+					"type": "string",
+					"minLength": 1,
+					"maxLength": 640,
+					"maxGraphemes": 64
+				},
+				"maxLength": 30
+			},
+			"mutedTagPreferences": {
+				"type": "array",
+				"description": "Tags the account does not want to see. Normalized like muted words and returned in lexical order. A Tag need not exist in the catalog to be muted.",
+				"items": {
+					"type": "string",
+					"minLength": 1,
+					"maxLength": 640,
+					"maxGraphemes": 64
+				},
+				"maxLength": 100
+			},
+			"profileViewDetailed": {
+				"type": "object",
+				"description": "Full author view for the profile screen. The aggregate counts exist only at this tier.",
+				"required": [
+					"did",
+					"handle"
+				],
+				"properties": {
+					"bio": {
+						"type": "string",
+						"maxGraphemes": 256
+					},
+					"did": {
+						"type": "string",
+						"format": "did"
+					},
+					"links": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "app.bivri.actor.defs#profileLink"
+						}
+					},
+					"avatar": {
+						"type": "string",
+						"format": "uri",
+						"description": "Avatar image URL"
+					},
+					"banner": {
+						"type": "string",
+						"format": "uri",
+						"description": "Banner image URL"
+					},
+					"handle": {
+						"type": "string",
+						"format": "handle"
+					},
+					"viewer": {
+						"type": "ref",
+						"description": "The requesting account's own relationship to this actor. Present on every authenticated read, absent on an unauthenticated one.",
+						"ref": "app.bivri.actor.defs#viewerState"
+					},
+					"indexedAt": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"displayName": {
+						"type": "string",
+						"maxGraphemes": 64
+					},
+					"followsCount": {
+						"type": "integer"
+					},
+					"artworksCount": {
+						"type": "integer"
+					},
+					"followersCount": {
+						"type": "integer"
+					}
+				}
+			},
+			"mutedWordPreferences": {
+				"type": "array",
+				"description": "Words the account does not want to see in Artwork titles, descriptions or Tags. The server normalizes each word (NFKC, trimmed, inner whitespace collapsed to one space, lower-cased), drops duplicates and returns them in lexical order. Matching is the client's decision.",
+				"items": {
+					"type": "string",
+					"minLength": 1,
+					"maxLength": 500,
+					"maxGraphemes": 50
+				},
+				"maxLength": 100
+			},
+			"notificationPreferences": {
+				"type": "object",
+				"description": "Whether the account wants to be told about each thing that can happen to them. The three original reasons are required together, so a partial write among them can never be mistaken for an intent to turn the unnamed ones off. `dazzle` is optional only because it was added after this schema was published and widening `required` breaks evolution rules; absent means leave it as it was, and a client that cannot see it still gets the server's default.",
+				"required": [
+					"like",
+					"comment",
+					"follow"
+				],
+				"properties": {
+					"like": {
+						"type": "boolean",
+						"description": "Tell me when somebody likes my artwork."
+					},
+					"dazzle": {
+						"type": "boolean",
+						"description": "Whether to be told when a publication the account asked to protect finishes. The first reason here whose sender is not another member: protection makes publication asynchronous, so this notification is the only thing that tells the creator their Artwork exists, and turning it off means the publication completes silently. Optional on the wire, not optional in the store — the server holds a value for it either way."
+					},
+					"follow": {
+						"type": "boolean",
+						"description": "Tell me when somebody follows me."
+					},
+					"comment": {
+						"type": "boolean",
+						"description": "Tell me when somebody comments on my artwork."
+					},
+					"commissionStatus": {
+						"type": "boolean",
+						"description": "Whether to be told when a commission the account is party to changes state — paid, work started, delivered, settled, refunded, disputed, expired. Some of those are Bivri's own doing rather than the other party's, and those are addressed from the account to itself. Optional only because it was added after this schema was published and widening `required` breaks evolution rules; absent means leave it as it was, and a client that cannot see it still gets the server's default."
+					},
+					"commissionMessage": {
+						"type": "boolean",
+						"description": "Whether to be told when the other party writes on a commission thread. Optional only because it was added after this schema was published and widening `required` breaks evolution rules; absent means leave it as it was, and a client that cannot see it still gets the server's default."
+					},
+					"commissionRequest": {
+						"type": "boolean",
+						"description": "Whether to be told when a commission request arrives: a client ordering from the account's menu, or a creator bidding on the account's Quest. Optional only because it was added after this schema was published and widening `required` breaks evolution rules; absent means leave it as it was, and a client that cannot see it still gets the server's default."
+					}
+				}
+			},
+			"contentFilterPreferences": {
+				"type": "object",
+				"description": "How the account wants Artwork carrying each author self-label presented. The server stores and returns these values and never withholds Artwork because of them; presentation is the client's decision. The server accepts only show, blur and hide.",
+				"required": [
+					"suggestive",
+					"spoiler",
+					"aiGenerated",
+					"aiAssisted"
+				],
+				"properties": {
+					"spoiler": {
+						"type": "string",
+						"description": "Presentation of Artwork self-labelled `spoiler`.",
+						"knownValues": [
+							"show",
+							"blur",
+							"hide"
+						]
+					},
+					"aiAssisted": {
+						"type": "string",
+						"description": "Presentation of Artwork self-labelled `ai-assisted`.",
+						"knownValues": [
+							"show",
+							"blur",
+							"hide"
+						]
+					},
+					"suggestive": {
+						"type": "string",
+						"description": "Presentation of Artwork self-labelled `suggestive`.",
+						"knownValues": [
+							"show",
+							"blur",
+							"hide"
+						]
+					},
+					"aiGenerated": {
+						"type": "string",
+						"description": "Presentation of Artwork self-labelled `ai-generated`.",
+						"knownValues": [
+							"show",
+							"blur",
+							"hide"
+						]
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreieah3wo7zla6mp2jhnxql42hfbtpzqtjh5zpmxh2yvmidyxb2crpi",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"consent": [],
+		"profileLink": [],
+		"profileView": [],
+		"viewerState": [],
+		"profileViewBasic": [],
+		"interestPreferences": [],
+		"mutedTagPreferences": [],
+		"profileViewDetailed": [],
+		"mutedWordPreferences": [],
+		"notificationPreferences": [],
+		"contentFilterPreferences": []
+	}
+}

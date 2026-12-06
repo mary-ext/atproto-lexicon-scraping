@@ -1,0 +1,214 @@
+{
+	"authority": "did:plc:75xx6l27mt7a3uxoga5ka4qt",
+	"schema": {
+		"lexicon": 1,
+		"id": "org.anthers.work",
+		"defs": {
+			"main": {
+				"type": "record",
+				"description": "One entry in a creator's Catalog — a game, video, album, essay, or other work they have released. This record is the public LISTING for that work: it says what the work is and where to reach it, and it never carries the work itself. It exists only while the work is publicly listed, and whether a particular person may open the work is decided by the service hosting it, never by this record.",
+				"key": "tid",
+				"record": {
+					"type": "object",
+					"required": [
+						"kind",
+						"title",
+						"url"
+					],
+					"properties": {
+						"url": {
+							"type": "string",
+							"format": "uri",
+							"description": "Where this work can be reached. Usually its page on the service hosting it; a creator hosting their own Catalog points at their own. Deliberately not assumed to be an anthers.org address, because a creator's work outliving any one host is the point."
+						},
+						"kind": {
+							"type": "string",
+							"description": "What sort of work this is, in the sense of how it is handled — which player or reader opens it. Named `kind` rather than `type` because a record already carries `$type`, and two differently-scoped `type` fields in one object is a needless trap for anyone reading the JSON. `comic` and `music` are narrower than `ebook` and `audio`, which mean a book that is not a comic and audio that is not music. This is an open set: consumers must accept values not listed here, because new mediums are added over time.",
+							"maxLength": 64,
+							"knownValues": [
+								"text",
+								"video",
+								"music",
+								"audio",
+								"image",
+								"comic",
+								"ebook",
+								"game",
+								"software",
+								"physical",
+								"service"
+							]
+						},
+						"title": {
+							"type": "string",
+							"description": "The work's name, as its creator wrote it. Plain text for the same reason the description is: every consumer should be able to render it without a sanitizer. Required and never empty — a listing that names nothing is worse than no listing, so a work without a title is not published rather than published anonymously.",
+							"maxLength": 3000,
+							"maxGraphemes": 300
+						},
+						"access": {
+							"type": "ref",
+							"ref": "#access"
+						},
+						"status": {
+							"type": "string",
+							"description": "Whether this listing is for a work that is out, or for one whose page is public ahead of its release. Absence means `released`, which is what every record written before this field existed means; a pre-release listing always states it.",
+							"maxLength": 32,
+							"knownValues": [
+								"pre_release",
+								"released"
+							]
+						},
+						"credits": {
+							"type": "array",
+							"description": "Who made this work and what of it they made — the creator's own liner notes. Optional and additive: a work with no credits simply lists none, which says nothing against it (credits are asserted, never assumed). A credit naming an on-network identity by DID is withheld until that identity accepts it (see `org.anthers.creditAcceptance`), because a public claim about a third party should not be made in their name without their consent. The `types` flags are published exactly as the creator entered them — including `generated` — so a stranger can build a real filter on machine-made work.",
+							"items": {
+								"type": "ref",
+								"ref": "#credit"
+							},
+							"maxLength": 100
+						},
+						"releasedAt": {
+							"type": "string",
+							"format": "datetime",
+							"description": "When the work was released to the public here. This is the listing's own release date; where the work first came out somewhere else earlier, `originallyReleased` carries that. Required on a released listing, absent on a pre-release one. Record-creation time is already encoded in the record key, so a separate field for it would be a second, weaker answer to a question the key already answers."
+						},
+						"description": {
+							"type": "string",
+							"description": "The creator's own summary of the work. Plain text, so that every consumer can render it safely without a sanitizer.",
+							"maxLength": 30000,
+							"maxGraphemes": 3000
+						},
+						"preReleaseAt": {
+							"type": "string",
+							"format": "datetime",
+							"description": "When this work's page became public ahead of the work itself. Present only on a pre-release listing. It is not a release date: the work cannot be bought, downloaded, streamed or reviewed from this page, and `releasedAt` stays absent until it can."
+						},
+						"plannedReleaseAt": {
+							"type": "string",
+							"format": "datetime",
+							"description": "When the work is planned to be released, while it is in pre-release. A plan, not a fact: it can move or be cleared, which is why it is not `releasedAt`. Present only when the creator scheduled a release date."
+						},
+						"originallyReleased": {
+							"type": "string",
+							"format": "datetime",
+							"description": "When the work first came out, anywhere — asserted by its creator and optional. A companion to `releasedAt`, not a second meaning of it: Anthers is often not the first place a work came out, so this carries the earlier release (released here in 2026, first put out in 2021), and it is not when the work was made, which has several candidate answers where a release has a definite and often verifiable one. Only the date is recorded, so a creator who knows the year alone picks a date; the record never pretends to know more than it was told. Absent when the work first came out here, which `releasedAt` already answers."
+						}
+					}
+				}
+			},
+			"access": {
+				"type": "object",
+				"description": "Whether reaching this work costs anything. ⚠️ A display hint and NEVER an authorization: it describes what a stranger would find, not what any particular user is entitled to, and a consumer that treats it as permission is wrong. An object rather than a bare string so that further context — such as where access is granted — can be added later without a breaking change.",
+				"required": [
+					"state"
+				],
+				"properties": {
+					"space": {
+						"type": "string",
+						"format": "uri",
+						"description": "The space that holds what a gated work's audience may read — its manifest, its file list, and its gated notes. Present only when `state` is `gated` and the creator's space carries a manifest this listing points at. ⚠️ The pointer is not the permission: whether a particular person may read the space is answered by the app the space names, on every credential request, and the space does not need a member list for reads."
+					},
+					"state": {
+						"type": "string",
+						"description": "`open` — anyone may reach the work at no cost. `gated` — reaching it requires supporting the creator or buying it, on terms shown on the work's own page. Terms themselves are deliberately absent: a price shown apart from the total a person actually pays is misleading, and this record cannot control how a consumer renders it.",
+						"maxLength": 32,
+						"knownValues": [
+							"open",
+							"gated"
+						]
+					},
+					"manifest": {
+						"type": "string",
+						"format": "uri",
+						"description": "The manifest record inside `space`: the deliverable file list with sizes and storage pointers. Present only alongside `space`. ⚠️ It points at where the bytes are kept; the bytes themselves stay in the service's media storage, behind delivery, because a repository is not a CDN."
+					}
+				}
+			},
+			"credit": {
+				"type": "object",
+				"description": "One credit on the work: a contribution, its kind, and where a person made it, who. The three parts answer different questions and are kept apart so each can be absent on its own terms. `types` is the only required one — a credit must assert something.",
+				"required": [
+					"types"
+				],
+				"properties": {
+					"role": {
+						"type": "string",
+						"description": "The contribution this credit names, as a freeform title in the industry's own words — 'Written by', 'Cut by', 'Sound recording'. Freeform rather than a fixed list, because the useful roles differ by medium and a closed set would force every work into categories that fit none of them. Optional: a credit that is only a type assertion (a bare `generated` row) may leave the role unnamed.",
+						"maxLength": 1200,
+						"maxGraphemes": 120
+					},
+					"types": {
+						"type": "array",
+						"description": "The kind(s) of contribution, published as entered. `created` — a person, or another entity capable of authorship in the copyright sense, made this part, and the part names them. Work-for-hire, licensed-in and public-domain source material all assert this one way, because the deal behind a credit is not the reader's question — who is responsible for the part is. `generated` — a machine not capable of authorship made this part: it records THAT it was, never which model, because a model owns nothing and can be granted nothing. ⚠️ First-edition values, which records published before October 2026 still carry: `ai` is what `generated` was called, with exactly its meaning, and `licensed` marked pre-existing material used under a right, its source named or not at the creator's choice — a named one reads as `created`, and an unnamed one has no successor, since material brought in unnamed is not credited rather than credited anonymously. An open set on purpose: a `created+generated` blend and the other non-empty subsets each mean what they say, and Anthers blesses no canonical 'counts as machine-made' reading of a blend — whether one clears a filter is the user's own call, and two filters reading a blend opposite ways is a feature, not a defect.",
+						"items": {
+							"type": "string",
+							"maxLength": 16,
+							"knownValues": [
+								"created",
+								"licensed",
+								"ai",
+								"generated"
+							]
+						},
+						"minLength": 1
+					},
+					"contributor": {
+						"type": "union",
+						"description": "Who is credited. A DID names an on-network identity and is withheld until that identity accepts (see `org.anthers.creditAcceptance`); a name names an off-network contributor and is published as entered. A union rather than a bare string or a single object, so a third contributor kind can join later as a permitted addition. Optional: a credit with no `created` among its types may name nobody — a machine makes nothing a person owns, and material brought in unnamed is not credited rather than credited anonymously. Required whenever `created` is among the types, alone or in a blend — anything a human made must name who.",
+						"refs": [
+							"#didContributor",
+							"#namedContributor"
+						]
+					}
+				}
+			},
+			"didContributor": {
+				"type": "object",
+				"description": "A contributor identified by an on-network identity — their own DID. Naming one is a public claim about a third party, so it is withheld from the work record until that identity accepts it; an unconfirmed claim rendered as fact would travel somewhere a later correction cannot follow.",
+				"required": [
+					"did"
+				],
+				"properties": {
+					"did": {
+						"type": "string",
+						"format": "did",
+						"description": "The contributor's DID."
+					}
+				}
+			},
+			"namedContributor": {
+				"type": "object",
+				"description": "A contributor with no network identity, named by the creator — an off-platform collaborator, or a source by title. Stays unconfirmed by construction: there is no actor who can accept.",
+				"required": [
+					"name"
+				],
+				"properties": {
+					"url": {
+						"type": "string",
+						"format": "uri",
+						"description": "A link giving context — a portfolio, a source page.",
+						"maxLength": 2048
+					},
+					"name": {
+						"type": "string",
+						"description": "The contributor or source, as the creator entered it.",
+						"maxLength": 3000,
+						"maxGraphemes": 300
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreicdv7eu5o6cng4ojyxryj3e7ffhuieruqjs5zw3yty653p42nuorm",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"main": [],
+		"access": [],
+		"credit": [],
+		"didContributor": [],
+		"namedContributor": []
+	}
+}

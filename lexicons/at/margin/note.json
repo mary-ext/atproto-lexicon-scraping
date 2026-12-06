@@ -1,0 +1,266 @@
+{
+	"authority": "did:plc:rjqn3agdb74cszhqcpii4sne",
+	"schema": {
+		"lexicon": 1,
+		"id": "at.margin.note",
+		"revision": 4,
+		"description": "W3C Web Annotation Data Model compliant unified note record for ATProto",
+		"defs": {
+			"body": {
+				"type": "object",
+				"description": "Annotation body - the content of the annotation",
+				"properties": {
+					"uri": {
+						"type": "string",
+						"format": "uri",
+						"description": "Reference to external body content"
+					},
+					"value": {
+						"type": "string",
+						"description": "Text content of the annotation. For bookmarks, this is the description.",
+						"maxLength": 10000,
+						"maxGraphemes": 3000
+					},
+					"format": {
+						"type": "string",
+						"description": "MIME type of the body content",
+						"default": "text/plain"
+					}
+				}
+			},
+			"main": {
+				"type": "record",
+				"description": "A W3C-compliant web annotation stored on the AT Protocol",
+				"key": "tid",
+				"record": {
+					"type": "object",
+					"required": [
+						"motivation",
+						"target",
+						"createdAt"
+					],
+					"properties": {
+						"body": {
+							"type": "ref",
+							"description": "The annotation content (text or reference). For bookmarks, use body.value for the description.",
+							"ref": "#body"
+						},
+						"tags": {
+							"type": "array",
+							"description": "Tags for categorization",
+							"items": {
+								"type": "string",
+								"maxLength": 64,
+								"maxGraphemes": 32
+							},
+							"maxLength": 10
+						},
+						"color": {
+							"type": "string",
+							"description": "Highlight color tint",
+							"maxLength": 20
+						},
+						"facets": {
+							"type": "array",
+							"description": "Rich text facets (e.g. mentions, links)",
+							"items": {
+								"type": "ref",
+								"ref": "app.bsky.richtext.facet"
+							}
+						},
+						"labels": {
+							"type": "ref",
+							"description": "Self-applied content labels for this annotation",
+							"ref": "com.atproto.label.defs#selfLabels"
+						},
+						"rights": {
+							"type": "string",
+							"format": "uri",
+							"description": "License URI (e.g., https://creativecommons.org/licenses/by/4.0/)"
+						},
+						"target": {
+							"type": "ref",
+							"description": "The resource being annotated with optional selector",
+							"ref": "#target"
+						},
+						"createdAt": {
+							"type": "string",
+							"format": "datetime"
+						},
+						"generator": {
+							"type": "ref",
+							"description": "The client/agent that created this record",
+							"ref": "#generator"
+						},
+						"modifiedAt": {
+							"type": "string",
+							"format": "datetime",
+							"description": "When this record was last modified"
+						},
+						"motivation": {
+							"type": "string",
+							"description": "W3C motivation for the annotation",
+							"knownValues": [
+								"commenting",
+								"highlighting",
+								"bookmarking",
+								"tagging",
+								"describing",
+								"linking",
+								"replying",
+								"editing",
+								"questioning",
+								"assessing"
+							]
+						}
+					}
+				}
+			},
+			"target": {
+				"type": "object",
+				"description": "W3C SpecificResource - the target with optional selector",
+				"required": [
+					"source"
+				],
+				"properties": {
+					"state": {
+						"type": "ref",
+						"description": "State of the resource at annotation time",
+						"ref": "#timeState"
+					},
+					"title": {
+						"type": "string",
+						"description": "Page title at time of annotation",
+						"maxLength": 500
+					},
+					"source": {
+						"type": "string",
+						"format": "uri",
+						"description": "The URL being annotated"
+					},
+					"selector": {
+						"type": "ref",
+						"description": "W3C Selector to identify the annotated segment. Uses W3C 'type' field (not ATProto $type) per the Web Annotation Data Model.",
+						"ref": "#selector"
+					},
+					"sourceHash": {
+						"type": "string",
+						"description": "SHA256 hash of normalized URL for indexing"
+					}
+				}
+			},
+			"selector": {
+				"type": "object",
+				"description": "W3C Web Annotation Selector. The 'type' field discriminates the selector kind using W3C type names (e.g. TextQuoteSelector). This follows W3C conventions, not ATProto union $type.",
+				"required": [
+					"type"
+				],
+				"properties": {
+					"end": {
+						"type": "integer",
+						"description": "TextPositionSelector: end character offset (exclusive)",
+						"minimum": 0
+					},
+					"type": {
+						"type": "string",
+						"description": "W3C selector type identifier",
+						"knownValues": [
+							"TextQuoteSelector",
+							"TextPositionSelector",
+							"CssSelector",
+							"XPathSelector",
+							"FragmentSelector"
+						]
+					},
+					"exact": {
+						"type": "string",
+						"description": "TextQuoteSelector: the exact text being selected",
+						"maxLength": 5000,
+						"maxGraphemes": 1500
+					},
+					"start": {
+						"type": "integer",
+						"description": "TextPositionSelector: start character offset (inclusive)",
+						"minimum": 0
+					},
+					"value": {
+						"type": "string",
+						"description": "CssSelector/XPathSelector/FragmentSelector: the selector expression or fragment value",
+						"maxLength": 2000
+					},
+					"prefix": {
+						"type": "string",
+						"description": "TextQuoteSelector: text immediately before the selection, for disambiguation",
+						"maxLength": 500,
+						"maxGraphemes": 150
+					},
+					"suffix": {
+						"type": "string",
+						"description": "TextQuoteSelector: text immediately after the selection, for disambiguation",
+						"maxLength": 500,
+						"maxGraphemes": 150
+					},
+					"refinedBy": {
+						"type": "ref",
+						"description": "W3C refinement: a further selector applied within the region this selector identifies (e.g. a FragmentSelector locating a page or CFI range inside a TextQuoteSelector match).",
+						"ref": "#selector"
+					},
+					"conformsTo": {
+						"type": "string",
+						"format": "uri",
+						"description": "FragmentSelector: URI of the specification the fragment conforms to"
+					}
+				}
+			},
+			"generator": {
+				"type": "object",
+				"description": "The client/agent that created this record",
+				"properties": {
+					"id": {
+						"type": "string",
+						"format": "uri"
+					},
+					"name": {
+						"type": "string"
+					},
+					"homepage": {
+						"type": "string",
+						"format": "uri"
+					}
+				}
+			},
+			"timeState": {
+				"type": "object",
+				"description": "W3C TimeState - record when content was captured",
+				"properties": {
+					"cached": {
+						"type": "string",
+						"format": "uri",
+						"description": "URL to cached/archived version"
+					},
+					"sourceDate": {
+						"type": "string",
+						"format": "datetime",
+						"description": "When the source was accessed"
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreibn4bcuhiwm7l6gb5l6shrrxkst2luftnphmqrnp77pflypmprxku",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"body": [],
+		"main": [
+			"app.bsky.richtext.facet",
+			"com.atproto.label.defs"
+		],
+		"target": [],
+		"selector": [],
+		"generator": [],
+		"timeState": []
+	}
+}

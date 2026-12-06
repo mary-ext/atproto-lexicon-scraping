@@ -1,0 +1,136 @@
+{
+	"authority": "did:plc:g2iyxoulrzt2s3hmdarmrtmo",
+	"schema": {
+		"lexicon": 1,
+		"id": "fm.sidechain.blob",
+		"revision": 0,
+		"defs": {
+			"main": {
+				"type": "record",
+				"description": "A file's manifest: what its bytes are and where to fetch them. It lives in its originator's repository, keyed by the file's cid, and is immutable. Its presence is the origin claim — these bytes are mine; the earliest record for a cid is the origin. The bytes are not in the repository (too large for its blobs) but in Sidechain's chunked blob store, each chunk content-addressed and listed here, so anyone can fetch a chunk by cid and check it, and anyone can mirror the file. A private recording is published only by its originator's choice.",
+				"key": "any",
+				"record": {
+					"type": "object",
+					"required": [
+						"root",
+						"bytes",
+						"mimeType",
+						"kind",
+						"chunks",
+						"createdAt"
+					],
+					"properties": {
+						"kind": {
+							"type": "string",
+							"description": "What the file is for. The values known today are listed; a reader must tolerate others.",
+							"knownValues": [
+								"audio",
+								"image",
+								"wasm",
+								"video",
+								"text"
+							]
+						},
+						"root": {
+							"type": "string",
+							"format": "cid",
+							"description": "The file's cid — the root hash of the chunk manifest — which is the record key, repeated."
+						},
+						"bytes": {
+							"type": "integer",
+							"description": "The file's size.",
+							"minimum": 0
+						},
+						"media": {
+							"type": "ref",
+							"ref": "#media"
+						},
+						"peaks": {
+							"type": "blob",
+							"description": "For audio, the waveform precomputed by the blob store, as JSON (application/json): {\"blockFrames\": 512, \"zooms\": [1, 8, 64], \"levels\": [[[min, max], ...], ...]} — [min, max] pairs of 16-bit samples per block of 512 frames, then per 8 such blocks (4 096 frames), then per 64 (32 768), from the finest; zooms says how many blocks each level coalesces."
+						},
+						"chunks": {
+							"type": "array",
+							"description": "The chunks, in order; concatenated, they are the file. Each is fetched by cid from the chunked blob store, which serves a chunk once the file's record is public.",
+							"items": {
+								"type": "ref",
+								"ref": "#chunk"
+							},
+							"minLength": 1
+						},
+						"license": {
+							"type": "ref",
+							"description": "For a recording, the terms on its raw audio. Absent when it has none.",
+							"ref": "fm.sidechain.project#licenseRef"
+						},
+						"mimeType": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 100
+						},
+						"createdAt": {
+							"type": "string",
+							"format": "datetime",
+							"description": "When the bytes were first uploaded: the origin."
+						}
+					},
+					"closed": true
+				}
+			},
+			"chunk": {
+				"type": "object",
+				"description": "One chunk of the file: content-addressed, so fetching it by cid and hashing it is the check.",
+				"required": [
+					"cid",
+					"bytes"
+				],
+				"properties": {
+					"cid": {
+						"type": "string",
+						"format": "cid"
+					},
+					"bytes": {
+						"type": "integer",
+						"description": "The chunk's size.",
+						"minimum": 0
+					}
+				},
+				"closed": true
+			},
+			"media": {
+				"type": "object",
+				"description": "What the platform measured of the file, where it applies. Integers only — never a float. Open: a kind may add its own facts, and a reader ignores those it does not know.",
+				"properties": {
+					"channels": {
+						"type": "integer",
+						"description": "For audio: how many channels.",
+						"minimum": 0
+					},
+					"durationMs": {
+						"type": "integer",
+						"description": "For audio and video: how long, in milliseconds.",
+						"minimum": 0
+					},
+					"sampleRate": {
+						"type": "integer",
+						"description": "For audio: samples per second.",
+						"minimum": 0
+					}
+				},
+				"closed": false
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreifxj7mesv6ukdtdvck5bs3tioyqxlfwovuvcegnvq3bcie45bibv4",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"main": [
+			"fm.sidechain.project"
+		],
+		"chunk": [],
+		"media": []
+	}
+}

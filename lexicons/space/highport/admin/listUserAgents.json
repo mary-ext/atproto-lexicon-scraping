@@ -1,0 +1,117 @@
+{
+	"authority": "did:plc:ciygg5hma4q7ah2kxaszkyob",
+	"schema": {
+		"lexicon": 1,
+		"id": "space.highport.admin.listUserAgents",
+		"defs": {
+			"main": {
+				"type": "query",
+				"description": "User agents that reached the network over a trailing window, with request counts and how each was classified, for reviewing crawlers, bots and automation. Operator only. Names no visitor: agents are grouped across all traffic, and the domain count is a number, never a list. Read from raw request events, so the window cannot reach past raw retention (30 days by default).",
+				"parameters": {
+					"type": "params",
+					"properties": {
+						"days": {
+							"type": "integer",
+							"description": "How many days back the window reaches from now.",
+							"default": 7,
+							"minimum": 1,
+							"maximum": 30
+						},
+						"limit": {
+							"type": "integer",
+							"description": "Maximum agents to return, busiest first.",
+							"default": 50,
+							"minimum": 1,
+							"maximum": 200
+						},
+						"domain": {
+							"type": "string",
+							"description": "Only count requests to this hostname."
+						},
+						"clientClass": {
+							"type": "string",
+							"description": "Only return agents the classifier put in this class.",
+							"knownValues": [
+								"bot",
+								"browser",
+								"unknown"
+							]
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"agents"
+						],
+						"properties": {
+							"agents": {
+								"type": "array",
+								"items": {
+									"type": "ref",
+									"ref": "#agent"
+								}
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "AnalyticsDisabled",
+						"description": "No analytics store is configured, so no traffic was recorded."
+					}
+				]
+			},
+			"agent": {
+				"type": "object",
+				"description": "One user agent's share of the window.",
+				"required": [
+					"clientClass",
+					"requests",
+					"domains",
+					"lastSeen"
+				],
+				"properties": {
+					"domains": {
+						"type": "integer",
+						"description": "How many distinct domains it reached."
+					},
+					"lastSeen": {
+						"type": "string",
+						"format": "datetime",
+						"description": "The most recent response to this agent."
+					},
+					"requests": {
+						"type": "integer",
+						"description": "Responses to this agent in the window, at any status."
+					},
+					"userAgent": {
+						"type": "string",
+						"description": "The User-Agent as sent, cut to 512 bytes. Absent for requests that sent none, and for requests logged before the edge recorded agents.",
+						"maxLength": 512
+					},
+					"clientClass": {
+						"type": "string",
+						"description": "What the classifier made of this agent.",
+						"knownValues": [
+							"bot",
+							"browser",
+							"unknown"
+						]
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreicka7wz5lnbu64c5fd45itagiluykywrwh3bo25u2rjb4ep5di55q",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"main": [],
+		"agent": []
+	}
+}

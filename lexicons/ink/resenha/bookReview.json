@@ -1,0 +1,174 @@
+{
+	"authority": "did:plc:v7itjf4h3sb5zuegiiskctqb",
+	"schema": {
+		"lexicon": 1,
+		"id": "ink.resenha.bookReview",
+		"description": "Connects a book review, published as a site.standard.document, to the book it reviews.",
+		"defs": {
+			"main": {
+				"type": "record",
+				"description": "One per reviewed book. The record key is the book's BookHive ID (hiveId), so a reader's review of a book can be found with a single getRecord. A book BookHive doesn't hold is keyed by a stand-in instead, which is also its hiveId: isbn-… and the edition's ISBN-13, shop-… and the edition's shopId for a book taken from Resenha's Shop with no ISBN, or resenha-… and the ink.resenha.reading's record key for any other book with no ISBN. Records written before Resenha 1.6.10 may also be keyed popfeed-…, for a book the reader kept in Popfeed.",
+				"key": "any",
+				"record": {
+					"type": "object",
+					"required": [
+						"document",
+						"book",
+						"hiveId",
+						"createdAt"
+					],
+					"properties": {
+						"book": {
+							"type": "string",
+							"format": "at-uri",
+							"description": "The reader's record for the book: a buzz.bookhive.book or an ink.resenha.reading, whose review field holds the same review as plain text. A review published before Resenha 1.6.10 may still name a social.popfeed.feed.listItem, for a book the reader kept in Popfeed then. That record may since have been deleted, when the book moved to BookHive or a reading."
+						},
+						"langs": {
+							"type": "array",
+							"description": "The languages the review is written in, as the reader chose them. BCP-47 codes, as in a Bluesky post's langs.",
+							"items": {
+								"type": "string",
+								"format": "language"
+							},
+							"maxLength": 3
+						},
+						"hiveId": {
+							"type": "string",
+							"description": "The book's BookHive ID, or the stand-in the record is keyed by for a book BookHive doesn't hold. Also the record key.",
+							"maxLength": 128
+						},
+						"bookRef": {
+							"type": "ref",
+							"description": "The book in every key anyone uses, so the review can be found for an edition no catalogue knows, by ISBN.",
+							"ref": "ink.resenha.defs#bookRef"
+						},
+						"spoiler": {
+							"type": "boolean",
+							"description": "The reader marked the review as giving away parts of the book. The document carries the same mark as a \"spoiler\" self-label."
+						},
+						"document": {
+							"type": "string",
+							"format": "at-uri",
+							"description": "The site.standard.document that holds the review. Its content is the formatted review; its textContent is the same review as plain text."
+						},
+						"drawings": {
+							"type": "array",
+							"description": "How Resenha drew the document's drawing blocks: the sheet behind each and its ruled lines, which the blocks themselves hold as ordinary fills and strokes. One entry per drawing with a background.",
+							"items": {
+								"type": "ref",
+								"ref": "#drawing"
+							},
+							"maxLength": 50
+						},
+						"createdAt": {
+							"type": "string",
+							"format": "datetime"
+						},
+						"lineSpacing": {
+							"type": "integer",
+							"description": "The line spacing the writer chose, as a percentage of the font's own line height, as word processors count it. Known values: 100, 115, 150, 200. Absent for the usual spacing.",
+							"minimum": 50,
+							"maximum": 400
+						},
+						"galleryImages": {
+							"type": "array",
+							"description": "The layout the writer gave images inside the document's gallery blocks, which a gallery's images don't hold themselves. A single image block keeps its width and fullBleed in the block.",
+							"items": {
+								"type": "ref",
+								"ref": "#galleryImage"
+							},
+							"maxLength": 200
+						},
+						"paragraphSpacing": {
+							"type": "integer",
+							"description": "The gap between paragraphs the writer chose, as a percentage of the text size. Known values: 40, 90, 150. Absent for the usual gap.",
+							"minimum": 0,
+							"maximum": 400
+						}
+					}
+				}
+			},
+			"drawing": {
+				"type": "object",
+				"required": [
+					"block",
+					"background"
+				],
+				"properties": {
+					"block": {
+						"type": "integer",
+						"description": "The drawing block's position in the document's content, counting from 0.",
+						"minimum": 0
+					},
+					"background": {
+						"type": "string",
+						"description": "The sheet the drawing is on.",
+						"maxLength": 64,
+						"knownValues": [
+							"paper",
+							"notebook"
+						]
+					},
+					"guideFills": {
+						"type": "array",
+						"description": "The positions, from 0, of the block's fills that are the sheet rather than the writer's drawing.",
+						"items": {
+							"type": "integer",
+							"minimum": 0
+						},
+						"maxLength": 1000
+					},
+					"guideStrokes": {
+						"type": "array",
+						"description": "The positions, from 0, of the block's strokes that are ruled lines rather than the writer's drawing.",
+						"items": {
+							"type": "integer",
+							"minimum": 0
+						},
+						"maxLength": 1000
+					}
+				}
+			},
+			"galleryImage": {
+				"type": "object",
+				"required": [
+					"block",
+					"image"
+				],
+				"properties": {
+					"block": {
+						"type": "integer",
+						"description": "The gallery block's position in the document's content, counting from 0.",
+						"minimum": 0
+					},
+					"image": {
+						"type": "integer",
+						"description": "The image's position in the gallery, counting from 0.",
+						"minimum": 0
+					},
+					"width": {
+						"type": "integer",
+						"description": "The width the writer gave the image, in points, as a single image block's width.",
+						"minimum": 1
+					},
+					"fullBleed": {
+						"type": "boolean",
+						"description": "The image runs to the page's edges, as a single image block's fullBleed."
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreif6psjeafmpbnkxg47odpghqv6plt6wp226rbycf3c77mvvpo65xu",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"main": [
+			"ink.resenha.defs"
+		],
+		"drawing": [],
+		"galleryImage": []
+	}
+}

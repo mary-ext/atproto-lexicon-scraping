@@ -1,0 +1,118 @@
+{
+	"authority": "did:plc:yqsg7znbbhfmj3a2nrpnaerk",
+	"schema": {
+		"lexicon": 1,
+		"id": "dev.knotless.pushRefs",
+		"description": "Pushes to a repository through a gateway its owner has delegated writes to: the gateway checks the caller is the owner or a collaborator, then writes the pack and ref updates as the owner. Requires a service token from the caller's PDS, audience the gateway's DID, for this method.",
+		"defs": {
+			"main": {
+				"type": "procedure",
+				"description": "The body is one line of JSON, a #header, then a git packfile holding every object the updates need that the repository lacks (empty when every update is a deletion). Each update succeeds or fails on its own.",
+				"input": {
+					"encoding": "application/x-knotless-push"
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"results"
+						],
+						"properties": {
+							"results": {
+								"type": "array",
+								"items": {
+									"type": "ref",
+									"ref": "#result"
+								}
+							}
+						}
+					}
+				}
+			},
+			"header": {
+				"type": "object",
+				"description": "What precedes the pack in the body, on a line of its own.",
+				"required": [
+					"repo",
+					"name",
+					"updates"
+				],
+				"properties": {
+					"name": {
+						"type": "string",
+						"description": "The repository's name: its dev.knotless.repo record key.",
+						"maxLength": 100
+					},
+					"repo": {
+						"type": "string",
+						"format": "did",
+						"description": "The repository's owner."
+					},
+					"updates": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#update"
+						}
+					}
+				}
+			},
+			"result": {
+				"type": "object",
+				"description": "How one update went.",
+				"required": [
+					"ref"
+				],
+				"properties": {
+					"ref": {
+						"type": "string",
+						"description": "The update's `dst`.",
+						"maxLength": 1024
+					},
+					"error": {
+						"type": "string",
+						"description": "Why the update was refused; absent when it landed.",
+						"maxLength": 3000
+					}
+				}
+			},
+			"update": {
+				"type": "object",
+				"description": "One ref to move.",
+				"required": [
+					"dst"
+				],
+				"properties": {
+					"dst": {
+						"type": "string",
+						"description": "The full ref name, such as refs/heads/main.",
+						"maxLength": 1024
+					},
+					"src": {
+						"type": "string",
+						"description": "The hex object ID to point it at; absent to delete the ref.",
+						"minLength": 40,
+						"maxLength": 64
+					},
+					"force": {
+						"type": "boolean",
+						"description": "Move it even when the move is not a fast-forward.",
+						"default": false
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreid2zabqbi2qxz7jdnllish5xwseqfsihwewyf42xl5z24ssomv3xq",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"main": [],
+		"header": [],
+		"result": [],
+		"update": []
+	}
+}

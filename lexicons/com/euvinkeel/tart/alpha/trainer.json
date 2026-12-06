@@ -1,0 +1,666 @@
+{
+	"authority": "did:plc:corxojozifm2dum26vhihrvx",
+	"schema": {
+		"lexicon": 1,
+		"id": "com.euvinkeel.tart.alpha.trainer",
+		"defs": {
+			"code": {
+				"type": "object",
+				"description": "Write code that passes checks. Runtime-agnostic: any proctor may run it with any runtime for `language` (e.g. lune or luau for Luau). A run passes when the program's stdout matches expectedOutput (if given) and every test passes.",
+				"required": [
+					"prompt",
+					"language"
+				],
+				"properties": {
+					"tests": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#codeTest"
+						},
+						"maxLength": 100
+					},
+					"prompt": {
+						"type": "ref",
+						"ref": "com.euvinkeel.tart.alpha.defs#richInfo"
+					},
+					"checker": {
+						"type": "string",
+						"description": "Luau run after the trainee's program, in its scope (its globals and top-level locals are visible), with `output` holding everything it printed. The run passes only if this returns true; it may return false and a message to show.",
+						"maxLength": 20000
+					},
+					"language": {
+						"type": "string",
+						"knownValues": [
+							"luau",
+							"typescript",
+							"python"
+						]
+					},
+					"starterCode": {
+						"type": "string",
+						"description": "Initial editor contents.",
+						"maxLength": 20000
+					},
+					"timeLimitMs": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"expectedOutput": {
+						"type": "string",
+						"description": "Everything the program prints to stdout, compared after trimming trailing whitespace on each line and at the end.",
+						"maxLength": 20000
+					}
+				}
+			},
+			"keys": {
+				"type": "object",
+				"description": "Key combinations pressed in order; several entries make a sequence (G, Z, 2). Each is modifiers then one key, e.g. \"Mod+Shift+P\". Mod is Cmd on a Mac and Ctrl elsewhere.",
+				"required": [
+					"sequence"
+				],
+				"properties": {
+					"match": {
+						"type": "string",
+						"description": "position: the physical key, whatever the keyboard layout (right for app shortcuts). character: the letter typed.",
+						"default": "position",
+						"knownValues": [
+							"position",
+							"character"
+						]
+					},
+					"sequence": {
+						"type": "array",
+						"items": {
+							"type": "string",
+							"maxLength": 40
+						},
+						"minLength": 1,
+						"maxLength": 8
+					}
+				}
+			},
+			"main": {
+				"type": "record",
+				"description": "A challenge a proctor can run and a trainee can attempt.",
+				"key": "tid",
+				"record": {
+					"type": "object",
+					"required": [
+						"spec",
+						"createdAt"
+					],
+					"properties": {
+						"spec": {
+							"type": "union",
+							"refs": [
+								"#flashcard",
+								"#multipleChoice",
+								"#freeResponse",
+								"#arbitrary",
+								"#code",
+								"#webtile",
+								"#encrypted",
+								"#drill",
+								"#visualInput",
+								"#terminal"
+							]
+						},
+						"title": {
+							"type": "string",
+							"maxLength": 300
+						},
+						"tutorial": {
+							"type": "ref",
+							"ref": "#tutorial"
+						},
+						"createdAt": {
+							"type": "string",
+							"format": "datetime"
+						},
+						"clonedFrom": {
+							"type": "ref",
+							"description": "Trainer this one was copied from (provenance only, never updated), as map#main's clonedFrom. Set by \"Replace with your own version\"; readers may say \"based on …\" and offer the original's later changes.",
+							"ref": "com.euvinkeel.tart.alpha.defs#ref"
+						},
+						"requiresProctor": {
+							"type": "string",
+							"format": "did",
+							"description": "High-stakes: an attempt counts as a pass (for prerequisites and 'verified' status) only when it carries an attestation from this proctor DID that the reader has fetched and checked. Self-proctored attempts still count as practice."
+						}
+					}
+				}
+			},
+			"click": {
+				"type": "object",
+				"description": "A click inside the area, in the visual's own coordinates: x, y, w and h are ten-thousandths of its width and height, so they hold at any size.",
+				"required": [
+					"x",
+					"y",
+					"w",
+					"h"
+				],
+				"properties": {
+					"h": {
+						"type": "integer",
+						"minimum": 1,
+						"maximum": 10000
+					},
+					"w": {
+						"type": "integer",
+						"minimum": 1,
+						"maximum": 10000
+					},
+					"x": {
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 10000
+					},
+					"y": {
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 10000
+					},
+					"shape": {
+						"type": "string",
+						"default": "rect",
+						"knownValues": [
+							"rect",
+							"ellipse"
+						]
+					},
+					"button": {
+						"type": "string",
+						"default": "left",
+						"knownValues": [
+							"left",
+							"right",
+							"middle"
+						]
+					},
+					"double": {
+						"type": "boolean",
+						"default": false
+					}
+				}
+			},
+			"drill": {
+				"type": "object",
+				"description": "A bank of questions, drawn one at a time until the pass rule is met. The first `examples` items are worked examples, shown with their answer and not graded. Binary: each answer is right or wrong.",
+				"required": [
+					"items",
+					"passWhen"
+				],
+				"properties": {
+					"draw": {
+						"type": "string",
+						"description": "The order of the graded items. Default: shuffle.",
+						"knownValues": [
+							"shuffle",
+							"inOrder"
+						]
+					},
+					"items": {
+						"type": "array",
+						"items": {
+							"type": "union",
+							"refs": [
+								"#flashcard",
+								"#multipleChoice",
+								"#code",
+								"#freeResponse"
+							]
+						},
+						"minLength": 1,
+						"maxLength": 100
+					},
+					"examples": {
+						"type": "integer",
+						"description": "How many of the first items are worked examples.",
+						"minimum": 0
+					},
+					"passWhen": {
+						"type": "ref",
+						"ref": "#passWhen"
+					}
+				}
+			},
+			"slide": {
+				"type": "object",
+				"description": "One card of a tutorial: its blocks stacked top to bottom (a picture or animation reads best first, then text).",
+				"required": [
+					"blocks"
+				],
+				"properties": {
+					"blocks": {
+						"type": "array",
+						"items": {
+							"type": "union",
+							"refs": [
+								"com.euvinkeel.tart.alpha.defs#markdown",
+								"com.euvinkeel.tart.alpha.defs#image",
+								"com.euvinkeel.tart.alpha.defs#rive",
+								"com.euvinkeel.tart.alpha.defs#tile",
+								"com.euvinkeel.tart.alpha.defs#link",
+								"com.euvinkeel.tart.alpha.defs#example"
+							]
+						},
+						"minLength": 1,
+						"maxLength": 12
+					}
+				}
+			},
+			"pbkdf2": {
+				"type": "object",
+				"required": [
+					"salt",
+					"iterations",
+					"hash"
+				],
+				"properties": {
+					"hash": {
+						"type": "string",
+						"knownValues": [
+							"SHA-256"
+						]
+					},
+					"salt": {
+						"type": "bytes",
+						"maxLength": 64
+					},
+					"iterations": {
+						"type": "integer",
+						"minimum": 1
+					}
+				}
+			},
+			"webtile": {
+				"type": "object",
+				"description": "A Web Tile (MASL, ing.dasl.masl) the proctor runs sandboxed. Over Tiles Protocol data.js the host sends a #tileChallenge (com.euvinkeel.tart.alpha.defs) and the tile answers with one #tileOutcome.",
+				"required": [
+					"tile"
+				],
+				"properties": {
+					"tile": {
+						"type": "ref",
+						"description": "The tile's ing.dasl.masl record, pinned by uri + record CID so the proctor knows exactly which code ran.",
+						"ref": "com.euvinkeel.tart.alpha.defs#ref"
+					},
+					"prompt": {
+						"type": "ref",
+						"ref": "com.euvinkeel.tart.alpha.defs#richInfo"
+					},
+					"timeLimitMs": {
+						"type": "integer",
+						"minimum": 0
+					}
+				}
+			},
+			"codeTest": {
+				"type": "object",
+				"description": "After the trainee's program runs, evaluate `expression` in its top-level scope (so its locals are visible); the test passes when the value's string form (Luau tostring, Python str, JS String) equals `expected`. An error fails the test.",
+				"required": [
+					"name",
+					"expression",
+					"expected"
+				],
+				"properties": {
+					"name": {
+						"type": "string",
+						"maxLength": 300
+					},
+					"expected": {
+						"type": "string",
+						"maxLength": 5000
+					},
+					"expression": {
+						"type": "string",
+						"maxLength": 5000
+					}
+				}
+			},
+			"passWhen": {
+				"type": "object",
+				"description": "When a drill is passed. Other rules may be added later as optional fields.",
+				"properties": {
+					"inARow": {
+						"type": "integer",
+						"description": "Passed after this many right answers in a row.",
+						"minimum": 1
+					}
+				}
+			},
+			"terminal": {
+				"type": "object",
+				"description": "A program the author wrote runs sandboxed and talks to the trainee through a text terminal: what it prints is shown, and read() waits for a line the trainee types. It passes when the program finishes by returning true; false, an error or running out of time fails it.",
+				"required": [
+					"language",
+					"source"
+				],
+				"properties": {
+					"prompt": {
+						"type": "ref",
+						"ref": "com.euvinkeel.tart.alpha.defs#richInfo"
+					},
+					"source": {
+						"type": "string",
+						"maxLength": 100000
+					},
+					"language": {
+						"type": "string",
+						"description": "Any runtime for it may run the program, as for #code.",
+						"maxLength": 50,
+						"knownValues": [
+							"luau"
+						]
+					},
+					"timeLimitMs": {
+						"type": "integer",
+						"minimum": 0
+					}
+				}
+			},
+			"tutorial": {
+				"type": "object",
+				"description": "Optional exposition shown before the challenge, one slide at a time. Never graded. A proctor shows it before the first attempt, always offers to skip it, and offers to read it again later. Whether someone has read or skipped it is not a record.",
+				"required": [
+					"slides"
+				],
+				"properties": {
+					"slides": {
+						"type": "array",
+						"description": "Revealed one at a time, each below the ones before.",
+						"items": {
+							"type": "ref",
+							"ref": "#slide"
+						},
+						"minLength": 1,
+						"maxLength": 30
+					}
+				}
+			},
+			"arbitrary": {
+				"type": "object",
+				"description": "Anything; the trainee self-reports success or failure.",
+				"required": [
+					"prompt"
+				],
+				"properties": {
+					"prompt": {
+						"type": "ref",
+						"ref": "com.euvinkeel.tart.alpha.defs#richInfo"
+					},
+					"timeLimitMs": {
+						"type": "integer",
+						"minimum": 0
+					}
+				}
+			},
+			"encrypted": {
+				"type": "object",
+				"description": "AES-GCM ciphertext of the DRISL/JSON encoding of another spec variant (with its $type).",
+				"required": [
+					"contents",
+					"kdf",
+					"iv"
+				],
+				"properties": {
+					"iv": {
+						"type": "bytes",
+						"maxLength": 32
+					},
+					"kdf": {
+						"type": "ref",
+						"ref": "#pbkdf2"
+					},
+					"contents": {
+						"type": "bytes",
+						"maxLength": 200000
+					},
+					"disambiguation": {
+						"type": "string",
+						"maxLength": 300
+					},
+					"passwordRequired": {
+						"type": "boolean"
+					}
+				}
+			},
+			"flashcard": {
+				"type": "object",
+				"required": [
+					"front",
+					"back"
+				],
+				"properties": {
+					"back": {
+						"type": "ref",
+						"ref": "com.euvinkeel.tart.alpha.defs#richInfo"
+					},
+					"front": {
+						"type": "ref",
+						"ref": "com.euvinkeel.tart.alpha.defs#richInfo"
+					},
+					"timeLimitMs": {
+						"type": "integer",
+						"minimum": 0
+					}
+				}
+			},
+			"visualStep": {
+				"type": "object",
+				"required": [
+					"visual",
+					"expect"
+				],
+				"properties": {
+					"expect": {
+						"type": "array",
+						"description": "Any of these counts (click the menu item, or press its shortcut).",
+						"items": {
+							"type": "union",
+							"refs": [
+								"#click",
+								"#keys"
+							]
+						},
+						"minLength": 1,
+						"maxLength": 4
+					},
+					"visual": {
+						"type": "union",
+						"refs": [
+							"com.euvinkeel.tart.alpha.defs#image",
+							"com.euvinkeel.tart.alpha.defs#video",
+							"com.euvinkeel.tart.alpha.defs#rive"
+						]
+					},
+					"caption": {
+						"type": "string",
+						"maxLength": 300
+					}
+				}
+			},
+			"visualInput": {
+				"type": "object",
+				"description": "A chain of steps: each shows a visual and waits for an input. A right input moves to the next step; the last one passes the trainer. Wrong inputs past `mistakes` fail it.",
+				"required": [
+					"steps"
+				],
+				"properties": {
+					"steps": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#visualStep"
+						},
+						"minLength": 1,
+						"maxLength": 50
+					},
+					"prompt": {
+						"type": "ref",
+						"ref": "com.euvinkeel.tart.alpha.defs#richInfo"
+					},
+					"mistakes": {
+						"type": "integer",
+						"description": "Wrong inputs allowed across the whole chain.",
+						"default": 0,
+						"minimum": 0
+					},
+					"timeLimitMs": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"stepTimeLimitMs": {
+						"type": "integer",
+						"minimum": 0
+					}
+				}
+			},
+			"freeResponse": {
+				"type": "object",
+				"description": "Type the answer. Right when the typed text equals one of `answers`, both compared after the normalizing the flags ask for.",
+				"required": [
+					"prompt",
+					"answers"
+				],
+				"properties": {
+					"typos": {
+						"type": "integer",
+						"description": "Edits (add, drop, change or swap a letter) a near miss may be off by. Answers under 4 letters allow none.",
+						"default": 1,
+						"minimum": 0,
+						"maximum": 3
+					},
+					"prompt": {
+						"type": "ref",
+						"ref": "com.euvinkeel.tart.alpha.defs#richInfo"
+					},
+					"answers": {
+						"type": "array",
+						"description": "Accepted answers (\"colour\", \"color\").",
+						"items": {
+							"type": "string",
+							"maxLength": 300
+						},
+						"minLength": 1,
+						"maxLength": 20
+					},
+					"nearMiss": {
+						"type": "string",
+						"description": "An answer within `typos` edits of an accepted one: wrong; \"Close, try again\" (once); or a pass once the trainee says \"I meant that\".",
+						"default": "retry",
+						"knownValues": [
+							"wrong",
+							"retry",
+							"pass"
+						]
+					},
+					"timeLimitMs": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"caseSensitive": {
+						"type": "boolean",
+						"default": false
+					},
+					"ignoreAccents": {
+						"type": "boolean",
+						"description": "ā matches a: accents and other combining marks are dropped (Unicode NFD) before comparing.",
+						"default": false
+					},
+					"ignorePunctuation": {
+						"type": "boolean",
+						"description": "Punctuation and symbols don't count; runs of spaces count as one.",
+						"default": true
+					}
+				}
+			},
+			"multipleChoice": {
+				"type": "object",
+				"required": [
+					"prompt",
+					"choices"
+				],
+				"properties": {
+					"prompt": {
+						"type": "ref",
+						"ref": "com.euvinkeel.tart.alpha.defs#richInfo"
+					},
+					"choices": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "com.euvinkeel.tart.alpha.defs#richInfo"
+						},
+						"maxLength": 26
+					},
+					"correct": {
+						"type": "array",
+						"description": "Indices of correct choices. Omit for server-proctored trainers.",
+						"items": {
+							"type": "integer",
+							"minimum": 0
+						}
+					},
+					"timeLimitMs": {
+						"type": "integer",
+						"minimum": 0
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreickxyydnmqrb3dhrzymtpavglqys5wso6m4gljojno4azblxownhi",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"code": [
+			"com.euvinkeel.tart.alpha.defs"
+		],
+		"keys": [],
+		"main": [
+			"com.euvinkeel.tart.alpha.defs"
+		],
+		"click": [],
+		"drill": [
+			"com.euvinkeel.tart.alpha.defs"
+		],
+		"slide": [
+			"com.euvinkeel.tart.alpha.defs"
+		],
+		"pbkdf2": [],
+		"webtile": [
+			"com.euvinkeel.tart.alpha.defs"
+		],
+		"codeTest": [],
+		"passWhen": [],
+		"terminal": [
+			"com.euvinkeel.tart.alpha.defs"
+		],
+		"tutorial": [
+			"com.euvinkeel.tart.alpha.defs"
+		],
+		"arbitrary": [
+			"com.euvinkeel.tart.alpha.defs"
+		],
+		"encrypted": [],
+		"flashcard": [
+			"com.euvinkeel.tart.alpha.defs"
+		],
+		"visualStep": [
+			"com.euvinkeel.tart.alpha.defs"
+		],
+		"visualInput": [
+			"com.euvinkeel.tart.alpha.defs"
+		],
+		"freeResponse": [
+			"com.euvinkeel.tart.alpha.defs"
+		],
+		"multipleChoice": [
+			"com.euvinkeel.tart.alpha.defs"
+		]
+	}
+}

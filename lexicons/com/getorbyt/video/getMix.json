@@ -1,0 +1,217 @@
+{
+	"authority": "did:plc:2xrqztnmzlckb3xfuuukupso",
+	"schema": {
+		"lexicon": 1,
+		"id": "com.getorbyt.video.getMix",
+		"defs": {
+			"main": {
+				"type": "query",
+				"description": "The viewer's Your Mix, as a skeleton of post URIs to hydrate through the viewer's Bluesky AppView. It blends the viewer's personal generator, their circle (Channels they joined, Channels the people they follow are in, friends of friends) and the people they follow, and it ends: the last page has no cursor and carries `end`. A fresh Mix opens with videos sent to the viewer that they have not watched yet, each with its `send`.",
+				"parameters": {
+					"type": "params",
+					"properties": {
+						"cursor": {
+							"type": "string"
+						},
+						"reasonStyle": {
+							"type": "string",
+							"description": "Opt in to avatar-first reasons: text is an action following actorPreviews. Without this option text remains a complete sentence.",
+							"knownValues": [
+								"avatars"
+							]
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"feed"
+						],
+						"properties": {
+							"end": {
+								"type": "ref",
+								"ref": "#mixEnd"
+							},
+							"feed": {
+								"type": "array",
+								"items": {
+									"type": "ref",
+									"ref": "#mixItem"
+								}
+							},
+							"cursor": {
+								"type": "string"
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "MixUnavailable",
+						"description": "Nothing could be read for this page because a source failed. Retry the same cursor; this is not the end of the Mix."
+					}
+				]
+			},
+			"mixEnd": {
+				"type": "object",
+				"description": "The end card, on the Mix's last page. Copy is the server's; `communities` are Channels to join, best first.",
+				"required": [
+					"title",
+					"subtitle"
+				],
+				"properties": {
+					"kind": {
+						"type": "string",
+						"description": "`finished`: the viewer saw everything the Mix had. `empty`: the viewer has no circle yet, so the Mix had nothing. Clients style the card from it; an unknown value is treated as `finished`.",
+						"knownValues": [
+							"finished",
+							"empty"
+						]
+					},
+					"title": {
+						"type": "string",
+						"maxLength": 100
+					},
+					"subtitle": {
+						"type": "string",
+						"maxLength": 300
+					},
+					"communities": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "com.getorbyt.community.defs#view"
+						},
+						"maxLength": 3
+					}
+				}
+			},
+			"mixItem": {
+				"type": "object",
+				"required": [
+					"post"
+				],
+				"properties": {
+					"post": {
+						"type": "string",
+						"format": "at-uri"
+					},
+					"send": {
+						"type": "ref",
+						"description": "For a post sent to the viewer that they have not watched yet: the send, with its sender and note, so the post can show the note. Such posts lead the first page of a fresh Mix.",
+						"ref": "com.getorbyt.send.defs#sendView"
+					},
+					"reqId": {
+						"type": "string",
+						"description": "For a post from the personal generator: the generator's request ID, sent back with interactions.",
+						"maxLength": 100
+					},
+					"reason": {
+						"type": "ref",
+						"ref": "#mixReason"
+					},
+					"generator": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "The generator a personal post came from, the feed to send its interactions to."
+					},
+					"feedContext": {
+						"type": "string",
+						"description": "For a post from the personal generator: the generator's own context for it, to send back with interactions (`app.bsky.feed.sendInteractions`) so it keeps learning.",
+						"maxLength": 2000
+					}
+				}
+			},
+			"mixReason": {
+				"type": "object",
+				"description": "Why a post is in the viewer's Mix, worded by the server. When a post is there for several reasons the server sends the strongest: a send, then people the viewer follows liking it, being in its Channel, or following its author, then a Channel the viewer joined. Clients show `text` as written and may use `kind` and `community` to style or link it; an unknown kind is shown as plain text.",
+				"required": [
+					"kind",
+					"text"
+				],
+				"properties": {
+					"kind": {
+						"type": "string",
+						"knownValues": [
+							"channel",
+							"friendsChannel",
+							"friendOfFriend",
+							"sent",
+							"liked"
+						]
+					},
+					"text": {
+						"type": "string",
+						"maxLength": 200
+					},
+					"count": {
+						"type": "integer",
+						"description": "How many people the viewer follows are behind the reason; `actors` may hold fewer.",
+						"minimum": 1
+					},
+					"actors": {
+						"type": "array",
+						"description": "The people the viewer follows behind the reason, the one `text` names first: who liked it (`liked`), who is in its Channel (`friendsChannel`), or who follows its author (`friendOfFriend`).",
+						"items": {
+							"type": "string",
+							"format": "did"
+						},
+						"maxLength": 25
+					},
+					"community": {
+						"type": "string",
+						"format": "at-uri"
+					},
+					"actorPreviews": {
+						"type": "array",
+						"description": "With reasonStyle=avatars, up to three people in actors order, drawn before text. A missing portrait uses a placeholder. The full list remains in actors and count.",
+						"items": {
+							"type": "ref",
+							"ref": "#reasonActor"
+						},
+						"maxLength": 3
+					}
+				}
+			},
+			"reasonActor": {
+				"type": "object",
+				"required": [
+					"did"
+				],
+				"properties": {
+					"did": {
+						"type": "string",
+						"format": "did"
+					},
+					"avatar": {
+						"type": "string",
+						"format": "uri"
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreifr6dmxv2aqyevmfevat2ti5yv23jxagdjamaamce2z4hjuruhrhi",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"main": [
+			"com.atproto.label.defs",
+			"com.getorbyt.community.defs",
+			"com.getorbyt.send.defs"
+		],
+		"mixEnd": [
+			"com.atproto.label.defs",
+			"com.getorbyt.community.defs"
+		],
+		"mixItem": [
+			"com.getorbyt.send.defs"
+		],
+		"mixReason": [],
+		"reasonActor": []
+	}
+}

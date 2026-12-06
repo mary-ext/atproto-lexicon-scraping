@@ -1,0 +1,415 @@
+{
+	"authority": "did:plc:zmuf6p7ahfh4ly4wp4bx57hx",
+	"schema": {
+		"lexicon": 1,
+		"id": "com.nahdig.cve.nvdV2",
+		"description": "An NVD CVE API v2.0 CVE object. Record key is the CVE identifier.",
+		"defs": {
+			"main": {
+				"type": "record",
+				"description": "An NVD CVE API v2.0 CVE object, stored under the CVE identifier as the record key.",
+				"key": "any",
+				"record": {
+					"type": "object",
+					"required": [
+						"createdAt"
+					],
+					"properties": {
+						"id": {
+							"type": "string",
+							"description": "CVE identifier, for example CVE-2024-3094."
+						},
+						"cveTags": {
+							"type": "array",
+							"description": "NVD CVE tags.",
+							"items": {
+								"type": "ref",
+								"ref": "#cveTag"
+							}
+						},
+						"metrics": {
+							"type": "ref",
+							"description": "CVSS and other NVD metrics.",
+							"ref": "#metrics"
+						},
+						"dataBlob": {
+							"type": "blob",
+							"description": "Gzipped full CVE JSON for oversized records. The record is an index card; all CVE fields live in this blob.",
+							"accept": [
+								"application/gzip"
+							],
+							"maxSize": 5242880
+						},
+						"createdAt": {
+							"type": "string",
+							"format": "datetime",
+							"description": "Timestamp when this record was created."
+						},
+						"dataBytes": {
+							"type": "integer",
+							"description": "Uncompressed size of the canonical JSON in dataBlob."
+						},
+						"published": {
+							"type": "string",
+							"format": "datetime",
+							"description": "NVD publication timestamp. NVD may omit the timezone, so normalize to UTC before writing."
+						},
+						"dataSha256": {
+							"type": "string",
+							"description": "SHA-256 of the uncompressed canonical JSON in dataBlob."
+						},
+						"references": {
+							"type": "array",
+							"description": "External references for the CVE.",
+							"items": {
+								"type": "ref",
+								"ref": "#reference"
+							}
+						},
+						"vulnStatus": {
+							"type": "string",
+							"description": "NVD vulnerability status."
+						},
+						"weaknesses": {
+							"type": "array",
+							"description": "CWE weakness entries.",
+							"items": {
+								"type": "ref",
+								"ref": "#weakness"
+							}
+						},
+						"dataEncoding": {
+							"type": "string",
+							"description": "Encoding of dataBlob; currently gzip."
+						},
+						"descriptions": {
+							"type": "array",
+							"description": "Localized CVE descriptions.",
+							"items": {
+								"type": "ref",
+								"ref": "#langString"
+							}
+						},
+						"lastModified": {
+							"type": "string",
+							"format": "datetime",
+							"description": "NVD last-modified timestamp. NVD may omit the timezone, so normalize to UTC before writing."
+						},
+						"configurations": {
+							"type": "array",
+							"description": "CPE applicability configurations.",
+							"items": {
+								"type": "ref",
+								"ref": "#configuration"
+							}
+						},
+						"evaluatorImpact": {
+							"type": "string",
+							"description": "NVD evaluator impact statement, when present."
+						},
+						"evaluatorComment": {
+							"type": "string",
+							"description": "NVD evaluator comment, when present."
+						},
+						"sourceIdentifier": {
+							"type": "string",
+							"description": "NVD source identifier for the CVE."
+						},
+						"evaluatorSolution": {
+							"type": "string",
+							"description": "NVD evaluator solution, when present."
+						}
+					}
+				}
+			},
+			"node": {
+				"type": "object",
+				"description": "A configuration node. Nodes may contain cpeMatch entries or children nodes.",
+				"properties": {
+					"negate": {
+						"type": "boolean"
+					},
+					"cpeMatch": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#cpeMatch"
+						}
+					},
+					"operator": {
+						"type": "string"
+					}
+				}
+			},
+			"cveTag": {
+				"type": "object",
+				"description": "A CVE tag group from a source.",
+				"properties": {
+					"tags": {
+						"type": "array",
+						"items": {
+							"type": "string"
+						}
+					},
+					"sourceIdentifier": {
+						"type": "string"
+					}
+				}
+			},
+			"metrics": {
+				"type": "object",
+				"description": "NVD metrics grouped by CVSS version. Other metric groups pass through unmodified.",
+				"properties": {
+					"cvssMetricV2": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#cvssMetric"
+						}
+					},
+					"cvssMetricV30": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#cvssMetric"
+						}
+					},
+					"cvssMetricV31": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#cvssMetric"
+						}
+					},
+					"cvssMetricV40": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#cvssMetric"
+						}
+					}
+				}
+			},
+			"cpeMatch": {
+				"type": "object",
+				"description": "A CPE match entry.",
+				"required": [
+					"vulnerable",
+					"criteria"
+				],
+				"properties": {
+					"criteria": {
+						"type": "string"
+					},
+					"vulnerable": {
+						"type": "boolean"
+					},
+					"matchCriteriaId": {
+						"type": "string"
+					},
+					"versionEndExcluding": {
+						"type": "string"
+					},
+					"versionEndIncluding": {
+						"type": "string"
+					},
+					"versionStartExcluding": {
+						"type": "string"
+					},
+					"versionStartIncluding": {
+						"type": "string"
+					}
+				}
+			},
+			"cvssData": {
+				"type": "object",
+				"description": "CVSS scoring data. Score fields are decimal strings because atproto has no float type.",
+				"properties": {
+					"scope": {
+						"type": "string"
+					},
+					"version": {
+						"type": "string"
+					},
+					"baseScore": {
+						"type": "string",
+						"description": "CVSS base score. NVD emits a JSON float; atproto has no float type, so ingestion must encode the decimal as a string."
+					},
+					"accessVector": {
+						"type": "string"
+					},
+					"attackVector": {
+						"type": "string"
+					},
+					"baseSeverity": {
+						"type": "string"
+					},
+					"vectorString": {
+						"type": "string"
+					},
+					"authentication": {
+						"type": "string"
+					},
+					"integrityImpact": {
+						"type": "string"
+					},
+					"userInteraction": {
+						"type": "string"
+					},
+					"accessComplexity": {
+						"type": "string"
+					},
+					"attackComplexity": {
+						"type": "string"
+					},
+					"availabilityImpact": {
+						"type": "string"
+					},
+					"privilegesRequired": {
+						"type": "string"
+					},
+					"confidentialityImpact": {
+						"type": "string"
+					}
+				}
+			},
+			"weakness": {
+				"type": "object",
+				"description": "A weakness entry from a source.",
+				"properties": {
+					"type": {
+						"type": "string"
+					},
+					"source": {
+						"type": "string"
+					},
+					"description": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#langString"
+						}
+					}
+				}
+			},
+			"reference": {
+				"type": "object",
+				"description": "An external CVE reference.",
+				"required": [
+					"url"
+				],
+				"properties": {
+					"url": {
+						"type": "string"
+					},
+					"tags": {
+						"type": "array",
+						"items": {
+							"type": "string"
+						}
+					},
+					"source": {
+						"type": "string"
+					}
+				}
+			},
+			"cvssMetric": {
+				"type": "object",
+				"description": "A single CVSS metric entry.",
+				"properties": {
+					"type": {
+						"type": "string"
+					},
+					"source": {
+						"type": "string"
+					},
+					"cvssData": {
+						"type": "ref",
+						"ref": "#cvssData"
+					},
+					"acInsufInfo": {
+						"type": "boolean"
+					},
+					"impactScore": {
+						"type": "string",
+						"description": "CVSS impact score. NVD emits a JSON float; atproto has no float type, so ingestion must encode the decimal as a string."
+					},
+					"baseSeverity": {
+						"type": "string"
+					},
+					"obtainAllPrivilege": {
+						"type": "boolean"
+					},
+					"exploitabilityScore": {
+						"type": "string",
+						"description": "CVSS exploitability score. NVD emits a JSON float; atproto has no float type, so ingestion must encode the decimal as a string."
+					},
+					"obtainUserPrivilege": {
+						"type": "boolean"
+					},
+					"obtainOtherPrivilege": {
+						"type": "boolean"
+					},
+					"userInteractionRequired": {
+						"type": "boolean"
+					}
+				}
+			},
+			"langString": {
+				"type": "object",
+				"description": "A localized string value.",
+				"required": [
+					"lang",
+					"value"
+				],
+				"properties": {
+					"lang": {
+						"type": "string",
+						"description": "Language code for the value."
+					},
+					"value": {
+						"type": "string",
+						"description": "Text value."
+					}
+				}
+			},
+			"configuration": {
+				"type": "object",
+				"description": "A CPE configuration. NVD alternates between nodes and children, both of which pass through.",
+				"properties": {
+					"nodes": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#node"
+						}
+					},
+					"negate": {
+						"type": "boolean"
+					},
+					"operator": {
+						"type": "string"
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreibya4iv52iwviedrajyu2l6ulckom2wrvfhkwriakjsds6f7skmom",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"main": [],
+		"node": [],
+		"cveTag": [],
+		"metrics": [],
+		"cpeMatch": [],
+		"cvssData": [],
+		"weakness": [],
+		"reference": [],
+		"cvssMetric": [],
+		"langString": [],
+		"configuration": []
+	}
+}

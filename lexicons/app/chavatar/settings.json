@@ -1,11 +1,14 @@
 {
 	"authority": "did:web:chavatar.app",
 	"schema": {
+		"lexicon": 1,
 		"id": "app.chavatar.settings",
+		"description": "User settings for avatar rotation.",
 		"defs": {
 			"main": {
-				"key": "literal:self",
 				"type": "record",
+				"description": "Rotation configuration for a user.",
+				"key": "literal:self",
 				"record": {
 					"type": "object",
 					"required": [
@@ -17,8 +20,8 @@
 					"properties": {
 						"mode": {
 							"type": "string",
-							"maxLength": 20,
 							"description": "The default rotation mode used when a schedule does not specify its own mode.",
+							"maxLength": 20,
 							"knownValues": [
 								"sequential",
 								"random"
@@ -26,11 +29,11 @@
 						},
 						"avatars": {
 							"type": "array",
+							"description": "Backward-compatible flat list of avatar items. Used as an always-active default when schedules is absent.",
 							"items": {
-								"ref": "#avatarItem",
-								"type": "ref"
-							},
-							"description": "Backward-compatible flat list of avatar items. Used as an always-active default when schedules is absent."
+								"type": "ref",
+								"ref": "#avatarItem"
+							}
 						},
 						"enabled": {
 							"type": "boolean",
@@ -38,8 +41,8 @@
 						},
 						"interval": {
 							"type": "string",
-							"maxLength": 6,
 							"description": "The interval at which avatar rotation should occur.",
+							"maxLength": 6,
 							"knownValues": [
 								"1h",
 								"3h",
@@ -51,44 +54,44 @@
 							]
 						},
 						"geoContext": {
-							"ref": "#geoContext",
 							"type": "ref",
-							"description": "Geographic and timezone context for schedule evaluation. Required when any schedule uses time-based or solar schedules."
+							"description": "Geographic and timezone context for schedule evaluation. Required when any schedule uses time-based or solar schedules.",
+							"ref": "#geoContext"
 						},
 						"fallbackAvatarId": {
 							"type": "string",
-							"maxLength": 13,
-							"description": "TID of the avatar to display when no schedule matches the current time. Omit to skip rotation when no schedule is active."
+							"description": "TID of the avatar to display when no schedule matches the current time. Omit to skip rotation when no schedule is active.",
+							"maxLength": 13
 						}
 					}
-				},
-				"description": "Rotation configuration for a user."
+				}
 			},
 			"timing": {
 				"type": "object",
+				"description": "Activation timing for a period schedule. All fields are optional; specified conditions are evaluated with AND semantics.",
 				"properties": {
 					"ttlSec": {
 						"type": "integer",
 						"description": "Seconds after dateRange.endAt before automatically reverting to the next active schedule."
 					},
 					"dateRange": {
-						"ref": "#dateRange",
 						"type": "ref",
-						"description": "Date range condition."
+						"description": "Date range condition.",
+						"ref": "#dateRange"
 					},
 					"daysOfWeek": {
 						"type": "array",
+						"description": "Active days of week. Omit to match all days.",
 						"items": {
 							"type": "integer",
 							"description": "Day of week (0=Sunday, 6=Saturday)."
-						},
-						"description": "Active days of week. Omit to match all days."
+						}
 					}
-				},
-				"description": "Activation timing for a period schedule. All fields are optional; specified conditions are evaluated with AND semantics."
+				}
 			},
 			"dateRange": {
 				"type": "object",
+				"description": "A date range condition. The 'type' field is the discriminator.",
 				"required": [
 					"type"
 				],
@@ -127,8 +130,7 @@
 						"type": "integer",
 						"description": "Start month (1=Jan, 12=Dec). Required when type='annual'."
 					}
-				},
-				"description": "A date range condition. The 'type' field is the discriminator."
+				}
 			},
 			"avatarItem": {
 				"type": "object",
@@ -142,61 +144,62 @@
 						"maxLength": 13
 					},
 					"image": {
-						"ref": "com.atproto.repo.strongRef",
-						"type": "ref"
+						"type": "ref",
+						"ref": "com.atproto.repo.strongRef"
 					}
 				}
 			},
 			"geoContext": {
 				"type": "object",
+				"description": "Geographic and timezone context used for schedule evaluation and solar event calculation.",
 				"properties": {
 					"location": {
-						"ref": "community.lexicon.location.geo#main",
 						"type": "ref",
-						"description": "WGS84 geographic location. Required for sunrise/sunset/solar-noon time references."
+						"description": "WGS84 geographic location. Required for sunrise/sunset/solar-noon time references.",
+						"ref": "community.lexicon.location.geo#main"
 					},
 					"timezone": {
 						"type": "string",
 						"description": "IANA timezone identifier (e.g. 'Asia/Tokyo'). Required for timeWindow and daysOfWeek schedule evaluation."
 					}
-				},
-				"description": "Geographic and timezone context used for schedule evaluation and solar event calculation."
+				}
 			},
 			"timeWindow": {
 				"type": "object",
+				"description": "A time window defined by start and end time references, with its own avatar list.",
 				"required": [
 					"start",
 					"list"
 				],
 				"properties": {
 					"end": {
-						"ref": "#timeReference",
 						"type": "ref",
-						"description": "Window end time reference. Omit for open-ended windows."
+						"description": "Window end time reference. Omit for open-ended windows.",
+						"ref": "#timeReference"
 					},
 					"list": {
-						"ref": "#rotationList",
 						"type": "ref",
-						"description": "Avatar list for this window."
+						"description": "Avatar list for this window.",
+						"ref": "#rotationList"
 					},
 					"start": {
-						"ref": "#timeReference",
 						"type": "ref",
-						"description": "Window start time reference."
+						"description": "Window start time reference.",
+						"ref": "#timeReference"
 					}
-				},
-				"description": "A time window defined by start and end time references, with its own avatar list."
+				}
 			},
 			"rotationList": {
 				"type": "object",
+				"description": "An ordered list of avatar items with optional rotation mode and interval overrides.",
 				"required": [
 					"avatars"
 				],
 				"properties": {
 					"mode": {
 						"type": "string",
-						"maxLength": 20,
 						"description": "Rotation mode override. Falls back to the top-level settings.mode when absent.",
+						"maxLength": 20,
 						"knownValues": [
 							"sequential",
 							"random"
@@ -204,16 +207,16 @@
 					},
 					"avatars": {
 						"type": "array",
+						"description": "Ordered list of avatar items.",
 						"items": {
-							"ref": "#avatarItem",
-							"type": "ref"
-						},
-						"description": "Ordered list of avatar items."
+							"type": "ref",
+							"ref": "#avatarItem"
+						}
 					},
 					"interval": {
 						"type": "string",
-						"maxLength": 6,
 						"description": "Rotation interval override for this list. Falls back to the top-level settings.interval when absent. Not applicable to TimeWindow lists (which use one-shot execution at window boundaries).",
+						"maxLength": 6,
 						"knownValues": [
 							"1h",
 							"3h",
@@ -224,11 +227,11 @@
 							"1mo"
 						]
 					}
-				},
-				"description": "An ordered list of avatar items with optional rotation mode and interval overrides."
+				}
 			},
 			"timeReference": {
 				"type": "object",
+				"description": "A time reference for schedule boundaries. The 'type' field is the discriminator.",
 				"required": [
 					"type"
 				],
@@ -251,11 +254,11 @@
 						"type": "integer",
 						"description": "Offset in minutes from the solar event. Negative values are before the event. Applies to sunrise/sunset/solar-noon."
 					}
-				},
-				"description": "A time reference for schedule boundaries. The 'type' field is the discriminator."
+				}
 			},
 			"rotationSchedule": {
 				"type": "object",
+				"description": "A named rotation schedule with an optional activation condition.",
 				"required": [
 					"id",
 					"kind"
@@ -263,13 +266,13 @@
 				"properties": {
 					"id": {
 						"type": "string",
-						"maxLength": 13,
-						"description": "TID-format unique identifier for this schedule."
+						"description": "TID-format unique identifier for this schedule.",
+						"maxLength": 13
 					},
 					"kind": {
 						"type": "string",
-						"maxLength": 16,
 						"description": "Schedule kind. 'default' is always active. 'period' uses date/day-of-week timing. 'timed' uses time-of-day windows.",
+						"maxLength": 16,
 						"knownValues": [
 							"default",
 							"period",
@@ -277,39 +280,36 @@
 						]
 					},
 					"list": {
-						"ref": "#rotationList",
 						"type": "ref",
-						"description": "Avatar list for 'default' and 'period' kinds."
+						"description": "Avatar list for 'default' and 'period' kinds.",
+						"ref": "#rotationList"
 					},
 					"name": {
 						"type": "string",
-						"maxLength": 64,
-						"description": "Display name for this schedule."
+						"description": "Display name for this schedule.",
+						"maxLength": 64
 					},
 					"timing": {
-						"ref": "#timing",
 						"type": "ref",
-						"description": "Activation timing for 'period' kind. Omit to make always active within the period kind."
+						"description": "Activation timing for 'period' kind. Omit to make always active within the period kind.",
+						"ref": "#timing"
 					},
 					"windows": {
 						"type": "array",
+						"description": "Time-of-day windows for 'timed' kind. The schedule is active when the current time falls within any window.",
 						"items": {
-							"ref": "#timeWindow",
-							"type": "ref"
-						},
-						"description": "Time-of-day windows for 'timed' kind. The schedule is active when the current time falls within any window."
+							"type": "ref",
+							"ref": "#timeWindow"
+						}
 					}
-				},
-				"description": "A named rotation schedule with an optional activation condition."
+				}
 			}
 		},
-		"$type": "com.atproto.lexicon.schema",
-		"lexicon": 1,
-		"description": "User settings for avatar rotation."
+		"$type": "com.atproto.lexicon.schema"
 	},
 	"meta": {
-		"indexedAt": 1780879568479,
-		"errorAt": 1780188195828
+		"cid": "bafyreiasfgkzj2p5bqhd3d5dfyscq6oap5pkzi74id5iau5sh42nywo67e",
+		"indexedAt": 1780879568479
 	},
 	"references": {
 		"main": [

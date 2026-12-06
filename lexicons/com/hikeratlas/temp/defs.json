@@ -1,0 +1,232 @@
+{
+	"authority": "did:plc:7onixtzlmdjijmp7ympxedte",
+	"schema": {
+		"lexicon": 1,
+		"id": "com.hikeratlas.temp.defs",
+		"description": "Definitions shared by Hiker Atlas's records (https://www.hikeratlas.com). In beta: may change.",
+		"defs": {
+			"photo": {
+				"type": "object",
+				"required": [
+					"image",
+					"aspectRatio"
+				],
+				"properties": {
+					"at": {
+						"type": "ref",
+						"description": "Where it was taken, e.g. from its EXIF or its time on a track.",
+						"ref": "#point"
+					},
+					"alt": {
+						"type": "string",
+						"description": "For people who can't see the photo.",
+						"maxGraphemes": 1000
+					},
+					"image": {
+						"type": "blob",
+						"accept": [
+							"image/jpeg",
+							"image/png",
+							"image/webp"
+						],
+						"maxSize": 2000000
+					},
+					"takenAt": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"aspectRatio": {
+						"type": "ref",
+						"description": "The image's width and height, as it is displayed (after any EXIF orientation), so it can be laid out before it's fetched.",
+						"ref": "#aspectRatio"
+					}
+				}
+			},
+			"point": {
+				"type": "object",
+				"required": [
+					"lat",
+					"lon"
+				],
+				"properties": {
+					"lat": {
+						"type": "integer",
+						"description": "Microdegrees (degrees × 1,000,000)."
+					},
+					"lon": {
+						"type": "integer",
+						"description": "Microdegrees."
+					}
+				}
+			},
+			"routeKey": {
+				"type": "string",
+				"description": "A route's key (recipe v1: https://github.com/hikeratlas/route-keys): a decodable cell part and a hash of the route's line, e.g. 1E57E06gbDEBBBICDGF.tn3dBnAuR_Q. Used as a fave's record key, and to tie tracks and reviews to a route.",
+				"maxLength": 128
+			},
+			"actorView": {
+				"type": "object",
+				"description": "An account, as hikeratlas/atproto-indexer knows it.",
+				"required": [
+					"did"
+				],
+				"properties": {
+					"did": {
+						"type": "string",
+						"format": "did"
+					},
+					"pds": {
+						"type": "string",
+						"format": "uri",
+						"description": "The account's PDS: fetch blobs (photos, GPX) from it with com.atproto.sync.getBlob. Absent for an account the indexer has only just seen: resolve the DID."
+					},
+					"handle": {
+						"type": "string",
+						"format": "handle",
+						"description": "Absent when the handle doesn't resolve back to the DID."
+					}
+				}
+			},
+			"trackView": {
+				"type": "object",
+				"required": [
+					"uri",
+					"cid",
+					"author",
+					"record",
+					"indexedAt"
+				],
+				"properties": {
+					"cid": {
+						"type": "string",
+						"format": "cid"
+					},
+					"uri": {
+						"type": "string",
+						"format": "at-uri"
+					},
+					"author": {
+						"type": "ref",
+						"ref": "#actorView"
+					},
+					"record": {
+						"type": "unknown",
+						"description": "The com.hikeratlas.temp.track record."
+					},
+					"indexedAt": {
+						"type": "string",
+						"format": "datetime"
+					}
+				}
+			},
+			"reviewView": {
+				"type": "object",
+				"required": [
+					"uri",
+					"cid",
+					"author",
+					"record",
+					"indexedAt"
+				],
+				"properties": {
+					"cid": {
+						"type": "string",
+						"format": "cid"
+					},
+					"uri": {
+						"type": "string",
+						"format": "at-uri"
+					},
+					"author": {
+						"type": "ref",
+						"ref": "#actorView"
+					},
+					"record": {
+						"type": "unknown",
+						"description": "The com.hikeratlas.temp.review record."
+					},
+					"indexedAt": {
+						"type": "string",
+						"format": "datetime"
+					}
+				}
+			},
+			"routeStats": {
+				"type": "object",
+				"description": "Counts of records about a route.",
+				"required": [
+					"routeKey",
+					"faves",
+					"reviews",
+					"tracks"
+				],
+				"properties": {
+					"faves": {
+						"type": "integer",
+						"description": "Faves from accounts that have a com.hikeratlas.temp.actor.profile record.",
+						"minimum": 0
+					},
+					"tracks": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"reviews": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"routeKey": {
+						"type": "ref",
+						"ref": "#routeKey"
+					},
+					"recentTags": {
+						"type": "array",
+						"description": "Tags from reviews of hikes in the last 30 days (by hikedAt, else createdAt), the most recently reported first.",
+						"items": {
+							"type": "string",
+							"maxLength": 64
+						},
+						"maxLength": 20
+					},
+					"lastActivity": {
+						"type": "string",
+						"format": "datetime",
+						"description": "The newest fave, review or track's createdAt."
+					}
+				}
+			},
+			"aspectRatio": {
+				"type": "object",
+				"description": "Width and height, in pixels or in proportion, as app.bsky.embed.defs#aspectRatio.",
+				"required": [
+					"width",
+					"height"
+				],
+				"properties": {
+					"width": {
+						"type": "integer",
+						"minimum": 1
+					},
+					"height": {
+						"type": "integer",
+						"minimum": 1
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreicdd4ne327focu7nvd76buhb7pnwddeozw5gx4j5gttbuds5ndbza",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"photo": [],
+		"point": [],
+		"routeKey": [],
+		"actorView": [],
+		"trackView": [],
+		"reviewView": [],
+		"routeStats": [],
+		"aspectRatio": []
+	}
+}

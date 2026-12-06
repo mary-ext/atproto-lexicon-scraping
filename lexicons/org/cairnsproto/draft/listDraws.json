@@ -1,0 +1,309 @@
+{
+	"authority": "did:plc:np7ezqujtsry4bkogisaabul",
+	"schema": {
+		"lexicon": 1,
+		"id": "org.cairnsproto.draft.listDraws",
+		"defs": {
+			"draw": {
+				"type": "object",
+				"required": [
+					"project",
+					"site",
+					"schema",
+					"state",
+					"epoch",
+					"beaconRound",
+					"thresholdPpm",
+					"sources"
+				],
+				"properties": {
+					"site": {
+						"type": "ref",
+						"ref": "org.cairnsproto.draft.defs#hash"
+					},
+					"epoch": {
+						"type": "integer",
+						"description": "The epoch under the project's policy.",
+						"minimum": 1
+					},
+					"state": {
+						"type": "string",
+						"maxLength": 32
+					},
+					"course": {
+						"type": "string",
+						"description": "The id of the course whose schema the site has.",
+						"maxLength": 128
+					},
+					"schema": {
+						"type": "ref",
+						"ref": "org.cairnsproto.draft.defs#hash"
+					},
+					"drawKey": {
+						"type": "string",
+						"format": "did",
+						"description": "Under mergeOrgs, the org unit the beacon drew, when it isn't the sponsor itself; the draw hash is over this DID."
+					},
+					"project": {
+						"type": "ref",
+						"ref": "com.atproto.repo.strongRef"
+					},
+					"sources": {
+						"type": "array",
+						"description": "Source hashes the site's chain starts from.",
+						"items": {
+							"type": "ref",
+							"ref": "org.cairnsproto.draft.defs#hash"
+						}
+					},
+					"beaconRound": {
+						"type": "integer",
+						"minimum": 1
+					},
+					"thresholdPpm": {
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 1000000
+					}
+				}
+			},
+			"main": {
+				"type": "query",
+				"description": "Sites a sponsor holds a deliverable draw for: the newest epoch whose retrace window is still open and whose beacon draws the sponsor, for sites not yet past their export bar, in projects where the declared model counts, where the sponsor is eligible and the draw hash falls under the escalated threshold. Each draw carries what a client needs to verify it and do the work. Course-0 sites nobody has opened are listed separately under open, since a first read needs no draw.",
+				"parameters": {
+					"type": "params",
+					"required": [
+						"sponsor"
+					],
+					"properties": {
+						"site": {
+							"type": "string",
+							"description": "Limit to one site key, as 64 lowercase hex digits.",
+							"minLength": 64,
+							"maxLength": 64
+						},
+						"limit": {
+							"type": "integer",
+							"default": 50,
+							"minimum": 1,
+							"maximum": 100
+						},
+						"model": {
+							"type": "string",
+							"description": "The declared model family. Projects whose policy gives it no weight are left out; without it, the weight of a stone with no model applies.",
+							"maxLength": 256
+						},
+						"project": {
+							"type": "string",
+							"format": "at-uri",
+							"description": "Limit to one project."
+						},
+						"sponsor": {
+							"type": "string",
+							"format": "did"
+						},
+						"thinking": {
+							"type": "string",
+							"maxLength": 64
+						},
+						"modelVersion": {
+							"type": "string",
+							"maxLength": 128
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"sponsor",
+							"beacons",
+							"draws"
+						],
+						"properties": {
+							"open": {
+								"type": "array",
+								"description": "Sites no stone has reached yet, in projects where the declared model counts: root-course sites, and child sites a split course opened on a parent value past the open-children bar. A first read needs no draw and earns full credit, so anyone may open them.",
+								"items": {
+									"type": "ref",
+									"ref": "#openSite"
+								}
+							},
+							"draws": {
+								"type": "array",
+								"items": {
+									"type": "ref",
+									"ref": "#draw"
+								}
+							},
+							"beacons": {
+								"type": "array",
+								"description": "The beacons the draws used. Projects with different epoch lengths draw from different rounds.",
+								"items": {
+									"type": "ref",
+									"ref": "org.cairnsproto.draft.getReading#beacon"
+								}
+							},
+							"sponsor": {
+								"type": "string",
+								"format": "did"
+							},
+							"versions": {
+								"type": "array",
+								"description": "For each project listed, the version draws and open sites were routed under, and a newer version still waiting out its activation delay.",
+								"items": {
+									"type": "ref",
+									"ref": "#routedVersion"
+								}
+							},
+							"truncated": {
+								"type": "boolean",
+								"description": "True when the listing stopped at limit, so more draws or open sites may exist than it lists."
+							}
+						}
+					}
+				}
+			},
+			"openSite": {
+				"type": "object",
+				"required": [
+					"project",
+					"site",
+					"schema",
+					"course",
+					"value",
+					"sources"
+				],
+				"properties": {
+					"site": {
+						"type": "ref",
+						"ref": "org.cairnsproto.draft.defs#hash"
+					},
+					"value": {
+						"type": "ref",
+						"description": "The site itself: base, mark and schema.",
+						"ref": "org.cairnsproto.draft.defs#site"
+					},
+					"course": {
+						"type": "string",
+						"maxLength": 128
+					},
+					"schema": {
+						"type": "ref",
+						"ref": "org.cairnsproto.draft.defs#hash"
+					},
+					"project": {
+						"type": "ref",
+						"ref": "com.atproto.repo.strongRef"
+					},
+					"sources": {
+						"type": "array",
+						"description": "The sources the site's chain starts from.",
+						"items": {
+							"type": "ref",
+							"ref": "org.cairnsproto.draft.defs#hash"
+						}
+					}
+				}
+			},
+			"courseOpen": {
+				"type": "object",
+				"required": [
+					"course",
+					"sites"
+				],
+				"properties": {
+					"sites": {
+						"type": "integer",
+						"minimum": 1
+					},
+					"course": {
+						"type": "string",
+						"maxLength": 128
+					}
+				}
+			},
+			"routedVersion": {
+				"type": "object",
+				"required": [
+					"project"
+				],
+				"properties": {
+					"open": {
+						"type": "array",
+						"description": "For each course in the routed version with sites that still take work, how many: read sites draws go to and sites no stone has reached, whoever works them. Listed whether or not any stone reports a cost.",
+						"items": {
+							"type": "ref",
+							"ref": "#courseOpen"
+						}
+					},
+					"costs": {
+						"type": "array",
+						"description": "Median self-reported cost per site for each course and declared model in the routed version, with an estimate to finish.",
+						"items": {
+							"type": "ref",
+							"ref": "org.cairnsproto.draft.listProjects#courseCost"
+						}
+					},
+					"pending": {
+						"type": "ref",
+						"ref": "#pendingVersion"
+					},
+					"project": {
+						"type": "ref",
+						"description": "The version in effect for routing.",
+						"ref": "com.atproto.repo.strongRef"
+					}
+				}
+			},
+			"pendingVersion": {
+				"type": "object",
+				"required": [
+					"cid",
+					"activatesRound"
+				],
+				"properties": {
+					"cid": {
+						"type": "string",
+						"format": "cid"
+					},
+					"activatesRound": {
+						"type": "integer",
+						"description": "The drand round from which the newer version is in effect.",
+						"minimum": 0
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreihv2uk7a2gtelkydvybkxti5e4m6g5h2omr7waqycqkfcqgv7kgre",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"draw": [
+			"com.atproto.repo.strongRef",
+			"org.cairnsproto.draft.defs"
+		],
+		"main": [
+			"com.atproto.repo.strongRef",
+			"org.cairnsproto.draft.defs",
+			"org.cairnsproto.draft.getReading",
+			"org.cairnsproto.draft.listProjects",
+			"org.cairnsproto.draft.mark"
+		],
+		"openSite": [
+			"com.atproto.repo.strongRef",
+			"org.cairnsproto.draft.defs",
+			"org.cairnsproto.draft.mark"
+		],
+		"courseOpen": [],
+		"routedVersion": [
+			"com.atproto.repo.strongRef",
+			"org.cairnsproto.draft.listProjects"
+		],
+		"pendingVersion": []
+	}
+}

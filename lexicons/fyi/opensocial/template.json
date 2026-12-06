@@ -1,0 +1,462 @@
+{
+	"authority": "did:plc:2gqnilpksz2e7faj3bwvo6qc",
+	"schema": {
+		"lexicon": 1,
+		"id": "fyi.opensocial.template",
+		"defs": {
+			"main": {
+				"type": "record",
+				"description": "A template for a tab for a group's site, published by whoever made it, as it's listed: its name, what it's for, its icon, and its latest version, a fyi.opensocial.templateVersion. A site names it by URI; an agent installs it as a skill. Keyed by the template's name.",
+				"key": "any",
+				"record": {
+					"type": "object",
+					"required": [
+						"name",
+						"description",
+						"latest",
+						"createdAt"
+					],
+					"properties": {
+						"icon": {
+							"type": "string",
+							"description": "Its icon, as a square SVG, for choosing it: what's drawn in currentColor takes the colour of the text around it; a logo keeps its own colours. Shown as an image, so nothing in it runs.",
+							"maxLength": 20000
+						},
+						"name": {
+							"type": "string",
+							"description": "What a site and an agent call it: lowercase letters, digits and dashes. The same as the record key.",
+							"maxLength": 64
+						},
+						"latest": {
+							"type": "ref",
+							"description": "Its latest version: a fyi.opensocial.templateVersion in the same repo. A tab that doesn't name a version of its own is drawn from this one.",
+							"ref": "com.atproto.repo.strongRef"
+						},
+						"listed": {
+							"type": "boolean",
+							"description": "Whoever made it asks for it to be listed where people look for things to add to their group. A host lists it only while groups on it keep it, every version it has is scanned with nothing found, and nothing labels it hidden. Not listed, unless it says so."
+						},
+						"createdAt": {
+							"type": "string",
+							"format": "datetime"
+						},
+						"takenBack": {
+							"type": "array",
+							"description": "Versions whoever made them took back, by CID: no tab is brought onto one, and a tab on one goes back to the last version before it that wasn't.",
+							"items": {
+								"type": "string",
+								"format": "cid",
+								"maxLength": 128
+							},
+							"maxLength": 100
+						},
+						"updatedAt": {
+							"type": "string",
+							"format": "datetime",
+							"description": "When its latest version came out."
+						},
+						"sharedFrom": {
+							"type": "string",
+							"description": "For one shared from a group's tab, within the group or with everyone: the namespace of the tab it was shared from. Sharing that tab again to the same place puts out a new version of this one.",
+							"maxLength": 13
+						},
+						"description": {
+							"type": "string",
+							"description": "One line saying what it is and when to use it; what an agent matches a request against.",
+							"maxLength": 3000,
+							"maxGraphemes": 300
+						}
+					}
+				}
+			},
+			"entry": {
+				"type": "object",
+				"description": "A tab, as the template suggests it, without the template itself.",
+				"required": [
+					"slug"
+				],
+				"properties": {
+					"news": {
+						"type": "array",
+						"description": "Which of what its tabs read counts as something new in them.",
+						"items": {
+							"type": "ref",
+							"ref": "fyi.opensocial.site#news"
+						},
+						"maxLength": 10
+					},
+					"slug": {
+						"type": "string",
+						"maxLength": 64
+					},
+					"calls": {
+						"type": "array",
+						"description": "The methods it may call for the viewer: the host's, and an app server's, like Bluesky's.",
+						"items": {
+							"type": "string",
+							"format": "nsid"
+						},
+						"maxLength": 50
+					},
+					"reads": {
+						"type": "array",
+						"description": "How what its tabs keep reads, where only its own method knows.",
+						"items": {
+							"type": "ref",
+							"ref": "fyi.opensocial.site#reads"
+						},
+						"maxLength": 10
+					},
+					"title": {
+						"type": "string",
+						"maxLength": 640,
+						"maxGraphemes": 64
+					},
+					"labels": {
+						"type": "array",
+						"description": "Its words for what it lets people do, by record kind or method, to follow 'Lets people': 'post events'.",
+						"items": {
+							"type": "ref",
+							"ref": "#label"
+						}
+					},
+					"accepts": {
+						"type": "array",
+						"description": "Drafts its tabs take that only its page makes into what it keeps.",
+						"items": {
+							"type": "ref",
+							"ref": "fyi.opensocial.site#accept"
+						},
+						"maxLength": 10
+					},
+					"outside": {
+						"type": "ref",
+						"description": "Whether a tab of it can have a public page, and how it's made.",
+						"ref": "#outside"
+					},
+					"records": {
+						"type": "array",
+						"description": "Every kind of record it reads or writes, and where: nothing else is answered or done.",
+						"items": {
+							"type": "ref",
+							"ref": "fyi.opensocial.template#recordUse"
+						},
+						"maxLength": 60
+					},
+					"section": {
+						"type": "string",
+						"description": "Where it's offered, adding a tab: talking and writing, planning, about the group, from elsewhere, or running the group (only in the group's site); hidden, not offered.",
+						"maxLength": 32,
+						"knownValues": [
+							"talk",
+							"plan",
+							"about",
+							"elsewhere",
+							"run",
+							"hidden"
+						]
+					},
+					"summary": {
+						"type": "string",
+						"description": "One short line on what a tab of it shows, for choosing it.",
+						"maxLength": 1000,
+						"maxGraphemes": 100
+					},
+					"appviews": {
+						"type": "array",
+						"description": "The app servers it reads for the viewer, by the start of their methods' names. Bluesky's, for app.bsky, needs no naming.",
+						"items": {
+							"type": "ref",
+							"ref": "fyi.opensocial.site#appview"
+						},
+						"maxLength": 10
+					},
+					"settings": {
+						"type": "array",
+						"description": "What each tab made from it is asked, in its settings and when it's added: fields the site draws, whose answers its page reads as os.settings().",
+						"items": {
+							"type": "ref",
+							"ref": "#setting"
+						},
+						"maxLength": 12
+					},
+					"worksWith": {
+						"type": "ref",
+						"description": "The app or standard whose records it shows and writes, said where it's offered: Bluesky, standard.site. Said only when its address is the authority of a record kind it reads or writes, or a method it calls: bsky.app for app.bsky.*.",
+						"ref": "#worksWith"
+					}
+				}
+			},
+			"label": {
+				"type": "object",
+				"required": [
+					"nsid"
+				],
+				"properties": {
+					"noun": {
+						"type": "string",
+						"description": "What the records are called, shown: \"RSVPs\". Empty for records it reads only to show others, like labels.",
+						"maxLength": 300,
+						"maxGraphemes": 40
+					},
+					"nsid": {
+						"type": "string",
+						"format": "nsid",
+						"description": "A record kind it writes, or a method it calls."
+					},
+					"text": {
+						"type": "string",
+						"description": "What writing it, or calling it, lets people do: \"post events\".",
+						"maxLength": 300,
+						"maxGraphemes": 80
+					},
+					"action": {
+						"type": "string",
+						"description": "For that write alone.",
+						"maxLength": 16,
+						"knownValues": [
+							"create",
+							"update",
+							"delete"
+						]
+					}
+				}
+			},
+			"outside": {
+				"type": "object",
+				"description": "Its tabs can have a public page: its version's outside.js builds it on the host, from what's public.",
+				"properties": {
+					"path": {
+						"type": "string",
+						"description": "The address it suggests: \"/blog\".",
+						"maxLength": 200
+					},
+					"wellKnown": {
+						"type": "array",
+						"description": "Names under /.well-known/ its public page also answers, at the page's path: site.standard.publication answers /.well-known/site.standard.publication/blog.",
+						"items": {
+							"type": "string",
+							"maxLength": 100
+						},
+						"maxLength": 10
+					}
+				}
+			},
+			"setting": {
+				"type": "object",
+				"required": [
+					"key",
+					"label",
+					"type"
+				],
+				"properties": {
+					"key": {
+						"type": "string",
+						"description": "What the page reads it as: os.settings().people.",
+						"maxLength": 32
+					},
+					"new": {
+						"type": "ref",
+						"description": "For an about: a new one, made when the tab's added: a space of this type, for whoever its channel is for.",
+						"ref": "#aboutNew"
+					},
+					"help": {
+						"type": "string",
+						"maxLength": 600,
+						"maxGraphemes": 160
+					},
+					"kind": {
+						"type": "string",
+						"format": "nsid",
+						"description": "For a link, the kind of record it's to. For an about, the kind of thing: a space's type, or a record's collection."
+					},
+					"none": {
+						"type": "string",
+						"description": "For an about: what a tab about none of them shows. Without it, a tab of it must be about one.",
+						"maxLength": 640,
+						"maxGraphemes": 64
+					},
+					"type": {
+						"type": "string",
+						"description": "people: some members, or everyone in the tab's channel (the default, which follows it). choice: one of choices, the first unless another is chosen. toggle: off unless turned on. text: a line of words. link: a record anywhere on the network, of kind, given by a link to it; its at:// URI. about: which one of the group's own the tab is for, of kind (a space's type, or a record's collection), kept as the tab's about: what it may read and write follows it, and the tab goes when it does. One at most.",
+						"maxLength": 16,
+						"knownValues": [
+							"people",
+							"choice",
+							"toggle",
+							"text",
+							"link",
+							"about"
+						]
+					},
+					"label": {
+						"type": "string",
+						"maxLength": 300,
+						"maxGraphemes": 60
+					},
+					"choices": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#settingChoice"
+						},
+						"maxLength": 20
+					}
+				}
+			},
+			"aboutNew": {
+				"type": "object",
+				"description": "",
+				"required": [
+					"label",
+					"in"
+				],
+				"properties": {
+					"in": {
+						"type": "string",
+						"format": "nsid",
+						"description": "The space's type the site makes with the tab."
+					},
+					"label": {
+						"type": "string",
+						"maxLength": 300,
+						"maxGraphemes": 60
+					}
+				}
+			},
+			"writeUse": {
+				"type": "object",
+				"description": "One place a tab writes a kind of record to: as the viewer, into \"self\" or a space; or as the group, into \"group\" or a space — the group's own writes allowed by each space's grants to roles.",
+				"required": [
+					"to"
+				],
+				"properties": {
+					"as": {
+						"type": "string",
+						"default": "viewer",
+						"maxLength": 16,
+						"knownValues": [
+							"viewer",
+							"group"
+						]
+					},
+					"by": {
+						"type": "string",
+						"description": "As the group into \"group\" or the tab's own space: \"readers\" is whoever can see the tab, granted to them there, rather than the roles a space grants it to.",
+						"maxLength": 16,
+						"knownValues": [
+							"readers"
+						]
+					},
+					"to": {
+						"type": "string",
+						"description": "A place: \"self\", \"group\", or \"space:<type>\".",
+						"maxLength": 320
+					},
+					"actions": {
+						"type": "array",
+						"description": "Only these of making, changing and taking away; all of them, if none.",
+						"items": {
+							"type": "string",
+							"maxLength": 16,
+							"knownValues": [
+								"create",
+								"update",
+								"delete"
+							]
+						},
+						"maxLength": 3
+					}
+				}
+			},
+			"recordUse": {
+				"type": "object",
+				"description": "One kind of record a tab reads or writes, and where. A place is \"group\" (the group's own public repo), \"members\" (its members' public repos; read only, by members), \"everyone\" (anyone's public repo, which the host keeps whole), \"accounts\" (each named account's newest, fetched when asked; read only), \"self\" (the viewer's own public repo), or \"space:<type>\" (the group's spaces of that type, private to whoever each lets in).",
+				"required": [
+					"collection"
+				],
+				"properties": {
+					"read": {
+						"type": "array",
+						"description": "The places it reads this kind from.",
+						"items": {
+							"type": "string",
+							"maxLength": 320
+						},
+						"maxLength": 8
+					},
+					"write": {
+						"type": "array",
+						"description": "The places it writes this kind to, and as whom.",
+						"items": {
+							"type": "ref",
+							"ref": "#writeUse"
+						},
+						"maxLength": 8
+					},
+					"collection": {
+						"type": "string",
+						"format": "nsid"
+					}
+				}
+			},
+			"worksWith": {
+				"type": "object",
+				"required": [
+					"name",
+					"url"
+				],
+				"properties": {
+					"url": {
+						"type": "string",
+						"format": "uri"
+					},
+					"name": {
+						"type": "string",
+						"maxLength": 300,
+						"maxGraphemes": 40
+					}
+				}
+			},
+			"settingChoice": {
+				"type": "object",
+				"required": [
+					"value",
+					"label"
+				],
+				"properties": {
+					"label": {
+						"type": "string",
+						"maxLength": 300,
+						"maxGraphemes": 60
+					},
+					"value": {
+						"type": "string",
+						"maxLength": 64
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreiaivaby6orv6pbh6jxm6ha5h5fwe2jxzismrgcrhpma5rpnllu44e",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"main": [
+			"com.atproto.repo.strongRef"
+		],
+		"entry": [
+			"fyi.opensocial.site"
+		],
+		"label": [],
+		"outside": [],
+		"setting": [],
+		"aboutNew": [],
+		"writeUse": [],
+		"recordUse": [],
+		"worksWith": [],
+		"settingChoice": []
+	}
+}

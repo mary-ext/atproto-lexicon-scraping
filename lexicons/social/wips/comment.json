@@ -1,0 +1,94 @@
+{
+	"authority": "did:plc:sodoi37wr44i3ypdwwlqqeup",
+	"schema": {
+		"lexicon": 1,
+		"id": "social.wips.comment",
+		"description": "Comment on a wips.social update. Top-level comments omit parent; replies set parent to the immediate comment being answered. subject always points at the root update. Body may be text, ordered media, or both (application validators require at least one of non-whitespace text or known image/video media; unknown open-union media variants do not satisfy content alone). Optional rich-text facets (app.bsky.richtext.facet), langs, and labels (open union; current app policy requires selfLabels). Comments are not edited through wips.social (create/delete only) — that is App View/write policy, not a Lexicon/PDS immutability guarantee. Protocol ceilings stay generous while keeping worst-case DAG-CBOR size under the explicit budget.",
+		"defs": {
+			"main": {
+				"type": "record",
+				"description": "Native wips.social comment / reply record.",
+				"key": "tid",
+				"record": {
+					"type": "object",
+					"required": [
+						"subject",
+						"createdAt"
+					],
+					"properties": {
+						"text": {
+							"type": "string",
+							"description": "Optional comment body text. Required by application semantics when facets are present; at least one of non-whitespace text or known image/video media is required overall.",
+							"maxLength": 80000,
+							"maxGraphemes": 8000
+						},
+						"langs": {
+							"type": "array",
+							"description": "Indicates human language(s) of the comment primary text content (BCP 47).",
+							"items": {
+								"type": "string",
+								"format": "language"
+							},
+							"maxLength": 3
+						},
+						"media": {
+							"type": "array",
+							"description": "Ordered media items. May freely mix images and videos using shared social.wips.defs media objects. Same app media safety policy as updates.",
+							"items": {
+								"type": "union",
+								"refs": [
+									"social.wips.defs#image",
+									"social.wips.defs#video"
+								]
+							},
+							"maxLength": 50
+						},
+						"facets": {
+							"type": "array",
+							"description": "Rich-text annotations (mentions, links, tags) over text, using official app.bsky.richtext.facet. Application validators enforce UTF-8 codepoint-aligned byte ranges, per-facet feature caps, and http(s) link URIs. Ceiling keeps worst-case DAG-CBOR under the explicit record budget.",
+							"items": {
+								"type": "ref",
+								"ref": "app.bsky.richtext.facet"
+							},
+							"maxLength": 30
+						},
+						"labels": {
+							"type": "union",
+							"description": "Open union for forward compatibility. Current app authoring/validation requires com.atproto.label.defs#selfLabels when present; unknown variants are not treated as self-labels. External moderation labels stay out of the record.",
+							"refs": [
+								"com.atproto.label.defs#selfLabels"
+							]
+						},
+						"parent": {
+							"type": "ref",
+							"description": "When present, AT URI of the immediate parent social.wips.comment. Omitted for top-level comments.",
+							"ref": "social.wips.defs#uriRef"
+						},
+						"subject": {
+							"type": "ref",
+							"description": "AT URI of the root social.wips.update.",
+							"ref": "social.wips.defs#uriRef"
+						},
+						"createdAt": {
+							"type": "string",
+							"format": "datetime",
+							"description": "Client-declared timestamp when the comment was originally created."
+						}
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreid6feth4oqgwttspvjndziznswanbtrbmgjuqzzvdyhhwedl2g7ma",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"main": [
+			"app.bsky.richtext.facet",
+			"com.atproto.label.defs",
+			"social.wips.defs"
+		]
+	}
+}

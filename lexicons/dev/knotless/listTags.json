@@ -1,0 +1,110 @@
+{
+	"authority": "did:plc:yqsg7znbbhfmj3a2nrpnaerk",
+	"schema": {
+		"lexicon": 1,
+		"id": "dev.knotless.listTags",
+		"description": "A repository's tags.",
+		"defs": {
+			"main": {
+				"type": "query",
+				"description": "A repository's tags that name a commit, the newest commit first and the tags of one commit by name, a page at a time: follow `cursor` until it is absent. No authentication needed; asked as an account, with a service token or the pages' session cookie, a private repository it is a member of is read too, and the answer is that account's alone.",
+				"parameters": {
+					"type": "params",
+					"required": [
+						"repo"
+					],
+					"properties": {
+						"repo": {
+							"type": "string",
+							"format": "at-uri",
+							"description": "The repository's dev.knotless.repo record. Its authority may be a handle; a name the repository had before, or an owner it moved from with its agreement, finds it under the name it has now."
+						},
+						"limit": {
+							"type": "integer",
+							"default": 100,
+							"minimum": 1,
+							"maximum": 1000
+						},
+						"cursor": {
+							"type": "string",
+							"description": "How many tags the pages before held.",
+							"maxLength": 32
+						},
+						"commits": {
+							"type": "boolean",
+							"description": "Each tag's commit and its checks too, as a page of tags shows them, rather than its name alone.",
+							"default": false
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"tags"
+						],
+						"properties": {
+							"tags": {
+								"type": "array",
+								"items": {
+									"type": "ref",
+									"ref": "#tagView"
+								}
+							},
+							"cursor": {
+								"type": "string",
+								"description": "Absent on the last page."
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "NotFound",
+						"description": "No such repository, revision, path or record."
+					}
+				]
+			},
+			"tagView": {
+				"type": "object",
+				"description": "One tag.",
+				"required": [
+					"name"
+				],
+				"properties": {
+					"name": {
+						"type": "string",
+						"description": "Its short name, without `refs/tags/`."
+					},
+					"checks": {
+						"type": "array",
+						"description": "The newest run of each workflow at its commit, by the runners the repository names, when `commits` was asked.",
+						"items": {
+							"type": "ref",
+							"ref": "dev.knotless.defs#checkView"
+						}
+					},
+					"commit": {
+						"type": "ref",
+						"description": "The commit it names, an annotated tag peeled, when `commits` was asked.",
+						"ref": "dev.knotless.defs#commitView"
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreidwwauy5bxkx2dygcjrjfozzc5wcyesethuxrlw44mvsafscu2i7e",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"main": [
+			"dev.knotless.defs"
+		],
+		"tagView": [
+			"dev.knotless.defs"
+		]
+	}
+}

@@ -1,0 +1,369 @@
+{
+	"authority": "did:plc:kl7rkydjioe5qsucfce3uubx",
+	"schema": {
+		"lexicon": 1,
+		"id": "com.pimstash.stuff.event",
+		"defs": {
+			"lent": {
+				"type": "object",
+				"description": "The Thing went out on Loan.",
+				"required": [
+					"borrower"
+				],
+				"properties": {
+					"note": {
+						"type": "string",
+						"maxLength": 10000,
+						"maxGraphemes": 1000
+					},
+					"dueOn": {
+						"type": "string",
+						"format": "datetime",
+						"description": "The calendar date the Loan is due back, as a datetime at UTC midnight read in UTC."
+					},
+					"borrower": {
+						"type": "string",
+						"minLength": 1,
+						"maxLength": 1000,
+						"maxGraphemes": 100
+					}
+				}
+			},
+			"main": {
+				"type": "record",
+				"description": "An Event in a Stuff Thing's History. Its kind is its payload's type; a payload type this client does not know is kept and listed as an unknown Event. The author is the repository the record sits in, so there is no actor field.",
+				"key": "any",
+				"record": {
+					"type": "object",
+					"required": [
+						"thing",
+						"occurredAt",
+						"payload",
+						"createdAt"
+					],
+					"properties": {
+						"thing": {
+							"type": "string",
+							"format": "record-key",
+							"description": "The record key of the com.pimstash.stuff.thing, in this same Space, this Event is about."
+						},
+						"payload": {
+							"type": "union",
+							"refs": [
+								"#added",
+								"#moved",
+								"#amount",
+								"#lent",
+								"#returned",
+								"#serviced",
+								"#retired",
+								"#reinstated",
+								"#split",
+								"#inspected",
+								"#used"
+							]
+						},
+						"createdAt": {
+							"type": "string",
+							"format": "datetime"
+						},
+						"occurredAt": {
+							"type": "string",
+							"format": "datetime"
+						}
+					}
+				}
+			},
+			"used": {
+				"type": "object",
+				"description": "Usage was logged, or the counter corrected.",
+				"required": [
+					"delta",
+					"total"
+				],
+				"properties": {
+					"delta": {
+						"type": "string",
+						"description": "The change in usage; positive unless a correction, as a decimal string (\"2.375\") so it round-trips exactly.",
+						"maxLength": 64
+					},
+					"total": {
+						"type": "string",
+						"description": "Usage after, as a decimal string (\"2.375\") so it round-trips exactly.",
+						"maxLength": 64
+					},
+					"correction": {
+						"type": "boolean",
+						"description": "A direct correction of the counter; only a correction may go down."
+					}
+				}
+			},
+			"added": {
+				"type": "object",
+				"description": "The Thing came to exist.",
+				"required": [
+					"source"
+				],
+				"properties": {
+					"source": {
+						"type": "string",
+						"maxLength": 64,
+						"knownValues": [
+							"form",
+							"mcp",
+							"import",
+							"duplicate",
+							"split"
+						]
+					},
+					"fromThing": {
+						"type": "string",
+						"format": "record-key",
+						"description": "The record key of the com.pimstash.stuff.thing, in this same Space, this one was copied or split from, while it exists."
+					}
+				}
+			},
+			"moved": {
+				"type": "object",
+				"description": "The Thing moved between Locations; an absent end is no Location.",
+				"required": [],
+				"properties": {
+					"to": {
+						"type": "ref",
+						"ref": "#locationRef"
+					},
+					"from": {
+						"type": "ref",
+						"ref": "#locationRef"
+					},
+					"cause": {
+						"type": "string",
+						"maxLength": 64,
+						"knownValues": [
+							"location_deleted"
+						]
+					}
+				}
+			},
+			"split": {
+				"type": "object",
+				"description": "The Thing was split into individually tracked Things of one Kind.",
+				"required": [
+					"kind",
+					"into"
+				],
+				"properties": {
+					"into": {
+						"type": "integer",
+						"minimum": 2
+					},
+					"kind": {
+						"type": "ref",
+						"ref": "#kindRef"
+					}
+				}
+			},
+			"amount": {
+				"type": "object",
+				"description": "The Thing's amount changed.",
+				"required": [
+					"old",
+					"new"
+				],
+				"properties": {
+					"new": {
+						"type": "string",
+						"description": "The amount after, as a decimal string (\"2.375\") so it round-trips exactly.",
+						"maxLength": 64
+					},
+					"old": {
+						"type": "string",
+						"description": "The amount before, as a decimal string (\"2.375\") so it round-trips exactly.",
+						"maxLength": 64
+					}
+				}
+			},
+			"kindRef": {
+				"type": "object",
+				"description": "A Kind as it was named when the Event happened. kind is absent once that Kind is gone.",
+				"required": [
+					"name"
+				],
+				"properties": {
+					"kind": {
+						"type": "string",
+						"format": "record-key",
+						"description": "The record key of the com.pimstash.stuff.kind, in this same Space, named here."
+					},
+					"name": {
+						"type": "string",
+						"maxLength": 1000,
+						"maxGraphemes": 100
+					}
+				}
+			},
+			"retired": {
+				"type": "object",
+				"description": "The Thing left service.",
+				"required": [
+					"reason"
+				],
+				"properties": {
+					"note": {
+						"type": "string",
+						"maxLength": 10000,
+						"maxGraphemes": 1000
+					},
+					"reason": {
+						"type": "string",
+						"maxLength": 64,
+						"knownValues": [
+							"sold",
+							"donated",
+							"discarded",
+							"lost",
+							"used_up",
+							"other"
+						]
+					},
+					"borrower": {
+						"type": "string",
+						"description": "Who had it, when a lent Thing was retired; its Loan ends without a returned Event.",
+						"maxLength": 1000,
+						"maxGraphemes": 100
+					},
+					"currency": {
+						"type": "string",
+						"description": "ISO 4217 code.",
+						"minLength": 3,
+						"maxLength": 3
+					},
+					"salePriceMinor": {
+						"type": "integer",
+						"description": "For sold: what it sold for, in the currency's minor unit (cents, pence, whole yen).",
+						"minimum": 0
+					}
+				}
+			},
+			"returned": {
+				"type": "object",
+				"description": "The Thing came back from Loan.",
+				"required": [
+					"borrower"
+				],
+				"properties": {
+					"note": {
+						"type": "string",
+						"maxLength": 10000,
+						"maxGraphemes": 1000
+					},
+					"borrower": {
+						"type": "string",
+						"maxLength": 1000,
+						"maxGraphemes": 100
+					}
+				}
+			},
+			"serviced": {
+				"type": "object",
+				"description": "Service was logged.",
+				"required": [
+					"note"
+				],
+				"properties": {
+					"note": {
+						"type": "string",
+						"description": "Markdown.",
+						"maxLength": 10000,
+						"maxGraphemes": 1000
+					}
+				}
+			},
+			"inspected": {
+				"type": "object",
+				"description": "The Thing was inspected.",
+				"required": [
+					"pct"
+				],
+				"properties": {
+					"pct": {
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 100
+					},
+					"note": {
+						"type": "string",
+						"maxLength": 10000,
+						"maxGraphemes": 1000
+					},
+					"previousPct": {
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 100
+					}
+				}
+			},
+			"reinstated": {
+				"type": "object",
+				"description": "The Thing went back into service.",
+				"required": [
+					"previousReason"
+				],
+				"properties": {
+					"previousReason": {
+						"type": "string",
+						"maxLength": 64,
+						"knownValues": [
+							"sold",
+							"donated",
+							"discarded",
+							"lost",
+							"used_up",
+							"other"
+						]
+					}
+				}
+			},
+			"locationRef": {
+				"type": "object",
+				"description": "A Location as it was named when the Event happened. location is absent once that Location is gone.",
+				"required": [
+					"name"
+				],
+				"properties": {
+					"name": {
+						"type": "string",
+						"maxLength": 1000,
+						"maxGraphemes": 100
+					},
+					"location": {
+						"type": "string",
+						"format": "record-key",
+						"description": "The record key of the com.pimstash.stuff.location, in this same Space, named here."
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreibhcb3goq52o25y6a363tqxsjp5437uxpsspabq2mqko2arybqyxq",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"lent": [],
+		"main": [],
+		"used": [],
+		"added": [],
+		"moved": [],
+		"split": [],
+		"amount": [],
+		"kindRef": [],
+		"retired": [],
+		"returned": [],
+		"serviced": [],
+		"inspected": [],
+		"reinstated": [],
+		"locationRef": []
+	}
+}

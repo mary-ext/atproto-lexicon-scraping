@@ -1,0 +1,148 @@
+{
+	"authority": "did:plc:mo7vq4jbioxwafy5zkcc3eux",
+	"schema": {
+		"lexicon": 1,
+		"id": "at.happyproto.registry.publishRelease",
+		"defs": {
+			"main": {
+				"type": "procedure",
+				"description": "Publish a version of a plugin to the caller's repo. Writes a software.release.manifest carrying the artifact, the changelog as a site.standard.document when one is given, the software.release.version, and the channel named by track, moved to the new version, in that order. A record is written only once everything it points at exists, so a failure part-way leaves no dangling reference. Calling again with the same input after such a failure finishes the release rather than refusing it.",
+				"input": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"name",
+							"version",
+							"track",
+							"artifact"
+						],
+						"properties": {
+							"name": {
+								"type": "string",
+								"description": "The project's name, which is the record key of its software.release.project: 1 to 64 lowercase letters, digits and interior hyphens.",
+								"minLength": 1,
+								"maxLength": 64
+							},
+							"track": {
+								"type": "string",
+								"description": "The channel to move to the new version.",
+								"knownValues": [
+									"latest",
+									"beta",
+									"alpha"
+								]
+							},
+							"version": {
+								"type": "string",
+								"description": "A semver version without build metadata, with an optional lowercase prerelease, such as `1.2.0` or `1.2.0-beta.1`.",
+								"minLength": 1,
+								"maxLength": 64
+							},
+							"artifact": {
+								"type": "ref",
+								"description": "The plugin. Every blob it references must already be uploaded to the caller's repo.",
+								"ref": "at.happyproto.plugin.v1"
+							},
+							"changelog": {
+								"type": "string",
+								"description": "Release notes as CommonMark. The registry writes them to the caller's repo as a site.standard.document and links it from the version.",
+								"maxLength": 200000,
+								"maxGraphemes": 20000
+							},
+							"validateOnly": {
+								"type": "boolean",
+								"description": "Check the input against every rule the registry applies, and write nothing. Works without authentication, but only a signed-in call is also checked against the caller's existing records.",
+								"default": false
+							}
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"valid"
+						],
+						"properties": {
+							"valid": {
+								"type": "boolean",
+								"description": "Always true; invalid input is an error, not a result."
+							},
+							"channel": {
+								"type": "ref",
+								"description": "The software.release.channel. Absent when validateOnly was set.",
+								"ref": "at.happyproto.registry.defs#ref"
+							},
+							"resumed": {
+								"type": "boolean",
+								"description": "True when the version already existed with this artifact, so this call only finished what an earlier one started."
+							},
+							"version": {
+								"type": "ref",
+								"description": "The software.release.version. Absent when validateOnly was set.",
+								"ref": "at.happyproto.registry.defs#ref"
+							},
+							"manifest": {
+								"type": "ref",
+								"description": "The software.release.manifest. Absent when validateOnly was set.",
+								"ref": "at.happyproto.registry.defs#ref"
+							},
+							"changelog": {
+								"type": "ref",
+								"description": "The changelog's site.standard.document, when a changelog was given.",
+								"ref": "at.happyproto.registry.defs#ref"
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "AuthRequired",
+						"description": "The caller's identity could not be determined, so there is no repo to write to."
+					},
+					{
+						"name": "NotConfigured",
+						"description": "The registry has no identity configured. An operator problem, not a caller's."
+					},
+					{
+						"name": "InvalidRecord",
+						"description": "The input breaks a rule the registry applies, so it would refuse the records. The message names the field."
+					},
+					{
+						"name": "InvalidRequest",
+						"description": "The input breaks the method's lexicon, such as a field of the wrong format or past its length, and HappyView refused it before the registry saw it. The message names the field."
+					},
+					{
+						"name": "Upstream",
+						"description": "A record could not be written to the caller's repo. Records written before the failure stay, and the same call can be made again."
+					},
+					{
+						"name": "ProjectMissing",
+						"description": "The caller has no project of that name, or the registry has not indexed its at.happyproto.registry.project record. Call putProject first."
+					},
+					{
+						"name": "VersionExists",
+						"description": "That version is already published with a different artifact. A version never changes once published; publish a new one."
+					},
+					{
+						"name": "NotInstallable",
+						"description": "The project is unavailable or retired, so the channel cannot be moved to a new version."
+					}
+				]
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreiccjd6dykih6i6yj2heb6jyzceinjqv7ibyxpkqxzso5ejg3v34pq",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"main": [
+			"at.happyproto.plugin.v1",
+			"at.happyproto.registry.defs"
+		]
+	}
+}

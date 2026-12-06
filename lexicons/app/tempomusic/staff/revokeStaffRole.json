@@ -1,0 +1,70 @@
+{
+	"authority": "did:plc:pxsuqmultto34oks44m2lgxm",
+	"schema": {
+		"lexicon": 1,
+		"id": "app.tempomusic.staff.revokeStaffRole",
+		"defs": {
+			"main": {
+				"type": "procedure",
+				"description": "Mark a moderator row as revoked. The DID can no longer pass the moderator gate (latency = the moderator-cache TTL, default 30s). Requires the caller to have the `superAdmin` role. A super-admin cannot revoke themselves. Writes a `moderatorRevoked` audit row only when an active row was actually revoked. Idempotent: revoking a DID that is not currently an active moderator returns 200 with `revoked: false` and no audit row.",
+				"input": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"did"
+						],
+						"properties": {
+							"did": {
+								"type": "string",
+								"format": "did"
+							},
+							"reason": {
+								"type": "string",
+								"maxLength": 1000
+							}
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"revoked"
+						],
+						"properties": {
+							"revoked": {
+								"type": "boolean",
+								"description": "True when a previously active row was revoked. False when the DID was not an active moderator (idempotent no-op)."
+							},
+							"auditEntryId": {
+								"type": "integer",
+								"description": "Present only when revoked=true.",
+								"minimum": 1
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "Forbidden",
+						"description": "The caller is not a super-admin."
+					},
+					{
+						"name": "CannotRevokeSelf",
+						"description": "A super-admin cannot revoke their own row. Have another super-admin do it."
+					}
+				]
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreiacvcpbc72z4hslxkbrsrdkkztcguq4kcdqbmkbcuual5bekbamte",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"main": []
+	}
+}

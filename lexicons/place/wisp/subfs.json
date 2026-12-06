@@ -1,0 +1,143 @@
+{
+	"authority": "did:plc:7puq73yz2hkvbcpdhnsze2qw",
+	"schema": {
+		"lexicon": 1,
+		"id": "place.wisp.subfs",
+		"defs": {
+			"file": {
+				"type": "object",
+				"required": [
+					"type",
+					"blob"
+				],
+				"properties": {
+					"blob": {
+						"type": "blob",
+						"description": "Content blob ref",
+						"accept": [
+							"*/*"
+						],
+						"maxSize": 1000000000
+					},
+					"type": {
+						"type": "string",
+						"const": "file"
+					},
+					"base64": {
+						"type": "boolean",
+						"description": "True if blob content is base64-encoded (used to bypass PDS content sniffing)"
+					},
+					"encoding": {
+						"type": "string",
+						"description": "Content encoding (e.g., gzip for compressed files)",
+						"enum": [
+							"gzip"
+						]
+					},
+					"mimeType": {
+						"type": "string",
+						"description": "Original MIME type before compression"
+					}
+				}
+			},
+			"main": {
+				"type": "record",
+				"description": "Virtual filesystem subtree referenced by place.wisp.fs records. When a subfs entry is expanded, its root entries are merged (flattened) into the parent directory, allowing large directories to be split across multiple records while maintaining a flat structure.",
+				"record": {
+					"type": "object",
+					"required": [
+						"root",
+						"createdAt"
+					],
+					"properties": {
+						"root": {
+							"type": "ref",
+							"ref": "#directory"
+						},
+						"createdAt": {
+							"type": "string",
+							"format": "datetime"
+						},
+						"fileCount": {
+							"type": "integer",
+							"minimum": 0,
+							"maximum": 1000
+						}
+					}
+				}
+			},
+			"entry": {
+				"type": "object",
+				"required": [
+					"name",
+					"node"
+				],
+				"properties": {
+					"name": {
+						"type": "string",
+						"maxLength": 255
+					},
+					"node": {
+						"type": "union",
+						"refs": [
+							"#file",
+							"#directory",
+							"#subfs"
+						]
+					}
+				}
+			},
+			"subfs": {
+				"type": "object",
+				"required": [
+					"type",
+					"subject"
+				],
+				"properties": {
+					"type": {
+						"type": "string",
+						"const": "subfs"
+					},
+					"subject": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "AT-URI pointing to another place.wisp.subfs record for nested subtrees. When expanded, the referenced record's root entries are merged (flattened) into the parent directory, allowing recursive splitting of large directory structures."
+					}
+				}
+			},
+			"directory": {
+				"type": "object",
+				"required": [
+					"type",
+					"entries"
+				],
+				"properties": {
+					"type": {
+						"type": "string",
+						"const": "directory"
+					},
+					"entries": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#entry"
+						},
+						"maxLength": 500
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreifsunwlyfmda4v2db77wgntcx735cux2go744wjekfn334erso2h4",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"file": [],
+		"main": [],
+		"entry": [],
+		"subfs": [],
+		"directory": []
+	}
+}

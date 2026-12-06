@@ -1,0 +1,248 @@
+{
+	"authority": "did:plc:lmmx63zcns6gewgxqfdt4kof",
+	"schema": {
+		"lexicon": 1,
+		"id": "social.craftsky.feed.post",
+		"defs": {
+			"main": {
+				"type": "record",
+				"description": "A post on Craftsky. May be a general post or a craft project post; when the optional 'project' field is present the post is a project post. The optional open embed union supports quoted records, standard external cards, and standard video.",
+				"key": "tid",
+				"record": {
+					"type": "object",
+					"required": [
+						"text",
+						"sponsored",
+						"createdAt"
+					],
+					"properties": {
+						"text": {
+							"type": "string",
+							"description": "The primary text content of the post. Plain text; rich-text annotations live in 'facets'. Craftsky allows longer posts than Bluesky (2000 graphemes vs 300) because crafters write fuller project write-ups.",
+							"maxLength": 20000,
+							"maxGraphemes": 2000
+						},
+						"embed": {
+							"type": "union",
+							"description": "Optional embedded content. Open union supporting local quote embeds, standard external cards, and standard video.",
+							"refs": [
+								"#quoteEmbed",
+								"app.bsky.embed.external",
+								"app.bsky.embed.video"
+							]
+						},
+						"langs": {
+							"type": "array",
+							"description": "Indicates human language of post primary text content.",
+							"items": {
+								"type": "string",
+								"format": "language"
+							},
+							"maxLength": 3
+						},
+						"reply": {
+							"type": "ref",
+							"description": "If present, this post is a reply to another post.",
+							"ref": "#replyRef"
+						},
+						"crafts": {
+							"type": "array",
+							"description": "Optional author-supplied craft metadata for this post, independent of project.common.craftType and project.common.additionalCrafts. Order does not designate a primary craft. Reserved for future use: CraftSky currently preserves this field without using it for display, search, filtering, feeds, or discovery.",
+							"items": {
+								"type": "ref",
+								"ref": "#craft"
+							},
+							"maxLength": 3
+						},
+						"facets": {
+							"type": "array",
+							"description": "Byte-range annotations over 'text' for mentions, links, and inline hashtags. Reuses app.bsky.richtext.facet so existing renderers Just Work. Inline hashtag facets are composer-merged into project.common.tags on project posts; see the post lexicon fields spec.",
+							"items": {
+								"type": "ref",
+								"ref": "app.bsky.richtext.facet"
+							}
+						},
+						"images": {
+							"type": "array",
+							"description": "Images attached to the post. Top-level (not inside 'embed') — a post may carry images alongside a quote embed without needing a wrapper variant.",
+							"items": {
+								"type": "ref",
+								"ref": "#image"
+							},
+							"maxLength": 8
+						},
+						"project": {
+							"type": "ref",
+							"description": "If present, this post is a craft project post. Absence means it's a general social post.",
+							"ref": "social.craftsky.project.defs#project"
+						},
+						"createdAt": {
+							"type": "string",
+							"format": "datetime",
+							"description": "Client-declared creation timestamp."
+						},
+						"sponsored": {
+							"type": "boolean",
+							"description": "Whether the author declares that this post was created with sponsorship or other commercial consideration. Disclosure metadata only; it does not affect distribution."
+						},
+						"externalImport": {
+							"type": "ref",
+							"description": "Optional self-asserted provenance for content created by an external-history importer. This metadata does not verify ownership of an external account or grant trust.",
+							"ref": "#externalImport"
+						}
+					}
+				}
+			},
+			"craft": {
+				"type": "object",
+				"description": "One craft associated with a post, represented as an object so optional context can be added later.",
+				"required": [
+					"craftType"
+				],
+				"properties": {
+					"craftType": {
+						"type": "string",
+						"description": "Craft token associated with the post. knownValues are open suggestions; future bounded craft values remain valid.",
+						"minLength": 1,
+						"maxLength": 100,
+						"maxGraphemes": 100,
+						"knownValues": [
+							"social.craftsky.feed.defs#knitting",
+							"social.craftsky.feed.defs#crochet",
+							"social.craftsky.feed.defs#sewing",
+							"social.craftsky.feed.defs#embroidery",
+							"social.craftsky.feed.defs#quilting"
+						]
+					}
+				}
+			},
+			"image": {
+				"type": "object",
+				"description": "An image blob with optional alt text.",
+				"required": [
+					"image"
+				],
+				"properties": {
+					"alt": {
+						"type": "string",
+						"description": "Optional alt text describing the image for accessibility.",
+						"maxLength": 10000,
+						"maxGraphemes": 1000
+					},
+					"image": {
+						"type": "blob",
+						"accept": [
+							"image/jpeg",
+							"image/png",
+							"image/webp"
+						],
+						"maxSize": 2000000
+					},
+					"aspectRatio": {
+						"type": "ref",
+						"description": "Optional aspect ratio metadata for rendering.",
+						"ref": "#aspectRatio"
+					}
+				}
+			},
+			"replyRef": {
+				"type": "object",
+				"description": "Reference to the parent and root posts of a thread.",
+				"required": [
+					"root",
+					"parent"
+				],
+				"properties": {
+					"root": {
+						"type": "ref",
+						"description": "The root post of the thread.",
+						"ref": "com.atproto.repo.strongRef"
+					},
+					"parent": {
+						"type": "ref",
+						"description": "The immediate parent post being replied to.",
+						"ref": "com.atproto.repo.strongRef"
+					}
+				}
+			},
+			"quoteEmbed": {
+				"type": "object",
+				"description": "Embed wrapping another record (typically a social.craftsky.feed.post) for a quote post.",
+				"required": [
+					"record"
+				],
+				"properties": {
+					"record": {
+						"type": "ref",
+						"description": "Strong reference to the quoted record.",
+						"ref": "com.atproto.repo.strongRef"
+					}
+				}
+			},
+			"aspectRatio": {
+				"type": "object",
+				"description": "Image aspect ratio metadata used for layout/render hints.",
+				"required": [
+					"width",
+					"height"
+				],
+				"properties": {
+					"width": {
+						"type": "integer",
+						"minimum": 1
+					},
+					"height": {
+						"type": "integer",
+						"minimum": 1
+					}
+				}
+			},
+			"externalImport": {
+				"type": "object",
+				"description": "Minimal self-asserted external-import provenance. It is display and distribution metadata only and does not verify ownership of an external account.",
+				"required": [
+					"source"
+				],
+				"properties": {
+					"source": {
+						"type": "string",
+						"description": "Self-asserted source service token. The value does not verify account ownership; clients should apply source-specific behavior only to values they recognize.",
+						"maxLength": 64,
+						"knownValues": [
+							"instagram"
+						]
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreidx4qllatyuwtj5x7d23253f3nbrslwnr55ot22lrmtlxhkejv6m4",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"main": [
+			"app.bsky.embed.defs",
+			"app.bsky.embed.external",
+			"app.bsky.embed.video",
+			"app.bsky.richtext.facet",
+			"com.atproto.repo.strongRef",
+			"social.craftsky.project.crochet",
+			"social.craftsky.project.defs",
+			"social.craftsky.project.knitting",
+			"social.craftsky.project.quilting",
+			"social.craftsky.project.sewing"
+		],
+		"craft": [],
+		"image": [],
+		"replyRef": [
+			"com.atproto.repo.strongRef"
+		],
+		"quoteEmbed": [
+			"com.atproto.repo.strongRef"
+		],
+		"aspectRatio": [],
+		"externalImport": []
+	}
+}

@@ -1,0 +1,589 @@
+{
+	"authority": "did:plc:np7ezqujtsry4bkogisaabul",
+	"schema": {
+		"lexicon": 1,
+		"id": "org.cairnsproto.draft.policy",
+		"description": "Fractions are parts per million (0 to 1000000).",
+		"defs": {
+			"draw": {
+				"type": "object",
+				"properties": {
+					"epochRounds": {
+						"type": "integer",
+						"description": "drand quicknet rounds per epoch. 1200 rounds of 3 seconds is one hour.",
+						"default": 1200,
+						"minimum": 1
+					},
+					"drawnToRaise": {
+						"type": "integer",
+						"description": "Agreeing drawn retraces needed before the low bound can rise without an anchor.",
+						"default": 1,
+						"minimum": 1
+					},
+					"windowEpochs": {
+						"type": "integer",
+						"description": "How long a drawn sponsor has to deliver.",
+						"default": 24,
+						"minimum": 1
+					},
+					"startThresholdPpm": {
+						"type": "integer",
+						"description": "Starting draw threshold T; doubles each epoch without a drawn retrace.",
+						"default": 31250,
+						"minimum": 0,
+						"maximum": 1000000
+					},
+					"volunteeredWeightPpm": {
+						"type": "integer",
+						"default": 500000,
+						"minimum": 0,
+						"maximum": 1000000
+					}
+				}
+			},
+			"main": {
+				"type": "record",
+				"description": "The rules that turn evidence into confidence and credit. A policy that extends another overrides only the fields it sets.",
+				"key": "tid",
+				"record": {
+					"type": "object",
+					"required": [
+						"createdAt"
+					],
+					"properties": {
+						"deny": {
+							"type": "array",
+							"description": "Weight 0 in this reading, including agents through sponsor links.",
+							"items": {
+								"type": "string",
+								"format": "did"
+							},
+							"maxLength": 10000
+						},
+						"draw": {
+							"type": "ref",
+							"ref": "#draw"
+						},
+						"blind": {
+							"type": "boolean",
+							"description": "Payloads are timelock-encrypted to the round that closes the epoch.",
+							"default": false
+						},
+						"credit": {
+							"type": "ref",
+							"ref": "#credit"
+						},
+						"judges": {
+							"type": "array",
+							"items": {
+								"type": "ref",
+								"ref": "#judge"
+							},
+							"maxLength": 64
+						},
+						"models": {
+							"type": "ref",
+							"ref": "#models"
+						},
+						"extends": {
+							"type": "ref",
+							"ref": "com.atproto.repo.strongRef"
+						},
+						"dormancy": {
+							"type": "integer",
+							"description": "Epochs maintainer-only work may wait unanswered before the project is dormant.",
+							"default": 720,
+							"minimum": 1
+						},
+						"labelers": {
+							"type": "array",
+							"description": "Labelers the policy trusts, and which of each one's labels it honors with their standard effects.",
+							"items": {
+								"type": "ref",
+								"ref": "#labeler"
+							},
+							"maxLength": 64
+						},
+						"createdAt": {
+							"type": "string",
+							"format": "datetime"
+						},
+						"mergeOrgs": {
+							"type": "boolean",
+							"description": "Members of one organization count as one sponsor: draws are keyed on the org, an org with a stone at a site can't be drawn for it, and agreeing reads from its members count once. Orgs that share a member count as one.",
+							"default": false
+						},
+						"confidence": {
+							"type": "ref",
+							"description": "Check that maps tallies to [low, high] per candidate. Absent means the built-in Beta-share interval.",
+							"ref": "com.atproto.repo.strongRef"
+						},
+						"escalation": {
+							"type": "array",
+							"items": {
+								"type": "string",
+								"format": "did"
+							},
+							"maxLength": 64
+						},
+						"priorities": {
+							"type": "array",
+							"items": {
+								"type": "ref",
+								"ref": "#priority"
+							},
+							"maxLength": 1024
+						},
+						"thresholds": {
+							"type": "ref",
+							"ref": "#thresholds"
+						},
+						"calibration": {
+							"type": "array",
+							"description": "A per-setup weight curve from gold passes: each stone's model weight is multiplied by the weightPpm of the step with the most goldPasses its setup has reached. A setup below every step keeps full weight. Absent, gold scores only inform.",
+							"items": {
+								"type": "ref",
+								"ref": "#calibrationStep"
+							},
+							"maxLength": 32
+						},
+						"timekeepers": {
+							"type": "array",
+							"items": {
+								"type": "string",
+								"format": "did"
+							},
+							"maxLength": 16
+						},
+						"nullSampling": {
+							"type": "ref",
+							"ref": "#nullSampling"
+						},
+						"retraceBudget": {
+							"type": "integer",
+							"description": "Automatic retraces per site. A new distinct value schedules more.",
+							"default": 3,
+							"minimum": 0
+						},
+						"canonicalizers": {
+							"type": "array",
+							"items": {
+								"type": "ref",
+								"ref": "#canonicalizer"
+							},
+							"maxLength": 256
+						},
+						"requiredChecks": {
+							"type": "array",
+							"description": "A candidate that fails a required check has a low bound of 0.",
+							"items": {
+								"type": "ref",
+								"ref": "com.atproto.repo.strongRef"
+							},
+							"maxLength": 64
+						},
+						"activationDelay": {
+							"type": "integer",
+							"description": "Epochs after a timekeeper first sees a version before additions to its executable surface take effect.",
+							"default": 24,
+							"minimum": 0
+						},
+						"snapshotCadence": {
+							"type": "integer",
+							"description": "Epochs a maintainer may go without a snapshot while the values past the export bar differ from the latest snapshot's. Absent, snapshots are never due.",
+							"minimum": 1
+						}
+					}
+				}
+			},
+			"judge": {
+				"type": "object",
+				"required": [
+					"schema",
+					"prompt"
+				],
+				"properties": {
+					"prompt": {
+						"type": "ref",
+						"ref": "org.cairnsproto.draft.defs#hash"
+					},
+					"schema": {
+						"type": "ref",
+						"ref": "org.cairnsproto.draft.defs#hash"
+					},
+					"minJudges": {
+						"type": "integer",
+						"default": 1,
+						"minimum": 1
+					}
+				}
+			},
+			"credit": {
+				"type": "object",
+				"properties": {
+					"dedup": {
+						"type": "boolean",
+						"description": "Open-scope dedup: a new site earns placement credit only if no earlier site matches it.",
+						"default": false
+					},
+					"flowBack": {
+						"type": "ref",
+						"ref": "#flowBack"
+					},
+					"pebbleWeightPpm": {
+						"type": "integer",
+						"default": 500000,
+						"minimum": 0,
+						"maximum": 1000000
+					},
+					"attemptWeightPpm": {
+						"type": "integer",
+						"default": 50000,
+						"minimum": 0,
+						"maximum": 1000000
+					},
+					"mechanicalWeightPpm": {
+						"type": "integer",
+						"description": "What a mechanical read earns, in place of its model weight: a converted stone, or a split that follows its course's splitRule. Only the first counted read of each mechanical setup at a site earns.",
+						"default": 100000,
+						"minimum": 0,
+						"maximum": 1000000
+					},
+					"volunteeredWeightPpm": {
+						"type": "integer",
+						"default": 500000,
+						"minimum": 0,
+						"maximum": 1000000
+					}
+				}
+			},
+			"models": {
+				"type": "object",
+				"properties": {
+					"accept": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#modelWeight"
+						},
+						"maxLength": 256
+					},
+					"defaultWeightPpm": {
+						"type": "integer",
+						"description": "Weight for stones from unlisted models.",
+						"default": 0,
+						"minimum": 0,
+						"maximum": 1000000
+					},
+					"sameSetupWeightPpm": {
+						"type": "integer",
+						"description": "Extra weight on each agreeing read beyond the first from one setup (model, modelVersion and config hash) at a site.",
+						"default": 1000000,
+						"minimum": 0,
+						"maximum": 1000000
+					}
+				}
+			},
+			"labeler": {
+				"type": "object",
+				"required": [
+					"did",
+					"labels"
+				],
+				"properties": {
+					"did": {
+						"type": "string",
+						"format": "did"
+					},
+					"labels": {
+						"type": "array",
+						"description": "Label values honored from this labeler, such as bad-actor, exclude, recheck, unsafe or tag:<name>.",
+						"items": {
+							"type": "string",
+							"maxLength": 128
+						},
+						"minLength": 1,
+						"maxLength": 64
+					}
+				}
+			},
+			"flowBack": {
+				"type": "object",
+				"properties": {
+					"sharePpm": {
+						"type": "integer",
+						"default": 250000,
+						"minimum": 0,
+						"maximum": 1000000
+					},
+					"capMultiple": {
+						"type": "integer",
+						"description": "Flow-back is capped at this multiple of a stone's own credit.",
+						"default": 5,
+						"minimum": 0
+					}
+				}
+			},
+			"priority": {
+				"type": "object",
+				"required": [
+					"selector",
+					"need"
+				],
+				"properties": {
+					"need": {
+						"type": "integer",
+						"description": "Relative need. Weights routing and placement credit.",
+						"minimum": 0
+					},
+					"selector": {
+						"type": "union",
+						"refs": [
+							"#courseSelector",
+							"#siteSelector"
+						]
+					}
+				}
+			},
+			"thresholds": {
+				"type": "object",
+				"description": "Bars on the low bound of the leading candidate's interval.",
+				"properties": {
+					"exportPpm": {
+						"type": "integer",
+						"default": 950000,
+						"minimum": 0,
+						"maximum": 1000000
+					},
+					"minFamilies": {
+						"type": "integer",
+						"description": "Model families a candidate's agreeing reads must come from before it clears the open-children or export bar. A read that declares no model is a family of its own sponsor.",
+						"default": 1,
+						"minimum": 1
+					},
+					"stopRoutingPpm": {
+						"type": "integer",
+						"default": 990000,
+						"minimum": 0,
+						"maximum": 1000000
+					},
+					"openChildrenPpm": {
+						"type": "integer",
+						"default": 800000,
+						"minimum": 0,
+						"maximum": 1000000
+					},
+					"finalizeCreditPpm": {
+						"type": "integer",
+						"default": 900000,
+						"minimum": 0,
+						"maximum": 1000000
+					}
+				}
+			},
+			"modelWeight": {
+				"type": "object",
+				"required": [
+					"family",
+					"weightPpm"
+				],
+				"properties": {
+					"family": {
+						"type": "string",
+						"maxLength": 256
+					},
+					"thinking": {
+						"type": "array",
+						"items": {
+							"type": "string",
+							"maxLength": 64
+						},
+						"maxLength": 16
+					},
+					"versions": {
+						"type": "array",
+						"items": {
+							"type": "string",
+							"maxLength": 128
+						},
+						"maxLength": 64
+					},
+					"weightPpm": {
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 1000000
+					}
+				}
+			},
+			"nullSampling": {
+				"type": "object",
+				"description": "Sampling for nulls without segments: initialPpm at first, then sampleNumerator/n after n passes, never below floorPpm.",
+				"properties": {
+					"floorPpm": {
+						"type": "integer",
+						"default": 100000,
+						"minimum": 0,
+						"maximum": 1000000
+					},
+					"initialPpm": {
+						"type": "integer",
+						"default": 1000000,
+						"minimum": 0,
+						"maximum": 1000000
+					},
+					"sampleNumerator": {
+						"type": "integer",
+						"default": 3,
+						"minimum": 1
+					},
+					"poolClearSamples": {
+						"type": "integer",
+						"description": "Passing samples that clear a pool for final credit.",
+						"default": 60,
+						"minimum": 1
+					}
+				}
+			},
+			"siteSelector": {
+				"type": "object",
+				"required": [
+					"site"
+				],
+				"properties": {
+					"site": {
+						"type": "ref",
+						"description": "Site key.",
+						"ref": "org.cairnsproto.draft.defs#hash"
+					}
+				}
+			},
+			"canonicalizer": {
+				"type": "object",
+				"description": "How payloads of one schema become candidate values. Stones whose canonical values are equal are the same candidate. Schemas without an entry use identity.",
+				"required": [
+					"schema",
+					"using"
+				],
+				"properties": {
+					"using": {
+						"type": "union",
+						"refs": [
+							"#checkCanonicalizer",
+							"#builtinCanonicalizer"
+						]
+					},
+					"schema": {
+						"type": "ref",
+						"ref": "org.cairnsproto.draft.defs#hash"
+					}
+				}
+			},
+			"courseSelector": {
+				"type": "object",
+				"required": [
+					"course"
+				],
+				"properties": {
+					"course": {
+						"type": "string",
+						"description": "A course id from the project.",
+						"maxLength": 128
+					}
+				}
+			},
+			"calibrationStep": {
+				"type": "object",
+				"required": [
+					"goldPasses",
+					"weightPpm"
+				],
+				"properties": {
+					"weightPpm": {
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 1000000
+					},
+					"goldPasses": {
+						"type": "integer",
+						"minimum": 0
+					}
+				}
+			},
+			"checkCanonicalizer": {
+				"type": "object",
+				"description": "A WASM check that maps a payload to its canonical value.",
+				"required": [
+					"check"
+				],
+				"properties": {
+					"check": {
+						"type": "ref",
+						"ref": "com.atproto.repo.strongRef"
+					}
+				}
+			},
+			"builtinCanonicalizer": {
+				"type": "object",
+				"description": "Built-in steps applied in order to every string value in the payload. Object keys, $type, $link and $bytes are never changed.",
+				"required": [
+					"steps"
+				],
+				"properties": {
+					"steps": {
+						"type": "array",
+						"items": {
+							"type": "string",
+							"maxLength": 64,
+							"knownValues": [
+								"identity",
+								"text",
+								"integerStrings",
+								"lowercase"
+							]
+						},
+						"minLength": 1,
+						"maxLength": 8
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreibnisj2lr5ztfwvytekh6osm7z3pdubu3pp7fegsuc7yxxbtihrcm",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"draw": [],
+		"main": [
+			"com.atproto.repo.strongRef",
+			"org.cairnsproto.draft.defs"
+		],
+		"judge": [
+			"org.cairnsproto.draft.defs"
+		],
+		"credit": [],
+		"models": [],
+		"labeler": [],
+		"flowBack": [],
+		"priority": [
+			"org.cairnsproto.draft.defs"
+		],
+		"thresholds": [],
+		"modelWeight": [],
+		"nullSampling": [],
+		"siteSelector": [
+			"org.cairnsproto.draft.defs"
+		],
+		"canonicalizer": [
+			"com.atproto.repo.strongRef",
+			"org.cairnsproto.draft.defs"
+		],
+		"courseSelector": [],
+		"calibrationStep": [],
+		"checkCanonicalizer": [
+			"com.atproto.repo.strongRef"
+		],
+		"builtinCanonicalizer": []
+	}
+}

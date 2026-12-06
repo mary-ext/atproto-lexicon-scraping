@@ -1,0 +1,166 @@
+{
+	"authority": "did:plc:kmg2eqexpdefljft34crzesc",
+	"schema": {
+		"lexicon": 1,
+		"id": "dev.malpercio.cards.give",
+		"defs": {
+			"main": {
+				"type": "record",
+				"description": "Issuance of a single card instance or a sealed pack, written by the provider into its own repo. This record is the root of a card's provenance chain and its at-URI is the card's permanent identity. The rkey is a TID, so issuance order is implicit.",
+				"key": "tid",
+				"record": {
+					"type": "object",
+					"required": [
+						"set",
+						"recipient",
+						"givenAt",
+						"issue"
+					],
+					"properties": {
+						"set": {
+							"type": "ref",
+							"description": "The dev.malpercio.cards.set manifest this was printed from.",
+							"ref": "com.atproto.repo.strongRef"
+						},
+						"issue": {
+							"type": "union",
+							"description": "What was issued: a single card or a sealed pack.",
+							"refs": [
+								"#cardIssue",
+								"#packIssue"
+							]
+						},
+						"source": {
+							"type": "string",
+							"format": "at-uri",
+							"description": "The record that triggered issuance, e.g. the like on a pack post. For packs, the seed is derived from it."
+						},
+						"context": {
+							"type": "string",
+							"description": "Why it was issued, e.g. 'Opened from pack at://...'.",
+							"maxLength": 512
+						},
+						"givenAt": {
+							"type": "string",
+							"format": "datetime"
+						},
+						"recipient": {
+							"type": "string",
+							"format": "did",
+							"description": "The DID this give was issued to."
+						},
+						"revokedAt": {
+							"type": "string",
+							"format": "datetime",
+							"description": "Set to invalidate this give. Verifiers must treat the whole downstream chain as void."
+						}
+					}
+				}
+			},
+			"cardIssue": {
+				"type": "object",
+				"description": "A single card instance.",
+				"required": [
+					"cardId",
+					"serial",
+					"assetCid"
+				],
+				"properties": {
+					"cardId": {
+						"type": "string",
+						"maxLength": 64
+					},
+					"serial": {
+						"type": "integer",
+						"description": "1-based print number, unique per (set, cardId, variantId).",
+						"minimum": 1
+					},
+					"iconCid": {
+						"type": "string",
+						"format": "cid"
+					},
+					"assetCid": {
+						"type": "string",
+						"format": "cid",
+						"description": "Copied from the set manifest; the canonical fingerprint owner copies must match."
+					},
+					"fromPack": {
+						"type": "ref",
+						"description": "The pack give this card was opened from, if any.",
+						"ref": "com.atproto.repo.strongRef"
+					},
+					"variantId": {
+						"type": "string",
+						"maxLength": 64
+					}
+				}
+			},
+			"packIssue": {
+				"type": "object",
+				"description": "A sealed pack. Contents are drawn and reserved against supply caps at creation, committed by CID, and revealed on open.",
+				"required": [
+					"packId",
+					"cardCount",
+					"contentsCid"
+				],
+				"properties": {
+					"seed": {
+						"type": "string",
+						"description": "Revealed on open so anyone can rebuild the contents object and recompute contentsCid.",
+						"maxLength": 128
+					},
+					"packId": {
+						"type": "string",
+						"maxLength": 64
+					},
+					"serial": {
+						"type": "integer",
+						"minimum": 1
+					},
+					"assetCid": {
+						"type": "string",
+						"format": "cid"
+					},
+					"openedAt": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"produced": {
+						"type": "array",
+						"description": "The card gives minted when this pack was opened.",
+						"items": {
+							"type": "ref",
+							"ref": "com.atproto.repo.strongRef"
+						}
+					},
+					"cardCount": {
+						"type": "integer",
+						"description": "Number of card gives reserved by this pack.",
+						"minimum": 1
+					},
+					"contentsCid": {
+						"type": "string",
+						"format": "cid",
+						"description": "CID of the DAG-CBOR object {seed, cards:[{cardId, variantId?}]} drawn at creation. Proves the pull was fixed before opening."
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreih5bdtfhtqjwzmviftaojucdtbhcyzfor6wm3gehsclcdvjqxgbfa",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"main": [
+			"com.atproto.repo.strongRef"
+		],
+		"cardIssue": [
+			"com.atproto.repo.strongRef"
+		],
+		"packIssue": [
+			"com.atproto.repo.strongRef"
+		]
+	}
+}

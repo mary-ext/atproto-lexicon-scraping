@@ -1,0 +1,839 @@
+{
+	"authority": "did:plc:nyobcyqr4crkx7nisq5ts7dt",
+	"schema": {
+		"lexicon": 1,
+		"id": "uk.gdeo.learn.app",
+		"defs": {
+			"flow": {
+				"type": "object",
+				"required": [
+					"entry",
+					"rules"
+				],
+				"properties": {
+					"entry": {
+						"type": "string",
+						"enum": [
+							"reference",
+							"explorer",
+							"drill",
+							"sandbox",
+							"assess",
+							"masteryMap"
+						]
+					},
+					"rules": {
+						"type": "array",
+						"items": {
+							"type": "union",
+							"description": "ADR-0015: 천분율 지표와 개수·일수 지표는 값의 스케일이 달라 한 def에 담을 수 없다. 종전 단일 `#comparator`는 `elapsedDays > 30`(30일)을 0.03으로 읽었고 `> 2000`(2000일)은 maximum 1000에 걸려 표현 자체가 불가능했다.",
+							"refs": [
+								"#ratioComparator",
+								"#countComparator"
+							],
+							"closed": true
+						},
+						"maxLength": 32
+					}
+				}
+			},
+			"main": {
+				"type": "record",
+				"description": "도메인 학습 앱의 선언적 정의. 코드가 아니라 데이터다. ADR-0005: 필드는 닫힌 enum·비교기·레지스트리 ID만 허용한다.",
+				"key": "tid",
+				"record": {
+					"type": "object",
+					"required": [
+						"name",
+						"version",
+						"runtime",
+						"pattern",
+						"license",
+						"corpus",
+						"widgets",
+						"flow"
+					],
+					"properties": {
+						"flow": {
+							"type": "ref",
+							"ref": "#flow"
+						},
+						"name": {
+							"type": "string",
+							"description": "표시 이름. 제3자 상표를 포함하면 trademarkClearance 없이 publish 거부(ADR-0011 7항).",
+							"maxLength": 300,
+							"maxGraphemes": 100
+						},
+						"offer": {
+							"type": "string",
+							"format": "at-uri"
+						},
+						"corpus": {
+							"type": "ref",
+							"ref": "#corpus"
+						},
+						"forkOf": {
+							"type": "string",
+							"format": "at-uri",
+							"description": "포크 계보. 자기 신고 필드이므로 위조 가능하다."
+						},
+						"license": {
+							"type": "string",
+							"description": "앱 정의 자체의 라이선스(SPDX).",
+							"maxLength": 64
+						},
+						"pattern": {
+							"type": "string",
+							"description": "소스 유형 기반 템플릿. enum이므로 새 패턴은 Lexicon 개정을 요구한다.",
+							"enum": [
+								"spec-corpus",
+								"book-corpus",
+								"problem-set",
+								"text-corpus"
+							]
+						},
+						"runtime": {
+							"type": "string",
+							"description": "렌더러 최소 버전 요구.",
+							"maxLength": 32
+						},
+						"version": {
+							"type": "string",
+							"maxLength": 32
+						},
+						"widgets": {
+							"type": "array",
+							"items": {
+								"type": "union",
+								"description": "ADR-0015: 위젯 타입마다 별도 def이고 config의 필수 필드가 다르므로 닫힌 union이다. 데이터에는 `$type`이 필수이며 형식은 전체 NSID(`uk.gdeo.learn.app#drillWidget`)다 — atproto Lexicon 스펙 \"union variants must always include $type\". 종전 plain ref는 config에 required가 하나도 없어 `config: {}`를 통과시켰다(반례 확인 2026-09-10).",
+								"refs": [
+									"#referenceWidget",
+									"#explorerWidget",
+									"#drillWidget",
+									"#sandboxWidget",
+									"#assessWidget",
+									"#masteryMapWidget"
+								],
+								"closed": true
+							},
+							"minLength": 1,
+							"maxLength": 16
+						},
+						"trademarkClearance": {
+							"type": "ref",
+							"description": "제3자 상표 사용의 사전 서면 동의 근거. 없으면 상표 포함 명명 불가.",
+							"ref": "#trademarkClearance"
+						}
+					}
+				}
+			},
+			"corpus": {
+				"type": "object",
+				"description": "인제스트 대상. ADR-0011: 렌더 URL이 아니라 리비전으로 고정한다(Q39).",
+				"required": [
+					"repo",
+					"commit",
+					"rights",
+					"license",
+					"notice",
+					"attribution"
+				],
+				"properties": {
+					"repo": {
+						"type": "string",
+						"format": "uri"
+					},
+					"packs": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#packRef"
+						},
+						"maxLength": 64
+					},
+					"commit": {
+						"type": "string",
+						"description": "재현성의 근거. 렌더 사이트 URL은 빌드 커밋 정보가 없어 재빌드 불가.",
+						"minLength": 7,
+						"maxLength": 64
+					},
+					"notice": {
+						"type": "ref",
+						"ref": "#noticeRecord"
+					},
+					"rights": {
+						"type": "ref",
+						"ref": "#rightsAxes"
+					},
+					"exclude": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#excludeRule"
+						},
+						"maxLength": 200
+					},
+					"include": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#includeRule"
+						},
+						"maxLength": 200
+					},
+					"license": {
+						"type": "ref",
+						"ref": "#licenseRecord"
+					},
+					"upstream": {
+						"type": "string",
+						"format": "uri",
+						"description": "포크 원본."
+					},
+					"attribution": {
+						"type": "ref",
+						"ref": "#attribution"
+					}
+				}
+			},
+			"packRef": {
+				"type": "object",
+				"required": [
+					"ref",
+					"visibility"
+				],
+				"properties": {
+					"ref": {
+						"type": "string",
+						"format": "at-uri"
+					},
+					"visibility": {
+						"type": "string",
+						"description": "ADR-0001: public만 AppView 인덱싱 대상. gated는 미리보기 메타만.",
+						"enum": [
+							"public",
+							"gated",
+							"private"
+						]
+					}
+				}
+			},
+			"rightsAxes": {
+				"type": "object",
+				"description": "ADR-0011: 권리는 단일 라이선스 문자열이 아니라 축이다. 판정 단위는 문서다.",
+				"required": [
+					"license_id",
+					"verbatim_excerpt",
+					"derivative",
+					"commercial",
+					"copyleft"
+				],
+				"properties": {
+					"copyleft": {
+						"type": "string",
+						"enum": [
+							"none",
+							"share_alike"
+						]
+					},
+					"commercial": {
+						"type": "string",
+						"enum": [
+							"allow",
+							"deny"
+						]
+					},
+					"derivative": {
+						"type": "string",
+						"enum": [
+							"allow",
+							"deny"
+						]
+					},
+					"license_id": {
+						"type": "string",
+						"description": "unknown의 기본 동작은 link_only다(ADR-0011 3항).",
+						"enum": [
+							"CC0-1.0",
+							"CC-BY-4.0",
+							"CC-BY-SA-4.0",
+							"Apache-2.0",
+							"MIT",
+							"W3C-Software-and-Document",
+							"W3C-Document",
+							"IETF-TLP",
+							"arXiv-nonexclusive-1.0",
+							"CC-BY-NC-SA-4.0",
+							"CC-BY-NC-ND-4.0",
+							"public-domain",
+							"unknown"
+						]
+					},
+					"excerpt_limit": {
+						"type": "string",
+						"default": "none",
+						"enum": [
+							"none",
+							"ietf-one-fifth"
+						]
+					},
+					"verbatim_excerpt": {
+						"type": "string",
+						"enum": [
+							"allow",
+							"deny"
+						]
+					},
+					"notice_obligations": {
+						"type": "array",
+						"items": {
+							"type": "string",
+							"enum": [
+								"attribution",
+								"license_text",
+								"change_indication",
+								"ietf_legends",
+								"w3c_status"
+							]
+						},
+						"maxLength": 8
+					}
+				}
+			},
+			"attribution": {
+				"type": "object",
+				"description": "파일 헤더에서 기계 수집. 손으로 옮기면 과소 귀속이 된다(matrix-spec 실측: 주체 11~12개).",
+				"required": [
+					"coverage",
+					"holders"
+				],
+				"properties": {
+					"holders": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#attributionHolder"
+						},
+						"maxLength": 500
+					},
+					"coverage": {
+						"type": "ref",
+						"ref": "#attributionCoverage"
+					}
+				}
+			},
+			"drillConfig": {
+				"type": "object",
+				"description": "카드셋과 스케줄러가 없으면 복습이 성립하지 않는다.",
+				"required": [
+					"cardSet",
+					"scheduler"
+				],
+				"properties": {
+					"cardSet": {
+						"type": "string",
+						"maxLength": 300
+					},
+					"scheduler": {
+						"type": "string",
+						"description": "제약 6번: 자체 스케줄러 금지.",
+						"enum": [
+							"fsrs"
+						]
+					}
+				}
+			},
+			"drillWidget": {
+				"type": "object",
+				"description": "복습 위젯.",
+				"required": [
+					"type",
+					"config"
+				],
+				"properties": {
+					"type": {
+						"type": "string",
+						"description": "union의 `$type`과 중복이지만 const로 고정돼 불일치가 불가능하다. `flow.entry`·`then`의 enum이 이 값을 가리킨다.",
+						"const": "drill"
+					},
+					"config": {
+						"type": "ref",
+						"ref": "#drillConfig"
+					}
+				}
+			},
+			"excludeRule": {
+				"type": "object",
+				"description": "제외 사유를 닫힌 enum으로 강제한다 — 자유 문자열은 검사할 수 없다(ADR-0005).",
+				"required": [
+					"path",
+					"reason"
+				],
+				"properties": {
+					"path": {
+						"type": "string",
+						"maxLength": 500
+					},
+					"reason": {
+						"type": "string",
+						"enum": [
+							"unconfirmed_content",
+							"superseded",
+							"not_learning_material",
+							"build_artifact",
+							"rights_denied",
+							"duplicate"
+						]
+					}
+				}
+			},
+			"includeRule": {
+				"type": "object",
+				"required": [
+					"path"
+				],
+				"properties": {
+					"path": {
+						"type": "string",
+						"maxLength": 500
+					}
+				}
+			},
+			"indexConfig": {
+				"type": "object",
+				"description": "reference·explorer 공용. 색인 없이는 두 위젯 모두 렌더할 대상이 없으므로 `index`가 필수다.",
+				"required": [
+					"index"
+				],
+				"properties": {
+					"index": {
+						"type": "string",
+						"enum": [
+							"markdown",
+							"openapi",
+							"eventSchema",
+							"theoremGraph",
+							"annotatedText"
+						]
+					},
+					"groupBy": {
+						"type": "string",
+						"enum": [
+							"apiSurface",
+							"module",
+							"chapter",
+							"theorem",
+							"text",
+							"version"
+						]
+					},
+					"secondaryIndex": {
+						"type": "string",
+						"enum": [
+							"markdown",
+							"openapi",
+							"eventSchema",
+							"theoremGraph",
+							"annotatedText"
+						]
+					}
+				}
+			},
+			"assessConfig": {
+				"type": "object",
+				"description": "과제와 채점 **방식**이 필수다. `runners`(실행기)는 선택 — 루브릭 전용 평가는 실행기가 필요 없다. \"graders에 verifier가 있으면 runners가 필수\"는 조건부 제약이라 Lexicon으로 표현할 수 없다(oneOf·if/then 없음) — 저작 파이프라인이 검사한다.",
+				"required": [
+					"assignments",
+					"graders"
+				],
+				"properties": {
+					"graders": {
+						"type": "array",
+						"description": "채점 **방식**만. 실행기는 runner로 분리했다(ADR-0014) — 종전 enum이 방식과 실행기를 섞어 방식 없는 조합도 통과시켰다.",
+						"items": {
+							"type": "string",
+							"enum": [
+								"verifier",
+								"rubric"
+							]
+						},
+						"maxLength": 4
+					},
+					"runners": {
+						"type": "array",
+						"description": "채점 실행기의 레지스트리 키(NSID). 형식만 검사하고 유효성은 레지스트리가 판정한다(ADR-0014·0015).",
+						"items": {
+							"type": "string",
+							"format": "nsid",
+							"maxLength": 317
+						},
+						"maxLength": 8
+					},
+					"assignments": {
+						"type": "string",
+						"maxLength": 300
+					}
+				}
+			},
+			"assessWidget": {
+				"type": "object",
+				"description": "평가 위젯. **소스 근거 없는 순수 제안이다**(S6 RESULT, Q33).",
+				"required": [
+					"type",
+					"config"
+				],
+				"properties": {
+					"type": {
+						"type": "string",
+						"description": "union의 `$type`과 중복이지만 const로 고정돼 불일치가 불가능하다. `flow.entry`·`then`의 enum이 이 값을 가리킨다.",
+						"const": "assess"
+					},
+					"config": {
+						"type": "ref",
+						"ref": "#assessConfig"
+					}
+				}
+			},
+			"noticeRecord": {
+				"type": "object",
+				"description": "빌드 타임 검사 결과. present:true인데 textRef가 없으면 빌드 실패. [미구현] 이 조건은 Lexicon required로 표현되지 않으며 빌드 게이트가 아직 없다.",
+				"required": [
+					"present"
+				],
+				"properties": {
+					"present": {
+						"type": "boolean"
+					},
+					"textRef": {
+						"type": "blob",
+						"accept": [
+							"text/plain"
+						],
+						"maxSize": 1000000
+					}
+				}
+			},
+			"licenseRecord": {
+				"type": "object",
+				"description": "ADR-0011 6항: 계산값. 저자가 손으로 적지 않는다.",
+				"required": [
+					"spdx",
+					"perFileChecked"
+				],
+				"properties": {
+					"spdx": {
+						"type": "string",
+						"maxLength": 64
+					},
+					"textRef": {
+						"type": "blob",
+						"description": "Apache-2.0 §4(a): 라이선스 전문 사본. 링크가 아니라 동봉이다. [미구현] 스키마는 조건부 required를 표현할 수 없다. 강제는 빌드 게이트(미작성) 몫이며 현재 강제되지 않는다.",
+						"accept": [
+							"text/plain"
+						],
+						"maxSize": 1000000
+					},
+					"perFileChecked": {
+						"type": "boolean",
+						"description": "리포 단위 LICENSE 선언만 믿지 않고 파일별로 검사했는가."
+					}
+				}
+			},
+			"sandboxConfig": {
+				"type": "object",
+				"description": "실행 환경을 지목하는 레지스트리 키가 없으면 샌드박스가 없다.",
+				"required": [
+					"provider"
+				],
+				"properties": {
+					"provider": {
+						"type": "string",
+						"format": "nsid",
+						"description": "플랫폼 소유 provider 레지스트리(`uk.gdeo.learn.providerRegistry`)의 키. **enum이 아니다**(ADR-0014) — 종전 enum 3개가 첫 코스의 샌드박스 3개와 1:1 대응해 확정 제약 8번을 어겼다. **키는 NSID다**(ADR-0015) — 종전 `format: nsid-like`는 스펙 공식 목록 11종에 없는 발명값이었고 공식 검증기 동작이 미확인이었다. 제3자는 자기 도메인 권한으로 등록한다(`com.example.provider.foo`). 구문은 스키마가, 존재 여부는 레지스트리가 판정한다. maxLength 317은 NSID 전체 길이 상한(스펙, 확인일 2026-09-10). 컨테이너 이미지를 지목하지 않는다(ADR-0005).",
+						"maxLength": 317
+					}
+				}
+			},
+			"sandboxWidget": {
+				"type": "object",
+				"description": "샌드박스 위젯. **소스 근거 없는 순수 제안이다**(S6 RESULT, Q33).",
+				"required": [
+					"type",
+					"config"
+				],
+				"properties": {
+					"type": {
+						"type": "string",
+						"description": "union의 `$type`과 중복이지만 const로 고정돼 불일치가 불가능하다. `flow.entry`·`then`의 enum이 이 값을 가리킨다.",
+						"const": "sandbox"
+					},
+					"config": {
+						"type": "ref",
+						"ref": "#sandboxConfig"
+					}
+				}
+			},
+			"explorerWidget": {
+				"type": "object",
+				"description": "탐색 위젯. config 형태는 reference와 같아 같은 def을 가리킨다 — 지금 같다는 사실을 숨기지 않는다.",
+				"required": [
+					"type",
+					"config"
+				],
+				"properties": {
+					"type": {
+						"type": "string",
+						"description": "union의 `$type`과 중복이지만 const로 고정돼 불일치가 불가능하다. `flow.entry`·`then`의 enum이 이 값을 가리킨다.",
+						"const": "explorer"
+					},
+					"config": {
+						"type": "ref",
+						"ref": "#indexConfig"
+					}
+				}
+			},
+			"countComparator": {
+				"type": "object",
+				"description": "개수·일수 지표 전용. 값에 스케일이 없다 — `value: 30`은 30회 또는 30일이다.",
+				"required": [
+					"metric",
+					"op",
+					"value",
+					"then"
+				],
+				"properties": {
+					"op": {
+						"type": "string",
+						"enum": [
+							"lt",
+							"lte",
+							"gt",
+							"gte",
+							"eq",
+							"ne"
+						]
+					},
+					"then": {
+						"type": "string",
+						"enum": [
+							"reference",
+							"explorer",
+							"drill",
+							"sandbox",
+							"assess",
+							"masteryMap"
+						]
+					},
+					"value": {
+						"type": "integer",
+						"description": "스케일 없는 정수. 상한 36500은 도메인 측정이 아니라 **오타·폭주 방지용 임의 상한**이다(elapsedDays 100년치). attempts도 같은 상한을 공유한다.",
+						"minimum": 0,
+						"maximum": 36500
+					},
+					"metric": {
+						"type": "string",
+						"enum": [
+							"attempts",
+							"elapsedDays"
+						]
+					}
+				}
+			},
+			"ratioComparator": {
+				"type": "object",
+				"description": "ADR-0005: 평가기가 아니라 비교기다. 표현식 문자열을 두지 않는다. 이 def은 **비율 지표 전용**이다.",
+				"required": [
+					"metric",
+					"op",
+					"valueMilli",
+					"then"
+				],
+				"properties": {
+					"op": {
+						"type": "string",
+						"enum": [
+							"lt",
+							"lte",
+							"gt",
+							"gte",
+							"eq",
+							"ne"
+						]
+					},
+					"then": {
+						"type": "string",
+						"enum": [
+							"reference",
+							"explorer",
+							"drill",
+							"sandbox",
+							"assess",
+							"masteryMap"
+						]
+					},
+					"metric": {
+						"type": "string",
+						"enum": [
+							"mastery",
+							"retrievability"
+						]
+					},
+					"valueMilli": {
+						"type": "integer",
+						"description": "천분율(0~1000). Lexicon에 float가 없으므로 정수로 표현한다 — 0.6은 600이다. 필드명에 스케일을 박아 개수·일수와 섞이지 않게 한다.",
+						"minimum": 0,
+						"maximum": 1000
+					}
+				}
+			},
+			"referenceWidget": {
+				"type": "object",
+				"description": "참조 위젯. 코퍼스를 색인으로 훑는다.",
+				"required": [
+					"type",
+					"config"
+				],
+				"properties": {
+					"type": {
+						"type": "string",
+						"description": "union의 `$type`과 중복이지만 const로 고정돼 불일치가 불가능하다. `flow.entry`·`then`의 enum이 이 값을 가리킨다.",
+						"const": "reference"
+					},
+					"config": {
+						"type": "ref",
+						"ref": "#indexConfig"
+					}
+				}
+			},
+			"masteryMapConfig": {
+				"type": "object",
+				"description": "스킬 그래프 참조가 없으면 그릴 것이 없다.",
+				"required": [
+					"graph"
+				],
+				"properties": {
+					"graph": {
+						"type": "string",
+						"maxLength": 300
+					}
+				}
+			},
+			"masteryMapWidget": {
+				"type": "object",
+				"description": "숙달도 맵 위젯.",
+				"required": [
+					"type",
+					"config"
+				],
+				"properties": {
+					"type": {
+						"type": "string",
+						"description": "union의 `$type`과 중복이지만 const로 고정돼 불일치가 불가능하다. `flow.entry`·`then`의 enum이 이 값을 가리킨다.",
+						"const": "masteryMap"
+					},
+					"config": {
+						"type": "ref",
+						"ref": "#masteryMapConfig"
+					}
+				}
+			},
+			"attributionHolder": {
+				"type": "object",
+				"required": [
+					"name"
+				],
+				"properties": {
+					"name": {
+						"type": "string",
+						"maxLength": 200
+					},
+					"files": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"years": {
+						"type": "string",
+						"maxLength": 32
+					}
+				}
+			},
+			"trademarkClearance": {
+				"type": "object",
+				"required": [
+					"mark",
+					"grantedBy",
+					"evidenceRef"
+				],
+				"properties": {
+					"mark": {
+						"type": "string",
+						"maxLength": 100
+					},
+					"grantedAt": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"grantedBy": {
+						"type": "string",
+						"maxLength": 200
+					},
+					"evidenceRef": {
+						"type": "string",
+						"description": "사전 서면 동의의 근거 참조.",
+						"maxLength": 500
+					}
+				}
+			},
+			"attributionCoverage": {
+				"type": "object",
+				"required": [
+					"filesIngested",
+					"filesWithNotice"
+				],
+				"properties": {
+					"filesIngested": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"filesWithNotice": {
+						"type": "integer",
+						"minimum": 0
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreidy4nzoosrli5wzumwwqbbd3fepafot3mlhf5of65jnjdorzaw5pi",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"flow": [],
+		"main": [],
+		"corpus": [],
+		"packRef": [],
+		"rightsAxes": [],
+		"attribution": [],
+		"drillConfig": [],
+		"drillWidget": [],
+		"excludeRule": [],
+		"includeRule": [],
+		"indexConfig": [],
+		"assessConfig": [],
+		"assessWidget": [],
+		"noticeRecord": [],
+		"licenseRecord": [],
+		"sandboxConfig": [],
+		"sandboxWidget": [],
+		"explorerWidget": [],
+		"countComparator": [],
+		"ratioComparator": [],
+		"referenceWidget": [],
+		"masteryMapConfig": [],
+		"masteryMapWidget": [],
+		"attributionHolder": [],
+		"trademarkClearance": [],
+		"attributionCoverage": []
+	}
+}

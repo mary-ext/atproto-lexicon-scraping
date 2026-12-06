@@ -1,0 +1,82 @@
+{
+	"authority": "did:plc:yqsg7znbbhfmj3a2nrpnaerk",
+	"schema": {
+		"lexicon": 1,
+		"id": "dev.knotless.minutes",
+		"description": "The minutes a runner's steps took for one owner's public repositories, as that runner counts them.",
+		"defs": {
+			"main": {
+				"type": "record",
+				"description": "Kept in the runner's account, keyed by the owner's DID, and written again as the owner's runs end, at most every few minutes. Counts the time steps ran, not the time a run waited for a job, over the last 30 days. Private repositories' minutes are not counted here. Readers trust only a runner the repository names.",
+				"key": "any",
+				"record": {
+					"type": "object",
+					"required": [
+						"minutes",
+						"updatedAt"
+					],
+					"properties": {
+						"owner": {
+							"type": "string",
+							"format": "did",
+							"description": "The account whose repositories' runs these are."
+						},
+						"freeing": {
+							"type": "array",
+							"description": "When minutes counted now leave the 30 days, soonest first, for the days ahead that have any.",
+							"items": {
+								"type": "ref",
+								"ref": "#freeing"
+							},
+							"maxLength": 30
+						},
+						"minutes": {
+							"type": "integer",
+							"description": "The minutes their steps took in the 30 days up to `updatedAt`, rounded down.",
+							"minimum": 0
+						},
+						"allowance": {
+							"type": "integer",
+							"description": "The minutes in 30 days this runner gives the owner's runs before they go one at a time. Absent when there is no limit.",
+							"minimum": 1
+						},
+						"updatedAt": {
+							"type": "string",
+							"format": "datetime",
+							"description": "When the runner last counted."
+						}
+					}
+				}
+			},
+			"freeing": {
+				"type": "object",
+				"description": "Minutes that stop counting at a time.",
+				"required": [
+					"at",
+					"minutes"
+				],
+				"properties": {
+					"at": {
+						"type": "string",
+						"format": "datetime",
+						"description": "When they stop counting."
+					},
+					"minutes": {
+						"type": "integer",
+						"description": "How many.",
+						"minimum": 0
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreict4rciaimwaezdi56qiggcxkl67hhyfk5hvtdbmdc5bf4ewnsxea",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"main": [],
+		"freeing": []
+	}
+}

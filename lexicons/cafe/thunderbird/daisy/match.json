@@ -1,0 +1,256 @@
+{
+	"authority": "did:plc:6vxjigxrqizmbo56gojxico3",
+	"schema": {
+		"lexicon": 1,
+		"id": "cafe.thunderbird.daisy.match",
+		"description": "Daisy, a two-player dice race (one die; roll or bank; a 1 loses the turn) played with web tiles at thunderbird.cafe/webtiles/daisy/. The dice are commit-reveal: anyone can re-check a match from its record.",
+		"defs": {
+			"link": {
+				"type": "string",
+				"description": "A SHA-256 hash, as 64 lower-case hex characters.",
+				"minLength": 64,
+				"maxLength": 64
+			},
+			"main": {
+				"type": "record",
+				"description": "One player's copy of a finished Daisy match. Each player saves their own; the record key is the match id (a TID made when the commitments are exchanged, just before the coin), so the two copies share it. A player against the bot saves alone.",
+				"key": "tid",
+				"record": {
+					"type": "object",
+					"required": [
+						"matchId",
+						"seat",
+						"target",
+						"players",
+						"firstPlayer",
+						"commitments",
+						"lastReveals",
+						"turns",
+						"winner",
+						"ending",
+						"createdAt"
+					],
+					"properties": {
+						"seat": {
+							"type": "integer",
+							"description": "Which player saved this record (1 or 2, an index into players).",
+							"minimum": 1,
+							"maximum": 2
+						},
+						"house": {
+							"type": "ref",
+							"description": "The house tile that refereed the match, as pinned by both players' pages.",
+							"ref": "com.atproto.repo.strongRef"
+						},
+						"turns": {
+							"type": "array",
+							"description": "Every turn in play order.",
+							"items": {
+								"type": "ref",
+								"ref": "#turn"
+							},
+							"maxLength": 10000
+						},
+						"ending": {
+							"type": "string",
+							"knownValues": [
+								"won",
+								"forfeit"
+							]
+						},
+						"target": {
+							"type": "integer",
+							"description": "The score that wins, a house setting agreed before the coin.",
+							"minimum": 1,
+							"maximum": 1000
+						},
+						"winner": {
+							"type": "integer",
+							"minimum": 1,
+							"maximum": 2
+						},
+						"matchId": {
+							"type": "string",
+							"description": "The match id, also this record's key (a TID).",
+							"minLength": 13,
+							"maxLength": 13
+						},
+						"players": {
+							"type": "array",
+							"items": {
+								"type": "ref",
+								"ref": "#player"
+							},
+							"minLength": 2,
+							"maxLength": 2
+						},
+						"rechains": {
+							"type": "array",
+							"description": "Only when a chain ran out: the fresh chains that followed, in order.",
+							"items": {
+								"type": "ref",
+								"ref": "#rechain"
+							},
+							"maxLength": 100
+						},
+						"createdAt": {
+							"type": "string",
+							"format": "datetime"
+						},
+						"commitments": {
+							"type": "array",
+							"description": "Each player's commitment, in player order: the top of a SHA-256 hash chain made from a secret seed before the coin.",
+							"items": {
+								"type": "ref",
+								"ref": "#link"
+							},
+							"minLength": 2,
+							"maxLength": 2
+						},
+						"firstPlayer": {
+							"type": "integer",
+							"description": "Who the coin (roll 0) chose to start.",
+							"minimum": 1,
+							"maximum": 2
+						},
+						"lastReveals": {
+							"type": "array",
+							"description": "The last link each player revealed on that chain, in player order. Hashing forward from it rebuilds every earlier reveal up to the commitment, so the coin and every roll can be recomputed.",
+							"items": {
+								"type": "ref",
+								"ref": "#link"
+							},
+							"minLength": 2,
+							"maxLength": 2
+						},
+						"forfeitReason": {
+							"type": "string",
+							"description": "Only for a forfeit: the loser let the turn timer run out, was away too long, or didn't reveal their link for a roll.",
+							"knownValues": [
+								"turn-timeout",
+								"away",
+								"no-reveal"
+							]
+						}
+					}
+				}
+			},
+			"turn": {
+				"type": "object",
+				"required": [
+					"player",
+					"rolls",
+					"end"
+				],
+				"properties": {
+					"end": {
+						"type": "string",
+						"description": "bank: the turn's points were kept; bust: a 1 lost them; win: the target was reached; forfeit: the match ended here by forfeit.",
+						"knownValues": [
+							"bank",
+							"bust",
+							"win",
+							"forfeit"
+						]
+					},
+					"rolls": {
+						"type": "array",
+						"description": "Every roll of the turn, in order.",
+						"items": {
+							"type": "integer",
+							"minimum": 1,
+							"maximum": 6
+						},
+						"maxLength": 10000
+					},
+					"player": {
+						"type": "integer",
+						"minimum": 1,
+						"maximum": 2
+					}
+				}
+			},
+			"player": {
+				"type": "object",
+				"required": [
+					"did",
+					"handle",
+					"glaze"
+				],
+				"properties": {
+					"bot": {
+						"type": "boolean",
+						"description": "True when this seat was played by the table's bot."
+					},
+					"did": {
+						"type": "string",
+						"format": "did"
+					},
+					"glaze": {
+						"type": "string",
+						"knownValues": [
+							"bone",
+							"jade",
+							"midnight",
+							"glow",
+							"brick",
+							"marigold"
+						]
+					},
+					"handle": {
+						"type": "string",
+						"format": "handle",
+						"description": "The handle at the time of the match, for display; the did is what counts."
+					}
+				}
+			},
+			"rechain": {
+				"type": "object",
+				"required": [
+					"fromRoll",
+					"commitments",
+					"lastReveals"
+				],
+				"properties": {
+					"fromRoll": {
+						"type": "integer",
+						"description": "The first roll this chain was used for (the coin is roll 0).",
+						"minimum": 1
+					},
+					"commitments": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#link"
+						},
+						"minLength": 2,
+						"maxLength": 2
+					},
+					"lastReveals": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#link"
+						},
+						"minLength": 2,
+						"maxLength": 2
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreiehibvkjp4wtezkfxgfmfzsqwiupb7csqecslw5vvz3ocnbk76h2q",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"link": [],
+		"main": [
+			"com.atproto.repo.strongRef"
+		],
+		"turn": [],
+		"player": [],
+		"rechain": []
+	}
+}

@@ -1,0 +1,873 @@
+{
+	"authority": "did:plc:4tr5dqti7nmu6g2czpthntak",
+	"schema": {
+		"lexicon": 1,
+		"id": "site.mochott.layout",
+		"revision": 5,
+		"description": "A block-based page layout. Renders the home of a mochott profile or of a minisite.",
+		"defs": {
+			"hero": {
+				"type": "object",
+				"description": "A large image with a heading, a short text and a button over it. Without an image the accent colour is drawn instead.",
+				"required": [
+					"heading"
+				],
+				"properties": {
+					"text": {
+						"type": "string",
+						"maxLength": 900,
+						"maxGraphemes": 300
+					},
+					"align": {
+						"type": "string",
+						"default": "left",
+						"maxLength": 64,
+						"knownValues": [
+							"left",
+							"center"
+						]
+					},
+					"image": {
+						"type": "blob",
+						"accept": [
+							"image/png",
+							"image/jpeg",
+							"image/webp",
+							"image/gif"
+						],
+						"maxSize": 1000000
+					},
+					"heading": {
+						"type": "string",
+						"maxLength": 300,
+						"maxGraphemes": 100
+					},
+					"buttonUri": {
+						"type": "string",
+						"format": "uri",
+						"description": "An http(s) URL. Renderers must ignore any other scheme.",
+						"maxLength": 2048
+					},
+					"buttonLabel": {
+						"type": "string",
+						"description": "Shown only together with buttonUri.",
+						"maxLength": 150,
+						"maxGraphemes": 50
+					}
+				}
+			},
+			"main": {
+				"type": "record",
+				"description": "Layout of one page. One account has one layout per page: the record key is 'self' for the account's profile home, and equals the minisite record's key for that minisite's home. Other keys are reserved for additional pages. The subject must be a record in the same repository; layouts pointing at another account's records are ignored. A minisite's home only shows blocks about that minisite: renderers skip archive, tagList and seriesList blocks on it, and the tag, series and minisite filters of article lists.",
+				"key": "any",
+				"record": {
+					"type": "object",
+					"required": [
+						"subject",
+						"sections",
+						"createdAt"
+					],
+					"properties": {
+						"theme": {
+							"type": "ref",
+							"ref": "#theme"
+						},
+						"header": {
+							"type": "ref",
+							"ref": "#header"
+						},
+						"subject": {
+							"type": "string",
+							"format": "at-uri",
+							"description": "The page this layout renders: the account's own site.mochott.profile or site.mochott.minisite record."
+						},
+						"sections": {
+							"type": "array",
+							"description": "Sections from top to bottom, below the page header.",
+							"items": {
+								"type": "union",
+								"refs": [
+									"#tileSection",
+									"#flowSection"
+								]
+							},
+							"maxLength": 20
+						},
+						"createdAt": {
+							"type": "string",
+							"format": "datetime"
+						},
+						"updatedAt": {
+							"type": "string",
+							"format": "datetime"
+						}
+					}
+				}
+			},
+			"text": {
+				"type": "object",
+				"required": [
+					"content"
+				],
+				"properties": {
+					"content": {
+						"type": "ref",
+						"ref": "site.mochott.article#tiptapDocument"
+					}
+				}
+			},
+			"embed": {
+				"type": "object",
+				"description": "Embedded media. Only providers on the renderer's allowlist are shown, and the player loads on click.",
+				"required": [
+					"uri"
+				],
+				"properties": {
+					"uri": {
+						"type": "string",
+						"format": "uri"
+					}
+				}
+			},
+			"image": {
+				"type": "object",
+				"required": [
+					"image",
+					"alt"
+				],
+				"properties": {
+					"alt": {
+						"type": "string",
+						"description": "Alternative text. May be empty for a purely decorative image.",
+						"maxLength": 10000,
+						"maxGraphemes": 1000
+					},
+					"image": {
+						"type": "blob",
+						"accept": [
+							"image/png",
+							"image/jpeg",
+							"image/webp",
+							"image/gif"
+						],
+						"maxSize": 1000000
+					},
+					"caption": {
+						"type": "string",
+						"maxLength": 3000,
+						"maxGraphemes": 300
+					},
+					"aspectRatio": {
+						"type": "ref",
+						"ref": "#aspectRatio"
+					}
+				}
+			},
+			"theme": {
+				"type": "object",
+				"properties": {
+					"preset": {
+						"type": "string",
+						"description": "Color and typeface preset. Unknown values fall back to 'standard'.",
+						"maxLength": 64,
+						"knownValues": [
+							"standard",
+							"wakaba",
+							"yoru"
+						]
+					},
+					"cardStyle": {
+						"type": "string",
+						"maxLength": 64,
+						"knownValues": [
+							"soft",
+							"outline",
+							"flat"
+						]
+					}
+				}
+			},
+			"header": {
+				"type": "object",
+				"description": "How the page header is drawn: the subject's name, description, icon, cover image and links. The header always comes first and is not part of the sections; what it shows is the subject's own record. Only the profile home uses it; a minisite draws its own header.",
+				"properties": {
+					"links": {
+						"type": "string",
+						"description": "How the subject's social links are shown. Unknown values fall back to 'buttons'.",
+						"default": "buttons",
+						"maxLength": 64,
+						"knownValues": [
+							"buttons",
+							"icons",
+							"text",
+							"hidden"
+						]
+					},
+					"style": {
+						"type": "string",
+						"description": "'standard' puts the icon beside the name, 'center' stacks them centred, 'cover' draws a large cover image with the icon over its edge. Unknown values fall back to 'standard'.",
+						"default": "standard",
+						"maxLength": 64,
+						"knownValues": [
+							"standard",
+							"center",
+							"cover"
+						]
+					},
+					"showDescription": {
+						"type": "boolean",
+						"default": true
+					}
+				}
+			},
+			"record": {
+				"type": "object",
+				"description": "Card for an AT Protocol record, drawn by a renderer chosen from the record's collection (e.g. sh.tangled.repo). Collections without a renderer are skipped.",
+				"required": [
+					"uri"
+				],
+				"properties": {
+					"uri": {
+						"type": "string",
+						"format": "at-uri"
+					},
+					"title": {
+						"type": "string",
+						"description": "The record's name as it was when placed (for sh.tangled.repo, its name or record key). Refreshed when the page is published.",
+						"maxLength": 600,
+						"maxGraphemes": 200
+					},
+					"description": {
+						"type": "string",
+						"description": "The record's description as it was when placed. Refreshed when the page is published.",
+						"maxLength": 3000,
+						"maxGraphemes": 1000
+					}
+				}
+			},
+			"spacer": {
+				"type": "object",
+				"description": "Empty cell used to leave a gap in a tile section.",
+				"properties": {}
+			},
+			"archive": {
+				"type": "object",
+				"description": "Post counts per month, by publish date in Japan time.",
+				"properties": {
+					"view": {
+						"type": "string",
+						"default": "year",
+						"maxLength": 64,
+						"knownValues": [
+							"year",
+							"month"
+						]
+					},
+					"weekStart": {
+						"type": "string",
+						"default": "monday",
+						"maxLength": 64,
+						"knownValues": [
+							"monday",
+							"sunday"
+						]
+					}
+				}
+			},
+			"gallery": {
+				"type": "object",
+				"description": "Several images shown together.",
+				"required": [
+					"images"
+				],
+				"properties": {
+					"view": {
+						"type": "string",
+						"description": "'grid' lays the images out in a grid, 'scroll' in one row to scroll sideways, 'slides' one at a time. Unknown values fall back to 'grid'.",
+						"default": "grid",
+						"maxLength": 64,
+						"knownValues": [
+							"grid",
+							"scroll",
+							"slides"
+						]
+					},
+					"images": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#galleryImage"
+						},
+						"minLength": 1,
+						"maxLength": 20
+					}
+				}
+			},
+			"heading": {
+				"type": "object",
+				"required": [
+					"text"
+				],
+				"properties": {
+					"text": {
+						"type": "string",
+						"maxLength": 300,
+						"maxGraphemes": 100
+					},
+					"level": {
+						"type": "integer",
+						"default": 2,
+						"minimum": 2,
+						"maximum": 3
+					}
+				}
+			},
+			"tagList": {
+				"type": "object",
+				"properties": {
+					"limit": {
+						"type": "integer",
+						"default": 10,
+						"minimum": 1,
+						"maximum": 30
+					}
+				}
+			},
+			"flowItem": {
+				"type": "object",
+				"required": [
+					"id",
+					"block"
+				],
+				"properties": {
+					"id": {
+						"type": "string",
+						"maxLength": 16
+					},
+					"block": {
+						"type": "union",
+						"refs": [
+							"#text",
+							"#heading",
+							"#articleList",
+							"#otherServices",
+							"#customBlock",
+							"#pinnedArticle",
+							"#archive",
+							"#tagList",
+							"#seriesList",
+							"#minisiteCard",
+							"#linkCard",
+							"#linkButton",
+							"#image",
+							"#gallery",
+							"#hero",
+							"#socialLinks",
+							"#record",
+							"#embed",
+							"#blueskyPosts"
+						]
+					},
+					"background": {
+						"type": "ref",
+						"ref": "#background"
+					},
+					"hideOnMobile": {
+						"type": "boolean"
+					}
+				}
+			},
+			"linkCard": {
+				"type": "object",
+				"description": "Card for an external page. The OGP fields are a snapshot taken when the card was edited; viewers never trigger a fetch.",
+				"required": [
+					"uri"
+				],
+				"properties": {
+					"uri": {
+						"type": "string",
+						"format": "uri"
+					},
+					"thumb": {
+						"type": "blob",
+						"accept": [
+							"image/png",
+							"image/jpeg",
+							"image/webp"
+						],
+						"maxSize": 1000000
+					},
+					"title": {
+						"type": "string",
+						"maxLength": 3000,
+						"maxGraphemes": 300
+					},
+					"description": {
+						"type": "string",
+						"maxLength": 10000,
+						"maxGraphemes": 1000
+					}
+				}
+			},
+			"tileItem": {
+				"type": "object",
+				"required": [
+					"id",
+					"size",
+					"block"
+				],
+				"properties": {
+					"id": {
+						"type": "string",
+						"maxLength": 16
+					},
+					"size": {
+						"type": "string",
+						"description": "Width x height in cells. A tile wider than its grid (the section's columns on desktop, 2 on mobile) takes the full width and keeps its shape. A size the block does not support is replaced by the block's first supported size.",
+						"maxLength": 8,
+						"knownValues": [
+							"1x1",
+							"2x1",
+							"1x2",
+							"2x2",
+							"4x1",
+							"4x2"
+						]
+					},
+					"block": {
+						"type": "union",
+						"refs": [
+							"#pinnedArticle",
+							"#archive",
+							"#tagList",
+							"#seriesList",
+							"#minisiteCard",
+							"#linkCard",
+							"#linkButton",
+							"#image",
+							"#gallery",
+							"#hero",
+							"#socialLinks",
+							"#spacer",
+							"#record",
+							"#embed",
+							"#blueskyPosts"
+						]
+					},
+					"background": {
+						"type": "ref",
+						"ref": "#background"
+					},
+					"hideOnMobile": {
+						"type": "boolean"
+					}
+				}
+			},
+			"tagFilter": {
+				"type": "object",
+				"required": [
+					"tag"
+				],
+				"properties": {
+					"tag": {
+						"type": "string",
+						"maxLength": 640,
+						"maxGraphemes": 64
+					}
+				}
+			},
+			"background": {
+				"type": "string",
+				"description": "Theme color token. Never a raw color, so every theme keeps its contrast.",
+				"maxLength": 64,
+				"knownValues": [
+					"none",
+					"surface",
+					"accent"
+				]
+			},
+			"linkButton": {
+				"type": "object",
+				"required": [
+					"uri",
+					"label"
+				],
+				"properties": {
+					"uri": {
+						"type": "string",
+						"format": "uri"
+					},
+					"label": {
+						"type": "string",
+						"maxLength": 300,
+						"maxGraphemes": 50
+					}
+				}
+			},
+			"seriesList": {
+				"type": "object",
+				"properties": {
+					"view": {
+						"type": "string",
+						"description": "'cover' shows each series with the cover image of its first article.",
+						"default": "list",
+						"maxLength": 64,
+						"knownValues": [
+							"list",
+							"card",
+							"cover"
+						]
+					},
+					"series": {
+						"type": "array",
+						"description": "Series to show, in order. Absent means all series, newest first.",
+						"items": {
+							"type": "string",
+							"format": "at-uri"
+						},
+						"maxLength": 10
+					}
+				}
+			},
+			"articleList": {
+				"type": "object",
+				"properties": {
+					"sort": {
+						"type": "string",
+						"description": "'popular' orders by the number of likes. A popular list shows its own articles only and has no further pages.",
+						"default": "recent",
+						"maxLength": 64,
+						"knownValues": [
+							"recent",
+							"popular"
+						]
+					},
+					"view": {
+						"type": "string",
+						"default": "list",
+						"maxLength": 64,
+						"knownValues": [
+							"card",
+							"list",
+							"magazine"
+						]
+					},
+					"limit": {
+						"type": "integer",
+						"default": 5,
+						"minimum": 1,
+						"maximum": 20
+					},
+					"filter": {
+						"type": "union",
+						"description": "Absent means all articles of the subject: the author's articles on a profile, the minisite's articles on a minisite (in the minisite's own order). The category filter is for minisite homes only; the others are for the profile home only.",
+						"refs": [
+							"#tagFilter",
+							"#seriesFilter",
+							"#minisiteFilter",
+							"#categoryFilter"
+						]
+					}
+				}
+			},
+			"aspectRatio": {
+				"type": "object",
+				"required": [
+					"width",
+					"height"
+				],
+				"properties": {
+					"width": {
+						"type": "integer",
+						"minimum": 1
+					},
+					"height": {
+						"type": "integer",
+						"minimum": 1
+					}
+				}
+			},
+			"customBlock": {
+				"type": "object",
+				"description": "A site.mochott.block placed on the page, stored the same way as in an article.",
+				"required": [
+					"blockUri"
+				],
+				"properties": {
+					"values": {
+						"type": "unknown",
+						"description": "Field values keyed by the block's field keys."
+					},
+					"blockUri": {
+						"type": "string",
+						"format": "at-uri"
+					},
+					"snapshot": {
+						"type": "unknown",
+						"description": "Copy of the block definition at the time it was placed, so the page keeps rendering if the block changes or is deleted."
+					}
+				}
+			},
+			"flowSection": {
+				"type": "object",
+				"description": "One to four columns whose height follows the content. Collapses to one column on mobile.",
+				"required": [
+					"id",
+					"items"
+				],
+				"properties": {
+					"id": {
+						"type": "string",
+						"maxLength": 16
+					},
+					"items": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#flowItem"
+						},
+						"maxLength": 30
+					},
+					"columns": {
+						"type": "integer",
+						"default": 1,
+						"minimum": 1,
+						"maximum": 4
+					},
+					"heading": {
+						"type": "string",
+						"maxLength": 300,
+						"maxGraphemes": 100
+					}
+				}
+			},
+			"socialLinks": {
+				"type": "object",
+				"description": "The social links of the account's site.mochott.profile record. Deprecated: the page header shows them; editors no longer offer this block, renderers still draw it.",
+				"properties": {}
+			},
+			"tileSection": {
+				"type": "object",
+				"description": "A grid of square cells, `columns` wide on desktop and 2 on mobile. Items are packed in order. Future section kinds may be added; renderers skip kinds they do not know.",
+				"required": [
+					"id",
+					"items"
+				],
+				"properties": {
+					"id": {
+						"type": "string",
+						"maxLength": 16
+					},
+					"items": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#tileItem"
+						},
+						"maxLength": 30
+					},
+					"columns": {
+						"type": "integer",
+						"default": 4,
+						"minimum": 2,
+						"maximum": 6
+					},
+					"heading": {
+						"type": "string",
+						"maxLength": 300,
+						"maxGraphemes": 100
+					}
+				}
+			},
+			"blueskyPosts": {
+				"type": "object",
+				"description": "Recent Bluesky posts (app.bsky.feed.post) of the account that owns the layout, read by the reader's browser from a Bluesky AppView. Replies are never shown, and neither are posts labeled sexual, nudity, porn or graphic-media.",
+				"properties": {
+					"limit": {
+						"type": "integer",
+						"default": 3,
+						"minimum": 1,
+						"maximum": 10
+					},
+					"pinned": {
+						"type": "boolean",
+						"description": "Show the account's pinned post first.",
+						"default": false
+					},
+					"reposts": {
+						"type": "boolean",
+						"description": "Also show posts the account reposted.",
+						"default": false
+					},
+					"overflow": {
+						"type": "string",
+						"description": "In a tile, what happens to posts that do not fit: 'fade' cuts them off with a fade, 'scroll' scrolls inside the tile and reads further posts as the reader reaches the end. Blocks in a flow section grow to fit and ignore it.",
+						"default": "fade",
+						"maxLength": 64,
+						"knownValues": [
+							"fade",
+							"scroll"
+						]
+					},
+					"mediaOnly": {
+						"type": "boolean",
+						"description": "Only posts with images or a video, drawn as a grid of their first image.",
+						"default": false
+					}
+				}
+			},
+			"galleryImage": {
+				"type": "object",
+				"required": [
+					"image",
+					"alt"
+				],
+				"properties": {
+					"alt": {
+						"type": "string",
+						"description": "Alternative text. May be empty for a purely decorative image.",
+						"maxLength": 10000,
+						"maxGraphemes": 1000
+					},
+					"image": {
+						"type": "blob",
+						"accept": [
+							"image/png",
+							"image/jpeg",
+							"image/webp",
+							"image/gif"
+						],
+						"maxSize": 1000000
+					},
+					"aspectRatio": {
+						"type": "ref",
+						"ref": "#aspectRatio"
+					}
+				}
+			},
+			"minisiteCard": {
+				"type": "object",
+				"required": [
+					"minisite"
+				],
+				"properties": {
+					"minisite": {
+						"type": "string",
+						"format": "at-uri"
+					}
+				}
+			},
+			"seriesFilter": {
+				"type": "object",
+				"required": [
+					"series"
+				],
+				"properties": {
+					"series": {
+						"type": "string",
+						"format": "at-uri"
+					}
+				}
+			},
+			"otherServices": {
+				"type": "object",
+				"description": "The author's articles on other standard.site services.",
+				"properties": {
+					"limit": {
+						"type": "integer",
+						"default": 6,
+						"minimum": 1,
+						"maximum": 20
+					}
+				}
+			},
+			"pinnedArticle": {
+				"type": "object",
+				"required": [
+					"article"
+				],
+				"properties": {
+					"article": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "Always shows the latest version. Skipped when the article is gone or hidden."
+					}
+				}
+			},
+			"categoryFilter": {
+				"type": "object",
+				"description": "Articles of one of the minisite's own categories (its slug). Shows nothing once the minisite no longer has that category.",
+				"required": [
+					"category"
+				],
+				"properties": {
+					"category": {
+						"type": "string",
+						"maxLength": 32
+					}
+				}
+			},
+			"minisiteFilter": {
+				"type": "object",
+				"required": [
+					"minisite"
+				],
+				"properties": {
+					"minisite": {
+						"type": "string",
+						"format": "at-uri"
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreicmal36gwx44s3uscaf7uxe3od3kmgeq52ga5v3v37q33synvssfi",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"hero": [],
+		"main": [
+			"site.mochott.article"
+		],
+		"text": [
+			"site.mochott.article"
+		],
+		"embed": [],
+		"image": [],
+		"theme": [],
+		"header": [],
+		"record": [],
+		"spacer": [],
+		"archive": [],
+		"gallery": [],
+		"heading": [],
+		"tagList": [],
+		"flowItem": [
+			"site.mochott.article"
+		],
+		"linkCard": [],
+		"tileItem": [],
+		"tagFilter": [],
+		"background": [],
+		"linkButton": [],
+		"seriesList": [],
+		"articleList": [],
+		"aspectRatio": [],
+		"customBlock": [],
+		"flowSection": [
+			"site.mochott.article"
+		],
+		"socialLinks": [],
+		"tileSection": [],
+		"blueskyPosts": [],
+		"galleryImage": [],
+		"minisiteCard": [],
+		"seriesFilter": [],
+		"otherServices": [],
+		"pinnedArticle": [],
+		"categoryFilter": [],
+		"minisiteFilter": []
+	}
+}

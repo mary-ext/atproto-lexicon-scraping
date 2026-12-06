@@ -1,0 +1,150 @@
+{
+	"authority": "did:plc:kcwu3fqgy3wi7lamal6jtnn6",
+	"schema": {
+		"lexicon": 1,
+		"id": "ch.atvoto.content.argument",
+		"description": "Draft (not yet stable). An argument on a ballot measure. Three sources are supported: user submissions (sourceUser), official arguments from the government's voting pamphlet (sourceOfficial) and arguments by organisations or parties (sourceOrganization).",
+		"defs": {
+			"main": {
+				"type": "record",
+				"description": "Argument (PRO/CONTRA) on a dossier. The user's original lives in their own repo (rkey = TID); the canonical copy lives in the dossier's community repo (rkey = TID computed from originUri). Official arguments: rkey = TID computed from dossier and the client's key. The Bluesky post of an argument carries the rkey of the record it mirrors. Translations are records of their own (ch.atvoto.content.translation), the copy stays unchanged. The writer rebuilds the copy from the checked fields (title, body, type, dossier, langs, createdAt) and sets source itself; a user original with sourceOfficial/sourceOrganization is rejected.",
+				"key": "tid",
+				"record": {
+					"type": "object",
+					"required": [
+						"title",
+						"body",
+						"type",
+						"dossier",
+						"source",
+						"createdAt"
+					],
+					"properties": {
+						"body": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 10000
+						},
+						"type": {
+							"type": "string",
+							"maxLength": 16,
+							"knownValues": [
+								"PRO",
+								"CONTRA"
+							]
+						},
+						"langs": {
+							"type": "array",
+							"description": "Languages of the original content in title/body (BCP 47), as in app.bsky.feed.post. Defaults to ['de'] if missing.",
+							"items": {
+								"type": "string",
+								"format": "language"
+							},
+							"maxLength": 3
+						},
+						"title": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 300
+						},
+						"source": {
+							"type": "union",
+							"refs": [
+								"#sourceUser",
+								"#sourceOfficial",
+								"#sourceOrganization"
+							],
+							"closed": true
+						},
+						"dossier": {
+							"type": "string",
+							"description": "Dossier ID (rkey), including the client prefix, e.g. 'sv-663'.",
+							"maxLength": 64
+						},
+						"createdAt": {
+							"type": "string",
+							"format": "datetime",
+							"description": "Set by the author, not verified. The indexer caps future dates at the time of receipt; backdating remains possible."
+						}
+					}
+				}
+			},
+			"sourceUser": {
+				"type": "object",
+				"description": "Argument submitted by a registered user.",
+				"required": [
+					"authorDid"
+				],
+				"properties": {
+					"authorDid": {
+						"type": "string",
+						"format": "did",
+						"description": "Set by the writer in the canonical community record: the DID of the repo holding the original. A different value in the user's original is rejected."
+					},
+					"originCid": {
+						"type": "string",
+						"format": "cid",
+						"description": "CID of the accepted original (exactly this version was taken over)."
+					},
+					"originUri": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "Only in the canonical community record (set by the writer): the original signed by the user, in the user's repo."
+					}
+				}
+			},
+			"sourceOfficial": {
+				"type": "object",
+				"description": "Official argument from the government's voting pamphlet.",
+				"required": [],
+				"properties": {
+					"section": {
+						"type": "string",
+						"description": "Chapter or page, e.g. 'Arguments of the supporters, p. 14'.",
+						"maxLength": 200
+					},
+					"documentRef": {
+						"type": "string",
+						"format": "uri",
+						"description": "URL of the official source (PDF/HTML)."
+					}
+				}
+			},
+			"sourceOrganization": {
+				"type": "object",
+				"description": "Argument by a party, association, NGO or similar. Reserved in the schema; not yet implemented.",
+				"required": [
+					"orgKey"
+				],
+				"properties": {
+					"orgKey": {
+						"type": "string",
+						"description": "Stable slug of the organisation.",
+						"minLength": 1,
+						"maxLength": 64
+					},
+					"documentRef": {
+						"type": "string",
+						"format": "uri"
+					},
+					"verifiedDid": {
+						"type": "string",
+						"format": "did",
+						"description": "Optional: DID with which the organisation confirmed the contribution."
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreiayr6rdpruprmjuijd2gn4kwy5e5zfop5pynnjd4roqndllbagf5m",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"main": [],
+		"sourceUser": [],
+		"sourceOfficial": [],
+		"sourceOrganization": []
+	}
+}

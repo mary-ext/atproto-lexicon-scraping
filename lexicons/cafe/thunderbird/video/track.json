@@ -1,0 +1,392 @@
+{
+	"authority": "did:plc:6vxjigxrqizmbo56gojxico3",
+	"schema": {
+		"lexicon": 1,
+		"id": "cafe.thunderbird.video.track",
+		"description": "A piece of video (a live song, a talk, an event, a clip) with its media files on the author's PDS. The sibling of cafe.thunderbird.audio.track.",
+		"defs": {
+			"flat": {
+				"type": "object",
+				"description": "MUXL's flat MP4, which the header and the segments join into (not stored as a file of its own).",
+				"required": [
+					"cid",
+					"size"
+				],
+				"properties": {
+					"cid": {
+						"type": "string",
+						"format": "cid",
+						"description": "Its address (raw codec, sha-256), as a blob of those bytes would have."
+					},
+					"size": {
+						"type": "integer",
+						"minimum": 1
+					}
+				}
+			},
+			"link": {
+				"type": "object",
+				"required": [
+					"label",
+					"url"
+				],
+				"properties": {
+					"url": {
+						"type": "string",
+						"format": "uri",
+						"description": "An https address.",
+						"maxLength": 2000
+					},
+					"label": {
+						"type": "string",
+						"description": "What the page is, for example the band's name.",
+						"minLength": 1,
+						"maxLength": 64
+					}
+				}
+			},
+			"main": {
+				"type": "record",
+				"description": "A piece of video with its media on the author's PDS: a concert, a lecture, any event or clip. The basic fields follow cafe.thunderbird.audio.track (`artist` is whoever is performing or speaking, not the uploader), with the same optional `recording` section; `durationMs`, `tags` (group:value) and `contentRights` follow Streamplace's place.stream.video, so the two are easy to index together. `format` says how the media is stored; today \"muxl\": DASL's MUXL pieces, one per keyframe group and track, each its own blob, so a player can fetch only the seconds it plays and check each piece against its address.",
+				"key": "tid",
+				"record": {
+					"type": "object",
+					"required": [
+						"title",
+						"format",
+						"createdAt"
+					],
+					"properties": {
+						"muxl": {
+							"type": "ref",
+							"ref": "#muxl"
+						},
+						"tags": {
+							"type": "array",
+							"description": "The creator's tags. Plain words, or group:value as Streamplace does (for example lang:en, event:concert).",
+							"items": {
+								"type": "string",
+								"maxLength": 50
+							},
+							"maxLength": 20
+						},
+						"album": {
+							"type": "string",
+							"description": "The show, tour, series or event it belongs to.",
+							"maxLength": 256
+						},
+						"links": {
+							"type": "array",
+							"description": "Web pages about the video's subjects, for example the band's and the venue's sites. A player shows them as plain labelled links.",
+							"items": {
+								"type": "ref",
+								"ref": "#link"
+							},
+							"maxLength": 4
+						},
+						"title": {
+							"type": "string",
+							"description": "The video's title (for a live song, the song; for a talk, its title).",
+							"minLength": 1,
+							"maxLength": 256
+						},
+						"width": {
+							"type": "integer",
+							"description": "The video's width in pixels.",
+							"minimum": 1,
+							"maximum": 8192
+						},
+						"artist": {
+							"type": "string",
+							"description": "Who is performing or speaking (a band, a speaker, a group), not the account that uploaded it.",
+							"minLength": 1,
+							"maxLength": 256
+						},
+						"format": {
+							"type": "string",
+							"description": "How the media is stored: \"muxl\" (the `muxl` section). Players skip formats they don't know.",
+							"maxLength": 32,
+							"knownValues": [
+								"muxl"
+							]
+						},
+						"height": {
+							"type": "integer",
+							"description": "The video's height in pixels.",
+							"minimum": 1,
+							"maximum": 8192
+						},
+						"poster": {
+							"type": "blob",
+							"description": "A picture shown before the video plays: its first frame, so nothing jumps when it starts.",
+							"accept": [
+								"image/jpeg",
+								"image/png",
+								"image/webp"
+							],
+							"maxSize": 1000000
+						},
+						"credits": {
+							"type": "array",
+							"description": "Names to credit, for example the songwriter of a cover, or the act a band opened for. Names only.",
+							"items": {
+								"type": "ref",
+								"ref": "#credit"
+							},
+							"maxLength": 12
+						},
+						"createdAt": {
+							"type": "string",
+							"format": "datetime",
+							"description": "When the video was added."
+						},
+						"imageBlob": {
+							"type": "blob",
+							"description": "The card picture (a frame chosen to stand for the video).",
+							"accept": [
+								"image/png",
+								"image/jpeg",
+								"image/webp",
+								"image/gif"
+							],
+							"maxSize": 10000000
+						},
+						"recording": {
+							"type": "ref",
+							"ref": "#recording"
+						},
+						"durationMs": {
+							"type": "integer",
+							"description": "Length in milliseconds (as place.stream.video).",
+							"minimum": 1
+						},
+						"description": {
+							"type": "string",
+							"description": "Notes about the video.",
+							"maxLength": 5000
+						},
+						"contentRights": {
+							"type": "ref",
+							"ref": "#contentRights"
+						}
+					}
+				}
+			},
+			"muxl": {
+				"type": "object",
+				"description": "MUXL media (https://dasl.ing): each track as an init segment plus one canonical segment per keyframe group. The header followed by the segments in keyframe-group order (for each group, every track by track id) is exactly MUXL's flat MP4, whose address is `flat`.",
+				"required": [
+					"index",
+					"header",
+					"flat",
+					"tracks"
+				],
+				"properties": {
+					"flat": {
+						"type": "ref",
+						"ref": "#flat"
+					},
+					"index": {
+						"type": "blob",
+						"description": "index.json: each piece's start, duration, size and address, in the order the players use.",
+						"accept": [
+							"application/json",
+							"application/octet-stream",
+							"text/plain"
+						],
+						"maxSize": 2000000
+					},
+					"header": {
+						"type": "blob",
+						"description": "The flat MP4's header (header.mp4).",
+						"accept": [
+							"*/*"
+						],
+						"maxSize": 10000000
+					},
+					"tracks": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#muxlTrack"
+						},
+						"minLength": 1,
+						"maxLength": 8
+					}
+				}
+			},
+			"credit": {
+				"type": "object",
+				"required": [
+					"role",
+					"name"
+				],
+				"properties": {
+					"name": {
+						"type": "string",
+						"minLength": 1,
+						"maxLength": 256
+					},
+					"role": {
+						"type": "string",
+						"description": "For example \"Written by\" or \"Opening for\".",
+						"minLength": 1,
+						"maxLength": 64
+					}
+				}
+			},
+			"muxlTrack": {
+				"type": "object",
+				"required": [
+					"kind",
+					"codec",
+					"init",
+					"segments"
+				],
+				"properties": {
+					"init": {
+						"type": "blob",
+						"description": "The track's init segment (init.mp4).",
+						"accept": [
+							"*/*"
+						],
+						"maxSize": 1000000
+					},
+					"kind": {
+						"type": "string",
+						"maxLength": 16,
+						"knownValues": [
+							"video",
+							"audio"
+						]
+					},
+					"codec": {
+						"type": "string",
+						"description": "The codec string, for example avc1.64001f or mp4a.40.2.",
+						"maxLength": 64
+					},
+					"segments": {
+						"type": "array",
+						"description": "The track's canonical segments, one per keyframe group, in order.",
+						"items": {
+							"type": "blob",
+							"accept": [
+								"*/*"
+							],
+							"maxSize": 5000000
+						},
+						"minLength": 1,
+						"maxLength": 10000
+					}
+				}
+			},
+			"recording": {
+				"type": "object",
+				"description": "Where and how a recording was made (as cafe.thunderbird.audio.track's).",
+				"properties": {
+					"set": {
+						"type": "string",
+						"description": "A set, session or part (for example Set 1, Encore, Q&A).",
+						"maxLength": 64
+					},
+					"date": {
+						"type": "string",
+						"description": "The performance date: YYYY-MM-DD, YYYY-MM or YYYY.",
+						"maxLength": 10
+					},
+					"place": {
+						"type": "string",
+						"description": "City and state or country.",
+						"maxLength": 256
+					},
+					"taper": {
+						"type": "string",
+						"description": "Who recorded it.",
+						"maxLength": 256
+					},
+					"venue": {
+						"type": "string",
+						"maxLength": 256
+					},
+					"source": {
+						"type": "string",
+						"description": "How it was recorded (for example a phone in the audience), and the lineage.",
+						"maxLength": 1000
+					},
+					"policyUrl": {
+						"type": "string",
+						"format": "uri",
+						"description": "The performer's sharing policy.",
+						"maxLength": 2000
+					},
+					"archiveUrl": {
+						"type": "string",
+						"format": "uri",
+						"description": "The show's page.",
+						"maxLength": 2000
+					}
+				}
+			},
+			"contentRights": {
+				"type": "object",
+				"description": "Copyright and licensing, with the field names and license values of Streamplace's place.stream.metadata.contentRights (copied, not referenced, so this lexicon stands alone).",
+				"properties": {
+					"creator": {
+						"type": "string",
+						"description": "Name of the creator of the work.",
+						"maxLength": 2560,
+						"maxGraphemes": 256
+					},
+					"license": {
+						"type": "string",
+						"description": "License URL or identifier.",
+						"maxLength": 2000,
+						"knownValues": [
+							"place.stream.metadata.contentRights#all-rights-reserved",
+							"place.stream.metadata.contentRights#cc0_1__0",
+							"place.stream.metadata.contentRights#cc-by_4__0",
+							"place.stream.metadata.contentRights#cc-by-sa_4__0",
+							"place.stream.metadata.contentRights#cc-by-nc_4__0",
+							"place.stream.metadata.contentRights#cc-by-nc-sa_4__0",
+							"place.stream.metadata.contentRights#cc-by-nd_4__0",
+							"place.stream.metadata.contentRights#cc-by-nc-nd_4__0"
+						]
+					},
+					"creditLine": {
+						"type": "string",
+						"description": "Credit line for the work.",
+						"maxLength": 2560,
+						"maxGraphemes": 256
+					},
+					"copyrightYear": {
+						"type": "integer",
+						"description": "Year of creation or publication.",
+						"minimum": 1800,
+						"maximum": 3000
+					},
+					"copyrightNotice": {
+						"type": "string",
+						"description": "Copyright notice for the work.",
+						"maxLength": 2560,
+						"maxGraphemes": 256
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreig6rwd7zyxlyk3xz42igsr66aqb4sx53ylpqnvv32jgs6blcaavle",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"flat": [],
+		"link": [],
+		"main": [],
+		"muxl": [],
+		"credit": [],
+		"muxlTrack": [],
+		"recording": [],
+		"contentRights": []
+	}
+}

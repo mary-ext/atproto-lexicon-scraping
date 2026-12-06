@@ -1,0 +1,436 @@
+{
+	"authority": "did:plc:34yvx4hv64znmh2i2fezoyqx",
+	"schema": {
+		"lexicon": 1,
+		"id": "org.designtxt.defs",
+		"description": "Shared type definitions for Design Tokens, based on DTCG 2025.10 stable specification. Defines scalar value types (color, dimension, duration, etc.) and composite value types (border, shadow, typography, etc.) used by token and resolver records.",
+		"defs": {
+			"colorStop": {
+				"type": "object",
+				"description": "A single gradient color stop. Position is a string-encoded float.",
+				"properties": {
+					"color": {
+						"type": "ref",
+						"description": "Color at this stop.",
+						"ref": "#colorValue"
+					},
+					"position": {
+						"type": "string",
+						"description": "Stop position as a string-encoded float (0-1 for proportional, or unitless percentage like '50').",
+						"maxLength": 64
+					}
+				}
+			},
+			"colorValue": {
+				"type": "object",
+				"description": "A color value expressed in a specific color space with optional alpha and hex fallback. Float components are stored as strings because the atproto data model does not support floating-point numbers.",
+				"required": [
+					"colorSpace",
+					"components"
+				],
+				"properties": {
+					"hex": {
+						"type": "string",
+						"description": "6-digit CSS hex fallback (e.g. #ff00ff).",
+						"maxLength": 7,
+						"maxGraphemes": 7
+					},
+					"alpha": {
+						"type": "string",
+						"description": "Opacity as a string-encoded float between '0' and '1'. Assumed '1' if omitted.",
+						"maxLength": 64
+					},
+					"colorSpace": {
+						"type": "string",
+						"description": "The color space identifier.",
+						"maxLength": 16,
+						"knownValues": [
+							"srgb",
+							"srgb-linear",
+							"hsl",
+							"hwb",
+							"lab",
+							"lch",
+							"oklab",
+							"oklch",
+							"display-p3",
+							"a98-rgb",
+							"prophoto-rgb",
+							"rec2020",
+							"xyz-d65",
+							"xyz-d50"
+						]
+					},
+					"components": {
+						"type": "array",
+						"description": "Color component values (positional, depending on colorSpace). Each element is a string-encoded float (e.g. '0.4', '1.0') or the string 'none'.",
+						"items": {
+							"type": "string",
+							"maxLength": 64
+						}
+					}
+				}
+			},
+			"borderValue": {
+				"type": "object",
+				"description": "A composite border value combining width, line style, and color.",
+				"properties": {
+					"color": {
+						"type": "ref",
+						"description": "Border color.",
+						"ref": "#colorValue"
+					},
+					"style": {
+						"type": "string",
+						"description": "Border line style.",
+						"maxLength": 8,
+						"knownValues": [
+							"solid",
+							"dashed",
+							"dotted",
+							"double",
+							"groove",
+							"ridge",
+							"inset",
+							"outset",
+							"none"
+						]
+					},
+					"width": {
+						"type": "ref",
+						"description": "Border width.",
+						"ref": "#dimensionValue"
+					}
+				}
+			},
+			"numberValue": {
+				"type": "string",
+				"description": "A numeric value encoded as a string (e.g. '42', '3.14159'). Encoded as string because atproto does not support floating-point numbers and cannot distinguish integer from float at the type level.",
+				"maxLength": 128
+			},
+			"shadowValue": {
+				"type": "object",
+				"description": "A composite shadow value (drop shadow / box-shadow) with color, offsets, blur, spread.",
+				"properties": {
+					"blur": {
+						"type": "ref",
+						"description": "Blur radius.",
+						"ref": "#dimensionValue"
+					},
+					"color": {
+						"type": "ref",
+						"description": "Shadow color.",
+						"ref": "#colorValue"
+					},
+					"inset": {
+						"type": "boolean",
+						"description": "Whether the shadow is inset (inner shadow)."
+					},
+					"spread": {
+						"type": "ref",
+						"description": "Spread radius.",
+						"ref": "#dimensionValue"
+					},
+					"offsetX": {
+						"type": "ref",
+						"description": "Horizontal offset.",
+						"ref": "#dimensionValue"
+					},
+					"offsetY": {
+						"type": "ref",
+						"description": "Vertical offset.",
+						"ref": "#dimensionValue"
+					}
+				}
+			},
+			"durationValue": {
+				"type": "object",
+				"description": "A duration with a numeric value and time unit. The value is a string-encoded float because atproto does not support floating-point numbers.",
+				"required": [
+					"value",
+					"unit"
+				],
+				"properties": {
+					"unit": {
+						"type": "string",
+						"description": "The time unit.",
+						"maxLength": 4,
+						"knownValues": [
+							"ms",
+							"s"
+						]
+					},
+					"value": {
+						"type": "string",
+						"description": "The numeric magnitude as a string-encoded float (e.g. '150', '300.5').",
+						"maxLength": 64
+					}
+				}
+			},
+			"gradientValue": {
+				"type": "object",
+				"description": "A composite gradient value with type and color stops.",
+				"properties": {
+					"type": {
+						"type": "string",
+						"description": "Gradient type.",
+						"maxLength": 8,
+						"knownValues": [
+							"linear",
+							"radial",
+							"conic"
+						]
+					},
+					"angles": {
+						"type": "array",
+						"description": "Angle values in degrees as string-encoded floats.",
+						"items": {
+							"type": "string",
+							"maxLength": 64
+						}
+					},
+					"colorStops": {
+						"type": "array",
+						"description": "Color stops defining the gradient.",
+						"items": {
+							"type": "ref",
+							"ref": "#colorStop"
+						}
+					}
+				}
+			},
+			"dimensionValue": {
+				"type": "object",
+				"description": "A dimension with a numeric value and CSS-compatible unit. The value is a string-encoded float because atproto does not support floating-point numbers.",
+				"required": [
+					"value",
+					"unit"
+				],
+				"properties": {
+					"unit": {
+						"type": "string",
+						"description": "The unit of measurement.",
+						"maxLength": 8,
+						"knownValues": [
+							"px",
+							"rem",
+							"em",
+							"pt",
+							"pc",
+							"in",
+							"cm",
+							"mm",
+							"%",
+							"vw",
+							"vh",
+							"vmin",
+							"vmax",
+							"ch",
+							"ex"
+						]
+					},
+					"value": {
+						"type": "string",
+						"description": "The numeric magnitude as a string-encoded float (e.g. '16.5', '100', '0.25').",
+						"maxLength": 64
+					}
+				}
+			},
+			"fontFamilyValue": {
+				"type": "string",
+				"description": "A font family name or comma-separated fallback string.",
+				"maxLength": 512
+			},
+			"transitionValue": {
+				"type": "object",
+				"description": "A composite transition value with duration, delay, and timing function.",
+				"properties": {
+					"delay": {
+						"type": "ref",
+						"description": "Transition delay.",
+						"ref": "#durationValue"
+					},
+					"duration": {
+						"type": "ref",
+						"description": "Transition duration.",
+						"ref": "#durationValue"
+					},
+					"timingFunction": {
+						"type": "ref",
+						"description": "Timing function as a cubic Bezier curve.",
+						"ref": "#cubicBezierValue"
+					}
+				}
+			},
+			"typographyValue": {
+				"type": "object",
+				"description": "A composite typography value aggregating font family, weight, size, line metrics, and text transforms. Numeric values are string-encoded floats to accommodate the atproto data model.",
+				"properties": {
+					"fontSize": {
+						"type": "ref",
+						"description": "Font size.",
+						"ref": "#dimensionValue"
+					},
+					"textCase": {
+						"type": "string",
+						"description": "Text case transformation.",
+						"maxLength": 12,
+						"knownValues": [
+							"uppercase",
+							"lowercase",
+							"capitalize",
+							"none"
+						]
+					},
+					"fontFamily": {
+						"type": "array",
+						"description": "Ordered list of font family names (primary and fallbacks).",
+						"items": {
+							"type": "string",
+							"maxLength": 256
+						}
+					},
+					"fontWeight": {
+						"type": "union",
+						"description": "Font weight.",
+						"refs": [
+							"#fontWeightKeyword",
+							"#fontWeightNumber"
+						]
+					},
+					"lineHeight": {
+						"type": "string",
+						"description": "Line height as a string-encoded unitless multiplier (e.g. '1.5', '1.2').",
+						"maxLength": 64
+					},
+					"letterSpacing": {
+						"type": "ref",
+						"description": "Letter spacing.",
+						"ref": "#dimensionValue"
+					},
+					"textDecoration": {
+						"type": "string",
+						"description": "Text decoration.",
+						"maxLength": 12,
+						"knownValues": [
+							"underline",
+							"overline",
+							"line-through",
+							"none"
+						]
+					},
+					"paragraphIndent": {
+						"type": "ref",
+						"description": "Paragraph indent.",
+						"ref": "#dimensionValue"
+					},
+					"paragraphSpacing": {
+						"type": "ref",
+						"description": "Paragraph spacing.",
+						"ref": "#dimensionValue"
+					}
+				}
+			},
+			"cubicBezierValue": {
+				"type": "array",
+				"description": "A cubic Bezier curve defined by exactly 4 control-point string-encoded floats (x1, y1, x2, y2).",
+				"items": {
+					"type": "string",
+					"maxLength": 64
+				},
+				"maxItems": 4,
+				"minItems": 4
+			},
+			"fontWeightNumber": {
+				"type": "integer",
+				"minimum": 1,
+				"maximum": 1000
+			},
+			"strokeStyleValue": {
+				"type": "object",
+				"description": "Stroke style properties (dash array, line cap/join, miter limit). Corresponds to DTCG 'strokeStyle' composite type. Dash lengths and miter limit are string-encoded floats.",
+				"properties": {
+					"lineCap": {
+						"type": "string",
+						"description": "Shape at the end of open subpaths.",
+						"maxLength": 8,
+						"knownValues": [
+							"round",
+							"butt",
+							"square"
+						]
+					},
+					"lineJoin": {
+						"type": "string",
+						"description": "Shape at the corners of paths.",
+						"maxLength": 8,
+						"knownValues": [
+							"miter",
+							"bevel",
+							"round"
+						]
+					},
+					"dashArray": {
+						"type": "array",
+						"description": "Dash and gap lengths as string-encoded floats.",
+						"items": {
+							"type": "string",
+							"maxLength": 64
+						}
+					},
+					"miterLimit": {
+						"type": "string",
+						"description": "Maximum miter length when lineJoin is 'miter', as a string-encoded float.",
+						"maxLength": 64
+					}
+				}
+			},
+			"fontWeightKeyword": {
+				"type": "string",
+				"maxLength": 16,
+				"knownValues": [
+					"thin",
+					"hairline",
+					"extraLight",
+					"ultraLight",
+					"light",
+					"normal",
+					"regular",
+					"book",
+					"medium",
+					"semiBold",
+					"demiBold",
+					"bold",
+					"extraBold",
+					"ultraBold",
+					"black",
+					"heavy",
+					"extraBlack",
+					"ultraBlack"
+				]
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreihdibd24nzy4i4a5ooioivdcqjkz3ficlfawghhwpg5ible74xuha",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"colorStop": [],
+		"colorValue": [],
+		"borderValue": [],
+		"numberValue": [],
+		"shadowValue": [],
+		"durationValue": [],
+		"gradientValue": [],
+		"dimensionValue": [],
+		"fontFamilyValue": [],
+		"transitionValue": [],
+		"typographyValue": [],
+		"cubicBezierValue": [],
+		"fontWeightNumber": [],
+		"strokeStyleValue": [],
+		"fontWeightKeyword": []
+	}
+}

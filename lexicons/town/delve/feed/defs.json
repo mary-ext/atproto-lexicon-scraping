@@ -1,0 +1,720 @@
+{
+	"authority": "did:plc:qzqct2rrq4u2gmy5g3mjxske",
+	"schema": {
+		"lexicon": 1,
+		"id": "town.delve.feed.defs",
+		"defs": {
+			"postView": {
+				"type": "object",
+				"required": [
+					"uri",
+					"cid",
+					"author",
+					"record",
+					"indexedAt"
+				],
+				"properties": {
+					"cid": {
+						"type": "string",
+						"format": "cid"
+					},
+					"uri": {
+						"type": "string",
+						"format": "at-uri"
+					},
+					"debug": {
+						"type": "unknown",
+						"description": "Debug information for internal development"
+					},
+					"embed": {
+						"type": "union",
+						"refs": [
+							"town.delve.embed.images#view",
+							"town.delve.embed.video#view",
+							"town.delve.embed.gallery#view",
+							"town.delve.embed.external#view",
+							"town.delve.embed.record#view",
+							"town.delve.embed.recordWithMedia#view"
+						]
+					},
+					"author": {
+						"type": "ref",
+						"ref": "town.delve.actor.defs#profileViewBasic"
+					},
+					"labels": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "com.atproto.label.defs#label"
+						}
+					},
+					"record": {
+						"type": "unknown"
+					},
+					"viewer": {
+						"type": "ref",
+						"ref": "#viewerState"
+					},
+					"indexedAt": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"likeCount": {
+						"type": "integer"
+					},
+					"quoteCount": {
+						"type": "integer"
+					},
+					"replyCount": {
+						"type": "integer"
+					},
+					"threadgate": {
+						"type": "ref",
+						"ref": "#threadgateView"
+					},
+					"repostCount": {
+						"type": "integer"
+					},
+					"bookmarkCount": {
+						"type": "integer"
+					}
+				}
+			},
+			"replyRef": {
+				"type": "object",
+				"required": [
+					"root",
+					"parent"
+				],
+				"properties": {
+					"root": {
+						"type": "union",
+						"refs": [
+							"#postView",
+							"#notFoundPost",
+							"#blockedPost"
+						]
+					},
+					"parent": {
+						"type": "union",
+						"refs": [
+							"#postView",
+							"#notFoundPost",
+							"#blockedPost"
+						]
+					},
+					"grandparentAuthor": {
+						"type": "ref",
+						"description": "When parent is a reply to another post, this is the author of that post.",
+						"ref": "town.delve.actor.defs#profileViewBasic"
+					}
+				}
+			},
+			"reasonPin": {
+				"type": "object",
+				"properties": {}
+			},
+			"blockedPost": {
+				"type": "object",
+				"required": [
+					"uri",
+					"blocked",
+					"author"
+				],
+				"properties": {
+					"uri": {
+						"type": "string",
+						"format": "at-uri"
+					},
+					"author": {
+						"type": "ref",
+						"ref": "#blockedAuthor"
+					},
+					"blocked": {
+						"type": "boolean",
+						"const": true
+					}
+				}
+			},
+			"interaction": {
+				"type": "object",
+				"properties": {
+					"item": {
+						"type": "string",
+						"format": "at-uri"
+					},
+					"event": {
+						"type": "string",
+						"knownValues": [
+							"town.delve.feed.defs#requestLess",
+							"town.delve.feed.defs#requestMore",
+							"town.delve.feed.defs#clickthroughItem",
+							"town.delve.feed.defs#clickthroughAuthor",
+							"town.delve.feed.defs#clickthroughReposter",
+							"town.delve.feed.defs#clickthroughEmbed",
+							"town.delve.feed.defs#interactionSeen",
+							"town.delve.feed.defs#interactionLike",
+							"town.delve.feed.defs#interactionRepost",
+							"town.delve.feed.defs#interactionReply",
+							"town.delve.feed.defs#interactionQuote",
+							"town.delve.feed.defs#interactionShare"
+						]
+					},
+					"reqId": {
+						"type": "string",
+						"description": "Unique identifier per request that may be passed back alongside interactions.",
+						"maxLength": 100
+					},
+					"feedContext": {
+						"type": "string",
+						"description": "Context on a feed item that was originally supplied by the feed generator on getFeedSkeleton.",
+						"maxLength": 2000
+					}
+				}
+			},
+			"knownLikers": {
+				"type": "object",
+				"description": "The post's likers whom you also follow",
+				"required": [
+					"count",
+					"actors"
+				],
+				"properties": {
+					"count": {
+						"type": "integer"
+					},
+					"actors": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "town.delve.actor.defs#profileViewBasic"
+						},
+						"minLength": 0,
+						"maxLength": 5
+					}
+				}
+			},
+			"requestLess": {
+				"type": "token",
+				"description": "Request that less content like the given feed item be shown in the feed"
+			},
+			"requestMore": {
+				"type": "token",
+				"description": "Request that more content like the given feed item be shown in the feed"
+			},
+			"viewerState": {
+				"type": "object",
+				"description": "Metadata about the requesting account's relationship with the subject content. Only has meaningful content for authed requests.",
+				"properties": {
+					"like": {
+						"type": "string",
+						"format": "at-uri"
+					},
+					"pinned": {
+						"type": "boolean"
+					},
+					"repost": {
+						"type": "string",
+						"format": "at-uri"
+					},
+					"bookmarked": {
+						"type": "boolean"
+					},
+					"knownLikers": {
+						"type": "ref",
+						"description": "This property is present only in selected cases, as an optimization.",
+						"ref": "#knownLikers"
+					},
+					"threadMuted": {
+						"type": "boolean"
+					},
+					"replyDisabled": {
+						"type": "boolean"
+					},
+					"embeddingDisabled": {
+						"type": "boolean"
+					}
+				}
+			},
+			"feedViewPost": {
+				"type": "object",
+				"required": [
+					"post"
+				],
+				"properties": {
+					"post": {
+						"type": "ref",
+						"ref": "#postView"
+					},
+					"reply": {
+						"type": "ref",
+						"ref": "#replyRef"
+					},
+					"reqId": {
+						"type": "string",
+						"description": "Unique identifier per request that may be passed back alongside interactions.",
+						"maxLength": 100
+					},
+					"reason": {
+						"type": "union",
+						"refs": [
+							"#reasonRepost",
+							"#reasonPin"
+						]
+					},
+					"feedContext": {
+						"type": "string",
+						"description": "Context provided by feed generator that may be passed back alongside interactions.",
+						"maxLength": 2000
+					}
+				}
+			},
+			"notFoundPost": {
+				"type": "object",
+				"required": [
+					"uri",
+					"notFound"
+				],
+				"properties": {
+					"uri": {
+						"type": "string",
+						"format": "at-uri"
+					},
+					"notFound": {
+						"type": "boolean",
+						"const": true
+					}
+				}
+			},
+			"reasonRepost": {
+				"type": "object",
+				"required": [
+					"by",
+					"indexedAt"
+				],
+				"properties": {
+					"by": {
+						"type": "ref",
+						"ref": "town.delve.actor.defs#profileViewBasic"
+					},
+					"cid": {
+						"type": "string",
+						"format": "cid"
+					},
+					"uri": {
+						"type": "string",
+						"format": "at-uri"
+					},
+					"indexedAt": {
+						"type": "string",
+						"format": "datetime"
+					}
+				}
+			},
+			"blockedAuthor": {
+				"type": "object",
+				"required": [
+					"did"
+				],
+				"properties": {
+					"did": {
+						"type": "string",
+						"format": "did"
+					},
+					"viewer": {
+						"type": "ref",
+						"ref": "town.delve.actor.defs#viewerState"
+					}
+				}
+			},
+			"generatorView": {
+				"type": "object",
+				"required": [
+					"uri",
+					"cid",
+					"did",
+					"creator",
+					"displayName",
+					"indexedAt"
+				],
+				"properties": {
+					"cid": {
+						"type": "string",
+						"format": "cid"
+					},
+					"did": {
+						"type": "string",
+						"format": "did"
+					},
+					"uri": {
+						"type": "string",
+						"format": "at-uri"
+					},
+					"avatar": {
+						"type": "string",
+						"format": "uri"
+					},
+					"labels": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "com.atproto.label.defs#label"
+						}
+					},
+					"viewer": {
+						"type": "ref",
+						"ref": "#generatorViewerState"
+					},
+					"creator": {
+						"type": "ref",
+						"ref": "town.delve.actor.defs#profileView"
+					},
+					"indexedAt": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"likeCount": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"contentMode": {
+						"type": "string",
+						"knownValues": [
+							"town.delve.feed.defs#contentModeUnspecified",
+							"town.delve.feed.defs#contentModeVideo"
+						]
+					},
+					"description": {
+						"type": "string",
+						"maxLength": 3000,
+						"maxGraphemes": 300
+					},
+					"displayName": {
+						"type": "string"
+					},
+					"descriptionFacets": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "town.delve.richtext.facet"
+						}
+					},
+					"acceptsInteractions": {
+						"type": "boolean"
+					}
+				}
+			},
+			"threadContext": {
+				"type": "object",
+				"description": "Metadata about this post within the context of the thread it is in.",
+				"properties": {
+					"rootAuthorLike": {
+						"type": "string",
+						"format": "at-uri"
+					}
+				}
+			},
+			"threadViewPost": {
+				"type": "object",
+				"required": [
+					"post"
+				],
+				"properties": {
+					"post": {
+						"type": "ref",
+						"ref": "#postView"
+					},
+					"parent": {
+						"type": "union",
+						"refs": [
+							"#threadViewPost",
+							"#notFoundPost",
+							"#blockedPost"
+						]
+					},
+					"replies": {
+						"type": "array",
+						"items": {
+							"type": "union",
+							"refs": [
+								"#threadViewPost",
+								"#notFoundPost",
+								"#blockedPost"
+							]
+						}
+					},
+					"threadContext": {
+						"type": "ref",
+						"ref": "#threadContext"
+					}
+				}
+			},
+			"threadgateView": {
+				"type": "object",
+				"properties": {
+					"cid": {
+						"type": "string",
+						"format": "cid"
+					},
+					"uri": {
+						"type": "string",
+						"format": "at-uri"
+					},
+					"lists": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "town.delve.graph.defs#listViewBasic"
+						}
+					},
+					"record": {
+						"type": "unknown"
+					}
+				}
+			},
+			"interactionLike": {
+				"type": "token",
+				"description": "User liked the feed item"
+			},
+			"interactionSeen": {
+				"type": "token",
+				"description": "Feed item was seen by user"
+			},
+			"clickthroughItem": {
+				"type": "token",
+				"description": "User clicked through to the feed item"
+			},
+			"contentModeVideo": {
+				"type": "token",
+				"description": "Declares the feed generator returns posts containing app.bsky.embed.video embeds."
+			},
+			"interactionQuote": {
+				"type": "token",
+				"description": "User quoted the feed item"
+			},
+			"interactionReply": {
+				"type": "token",
+				"description": "User replied to the feed item"
+			},
+			"interactionShare": {
+				"type": "token",
+				"description": "User shared the feed item"
+			},
+			"skeletonFeedPost": {
+				"type": "object",
+				"required": [
+					"post"
+				],
+				"properties": {
+					"post": {
+						"type": "string",
+						"format": "at-uri"
+					},
+					"reason": {
+						"type": "union",
+						"refs": [
+							"#skeletonReasonRepost",
+							"#skeletonReasonPin"
+						]
+					},
+					"feedContext": {
+						"type": "string",
+						"description": "Context that will be passed through to client and may be passed to feed generator back alongside interactions.",
+						"maxLength": 2000
+					}
+				}
+			},
+			"clickthroughEmbed": {
+				"type": "token",
+				"description": "User clicked through to the embedded content of the feed item"
+			},
+			"interactionRepost": {
+				"type": "token",
+				"description": "User reposted the feed item"
+			},
+			"skeletonReasonPin": {
+				"type": "object",
+				"properties": {}
+			},
+			"clickthroughAuthor": {
+				"type": "token",
+				"description": "User clicked through to the author of the feed item"
+			},
+			"clickthroughReposter": {
+				"type": "token",
+				"description": "User clicked through to the reposter of the feed item"
+			},
+			"generatorViewerState": {
+				"type": "object",
+				"properties": {
+					"like": {
+						"type": "string",
+						"format": "at-uri"
+					}
+				}
+			},
+			"skeletonReasonRepost": {
+				"type": "object",
+				"required": [
+					"repost"
+				],
+				"properties": {
+					"repost": {
+						"type": "string",
+						"format": "at-uri"
+					}
+				}
+			},
+			"contentModeUnspecified": {
+				"type": "token",
+				"description": "Declares the feed generator returns any types of posts."
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreifzoaqhrywq5jdqxam767qpcmggqdxjq6kdlyqwesyvkxj3n26kam",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"postView": [
+			"com.atproto.label.defs",
+			"com.atproto.repo.strongRef",
+			"town.delve.actor.defs",
+			"town.delve.embed.defs",
+			"town.delve.embed.external",
+			"town.delve.embed.gallery",
+			"town.delve.embed.images",
+			"town.delve.embed.record",
+			"town.delve.embed.recordWithMedia",
+			"town.delve.embed.video",
+			"town.delve.graph.defs",
+			"town.delve.labeler.defs",
+			"town.delve.notification.defs",
+			"town.delve.richtext.facet"
+		],
+		"replyRef": [
+			"com.atproto.label.defs",
+			"com.atproto.repo.strongRef",
+			"town.delve.actor.defs",
+			"town.delve.embed.defs",
+			"town.delve.embed.external",
+			"town.delve.embed.gallery",
+			"town.delve.embed.images",
+			"town.delve.embed.record",
+			"town.delve.embed.recordWithMedia",
+			"town.delve.embed.video",
+			"town.delve.graph.defs",
+			"town.delve.labeler.defs",
+			"town.delve.notification.defs",
+			"town.delve.richtext.facet"
+		],
+		"reasonPin": [],
+		"blockedPost": [
+			"com.atproto.label.defs",
+			"com.atproto.repo.strongRef",
+			"town.delve.actor.defs",
+			"town.delve.embed.external",
+			"town.delve.graph.defs",
+			"town.delve.notification.defs"
+		],
+		"interaction": [],
+		"knownLikers": [
+			"com.atproto.label.defs",
+			"com.atproto.repo.strongRef",
+			"town.delve.actor.defs",
+			"town.delve.embed.external",
+			"town.delve.graph.defs",
+			"town.delve.notification.defs"
+		],
+		"requestLess": [],
+		"requestMore": [],
+		"viewerState": [
+			"com.atproto.label.defs",
+			"com.atproto.repo.strongRef",
+			"town.delve.actor.defs",
+			"town.delve.embed.external",
+			"town.delve.graph.defs",
+			"town.delve.notification.defs"
+		],
+		"feedViewPost": [
+			"com.atproto.label.defs",
+			"com.atproto.repo.strongRef",
+			"town.delve.actor.defs",
+			"town.delve.embed.defs",
+			"town.delve.embed.external",
+			"town.delve.embed.gallery",
+			"town.delve.embed.images",
+			"town.delve.embed.record",
+			"town.delve.embed.recordWithMedia",
+			"town.delve.embed.video",
+			"town.delve.graph.defs",
+			"town.delve.labeler.defs",
+			"town.delve.notification.defs",
+			"town.delve.richtext.facet"
+		],
+		"notFoundPost": [],
+		"reasonRepost": [
+			"com.atproto.label.defs",
+			"com.atproto.repo.strongRef",
+			"town.delve.actor.defs",
+			"town.delve.embed.external",
+			"town.delve.graph.defs",
+			"town.delve.notification.defs"
+		],
+		"blockedAuthor": [
+			"com.atproto.label.defs",
+			"com.atproto.repo.strongRef",
+			"town.delve.actor.defs",
+			"town.delve.embed.external",
+			"town.delve.graph.defs",
+			"town.delve.notification.defs"
+		],
+		"generatorView": [
+			"com.atproto.label.defs",
+			"com.atproto.repo.strongRef",
+			"town.delve.actor.defs",
+			"town.delve.embed.external",
+			"town.delve.graph.defs",
+			"town.delve.notification.defs",
+			"town.delve.richtext.facet"
+		],
+		"threadContext": [],
+		"threadViewPost": [
+			"com.atproto.label.defs",
+			"com.atproto.repo.strongRef",
+			"town.delve.actor.defs",
+			"town.delve.embed.defs",
+			"town.delve.embed.external",
+			"town.delve.embed.gallery",
+			"town.delve.embed.images",
+			"town.delve.embed.record",
+			"town.delve.embed.recordWithMedia",
+			"town.delve.embed.video",
+			"town.delve.graph.defs",
+			"town.delve.labeler.defs",
+			"town.delve.notification.defs",
+			"town.delve.richtext.facet"
+		],
+		"threadgateView": [
+			"com.atproto.label.defs",
+			"town.delve.graph.defs"
+		],
+		"interactionLike": [],
+		"interactionSeen": [],
+		"clickthroughItem": [],
+		"contentModeVideo": [],
+		"interactionQuote": [],
+		"interactionReply": [],
+		"interactionShare": [],
+		"skeletonFeedPost": [],
+		"clickthroughEmbed": [],
+		"interactionRepost": [],
+		"skeletonReasonPin": [],
+		"clickthroughAuthor": [],
+		"clickthroughReposter": [],
+		"generatorViewerState": [],
+		"skeletonReasonRepost": [],
+		"contentModeUnspecified": []
+	}
+}

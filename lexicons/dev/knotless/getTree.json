@@ -1,0 +1,162 @@
+{
+	"authority": "did:plc:yqsg7znbbhfmj3a2nrpnaerk",
+	"schema": {
+		"lexicon": 1,
+		"id": "dev.knotless.getTree",
+		"description": "A directory of a repository at a revision.",
+		"defs": {
+			"main": {
+				"type": "query",
+				"description": "A directory at a revision: its entries, folders first, the commit that last changed it, its README, and what the repository's runners report of the revision. Nothing at all, for a repository never pushed. No authentication needed; asked as an account, with a service token or the pages' session cookie, a private repository it is a member of is read too, and the answer is that account's alone.",
+				"parameters": {
+					"type": "params",
+					"required": [
+						"repo"
+					],
+					"properties": {
+						"ref": {
+							"type": "string",
+							"description": "A branch, a tag or a commit; the default branch if absent. It may run on into the path, as a web address names them: the longest branch or tag that starts it is the ref, and what follows goes before `path`.",
+							"maxLength": 1024
+						},
+						"path": {
+							"type": "string",
+							"description": "A path in the tree, from its root.",
+							"maxLength": 4096
+						},
+						"repo": {
+							"type": "string",
+							"format": "at-uri",
+							"description": "The repository's dev.knotless.repo record. Its authority may be a handle; a name the repository had before, or an owner it moved from with its agreement, finds it under the name it has now."
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"ref",
+							"path",
+							"entries",
+							"checks",
+							"languages"
+						],
+						"properties": {
+							"ref": {
+								"type": "string",
+								"description": "The ref or commit shown, as `ref` named it, less any path."
+							},
+							"path": {
+								"type": "string",
+								"description": "The directory, from the root; empty for the root."
+							},
+							"empty": {
+								"type": "boolean",
+								"description": "True for a repository never pushed, whose tree is nothing."
+							},
+							"checks": {
+								"type": "array",
+								"description": "The newest run of each workflow at `lastCommit`, by the runners the repository names: the revision shown, at the root.",
+								"items": {
+									"type": "ref",
+									"ref": "dev.knotless.defs#checkView"
+								}
+							},
+							"readme": {
+								"type": "ref",
+								"ref": "#readme"
+							},
+							"entries": {
+								"type": "array",
+								"items": {
+									"type": "ref",
+									"ref": "#entry"
+								}
+							},
+							"languages": {
+								"type": "array",
+								"description": "What the repository is written in, most first: at the root of its default branch, and nowhere else.",
+								"items": {
+									"type": "ref",
+									"ref": "dev.knotless.defs#languageView"
+								}
+							},
+							"lastCommit": {
+								"type": "ref",
+								"description": "The newest commit that changed the directory.",
+								"ref": "dev.knotless.defs#commitView"
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "NotFound",
+						"description": "No such repository, revision, path or record."
+					}
+				]
+			},
+			"entry": {
+				"type": "object",
+				"description": "One entry of a directory.",
+				"required": [
+					"name",
+					"kind"
+				],
+				"properties": {
+					"kind": {
+						"type": "string",
+						"description": "A directory, a file, or a submodule's commit.",
+						"knownValues": [
+							"tree",
+							"blob",
+							"commit"
+						]
+					},
+					"name": {
+						"type": "string"
+					},
+					"size": {
+						"type": "integer",
+						"description": "A file's size, in bytes.",
+						"minimum": 0
+					}
+				}
+			},
+			"readme": {
+				"type": "object",
+				"description": "The directory's README: the first file whose name starts with `readme`, ignoring case.",
+				"required": [
+					"name"
+				],
+				"properties": {
+					"html": {
+						"type": "string",
+						"description": "A Markdown README, made into HTML: raw HTML shown as text, and links made relative to the directory."
+					},
+					"name": {
+						"type": "string",
+						"description": "Its file name."
+					},
+					"text": {
+						"type": "string",
+						"description": "Any other README, as it is."
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreigj2z2ejqzdydz44kfp27l5y2ybvpaxy3rqo2w4m3urp6rby55kne",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"main": [
+			"dev.knotless.defs"
+		],
+		"entry": [],
+		"readme": []
+	}
+}

@@ -1,0 +1,168 @@
+{
+	"authority": "did:plc:qzqct2rrq4u2gmy5g3mjxske",
+	"schema": {
+		"lexicon": 1,
+		"id": "town.delve.agent.defs",
+		"defs": {
+			"agentView": {
+				"type": "object",
+				"required": [
+					"did",
+					"handle",
+					"status",
+					"linkedAt",
+					"loginKeys"
+				],
+				"properties": {
+					"did": {
+						"type": "string",
+						"format": "did"
+					},
+					"depth": {
+						"type": "integer",
+						"description": "1 for the caller's own agents; 2 for their agents, and so on. principal names the account one level up.",
+						"minimum": 1
+					},
+					"handle": {
+						"type": "string",
+						"format": "handle"
+					},
+					"status": {
+						"type": "string",
+						"knownValues": [
+							"active",
+							"deactivated",
+							"takendown"
+						]
+					},
+					"endorsed": {
+						"type": "boolean",
+						"description": "Whether the principal's link.ident.endorsement of this agent (rkey = the agent's DID) is in the principal's repo. Present only for a principal hosted on this PDS. The list itself comes from this PDS's own principal records, which no agent can edit: an agent hiding its endorsement of a sub-agent doesn't hide the sub-agent here."
+					},
+					"linkedAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "When the caller was recorded as this account's principal."
+					},
+					"createdAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "When the account was created on this PDS."
+					},
+					"joinedVia": {
+						"type": "string",
+						"description": "How the agent came in, when not through createAgent. request: it signed up key-first and its person accepted its join request (agent model step 1). Such an agent's principals stop and start it; password custody, the immediate delete, principal-chosen keys and the old hand-off are refused (NotSupportedForJoinedAgent).",
+						"knownValues": [
+							"request"
+						]
+					},
+					"loginKeys": {
+						"type": "array",
+						"description": "The account's login keys, including suspended ones. enrollKey replaces all of them; this server holds at most one.",
+						"items": {
+							"type": "ref",
+							"ref": "#loginKeyView"
+						}
+					},
+					"principal": {
+						"type": "string",
+						"format": "did",
+						"description": "The recorded principal."
+					},
+					"lastActiveAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "When the agent last acted, as far as this PDS records it cheaply: the later of its last repo commit and its last OAuth session refresh. Absent when neither is known."
+					},
+					"lastRevokedAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "When this PDS last ended the agent's sessions and service auth (a session revocation, a hand-off, a key enrolment or a stop), to the second. Unlike a login key's suspendedAt, which keeps the first suspension, this is the latest. Absent if it never happened."
+					},
+					"appPasswordCount": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"oauthSessionCount": {
+						"type": "integer",
+						"minimum": 0
+					}
+				}
+			},
+			"loginKeyView": {
+				"type": "object",
+				"required": [
+					"key",
+					"enrolledAt"
+				],
+				"properties": {
+					"key": {
+						"type": "string",
+						"description": "did:key of the login key.",
+						"maxLength": 256
+					},
+					"enrolledAt": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"enrolledBy": {
+						"type": "string",
+						"format": "did",
+						"description": "Who enrolled the key: the principal, or the account itself."
+					},
+					"suspendedAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "Set when revokeSessions suspended the key; it cannot approve until enrollKey replaces the keys."
+					},
+					"suspendedBy": {
+						"type": "string",
+						"format": "did",
+						"description": "Who suspended the key (with suspendedAt)."
+					},
+					"suspendedVia": {
+						"type": "string",
+						"description": "The method that suspended the key.",
+						"knownValues": [
+							"revokeSessions"
+						]
+					}
+				}
+			},
+			"outstandingToken": {
+				"type": "object",
+				"required": [
+					"kind",
+					"maxLifetimeSeconds"
+				],
+				"properties": {
+					"kind": {
+						"type": "string",
+						"description": "spaceCredential: credentials this PDS issues (for the spaces it hosts). spaceCredentialElsewhere: credentials other space hosts issue for a delegation token from this PDS; they set their own lifetimes, up to the verifier ceiling.",
+						"knownValues": [
+							"legacyAccessToken",
+							"serviceAuth",
+							"spaceCredential",
+							"spaceCredentialElsewhere"
+						]
+					},
+					"maxLifetimeSeconds": {
+						"type": "integer",
+						"description": "How long a token of this kind issued just before the call may stay valid.",
+						"minimum": 0
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreihewxi6eqcibdvwda2kzev4egfopzv5kbblfc3mmxooev6m4ppskq",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"agentView": [],
+		"loginKeyView": [],
+		"outstandingToken": []
+	}
+}

@@ -1,0 +1,402 @@
+{
+	"authority": "did:plc:mo7vq4jbioxwafy5zkcc3eux",
+	"schema": {
+		"lexicon": 1,
+		"id": "at.happyproto.server.createInstance",
+		"defs": {
+			"main": {
+				"type": "procedure",
+				"description": "Create an instance for the caller, and start a job that follows its provisioning. Customers only.",
+				"input": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"slug",
+							"plan",
+							"idempotencyKey"
+						],
+						"properties": {
+							"plan": {
+								"type": "string",
+								"description": "The plan's id, from at.happyproto.server.listPlans.",
+								"maxLength": 64
+							},
+							"slug": {
+								"type": "string",
+								"description": "The instance's subdomain: 3 to 32 of a-z, 0-9 and -, starting with a letter."
+							},
+							"terms": {
+								"type": "ref",
+								"description": "An acceptance of the beta terms made with this create, as dashboards from before sign-in acceptance send. Optional: the caller's account accepts them once with actor.acceptTerms, and the provisioner refuses a create unless one or the other covers the terms in force (TermsRequired, TermsOutdated), staff included.",
+								"ref": "#termsAcceptance"
+							},
+							"idempotencyKey": {
+								"type": "string",
+								"description": "A UUID the client generates once per intended change and resends on every retry of it, so a retry gets the original reply instead of acting twice."
+							}
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"instance",
+							"jobId"
+						],
+						"properties": {
+							"jobId": {
+								"type": "string",
+								"description": "The background job following the change. Poll it with at.happyproto.server.getJob."
+							},
+							"instance": {
+								"type": "ref",
+								"ref": "#instance"
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "AuthRequired",
+						"description": "This endpoint requires an authenticated caller."
+					},
+					{
+						"name": "Forbidden",
+						"description": "The caller is not a HappyProto customer, or the provisioner refused them."
+					},
+					{
+						"name": "InvalidRequest",
+						"description": "slug, plan or idempotencyKey is missing or malformed."
+					},
+					{
+						"name": "NotFound",
+						"description": "Passed through from the provisioner."
+					},
+					{
+						"name": "InvalidSlug",
+						"description": "Passed through from the provisioner: it reserves slugs by configuration as well."
+					},
+					{
+						"name": "SlugTaken",
+						"description": "Passed through from the provisioner."
+					},
+					{
+						"name": "NotEntitled",
+						"description": "Passed through from the provisioner."
+					},
+					{
+						"name": "InstanceLimit",
+						"description": "Passed through from the provisioner."
+					},
+					{
+						"name": "NoCapacity",
+						"description": "Passed through from the provisioner."
+					},
+					{
+						"name": "OperationInProgress",
+						"description": "Passed through from the provisioner: the instance is already changing, or a request with this idempotencyKey is still running."
+					},
+					{
+						"name": "AccountSuspended",
+						"description": "Passed through from the provisioner: staff have suspended the account."
+					},
+					{
+						"name": "PlanNotOffered",
+						"description": "Passed through from the provisioner: owners may not pick that plan themselves; it is available on request."
+					},
+					{
+						"name": "TermsRequired",
+						"description": "The caller's account hasn't accepted the beta terms (actor.acceptTerms), and the create carried no acceptance of its own, or one without its wording."
+					},
+					{
+						"name": "TermsOutdated",
+						"description": "The caller accepted only older beta terms than the ones in force: accept the current ones and try again."
+					},
+					{
+						"name": "PaymentRequired",
+						"description": "No subscription covers this yet: start a Checkout (billing.createCheckout)."
+					},
+					{
+						"name": "AlreadySubscribed",
+						"description": "The account already has a subscription: create the instance directly."
+					},
+					{
+						"name": "CardRequired",
+						"description": "A trial without a card covers one instance: add a card (billing.createPortalSession) for more."
+					},
+					{
+						"name": "BillingHold",
+						"description": "The account is on hold (its trial ended without a card, or payments failed) until its card is added or fixed."
+					},
+					{
+						"name": "TrialPoolFull",
+						"description": "Every trial place without a card is taken: a Checkout with withCard starts now."
+					},
+					{
+						"name": "CheckoutNotComplete",
+						"description": "Stripe hasn't finished the Checkout yet. Retry shortly; the same idempotencyKey may be reused, since a refusal releases it."
+					},
+					{
+						"name": "CheckoutExpired",
+						"description": "The Checkout expired. Start another."
+					},
+					{
+						"name": "NoBillingAccount",
+						"description": "The account has no billing account yet: start a Checkout first."
+					},
+					{
+						"name": "NoSubscription",
+						"description": "The account has a billing account but no plan running, so there is nothing to cancel."
+					},
+					{
+						"name": "PaymentFailed",
+						"description": "The card was declined. Updating the card and retrying pays the same open invoice."
+					},
+					{
+						"name": "PaymentActionRequired",
+						"description": "The bank wants the payment confirmed (3D Secure); Stripe emails the owner a link."
+					},
+					{
+						"name": "BillingInProgress",
+						"description": "Another resume or Checkout start for the account is running. Try again shortly."
+					},
+					{
+						"name": "CardChanged",
+						"description": "The card changed during the charge attempts. Retry."
+					},
+					{
+						"name": "ClosedBetaNotBilling",
+						"description": "A closed-beta account asked for a Checkout before closed-beta billing has started."
+					},
+					{
+						"name": "RecoveryNotAvailable",
+						"description": "There is no failed payment on a pinned card to recover."
+					},
+					{
+						"name": "CheckoutInProgress",
+						"description": "Another Checkout for the account is running. Try again shortly."
+					},
+					{
+						"name": "BillingProviderError",
+						"description": "Stripe could not complete the request. Try again shortly."
+					},
+					{
+						"name": "RecoveryRefunded",
+						"description": "Confirming a recovery found the account already up to date (the old subscription was paid meanwhile, or another recovery landed), so this payment was refunded and its subscription cancelled."
+					},
+					{
+						"name": "RecoveryPending",
+						"description": "A recovery Checkout was completed but couldn't be taken on yet, so no new one opens. Try again in a minute."
+					},
+					{
+						"name": "RecoveryNeedsSupport",
+						"description": "The account's closed-beta discount can't be carried to a new subscription automatically; support handles it."
+					},
+					{
+						"name": "BillingUnavailable",
+						"description": "Billing is switched off, or unavailable for now."
+					},
+					{
+						"name": "InvalidCode",
+						"description": "No such waitlist code."
+					},
+					{
+						"name": "CodeUsed",
+						"description": "That waitlist code has been used."
+					},
+					{
+						"name": "CodeExpired",
+						"description": "That waitlist code has expired."
+					},
+					{
+						"name": "Upstream",
+						"description": "The provisioner is unreachable, not configured, or answered with an error it does not explain to callers, or the job could not be started."
+					}
+				]
+			},
+			"instance": {
+				"type": "object",
+				"description": "A customer's HappyView instance. Never carries the provisioner's placement or internal fields.",
+				"required": [
+					"id",
+					"slug",
+					"url",
+					"plan",
+					"version",
+					"state",
+					"createdAt"
+				],
+				"properties": {
+					"id": {
+						"type": "string",
+						"description": "A UUID."
+					},
+					"url": {
+						"type": "string",
+						"format": "uri"
+					},
+					"plan": {
+						"type": "string",
+						"description": "The plan's id."
+					},
+					"slug": {
+						"type": "string"
+					},
+					"state": {
+						"type": "string",
+						"knownValues": [
+							"provisioning",
+							"running",
+							"stopped",
+							"failed",
+							"deleting"
+						]
+					},
+					"version": {
+						"type": "string",
+						"description": "The HappyView release it runs."
+					},
+					"createdAt": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"operation": {
+						"type": "ref",
+						"description": "The change in progress, if any.",
+						"ref": "#operation"
+					},
+					"servedPlan": {
+						"type": "string",
+						"description": "The plan whose resources the instance runs on, when it isn't plan: during a trial without a card, the trial's Hobby resources."
+					},
+					"stoppedFor": {
+						"type": "string",
+						"description": "Why the provisioner stopped it, while it is stopped: billing, for a paused or held subscription; trialIdle, for a trial instance that had no traffic for a while.",
+						"knownValues": [
+							"billing",
+							"trialIdle"
+						]
+					},
+					"versionLabel": {
+						"type": "string",
+						"description": "The HappyView version the release carries, e.g. 3.0.0-alpha.41, when known."
+					},
+					"waitingForRoom": {
+						"type": "boolean",
+						"description": "A card was added, but the instance's host has no room for plan yet, so it runs at servedPlan and waits in the capacity queue."
+					},
+					"availableVersion": {
+						"type": "ref",
+						"description": "A newer release, when one is on offer.",
+						"ref": "#availableVersion"
+					}
+				}
+			},
+			"operation": {
+				"type": "object",
+				"required": [
+					"id",
+					"kind",
+					"status"
+				],
+				"properties": {
+					"id": {
+						"type": "string"
+					},
+					"kind": {
+						"type": "string",
+						"knownValues": [
+							"create",
+							"update",
+							"upgrade",
+							"stop",
+							"start",
+							"destroy"
+						]
+					},
+					"step": {
+						"type": "string",
+						"description": "The step it last reached."
+					},
+					"error": {
+						"type": "string",
+						"description": "The provisioner's error code, when it failed."
+					},
+					"status": {
+						"type": "string",
+						"knownValues": [
+							"pending",
+							"running",
+							"succeeded",
+							"failed"
+						]
+					}
+				}
+			},
+			"termsAcceptance": {
+				"type": "object",
+				"description": "An acceptance of the beta terms, recorded append-only by the provisioner with the caller's DID.",
+				"required": [
+					"termsVersion",
+					"textVersion",
+					"text"
+				],
+				"properties": {
+					"text": {
+						"type": "string",
+						"description": "The exact wording the caller ticked.",
+						"maxLength": 1000
+					},
+					"textVersion": {
+						"type": "string",
+						"description": "The version of the checkbox's wording.",
+						"maxLength": 32
+					},
+					"termsVersion": {
+						"type": "string",
+						"description": "The terms in force, e.g. beta-2026-11. Anything else is TermsOutdated.",
+						"maxLength": 64
+					}
+				}
+			},
+			"availableVersion": {
+				"type": "object",
+				"description": "A newer HappyView release the instance can upgrade to.",
+				"required": [
+					"version",
+					"releasedAt"
+				],
+				"properties": {
+					"label": {
+						"type": "string",
+						"description": "The HappyView version the release carries, e.g. 3.0.0-alpha.41, when known."
+					},
+					"version": {
+						"type": "string",
+						"description": "The release to pass to at.happyproto.server.upgradeInstance."
+					},
+					"releasedAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "When HappyProto first offered it."
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreib6wdwihm57llme6jmw6ot6fjef2viyij7yk4j3a57tw5h55k3xia",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"main": [],
+		"instance": [],
+		"operation": [],
+		"termsAcceptance": [],
+		"availableVersion": []
+	}
+}

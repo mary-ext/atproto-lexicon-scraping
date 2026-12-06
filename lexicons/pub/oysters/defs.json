@@ -1,0 +1,250 @@
+{
+	"authority": "did:plc:gsvuczfwpmrqpap45iz23j43",
+	"schema": {
+		"lexicon": 1,
+		"id": "pub.oysters.defs",
+		"defs": {
+			"tagView": {
+				"type": "object",
+				"description": "One tag in the board's curated vocabulary.",
+				"required": [
+					"slug",
+					"name"
+				],
+				"properties": {
+					"name": {
+						"type": "string",
+						"description": "The tag's display name.",
+						"maxLength": 256
+					},
+					"slug": {
+						"type": "string",
+						"description": "The tag as it appears in a record and in /t/ URLs.",
+						"maxLength": 128
+					},
+					"description": {
+						"type": "string",
+						"description": "What the tag is for.",
+						"maxLength": 1024
+					}
+				}
+			},
+			"postView": {
+				"type": "object",
+				"description": "A submission with everything needed to render it: the record as written, its author, and the counts this board derived.",
+				"required": [
+					"uri",
+					"author",
+					"record",
+					"indexedAt"
+				],
+				"properties": {
+					"cid": {
+						"type": "string",
+						"format": "cid",
+						"description": "CID of the exact revision indexed. Absent for a record indexed before its CID was known."
+					},
+					"uri": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "The submission's AT-URI. This is the stable identifier; do not key on anything else."
+					},
+					"tags": {
+						"type": "array",
+						"description": "Tags from this board's curated vocabulary. The record may claim others; those are not echoed here.",
+						"items": {
+							"type": "string",
+							"maxLength": 128
+						}
+					},
+					"author": {
+						"type": "ref",
+						"description": "Who submitted it.",
+						"ref": "#actorView"
+					},
+					"labels": {
+						"type": "array",
+						"description": "Labels in force on this submission, from the labelers this response applies (named in the atproto-content-labelers response header). Each is the label as its labeler signed it, so it can be verified. Labels on the author's account are on author.labels.",
+						"items": {
+							"type": "ref",
+							"ref": "com.atproto.label.defs#label"
+						}
+					},
+					"record": {
+						"type": "unknown",
+						"description": "The pub.oysters.post record, rebuilt from the indexed fields. Fields this board does not index are not echoed; fetch the record from the author's repository if you need it byte-for-byte."
+					},
+					"indexedAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "When this board first saw the record. Ranking uses this rather than the record's own createdAt, which its author chose."
+					},
+					"upvoteCount": {
+						"type": "integer",
+						"description": "Live upvotes. Not the ranking score, which is deliberately not exposed.",
+						"minimum": 0
+					},
+					"commentCount": {
+						"type": "integer",
+						"description": "Live comments, at any depth.",
+						"minimum": 0
+					}
+				}
+			},
+			"actorView": {
+				"type": "object",
+				"description": "An account, hydrated enough to render a byline without resolving the DID.",
+				"required": [
+					"did"
+				],
+				"properties": {
+					"did": {
+						"type": "string",
+						"format": "did",
+						"description": "The account's DID, which is its permanent identity."
+					},
+					"avatar": {
+						"type": "string",
+						"format": "uri",
+						"description": "URL of the account's avatar image."
+					},
+					"handle": {
+						"type": "string",
+						"format": "handle",
+						"description": "The handle the DID document claims, as last seen. Absent until we have resolved one."
+					},
+					"labels": {
+						"type": "array",
+						"description": "Labels in force on the account, from the labelers this response applies (named in the atproto-content-labelers response header). Each is the label as its labeler signed it. An account label reaches everything the account posts.",
+						"items": {
+							"type": "ref",
+							"ref": "com.atproto.label.defs#label"
+						}
+					},
+					"displayName": {
+						"type": "string",
+						"description": "A chosen name, if the account has one.",
+						"maxLength": 256,
+						"maxGraphemes": 64
+					}
+				}
+			},
+			"commentView": {
+				"type": "object",
+				"description": "One comment in a discussion.",
+				"required": [
+					"uri",
+					"author",
+					"record",
+					"indexedAt"
+				],
+				"properties": {
+					"cid": {
+						"type": "string",
+						"format": "cid",
+						"description": "CID of the exact revision indexed."
+					},
+					"uri": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "The comment's AT-URI."
+					},
+					"author": {
+						"type": "ref",
+						"description": "Who wrote it.",
+						"ref": "#actorView"
+					},
+					"labels": {
+						"type": "array",
+						"description": "Labels in force on this comment, from the labelers this response applies. See postView.labels.",
+						"items": {
+							"type": "ref",
+							"ref": "com.atproto.label.defs#label"
+						}
+					},
+					"record": {
+						"type": "unknown",
+						"description": "The pub.oysters.comment record, rebuilt from the indexed fields. See postView.record."
+					},
+					"indexedAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "When this board first saw the record."
+					},
+					"upvoteCount": {
+						"type": "integer",
+						"description": "Live upvotes on this comment.",
+						"minimum": 0
+					}
+				}
+			},
+			"threadViewPost": {
+				"type": "object",
+				"description": "A submission and its whole discussion.",
+				"required": [
+					"post"
+				],
+				"properties": {
+					"post": {
+						"type": "ref",
+						"description": "The submission the discussion is about.",
+						"ref": "#postView"
+					},
+					"replies": {
+						"type": "array",
+						"description": "Top-level comments, each with their own replies.",
+						"items": {
+							"type": "ref",
+							"ref": "#threadViewComment"
+						}
+					}
+				}
+			},
+			"threadViewComment": {
+				"type": "object",
+				"description": "A comment and its replies, nested. Replies are ordered the way the board displays them: by weighted score, ties broken by age.",
+				"required": [
+					"comment"
+				],
+				"properties": {
+					"comment": {
+						"type": "ref",
+						"description": "The comment at this node.",
+						"ref": "#commentView"
+					},
+					"replies": {
+						"type": "array",
+						"description": "Direct replies, each with their own replies. Empty at the depth limit rather than absent, so a client can tell a leaf from a truncation only by comparing against the depth it asked for.",
+						"items": {
+							"type": "ref",
+							"ref": "#threadViewComment"
+						}
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreiefzptitbdl2y54vsapfzm4mt3hukhnfpqr75m427wtsygtsnawjm",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"tagView": [],
+		"postView": [
+			"com.atproto.label.defs"
+		],
+		"actorView": [
+			"com.atproto.label.defs"
+		],
+		"commentView": [
+			"com.atproto.label.defs"
+		],
+		"threadViewPost": [
+			"com.atproto.label.defs"
+		],
+		"threadViewComment": [
+			"com.atproto.label.defs"
+		]
+	}
+}

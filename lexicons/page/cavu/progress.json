@@ -1,0 +1,101 @@
+{
+	"authority": "did:plc:citulkqjdzbnf7wd5xb6lled",
+	"schema": {
+		"lexicon": 1,
+		"id": "page.cavu.progress",
+		"defs": {
+			"main": {
+				"type": "record",
+				"description": "Reading progress for one book, written to the reader's own repo. One record per (reader, publication) by convention: clients list their own repo and update the existing record for a publication rather than create a second (the BookHive shelf pattern). The publication AT-URI makes records discoverable by backlink index (Microcosm/Constellation), so 'who is reading this book' needs no app-side database. Positions anchor documents by strongRef: the cid pins the chunk *as read*, so a later edit to an already-read chunk is detectable by cid drift and clients can flag it. Where the reader's PDS implements atproto permissioned data (proposal 0016), clients write these records into the reader's personal space instead — at://<did>/space/page.cavu.personal/self, an owner-only (empty member list) space anchored on the reader's own DID so their PDS is also the space host — and migrate any public record there on first read (merge, rewrite into the space, delete the public copy). Space records are invisible to backlink indexes, so private progress deliberately drops out of 'who is reading this book'. On any other PDS the record is a public repo record and clients must disclose at sign-in that reading positions are saved to the reader's own repo.",
+				"key": "tid",
+				"record": {
+					"type": "object",
+					"required": [
+						"publication",
+						"position",
+						"updatedAt"
+					],
+					"properties": {
+						"percent": {
+							"type": "integer",
+							"description": "Denormalized whole-book completion percent at `position`, weighted over body-matter chapters, computed by the writing client (which has the book loaded). Lets list views render progress bars from this record plus the publication record alone. A serial's denominator grows with each release, so display against the live spine when possible.",
+							"minimum": 0,
+							"maximum": 100
+						},
+						"finished": {
+							"type": "array",
+							"description": "Spine documents read to completion, each pinned at the cid it had when finished. A finished entry whose cid no longer matches the live record marks a chunk that changed after the reader read it; re-reading a changed chunk to completion replaces its entry with the new cid.",
+							"items": {
+								"type": "ref",
+								"ref": "com.atproto.repo.strongRef"
+							}
+						},
+						"furthest": {
+							"type": "ref",
+							"description": "Furthest position ever reached, when it differs from position (re-reading, or a device syncing an older current position). Clients max-merge by spine order: position is last-writer-wins, furthest never regresses.",
+							"ref": "#position"
+						},
+						"position": {
+							"type": "ref",
+							"description": "Where the reader currently is — the resume point.",
+							"ref": "#position"
+						},
+						"startedAt": {
+							"type": "string",
+							"format": "datetime",
+							"description": "When the reader started the book."
+						},
+						"updatedAt": {
+							"type": "string",
+							"format": "datetime",
+							"description": "When this record was last written. Doubles as last-read-at for surfacing recently read books."
+						},
+						"finishedAt": {
+							"type": "string",
+							"format": "datetime",
+							"description": "When the reader finished the book. Presence marks the book finished regardless of percent."
+						},
+						"publication": {
+							"type": "string",
+							"format": "at-uri",
+							"description": "AT-URI of the book's site.standard.publication record — the backlink target."
+						}
+					}
+				}
+			},
+			"position": {
+				"type": "object",
+				"description": "A place in a book: the spine document (pinned at its as-seen cid) plus how far through it the reader is. Fractional depth in thousandths keeps the grammar integer-only and is deliberately edit-tolerant — after an in-place edit it lands near the old spot and clamps, and the strongRef cid tells clients the ground shifted.",
+				"required": [
+					"document"
+				],
+				"properties": {
+					"document": {
+						"type": "ref",
+						"description": "Spine document the reader is in, at the cid last seen by this client.",
+						"ref": "com.atproto.repo.strongRef"
+					},
+					"thousandths": {
+						"type": "integer",
+						"description": "How far through the document the reader is, in thousandths (0 = top, 1000 = end). Omit when unknown; clients treat absence as the top of the document.",
+						"minimum": 0,
+						"maximum": 1000
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreiauic4q7t6z2oibfa53l75itfnvdzl24a4bil2tg4tffbl7kgidca",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"main": [
+			"com.atproto.repo.strongRef"
+		],
+		"position": [
+			"com.atproto.repo.strongRef"
+		]
+	}
+}

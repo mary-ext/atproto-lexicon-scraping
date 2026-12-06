@@ -1,6 +1,7 @@
 {
 	"authority": "did:web:coves.social",
 	"schema": {
+		"lexicon": 1,
 		"id": "social.coves.richtext.facet",
 		"defs": {
 			"bold": {
@@ -13,6 +14,7 @@
 			},
 			"link": {
 				"type": "object",
+				"description": "Facet feature for a URL. The text URL may have been simplified or truncated, but the facet reference should be a complete URL.",
 				"required": [
 					"uri"
 				],
@@ -22,23 +24,25 @@
 						"format": "uri",
 						"description": "Target URI of the link"
 					}
-				},
-				"description": "Facet feature for a URL. The text URL may have been simplified or truncated, but the facet reference should be a complete URL."
+				}
 			},
 			"main": {
 				"type": "object",
+				"description": "Annotation of a sub-string within rich text",
 				"required": [
 					"index",
 					"features"
 				],
 				"properties": {
 					"index": {
-						"ref": "#byteSlice",
-						"type": "ref"
+						"type": "ref",
+						"ref": "#byteSlice"
 					},
 					"features": {
 						"type": "array",
+						"description": "Features applied to this text range. This union is open: readers MUST render the annotated text as plain text when they do not recognize a feature's $type. Ranges of different block types may nest by containment (e.g. a codeBlock inside a blockquote); only blockquote-in-blockquote containment is disallowed (nested quotes use disjoint ranges with increasing level).",
 						"items": {
+							"type": "union",
 							"refs": [
 								"#mention",
 								"#link",
@@ -51,28 +55,25 @@
 								"#code",
 								"#codeBlock",
 								"#image"
-							],
-							"type": "union"
+							]
 						},
-						"maxLength": 20,
-						"description": "Features applied to this text range. This union is open: readers MUST render the annotated text as plain text when they do not recognize a feature's $type. Ranges of different block types may nest by containment (e.g. a codeBlock inside a blockquote); only blockquote-in-blockquote containment is disallowed (nested quotes use disjoint ranges with increasing level)."
+						"maxLength": 20
 					}
-				},
-				"description": "Annotation of a sub-string within rich text"
+				}
 			},
 			"image": {
 				"type": "object",
+				"description": "Places embed.images.images[index] at this position in the body. The covered text is the fallback that readers without image support render.",
 				"required": [
 					"index"
 				],
 				"properties": {
 					"index": {
 						"type": "integer",
-						"maximum": 7,
-						"minimum": 0
+						"minimum": 0,
+						"maximum": 7
 					}
-				},
-				"description": "Places embed.images.images[index] at this position in the body. The covered text is the fallback that readers without image support render."
+				}
 			},
 			"italic": {
 				"type": "object",
@@ -80,21 +81,22 @@
 			},
 			"heading": {
 				"type": "object",
+				"description": "Section heading. The range must span a single whole line (excluding the trailing newline); readers encountering a range that does not should extend it to the enclosing line boundaries. Writers strip the source markup markers (e.g. Markdown '#'); the text is canonical and must remain readable without this facet.",
 				"required": [
 					"level"
 				],
 				"properties": {
 					"level": {
 						"type": "integer",
-						"maximum": 6,
+						"description": "Heading level, 1 (largest) through 6",
 						"minimum": 1,
-						"description": "Heading level, 1 (largest) through 6"
+						"maximum": 6
 					}
-				},
-				"description": "Section heading. The range must span a single whole line (excluding the trailing newline); readers encountering a range that does not should extend it to the enclosing line boundaries. Writers strip the source markup markers (e.g. Markdown '#'); the text is canonical and must remain readable without this facet."
+				}
 			},
 			"mention": {
 				"type": "object",
+				"description": "Facet feature for mention of a user or community. The text is usually a handle with '@' (user) or '!' (community) prefix, but the facet reference is a DID.",
 				"required": [
 					"did"
 				],
@@ -104,23 +106,23 @@
 						"format": "did",
 						"description": "DID of the mentioned user or community"
 					}
-				},
-				"description": "Facet feature for mention of a user or community. The text is usually a handle with '@' (user) or '!' (community) prefix, but the facet reference is a DID."
+				}
 			},
 			"spoiler": {
 				"type": "object",
+				"description": "Hidden/spoiler text that requires user interaction to reveal",
 				"properties": {
 					"reason": {
 						"type": "string",
-						"maxLength": 128,
 						"description": "Optional explanation of what's hidden",
+						"maxLength": 128,
 						"maxGraphemes": 32
 					}
-				},
-				"description": "Hidden/spoiler text that requires user interaction to reveal"
+				}
 			},
 			"byteSlice": {
 				"type": "object",
+				"description": "Specifies the sub-string range via byte indices",
 				"required": [
 					"byteStart",
 					"byteEnd"
@@ -128,49 +130,48 @@
 				"properties": {
 					"byteEnd": {
 						"type": "integer",
-						"minimum": 0,
-						"description": "Exclusive end position in UTF-8 bytes"
+						"description": "Exclusive end position in UTF-8 bytes",
+						"minimum": 0
 					},
 					"byteStart": {
 						"type": "integer",
-						"minimum": 0,
-						"description": "Inclusive start position in UTF-8 bytes"
+						"description": "Inclusive start position in UTF-8 bytes",
+						"minimum": 0
 					}
-				},
-				"description": "Specifies the sub-string range via byte indices"
+				}
 			},
 			"codeBlock": {
 				"type": "object",
+				"description": "Block of preformatted code rendered in monospace with whitespace preserved. The range must span whole lines (excluding the trailing newline); readers encountering a range that does not should extend it to the enclosing line boundaries. Writers strip the source fence markers (e.g. Markdown ```); the annotated text is the literal code.",
 				"properties": {
 					"language": {
 						"type": "string",
-						"maxLength": 40,
-						"description": "Optional language hint for syntax highlighting (e.g. 'go', 'python')"
+						"description": "Optional language hint for syntax highlighting (e.g. 'go', 'python')",
+						"maxLength": 40
 					}
-				},
-				"description": "Block of preformatted code rendered in monospace with whitespace preserved. The range must span whole lines (excluding the trailing newline); readers encountering a range that does not should extend it to the enclosing line boundaries. Writers strip the source fence markers (e.g. Markdown ```); the annotated text is the literal code."
+				}
 			},
 			"blockquote": {
 				"type": "object",
+				"description": "Block-level quotation. The range must span whole lines: from the first byte of the first quoted line through the last content byte of the last quoted line, excluding the trailing newline. Readers encountering a range that does not span whole lines should extend the block to the enclosing line boundaries. Consecutive quoted lines at the same depth should be covered by a single facet; readers should render adjacent same-level quote facets as separate blocks. Nested quotes are expressed as disjoint ranges with increasing level values, not by nesting ranges. Writers must clamp source nesting deeper than 6 to level 6, and strip the source markup markers (e.g. Markdown '>'); the text is canonical and must remain readable without this facet.",
 				"properties": {
 					"level": {
 						"type": "integer",
-						"maximum": 6,
+						"description": "Quote nesting depth. Absent means 1.",
 						"minimum": 1,
-						"description": "Quote nesting depth. Absent means 1."
+						"maximum": 6
 					}
-				},
-				"description": "Block-level quotation. The range must span whole lines: from the first byte of the first quoted line through the last content byte of the last quoted line, excluding the trailing newline. Readers encountering a range that does not span whole lines should extend the block to the enclosing line boundaries. Consecutive quoted lines at the same depth should be covered by a single facet; readers should render adjacent same-level quote facets as separate blocks. Nested quotes are expressed as disjoint ranges with increasing level values, not by nesting ranges. Writers must clamp source nesting deeper than 6 to level 6, and strip the source markup markers (e.g. Markdown '>'); the text is canonical and must remain readable without this facet."
+				}
 			},
 			"strikethrough": {
 				"type": "object",
 				"description": "Strikethrough text formatting"
 			}
 		},
-		"$type": "com.atproto.lexicon.schema",
-		"lexicon": 1
+		"$type": "com.atproto.lexicon.schema"
 	},
 	"meta": {
+		"cid": "bafyreif2t4r52zasxjttnx2qjpb2eespb2remcrpajlc5gjnitpopbz7si",
 		"indexedAt": 1793854186319
 	},
 	"references": {

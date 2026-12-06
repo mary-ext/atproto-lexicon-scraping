@@ -1,0 +1,249 @@
+{
+	"authority": "did:plc:2f2ahswozqy4v5lvu676375y",
+	"schema": {
+		"lexicon": 1,
+		"id": "id.sifa.profile.self",
+		"description": "Professional profile summary. Singleton record providing professional identity beyond the base ATproto profile. Fields overlapping app.bsky.actor.profile (displayName, avatar, pronouns) act as optional professional-context overrides; absence means fall back to the bsky record. Structured name fields (givenName, familyName) extend rather than override displayName, since app.bsky.actor.profile has no structured-name primitive.",
+		"defs": {
+			"main": {
+				"type": "record",
+				"description": "The user's professional profile summary.",
+				"key": "literal:self",
+				"record": {
+					"type": "object",
+					"required": [
+						"createdAt"
+					],
+					"properties": {
+						"about": {
+							"type": "string",
+							"description": "Professional summary or about section. Longer-form than Bluesky's description field.",
+							"maxLength": 50000,
+							"maxGraphemes": 5000,
+							"x-skos:exactMatch": [
+								"schema:description"
+							]
+						},
+						"langs": {
+							"type": "array",
+							"description": "BCP 47 language tags indicating the user's primary professional languages.",
+							"items": {
+								"type": "string",
+								"format": "language"
+							},
+							"maxLength": 3
+						},
+						"avatar": {
+							"type": "blob",
+							"description": "Professional-context avatar image. Overrides app.bsky.actor.profile.avatar when present.",
+							"accept": [
+								"image/png",
+								"image/jpeg"
+							],
+							"maxSize": 1000000,
+							"x-skos:exactMatch": [
+								"schema:image",
+								"foaf:depiction"
+							]
+						},
+						"labels": {
+							"type": "union",
+							"description": "Self-label values for the professional profile.",
+							"refs": [
+								"com.atproto.label.defs#selfLabels"
+							]
+						},
+						"openTo": {
+							"type": "array",
+							"description": "Types of opportunities the user is open to. Empty array or omitted means not actively seeking.",
+							"items": {
+								"type": "string",
+								"knownValues": [
+									"id.sifa.defs#fullTimeRoles",
+									"id.sifa.defs#partTimeRoles",
+									"id.sifa.defs#contractRoles",
+									"id.sifa.defs#commissions",
+									"id.sifa.defs#boardPositions",
+									"id.sifa.defs#mentoringOthers",
+									"id.sifa.defs#beingMentored",
+									"id.sifa.defs#collaborations",
+									"id.sifa.defs#speakingEngagements"
+								]
+							},
+							"maxLength": 10
+						},
+						"headline": {
+							"type": "string",
+							"description": "Professional headline (e.g., 'Senior Engineer at Acme Corp'). Distinct from Bluesky's displayName.",
+							"maxLength": 2200,
+							"maxGraphemes": 220,
+							"x-skos:closeMatch": [
+								"schema:jobTitle"
+							]
+						},
+						"location": {
+							"type": "ref",
+							"description": "Professional location. Sifa enforces ISO 3166-1 alpha-2 country codes at the app layer.",
+							"ref": "community.lexicon.location.address",
+							"x-skos:closeMatch": [
+								"schema:homeLocation"
+							]
+						},
+						"pronouns": {
+							"type": "string",
+							"description": "Free-form pronouns text. Professional-context override for app.bsky.actor.profile.pronouns.",
+							"maxLength": 200,
+							"maxGraphemes": 20
+						},
+						"createdAt": {
+							"type": "string",
+							"format": "datetime",
+							"description": "Client-declared timestamp when this profile was originally created."
+						},
+						"givenName": {
+							"type": "string",
+							"description": "Given (first) name. Maps to Schema.org Person.givenName. Optional; if absent, displayName is used for rendering.",
+							"maxLength": 640,
+							"maxGraphemes": 64,
+							"x-skos:exactMatch": [
+								"schema:givenName",
+								"foaf:givenname"
+							]
+						},
+						"familyName": {
+							"type": "string",
+							"description": "Family (last) name. Maps to Schema.org Person.familyName. Optional.",
+							"maxLength": 640,
+							"maxGraphemes": 64,
+							"x-skos:exactMatch": [
+								"schema:familyName",
+								"foaf:family_name"
+							]
+						},
+						"industries": {
+							"type": "array",
+							"description": "Professional industry/domain pairs. Each entry has a required industry and optional domain refinement. Replaces the former singular industry/domain fields.",
+							"items": {
+								"type": "ref",
+								"ref": "id.sifa.defs#industryDomain"
+							},
+							"maxLength": 10
+						},
+						"displayName": {
+							"type": "string",
+							"description": "Professional-context display name. Overrides app.bsky.actor.profile.displayName when present.",
+							"maxLength": 640,
+							"maxGraphemes": 64,
+							"x-skos:exactMatch": [
+								"schema:name",
+								"foaf:name"
+							]
+						},
+						"avatarSource": {
+							"type": "string",
+							"description": "Where the professional-context avatar comes from instead of the avatar blob. 'actor.rpg.sprite' means the user's rpg.actor character: the actor.rpg.sprite record with key self in the same repository, rendered as a picture of the character. Apps that do not support the value, or find no usable record, fall back to avatar, then to app.bsky.actor.profile.avatar. Absent means use avatar. The avatar blob is kept, so removing this field brings it back.",
+							"maxLength": 128,
+							"knownValues": [
+								"actor.rpg.sprite"
+							]
+						},
+						"discoverable": {
+							"type": "boolean",
+							"description": "Whether the rendered profile page may be indexed by search engines and AI tools. Default true when absent. When false, the rendering app emits noindex directives and excludes the page from any sitemap or push-indexing protocol. Does not affect the public visibility of the underlying ATproto records, which remain readable by any client."
+						},
+						"showActivity": {
+							"type": "boolean",
+							"description": "Whether the rendering app shows the user's activity in other ATproto apps (records the user creates in collections outside this namespace) on their profile and in activity feeds. Default true when absent. When false, the rendering app hides all of that activity, including activity from apps it starts to recognize in the future. Any per-app display choices the rendering app keeps stay as they are and apply again when this is true. Does not affect the public visibility of the underlying ATproto records, which remain readable by any client."
+						},
+						"availableToUtc": {
+							"type": "integer",
+							"description": "End of typical working hours in UTC (0-23). May wrap around midnight (e.g., from 22 to 06 for someone in Asia working US hours).",
+							"minimum": 0,
+							"maximum": 23
+						},
+						"showHonorifics": {
+							"type": "boolean",
+							"description": "Whether the rendering app shows honorificPrefix and honorificSuffix next to the name on the profile. Default true when absent. When false, the name shows without them on the profile itself; the app may still use them elsewhere, for example in CV exports or structured data. A display choice only: the honorifics stay in this public record."
+						},
+						"honorificPrefix": {
+							"type": "string",
+							"description": "Title shown before the name, such as Dr., Prof. or Sir. Maps to Schema.org Person.honorificPrefix. Optional.",
+							"maxLength": 640,
+							"maxGraphemes": 64,
+							"x-skos:closeMatch": [
+								"foaf:title"
+							],
+							"x-skos:exactMatch": [
+								"schema:honorificPrefix"
+							]
+						},
+						"honorificSuffix": {
+							"type": "string",
+							"description": "Post-nominal letters shown after the name, such as PhD, OBE or FRSA. Maps to Schema.org Person.honorificSuffix. Optional.",
+							"maxLength": 640,
+							"maxGraphemes": 64,
+							"x-skos:exactMatch": [
+								"schema:honorificSuffix"
+							]
+						},
+						"availableFromUtc": {
+							"type": "integer",
+							"description": "Start of typical working hours in UTC (0-23). Used with availableToUtc for search filtering by work-hours overlap. Set via local-time UI, converted to UTC by the client.",
+							"minimum": 0,
+							"maximum": 23
+						},
+						"namePronunciation": {
+							"type": "string",
+							"description": "Free-form phonetic respelling of the user's name (e.g., 'Foo-kuh'). A native professional-profile field with no app.bsky.actor.profile equivalent; extends the name fields rather than overriding anything. Text only; the spoken version lives in namePronunciationAudio.",
+							"maxLength": 640,
+							"maxGraphemes": 64
+						},
+						"preferredWorkplace": {
+							"type": "array",
+							"description": "Preferred workplace arrangements. Orthogonal to openTo. Empty array or omitted means no preference. Prefer the scoped remote variants (remoteLocal, remoteRegion, remoteGlobal) over the generic 'remote' token.",
+							"items": {
+								"type": "string",
+								"knownValues": [
+									"id.sifa.defs#onSite",
+									"id.sifa.defs#remote",
+									"id.sifa.defs#hybrid",
+									"id.sifa.defs#remoteLocal",
+									"id.sifa.defs#remoteRegion",
+									"id.sifa.defs#remoteGlobal"
+								]
+							},
+							"maxLength": 5
+						},
+						"namePronunciationAudio": {
+							"type": "blob",
+							"description": "Short audio clip (a few seconds) of the user saying their own name. Recorded in-app or uploaded. Complements the text respelling in namePronunciation.",
+							"accept": [
+								"audio/mp4",
+								"audio/webm",
+								"audio/mpeg",
+								"audio/ogg"
+							],
+							"maxSize": 1048576
+						}
+					}
+				},
+				"x-skos:exactMatch": [
+					"schema:Person",
+					"foaf:Person"
+				]
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreieyy3ehxkdtbwc7f5uqqazyllfllyctlflamtg7glddnxxmmyltrm",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"main": [
+			"com.atproto.label.defs",
+			"community.lexicon.location.address",
+			"id.sifa.defs"
+		]
+	}
+}

@@ -1,0 +1,228 @@
+{
+	"authority": "did:plc:k44semaudwuk6hgkafuuf4oy",
+	"schema": {
+		"lexicon": 1,
+		"id": "it.stargamb.game",
+		"description": "A finished Star Gambit game, complete enough to replay: the moves in Star Gambit Notation, the board it was played on, both players and how each was dressed.",
+		"defs": {
+			"main": {
+				"type": "record",
+				"description": "Record key: the game's UUID, as Star Gambit knows it. The key never changes. A record is rewritten in place only when a `player` seat is replaced by that player's DID (see `player`).",
+				"key": "any",
+				"record": {
+					"type": "object",
+					"required": [
+						"sgn",
+						"config",
+						"players",
+						"outcome",
+						"result",
+						"rated",
+						"mode",
+						"endedAt"
+					],
+					"properties": {
+						"sgn": {
+							"type": "string",
+							"description": "The game's actions in Star Gambit Notation. The final result token may or may not be included; `result` always holds it. Replayed under `config` and `mode` they rebuild every position.",
+							"maxLength": 100000
+						},
+						"mode": {
+							"type": "string",
+							"description": "How the game's clock ran, which replay needs: `online` games were played through the server; `local` games were played in the browser against a built-in bot, with the clock starting after the opening placements.",
+							"knownValues": [
+								"online",
+								"local"
+							]
+						},
+						"rated": {
+							"type": "boolean"
+						},
+						"config": {
+							"type": "ref",
+							"ref": "#config"
+						},
+						"reason": {
+							"type": "string",
+							"description": "Why the game ended: forfeit, time, lost portal, lost all ships, no legal options, or threefold repetition.",
+							"knownValues": [
+								"FF",
+								"T",
+								"P",
+								"W",
+								"N",
+								"repetition"
+							]
+						},
+						"result": {
+							"type": "string",
+							"description": "The final SGN token as recorded, e.g. `1=FF` (player 1 forfeited) or `0==1` (a draw).",
+							"maxLength": 64
+						},
+						"endedAt": {
+							"type": "string",
+							"format": "datetime"
+						},
+						"outcome": {
+							"type": "string",
+							"description": "Who won: player 0, player 1, or neither.",
+							"knownValues": [
+								"p0",
+								"p1",
+								"draw"
+							]
+						},
+						"players": {
+							"type": "array",
+							"description": "Player 0 (who moves first), then player 1.",
+							"items": {
+								"type": "ref",
+								"ref": "#player"
+							},
+							"minLength": 2,
+							"maxLength": 2
+						},
+						"startedAt": {
+							"type": "string",
+							"format": "datetime"
+						},
+						"battlefield": {
+							"type": "integer",
+							"description": "The battlefield (locale) the game was played on, by its index in the game's catalog.",
+							"minimum": 0
+						}
+					}
+				}
+			},
+			"ships": {
+				"type": "object",
+				"required": [
+					"fighter",
+					"cruiser",
+					"dreadnought"
+				],
+				"properties": {
+					"cruiser": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"fighter": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"dreadnought": {
+						"type": "integer",
+						"minimum": 0
+					}
+				}
+			},
+			"config": {
+				"type": "object",
+				"required": [
+					"size",
+					"ships"
+				],
+				"properties": {
+					"size": {
+						"type": "integer",
+						"minimum": 1
+					},
+					"ships": {
+						"type": "ref",
+						"ref": "#ships"
+					},
+					"asteroids": {
+						"type": "array",
+						"description": "Asteroid hexes in cube coordinates, each `[x, y, z]`.",
+						"items": {
+							"type": "array",
+							"items": {
+								"type": "integer"
+							},
+							"minLength": 3,
+							"maxLength": 3
+						},
+						"maxLength": 1000
+					},
+					"timeControl": {
+						"type": "string",
+						"description": "Per-player time, e.g. `600s`, or `none`.",
+						"maxLength": 32
+					}
+				}
+			},
+			"player": {
+				"type": "object",
+				"required": [
+					"kind"
+				],
+				"properties": {
+					"id": {
+						"type": "string",
+						"description": "For `did` seats, the DID. For `player` seats, the Star Gambit player id (a UUID string, the one in the player's public profile URL), or a COM's handle. Absent for `anonymous` seats.",
+						"maxLength": 256
+					},
+					"bot": {
+						"type": "boolean",
+						"description": "True for a COM or built-in bot; absent for people."
+					},
+					"kind": {
+						"type": "string",
+						"description": "`anonymous`: no identity is published for the seat (a guest, a deleted account). `did`: the seat is named by an atproto DID, a player's linked identity. `player`: the seat is named by a Star Gambit id: a signed-in player's player id, or a COM's handle (with `bot` set). A `player` id may later be replaced by that player's DID when they link an atproto account (links are permanent); nothing else about a record changes.",
+						"knownValues": [
+							"anonymous",
+							"did",
+							"player"
+						]
+					},
+					"cosmetics": {
+						"type": "ref",
+						"ref": "#cosmetics"
+					}
+				}
+			},
+			"cosmetics": {
+				"type": "object",
+				"description": "How the player's side looked in this game, as recorded at the time. Names and numbers refer to Star Gambit's cosmetics catalog.",
+				"properties": {
+					"skin": {
+						"type": "string",
+						"description": "Fleet skin.",
+						"maxLength": 64
+					},
+					"title": {
+						"type": "integer"
+					},
+					"locale": {
+						"type": "string",
+						"description": "Home battlefield.",
+						"maxLength": 64
+					},
+					"marker": {
+						"type": "integer"
+					},
+					"weapon": {
+						"type": "string",
+						"maxLength": 64
+					},
+					"explosion": {
+						"type": "string",
+						"maxLength": 64
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreif2ac5uorbsqkoi63vdbdsoruvzf3p3ijrkkfzix6caqi2karaoiy",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"main": [],
+		"ships": [],
+		"config": [],
+		"player": [],
+		"cosmetics": []
+	}
+}

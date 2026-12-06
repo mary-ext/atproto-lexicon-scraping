@@ -1,0 +1,148 @@
+{
+	"authority": "did:plc:mo7vq4jbioxwafy5zkcc3eux",
+	"schema": {
+		"lexicon": 1,
+		"id": "at.happyproto.fleet.getCostShape",
+		"defs": {
+			"main": {
+				"type": "query",
+				"description": "Disk and memory distribution, and bytes per record. Memory is reported as separate anonymous and file-backed figures and is never totalled. Admin only.",
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"status"
+						],
+						"properties": {
+							"have": {
+								"type": "integer"
+							},
+							"need": {
+								"type": "integer"
+							},
+							"unit": {
+								"type": "string",
+								"knownValues": [
+									"days",
+									"snapshots"
+								]
+							},
+							"status": {
+								"type": "string",
+								"description": "Why a figure is absent. Branch on this, never on field presence.",
+								"knownValues": [
+									"ok",
+									"accruing",
+									"withheld"
+								]
+							},
+							"sources": {
+								"type": "ref",
+								"ref": "#sources"
+							},
+							"diskBytes": {
+								"type": "ref",
+								"ref": "#pair"
+							},
+							"instances": {
+								"type": "integer"
+							},
+							"memoryAnon": {
+								"type": "ref",
+								"description": "Anonymous memory. Never summed with memoryFile.",
+								"ref": "#pair"
+							},
+							"memoryFile": {
+								"type": "ref",
+								"description": "File-backed memory, dominated by page cache. Its own figure: adding it to memoryAnon is how a healthy instance is diagnosed as leaking.",
+								"ref": "#pair"
+							},
+							"windowDays": {
+								"type": "integer"
+							},
+							"bytesPerRecord": {
+								"type": "ref",
+								"ref": "#pair"
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "AuthRequired",
+						"description": "This endpoint requires an authenticated caller."
+					},
+					{
+						"name": "Forbidden",
+						"description": "The caller is not a HappyProto admin."
+					},
+					{
+						"name": "Upstream",
+						"description": "The telemetry store could not be queried."
+					}
+				]
+			},
+			"pair": {
+				"type": "object",
+				"required": [
+					"p50",
+					"p90",
+					"instances"
+				],
+				"properties": {
+					"p50": {
+						"type": "integer"
+					},
+					"p90": {
+						"type": "integer"
+					},
+					"instances": {
+						"type": "integer",
+						"description": "Instances contributing to this figure."
+					}
+				}
+			},
+			"sources": {
+				"type": "object",
+				"description": "Which map each figure came from. These metrics live in `host` on the current fleet (db_bytes, memory_anon_bytes) but the collector's benchmark rollup reads `totals` (database_bytes, rss_anon). Reporting the source makes a disagreement visible rather than silently resolved; \"none\" means the key is absent from both, so a 0 is not a measurement.",
+				"properties": {
+					"diskBytes": {
+						"type": "string",
+						"knownValues": [
+							"host",
+							"totals",
+							"none"
+						]
+					},
+					"memoryAnon": {
+						"type": "string",
+						"knownValues": [
+							"host",
+							"totals",
+							"none"
+						]
+					},
+					"memoryFile": {
+						"type": "string",
+						"knownValues": [
+							"host",
+							"totals",
+							"none"
+						]
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreiaqkur255cg4y6og4je5empyyxh7mpnagrqe3tio6vo4b4hervxbe",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"main": [],
+		"pair": [],
+		"sources": []
+	}
+}

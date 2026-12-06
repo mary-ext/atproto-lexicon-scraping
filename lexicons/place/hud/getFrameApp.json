@@ -1,0 +1,210 @@
+{
+	"authority": "did:plc:3tzbz4pml36u4mkresb6pdhv",
+	"schema": {
+		"lexicon": 1,
+		"id": "place.hud.getFrameApp",
+		"description": "A frame app HUD serves.",
+		"defs": {
+			"file": {
+				"type": "object",
+				"description": "A type of file an app takes, and the most bytes one may be.",
+				"required": [
+					"mimeType",
+					"maxSize"
+				],
+				"properties": {
+					"maxSize": {
+						"type": "integer",
+						"minimum": 1,
+						"maximum": 10000000
+					},
+					"mimeType": {
+						"type": "string",
+						"maxLength": 64,
+						"knownValues": [
+							"image/jpeg",
+							"image/png",
+							"image/webp",
+							"image/gif",
+							"audio/mpeg",
+							"audio/mp4",
+							"audio/ogg",
+							"application/octet-stream"
+						]
+					}
+				}
+			},
+			"kind": {
+				"type": "object",
+				"description": "One of an app's kinds of entry.",
+				"required": [
+					"name"
+				],
+				"properties": {
+					"name": {
+						"type": "string",
+						"maxLength": 64
+					}
+				}
+			},
+			"main": {
+				"type": "query",
+				"description": "A published frame app as its page shows it, read from its author's PDS: its name, what it is, who made it, its kinds of entry and the files they take, where its document is, its icon and its words in a language. One its record or blobs can't be read for, or that this server refuses (HUD_APP_BLOCKS), is not found. No auth required (a session it carries is read only to say whether it is enough to save in the app).",
+				"parameters": {
+					"type": "params",
+					"required": [
+						"app"
+					],
+					"properties": {
+						"app": {
+							"type": "string",
+							"format": "at-uri",
+							"description": "The app's place.hud.app record, its authority a DID or a handle."
+						},
+						"lang": {
+							"type": "string",
+							"description": "The language its words are wanted in, as en or pt-BR: in English where it has none in it.",
+							"maxLength": 35
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"app",
+							"name",
+							"by",
+							"kinds",
+							"url",
+							"words"
+						],
+						"properties": {
+							"by": {
+								"type": "ref",
+								"description": "Who made it.",
+								"ref": "place.hud.defs#actor"
+							},
+							"app": {
+								"type": "string",
+								"format": "at-uri",
+								"description": "The app's record, by its author's DID."
+							},
+							"cid": {
+								"type": "string",
+								"format": "cid",
+								"description": "The version of the record read, as its PDS said it."
+							},
+							"url": {
+								"type": "string",
+								"description": "Its document's path on this server, /frame/<did>/<rkey>: framed sandboxed, scripts alone.",
+								"maxLength": 128
+							},
+							"icon": {
+								"type": "string",
+								"format": "uri",
+								"description": "Its icon's address, through HUD's blob proxy."
+							},
+							"name": {
+								"type": "string",
+								"maxLength": 64
+							},
+							"kinds": {
+								"type": "array",
+								"description": "Its kinds of entry, each one place.hud.createAppEntry writes.",
+								"items": {
+									"type": "ref",
+									"ref": "#kind"
+								}
+							},
+							"reads": {
+								"type": "array",
+								"description": "The public collections it reads beyond its entries (place.hud.listAppRecords, place.hud.getAppRecords). Left out where it names none.",
+								"items": {
+									"type": "ref",
+									"ref": "place.hud.app#collection"
+								},
+								"maxLength": 16
+							},
+							"words": {
+								"type": "unknown",
+								"description": "Its words in the language asked for, each it lacks in English: an object of {text, note} by key."
+							},
+							"accept": {
+								"type": "array",
+								"description": "The files its kinds take (their blob fields), each type once with the largest maxSize any gives it; left out where it takes none. place.hud.uploadAppBlob takes these.",
+								"items": {
+									"type": "ref",
+									"ref": "#file"
+								}
+							},
+							"writes": {
+								"type": "array",
+								"description": "The collections it writes in the person's own repository beyond its entries (place.hud.createAppRecord, place.hud.deleteAppRecord), once they allow it. Left out where it names none.",
+								"items": {
+									"type": "ref",
+									"ref": "place.hud.app#collection"
+								},
+								"maxLength": 8
+							},
+							"origins": {
+								"type": "array",
+								"description": "The https origins its document loads pictures and audio from: its frame's policy lets them in img-src and media-src alone. Left out where it names none.",
+								"items": {
+									"type": "ref",
+									"ref": "place.hud.app#origin"
+								},
+								"maxLength": 8
+							},
+							"summary": {
+								"type": "string",
+								"maxLength": 300
+							},
+							"writers": {
+								"type": "array",
+								"description": "Who may write its entries, where it names them: anyone else's saves are refused. Left out where anyone may.",
+								"items": {
+									"type": "ref",
+									"ref": "place.hud.defs#actor"
+								},
+								"maxLength": 200
+							},
+							"instances": {
+								"type": "boolean",
+								"description": "Whether this server makes private instances of apps (place.hud.createInstance): its page offers one."
+							},
+							"signInAgain": {
+								"type": "boolean",
+								"description": "Whether the session the request carries is short of what saving in this app needs (its entries and its files): its page asks to sign in again. Left out signed out."
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "NotFound",
+						"description": "No such app: its record or blobs can't be read, it isn't one HUD runs, or this server took it down."
+					},
+					{
+						"name": "InvalidRequest",
+						"description": "The input is not what the method takes."
+					}
+				]
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreibp3tpiftofwsce6ork57bhul3gvucj5phhmwjslygbk7wsdobude",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"file": [],
+		"kind": [],
+		"main": [
+			"place.hud.app",
+			"place.hud.defs"
+		]
+	}
+}

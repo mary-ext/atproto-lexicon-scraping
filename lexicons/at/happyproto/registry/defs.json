@@ -1,0 +1,445 @@
+{
+	"authority": "did:plc:mo7vq4jbioxwafy5zkcc3eux",
+	"schema": {
+		"lexicon": 1,
+		"id": "at.happyproto.registry.defs",
+		"defs": {
+			"ref": {
+				"type": "object",
+				"description": "A record, by at-uri and the CID of the version meant.",
+				"required": [
+					"uri",
+					"cid"
+				],
+				"properties": {
+					"cid": {
+						"type": "string",
+						"format": "cid"
+					},
+					"uri": {
+						"type": "string",
+						"format": "at-uri"
+					}
+				}
+			},
+			"lifecycle": {
+				"type": "object",
+				"description": "A lifecycle state derived from the publisher's software.release.status records. The last status that has not been withdrawn decides it: none means `active`; `endOfDevelopment`, `endOfSupport` or `supersededBy` mean `deprecated`; `endOfDistribution` means `unavailable`; `endOfLife` means `retired`.",
+				"required": [
+					"state"
+				],
+				"properties": {
+					"kind": {
+						"type": "string",
+						"description": "The deciding status's kind, such as `security`."
+					},
+					"state": {
+						"type": "string",
+						"knownValues": [
+							"active",
+							"deprecated",
+							"unavailable",
+							"retired"
+						]
+					},
+					"events": {
+						"type": "array",
+						"description": "Every status about the subject, oldest first, including withdrawn ones.",
+						"items": {
+							"type": "ref",
+							"ref": "#lifecycleEvent"
+						}
+					},
+					"reason": {
+						"type": "string",
+						"description": "The deciding status's reason."
+					},
+					"installable": {
+						"type": "boolean",
+						"description": "True when the state is `active` or `deprecated`."
+					},
+					"supersededBy": {
+						"type": "string",
+						"description": "The version to use instead, when the deciding status is `supersededBy`."
+					}
+				}
+			},
+			"bannerView": {
+				"type": "object",
+				"required": [
+					"cid",
+					"width",
+					"height"
+				],
+				"properties": {
+					"alt": {
+						"type": "string"
+					},
+					"cid": {
+						"type": "string",
+						"format": "cid",
+						"description": "The CID of the image, which getArtifact serves once the registry has copied it."
+					},
+					"width": {
+						"type": "integer",
+						"minimum": 1
+					},
+					"height": {
+						"type": "integer",
+						"minimum": 1
+					}
+				}
+			},
+			"channelRef": {
+				"type": "object",
+				"description": "The version a channel points at.",
+				"required": [
+					"version",
+					"uri",
+					"cid",
+					"state",
+					"availability"
+				],
+				"properties": {
+					"cid": {
+						"type": "string",
+						"format": "cid"
+					},
+					"uri": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "The software.release.version record."
+					},
+					"state": {
+						"type": "string",
+						"description": "The version's lifecycle state.",
+						"knownValues": [
+							"active",
+							"deprecated",
+							"unavailable",
+							"retired"
+						]
+					},
+					"version": {
+						"type": "string",
+						"maxLength": 64
+					},
+					"availability": {
+						"type": "string",
+						"knownValues": [
+							"pending",
+							"available",
+							"deletedAtSource"
+						]
+					}
+				}
+			},
+			"sidecarRef": {
+				"type": "object",
+				"description": "The project's at.happyproto.registry.project record.",
+				"required": [
+					"uri"
+				],
+				"properties": {
+					"cid": {
+						"type": "string",
+						"format": "cid"
+					},
+					"uri": {
+						"type": "string",
+						"format": "at-uri"
+					}
+				}
+			},
+			"projectView": {
+				"type": "object",
+				"description": "An indexed plugin: its software.release.project with the registry's view of everything around it.",
+				"required": [
+					"uri",
+					"did",
+					"name",
+					"sidecar",
+					"publication",
+					"pluginType",
+					"keywords",
+					"authors",
+					"security",
+					"channels",
+					"lifecycle",
+					"indexedAt"
+				],
+				"properties": {
+					"cid": {
+						"type": "string",
+						"format": "cid"
+					},
+					"did": {
+						"type": "string",
+						"format": "did"
+					},
+					"uri": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "The software.release.project record."
+					},
+					"name": {
+						"type": "string",
+						"description": "The project's name, which is its record key.",
+						"maxLength": 64
+					},
+					"banner": {
+						"type": "ref",
+						"description": "The banner of the version the `latest` channel points at, when it has one.",
+						"ref": "#bannerView"
+					},
+					"handle": {
+						"type": "string",
+						"format": "handle",
+						"description": "The publisher's handle, when the registry can resolve one. Its absence says nothing about who owns the project."
+					},
+					"authors": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "at.happyproto.registry.project#author"
+						}
+					},
+					"sidecar": {
+						"type": "ref",
+						"ref": "#sidecarRef"
+					},
+					"channels": {
+						"type": "unknown",
+						"description": "A map from channel name, such as `latest`, to the #channelRef it points at. Empty when no channel is indexed."
+					},
+					"keywords": {
+						"type": "array",
+						"items": {
+							"type": "string"
+						}
+					},
+					"security": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "at.happyproto.registry.project#contact"
+						}
+					},
+					"indexedAt": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"lifecycle": {
+						"type": "ref",
+						"description": "The project's own lifecycle. Only `state` is set.",
+						"ref": "#lifecycle"
+					},
+					"pluginType": {
+						"type": "string",
+						"knownValues": [
+							"auth",
+							"library",
+							"interpreter"
+						]
+					},
+					"publication": {
+						"type": "ref",
+						"ref": "#publicationView"
+					}
+				}
+			},
+			"versionView": {
+				"type": "object",
+				"description": "An indexed version of a plugin, with the artifact its manifest carries.",
+				"required": [
+					"uri",
+					"cid",
+					"did",
+					"name",
+					"version",
+					"manifest",
+					"artifact",
+					"availability",
+					"suspect",
+					"lifecycle",
+					"indexedAt"
+				],
+				"properties": {
+					"cid": {
+						"type": "string",
+						"format": "cid"
+					},
+					"did": {
+						"type": "string",
+						"format": "did"
+					},
+					"uri": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "The software.release.version record."
+					},
+					"name": {
+						"type": "string",
+						"maxLength": 64
+					},
+					"suspect": {
+						"type": "boolean",
+						"description": "True when the publisher changed the version or its manifest after publishing it. Versions are immutable, so the registry keeps the first record it saw and flags this one."
+					},
+					"version": {
+						"type": "string",
+						"maxLength": 64
+					},
+					"artifact": {
+						"type": "ref",
+						"description": "The plugin artifact from the manifest, as published.",
+						"ref": "at.happyproto.plugin.v1"
+					},
+					"manifest": {
+						"type": "ref",
+						"description": "The software.release.manifest the version points at.",
+						"ref": "#ref"
+					},
+					"changelog": {
+						"type": "ref",
+						"ref": "#changelogView"
+					},
+					"indexedAt": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"lifecycle": {
+						"type": "ref",
+						"description": "The version's lifecycle, combined with the project's: the worse state of the two applies. `installable` and `events` are always set.",
+						"ref": "#lifecycle"
+					},
+					"availability": {
+						"type": "string",
+						"description": "`available` means the registry holds the package and manifest bytes and serves them from getArtifact. `pending` means it has not copied them yet. `deletedAtSource` means the publisher deleted the version; the registry keeps serving what it already holds.",
+						"knownValues": [
+							"pending",
+							"available",
+							"deletedAtSource"
+						]
+					}
+				}
+			},
+			"changelogView": {
+				"type": "object",
+				"description": "The version's changelog, from the registry's copy of its site.standard.document.",
+				"required": [
+					"uri",
+					"title",
+					"markdown",
+					"fetchedAt"
+				],
+				"properties": {
+					"uri": {
+						"type": "string",
+						"format": "at-uri"
+					},
+					"title": {
+						"type": "string"
+					},
+					"markdown": {
+						"type": "string",
+						"description": "CommonMark written by the publisher. Render it as untrusted input, with raw HTML stripped."
+					},
+					"fetchedAt": {
+						"type": "string",
+						"format": "datetime"
+					}
+				}
+			},
+			"lifecycleEvent": {
+				"type": "object",
+				"description": "One software.release.status record.",
+				"required": [
+					"uri",
+					"status"
+				],
+				"properties": {
+					"uri": {
+						"type": "string",
+						"format": "at-uri"
+					},
+					"kind": {
+						"type": "string"
+					},
+					"reason": {
+						"type": "string"
+					},
+					"status": {
+						"type": "string",
+						"description": "The event type, such as `endOfSupport`."
+					},
+					"withdrawnBy": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "The status that withdrew this one. A withdrawn status no longer counts toward the state."
+					},
+					"supersededBy": {
+						"type": "string"
+					}
+				}
+			},
+			"publicationView": {
+				"type": "object",
+				"description": "The project's site.standard.publication, at the CID its at.happyproto.registry.project record pins.",
+				"required": [
+					"uri",
+					"cid",
+					"name",
+					"url"
+				],
+				"properties": {
+					"cid": {
+						"type": "string",
+						"format": "cid"
+					},
+					"uri": {
+						"type": "string",
+						"format": "at-uri"
+					},
+					"url": {
+						"type": "string",
+						"format": "uri"
+					},
+					"icon": {
+						"type": "string",
+						"format": "cid",
+						"description": "The CID of the icon, which getArtifact serves once the registry has copied it."
+					},
+					"name": {
+						"type": "string",
+						"description": "The plugin's display name."
+					},
+					"description": {
+						"type": "string"
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreidztqpx2ri3c5of6mhx6lv76xs2ufgtz7f3janbi7f3vty6j2txsm",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"ref": [],
+		"lifecycle": [],
+		"bannerView": [],
+		"channelRef": [],
+		"sidecarRef": [],
+		"projectView": [
+			"at.happyproto.registry.project"
+		],
+		"versionView": [
+			"at.happyproto.plugin.v1"
+		],
+		"changelogView": [],
+		"lifecycleEvent": [],
+		"publicationView": []
+	}
+}

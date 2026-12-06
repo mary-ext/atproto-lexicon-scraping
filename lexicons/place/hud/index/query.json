@@ -1,0 +1,179 @@
+{
+	"authority": "did:plc:3tzbz4pml36u4mkresb6pdhv",
+	"schema": {
+		"lexicon": 1,
+		"id": "place.hud.index.query",
+		"description": "Records of any collection, as a query spec asks for them, from HUD's index.",
+		"defs": {
+			"main": {
+				"type": "query",
+				"description": "The records a spec asks for, or their counts grouped by a field, from HUD's index of public records (`hud index`). A collection the index has not seen is backfilled from that moment: its first answer holds what came in by the time asked to wait, and says it is not complete. The authors a spec names come in first. A collection held by too many repositories to take in whole is taken in per author: only the authors specs name are read, and a spec naming none answers from those, partial. No auth required.",
+				"parameters": {
+					"type": "params",
+					"required": [
+						"spec"
+					],
+					"properties": {
+						"spec": {
+							"type": "string",
+							"description": "The spec, as JSON: collection, and optionally by, where, since, sort, group and limit.",
+							"maxLength": 4096
+						},
+						"wait": {
+							"type": "integer",
+							"description": "How many milliseconds to wait for the spec's authors' records still coming in before answering.",
+							"default": 800,
+							"minimum": 0,
+							"maximum": 5000
+						},
+						"cursor": {
+							"type": "string",
+							"description": "Where the last page ended, as its answer's cursor said.",
+							"maxLength": 512
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"records",
+							"groups",
+							"complete",
+							"repos",
+							"reposIn",
+							"partial"
+						],
+						"properties": {
+							"repos": {
+								"type": "integer",
+								"description": "How many repositories the relay lists with the collection: while finding, how many it listed so far.",
+								"minimum": 0
+							},
+							"cursor": {
+								"type": "string",
+								"description": "Where the next page starts; absent on the last.",
+								"maxLength": 512
+							},
+							"groups": {
+								"type": "array",
+								"description": "The values at the spec's group path with their counts, most first: empty for a spec that does not group.",
+								"items": {
+									"type": "ref",
+									"ref": "#group"
+								}
+							},
+							"finding": {
+								"type": "boolean",
+								"description": "Whether the relay is still listing the repositories holding the collection: repos is then how many it listed so far, not their total. Absent from an index older than it."
+							},
+							"partial": {
+								"type": "boolean",
+								"description": "Whether the answer may miss records the index holds, or would hold: partialReason says why."
+							},
+							"records": {
+								"type": "array",
+								"description": "The records, in the spec's order: empty for a spec that groups.",
+								"items": {
+									"type": "ref",
+									"ref": "#record"
+								}
+							},
+							"reposIn": {
+								"type": "integer",
+								"description": "How many of them have been read into the index.",
+								"minimum": 0
+							},
+							"version": {
+								"type": "string",
+								"description": "A mark of what the answer read, which changes whenever that could have changed (a record of the collection written or deleted, or the follow graph a spec of follows reads): the same spec asked again with the same version answers the same. Opaque; absent from an index older than it.",
+								"maxLength": 128
+							},
+							"complete": {
+								"type": "boolean",
+								"description": "Whether every repository holding the collection has been read into the index."
+							},
+							"partialReason": {
+								"type": "string",
+								"description": "Why the answer is partial: filling, a field the spec reads is still being indexed, newest first, and this answer reached as far as it has come; deadline, the answer ran out of time and holds nothing, so ask again; perAuthor, the collection is held by too many repositories to take in whole, so it is taken in per author and a spec naming no authors (by) answers from those read in so far; migrating, the index is moving an older file's records into its layout, newest first, and this answer reached as far as that has come. Absent where the answer is not partial, and from an index older than it.",
+								"maxLength": 64,
+								"knownValues": [
+									"filling",
+									"deadline",
+									"perAuthor",
+									"migrating"
+								]
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "InvalidRequest",
+						"description": "spec is missing, wait is not a number, or the cursor is not one this spec's pages give."
+					},
+					{
+						"name": "InvalidSpec",
+						"description": "The spec is not one the index takes; the message says why."
+					},
+					{
+						"name": "IndexUnavailable",
+						"description": "The index could not read its store."
+					}
+				]
+			},
+			"group": {
+				"type": "object",
+				"description": "One value at the spec's group path, and how many records hold it.",
+				"required": [
+					"key",
+					"count"
+				],
+				"properties": {
+					"key": {
+						"type": "string",
+						"description": "The value, as text: a number written out in decimal.",
+						"maxLength": 8192
+					},
+					"count": {
+						"type": "integer",
+						"minimum": 1
+					}
+				}
+			},
+			"record": {
+				"type": "object",
+				"description": "A record, as its repository holds it.",
+				"required": [
+					"uri",
+					"cid",
+					"value"
+				],
+				"properties": {
+					"cid": {
+						"type": "string",
+						"format": "cid"
+					},
+					"uri": {
+						"type": "string",
+						"format": "at-uri"
+					},
+					"value": {
+						"type": "unknown"
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreiasju6n2v2373hmdjb6iox3hjv7nmgrrnrgzyqolymtec2f7ism44",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"main": [],
+		"group": [],
+		"record": []
+	}
+}

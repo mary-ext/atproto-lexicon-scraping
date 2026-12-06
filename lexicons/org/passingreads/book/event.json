@@ -1,0 +1,210 @@
+{
+	"authority": "did:plc:oeipalbxet5jghoqe6b6ctu6",
+	"schema": {
+		"lexicon": 1,
+		"id": "org.passingreads.book.event",
+		"defs": {
+			"drop": {
+				"type": "object",
+				"description": "The book was left at a location for someone else to take.",
+				"required": [
+					"location"
+				],
+				"properties": {
+					"location": {
+						"type": "union",
+						"description": "Where the book was left (an h3 cell or an OSM place)",
+						"refs": [
+							"community.lexicon.location.hthree#main",
+							"#osmLocation"
+						]
+					}
+				}
+			},
+			"find": {
+				"type": "object",
+				"description": "The book was picked up, and is now held by the actor.",
+				"properties": {
+					"location": {
+						"type": "union",
+						"description": "Where the book was picked up (an h3 cell or an OSM place), if the finder chose to record it",
+						"refs": [
+							"community.lexicon.location.hthree#main",
+							"#osmLocation"
+						]
+					}
+				}
+			},
+			"gift": {
+				"type": "object",
+				"description": "The book was handed to a named person. It is theirs once they publish a #giftAcceptance.",
+				"required": [
+					"recipient"
+				],
+				"properties": {
+					"location": {
+						"type": "union",
+						"description": "Where the handover happened, if the giver chose to record it.",
+						"refs": [
+							"community.lexicon.location.hthree#main",
+							"#osmLocation"
+						]
+					},
+					"recipient": {
+						"type": "string",
+						"format": "did",
+						"description": "The person the book was handed to, and the only one who may accept it."
+					}
+				}
+			},
+			"main": {
+				"type": "record",
+				"description": "The status of a book has changed.",
+				"key": "tid",
+				"record": {
+					"type": "object",
+					"required": [
+						"book",
+						"signatures",
+						"occurredAt"
+					],
+					"properties": {
+						"book": {
+							"type": "ref",
+							"description": "The book that was dropped (a org.passingreads.book.registration)",
+							"ref": "com.atproto.repo.strongRef#main"
+						},
+						"event": {
+							"type": "string",
+							"description": "DEPRECATED: superseded by `details`, and ignored whenever `details` is present. Retained so this lexicon still describes records written before the union existed.",
+							"knownValues": [
+								"org.passingreads.book.checkin",
+								"org.passingreads.book.drop",
+								"org.passingreads.book.find"
+							]
+						},
+						"details": {
+							"type": "union",
+							"description": "What happened to the book. Each member carries the fields that event type requires — notably whether a `location` is mandatory. Absent only on records written before this union existed, which carry `event` and a top-level `location` instead.",
+							"refs": [
+								"#drop",
+								"#find",
+								"#checkin",
+								"#gift",
+								"#giftAcceptance"
+							]
+						},
+						"location": {
+							"type": "union",
+							"description": "DEPRECATED: superseded by the `location` inside `details`, and ignored whenever `details` is present. Retained so this lexicon still describes records written before the union existed.",
+							"refs": [
+								"community.lexicon.location.hthree#main",
+								"#osmLocation"
+							]
+						},
+						"occurredAt": {
+							"type": "string",
+							"format": "datetime",
+							"description": "Client-declared timestamp of when the book was dropped"
+						},
+						"signatures": {
+							"type": "array",
+							"description": "Inline attestations binding this event to the book's keypair. Empty only on a #giftAcceptance, whose authority is the referenced gift naming the accepting repository.",
+							"items": {
+								"type": "ref",
+								"ref": "org.passingreads.signature.book#main"
+							},
+							"minLength": 0
+						}
+					}
+				}
+			},
+			"checkin": {
+				"type": "object",
+				"description": "The book has moved, but has not changed hands.",
+				"required": [
+					"location"
+				],
+				"properties": {
+					"location": {
+						"type": "union",
+						"description": "Where the book is now (an h3 cell or an OSM place)",
+						"refs": [
+							"community.lexicon.location.hthree#main",
+							"#osmLocation"
+						]
+					}
+				}
+			},
+			"osmLocation": {
+				"type": "object",
+				"description": "A physical location from OpenStreetMap.",
+				"required": [
+					"osmId",
+					"name",
+					"value"
+				],
+				"properties": {
+					"name": {
+						"type": "string",
+						"description": "The name of the place from OpenStreetMap."
+					},
+					"osmId": {
+						"type": "string",
+						"description": "The OpenStreetMap element ID in interoperable format: N (node), W (way), or R (relation) prefix followed by numeric ID. Example: N123456789"
+					},
+					"value": {
+						"type": "string",
+						"description": "The H3 cell index for proximity queries."
+					},
+					"category": {
+						"type": "string",
+						"description": "The type of place (e.g., cafe, library, park)."
+					}
+				}
+			},
+			"giftAcceptance": {
+				"type": "object",
+				"description": "The named recipient of a #gift has taken the book. Carries no signatures: the recipient need not hold the book's keypair, and the signed gift naming their repository is the authority instead.",
+				"required": [
+					"gift"
+				],
+				"properties": {
+					"gift": {
+						"type": "ref",
+						"description": "The org.passingreads.book.event whose #gift is being accepted.",
+						"ref": "com.atproto.repo.strongRef#main"
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreihmn6sjqcdovn2odk3xvamosvftlprwuosrva44h7pbdv4o3lsw2m",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"drop": [
+			"community.lexicon.location.hthree"
+		],
+		"find": [
+			"community.lexicon.location.hthree"
+		],
+		"gift": [
+			"community.lexicon.location.hthree"
+		],
+		"main": [
+			"com.atproto.repo.strongRef",
+			"community.lexicon.location.hthree",
+			"org.passingreads.signature.book"
+		],
+		"checkin": [
+			"community.lexicon.location.hthree"
+		],
+		"osmLocation": [],
+		"giftAcceptance": [
+			"com.atproto.repo.strongRef"
+		]
+	}
+}

@@ -1,0 +1,240 @@
+{
+	"authority": "did:plc:wshs7t2adsemcrrd4snkeqli",
+	"schema": {
+		"lexicon": 1,
+		"id": "org.tangled.ci.defs",
+		"defs": {
+			"pipeline": {
+				"type": "object",
+				"description": "A CI pipeline. Record-like, but owned by the spindle rather than a PDS.",
+				"required": [
+					"id",
+					"repo",
+					"trigger",
+					"commit",
+					"workflows"
+				],
+				"properties": {
+					"id": {
+						"type": "string",
+						"format": "record-key",
+						"description": "Spindle-local pipeline id"
+					},
+					"repo": {
+						"type": "string",
+						"format": "did",
+						"description": "Repository DID"
+					},
+					"commit": {
+						"type": "string",
+						"description": "Commit Id this pipeline is running on"
+					},
+					"trigger": {
+						"type": "union",
+						"description": "Trigger event that triggered this pipeline.",
+						"refs": [
+							"org.tangled.event.push",
+							"org.tangled.event.pullRequest",
+							"org.tangled.ci.trigger.manual",
+							"org.tangled.ci.trigger.schedule"
+						],
+						"closed": false
+					},
+					"createdAt": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"workflows": {
+						"type": "array",
+						"description": "Triggered workflows",
+						"items": {
+							"type": "ref",
+							"ref": "#workflowRun"
+						},
+						"minLength": 1,
+						"maxLength": 50
+					},
+					"sourceRepo": {
+						"type": "string",
+						"format": "did",
+						"description": "Repository DID that the commit was checked out from, if different from repo (e.g. a fork for a fork-based pull request)"
+					}
+				}
+			},
+			"workflow": {
+				"type": "object",
+				"description": "A workflow definition",
+				"required": [
+					"id",
+					"source",
+					"triggers"
+				],
+				"properties": {
+					"id": {
+						"type": "string",
+						"minLength": 1,
+						"maxLength": 128
+					},
+					"hash": {
+						"type": "string",
+						"description": "Fingerprint of the workflow definition as resolved by the spindle."
+					},
+					"name": {
+						"type": "string",
+						"description": "Human-readable name of the workflow",
+						"minLength": 1,
+						"maxLength": 128
+					},
+					"source": {
+						"type": "union",
+						"refs": [
+							"#fileSource",
+							"#externalSource"
+						]
+					},
+					"triggers": {
+						"type": "array",
+						"description": "Event types that triggers this workflow.",
+						"items": {
+							"type": "string",
+							"knownValues": [
+								"org.tangled.event.push",
+								"org.tangled.event.pullRequest",
+								"org.tangled.ci.trigger.manual",
+								"org.tangled.ci.trigger.schedule"
+							]
+						}
+					}
+				}
+			},
+			"lineRange": {
+				"type": "object",
+				"required": [
+					"start",
+					"end"
+				],
+				"properties": {
+					"end": {
+						"type": "integer",
+						"minimum": 1
+					},
+					"start": {
+						"type": "integer",
+						"minimum": 1
+					}
+				}
+			},
+			"fileSource": {
+				"type": "object",
+				"required": [
+					"repo",
+					"commit",
+					"path"
+				],
+				"properties": {
+					"path": {
+						"type": "string",
+						"minLength": 1
+					},
+					"repo": {
+						"type": "string",
+						"format": "did"
+					},
+					"lines": {
+						"type": "ref",
+						"ref": "#lineRange"
+					},
+					"commit": {
+						"type": "string",
+						"minLength": 40,
+						"maxLength": 128
+					}
+				}
+			},
+			"workflowRun": {
+				"type": "object",
+				"required": [
+					"definition",
+					"id",
+					"status"
+				],
+				"properties": {
+					"id": {
+						"type": "string",
+						"description": "Pipeline-local workflow id, usually same as name.",
+						"minLength": 1,
+						"maxLength": 128
+					},
+					"name": {
+						"type": "string",
+						"description": "Human-readable name of the workflow",
+						"maxLength": 128
+					},
+					"error": {
+						"type": "string"
+					},
+					"status": {
+						"type": "string",
+						"description": "Workflow status",
+						"enum": [
+							"pending",
+							"blocked",
+							"running",
+							"failed",
+							"timeout",
+							"cancelled",
+							"success"
+						]
+					},
+					"startedAt": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"definition": {
+						"type": "ref",
+						"description": "Workflow definition where this workflow run is originated from.",
+						"ref": "#workflow"
+					},
+					"finishedAt": {
+						"type": "string",
+						"format": "datetime"
+					}
+				}
+			},
+			"externalSource": {
+				"type": "object",
+				"required": [
+					"link"
+				],
+				"properties": {
+					"link": {
+						"type": "string",
+						"format": "uri"
+					},
+					"name": {
+						"type": "string",
+						"description": "human-readable name of external source"
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreifdgsa5sfvbwxxqdvsiiskgv7w6clvk6tgpermitz5ciabv4vch2m",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"pipeline": [
+			"org.tangled.ci.trigger.manual",
+			"org.tangled.ci.trigger.schedule",
+			"org.tangled.event.pullRequest",
+			"org.tangled.event.push"
+		],
+		"workflow": [],
+		"lineRange": [],
+		"fileSource": [],
+		"workflowRun": [],
+		"externalSource": []
+	}
+}

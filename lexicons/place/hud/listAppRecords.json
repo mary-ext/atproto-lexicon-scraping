@@ -1,0 +1,199 @@
+{
+	"authority": "did:plc:3tzbz4pml36u4mkresb6pdhv",
+	"schema": {
+		"lexicon": 1,
+		"id": "place.hud.listAppRecords",
+		"description": "Anyone's public records of a collection a frame app reads.",
+		"defs": {
+			"main": {
+				"type": "query",
+				"description": "Public records of one of the collections a frame app names in its reads, anyone's, as HUD's index has them, filtered and sorted by fields of their value, each with its author, a page at a time; or, with group, how many hold each value of a field. A collection the index is still taking in answers what it has, and says it is not complete. In a private instance of the app, the same: these are the public network's records, never the instance's. No auth required; each address asks at most 120 times a minute, with listAppEntries, getAppRecords, getShared and callSharedTool.",
+				"parameters": {
+					"type": "params",
+					"required": [
+						"app",
+						"collection"
+					],
+					"properties": {
+						"by": {
+							"type": "array",
+							"description": "Whose records alone: at most 50 accounts, by DID.",
+							"items": {
+								"type": "string",
+								"format": "did"
+							},
+							"maxLength": 50
+						},
+						"app": {
+							"type": "string",
+							"format": "at-uri",
+							"description": "The app's place.hud.app record."
+						},
+						"sort": {
+							"type": "string",
+							"description": "A field of the records' value to sort by (createdAt): those without it are left out. Newest first where none.",
+							"maxLength": 256
+						},
+						"group": {
+							"type": "string",
+							"description": "As JSON, {by, top?}: in place of records, how many records hold each value of the field by (subject.uri), the top most held, 1 to 100, 20 by default.",
+							"maxLength": 512
+						},
+						"limit": {
+							"type": "integer",
+							"default": 30,
+							"minimum": 1,
+							"maximum": 100
+						},
+						"order": {
+							"type": "string",
+							"description": "Which way sort sorts.",
+							"default": "desc",
+							"maxLength": 8,
+							"knownValues": [
+								"asc",
+								"desc"
+							]
+						},
+						"where": {
+							"type": "string",
+							"description": "Filters, as JSON: an array of at most 6 of {path, op: value}, each path a field of the record's value (subject.uri), each op one of eq, ne, in, contains, gt, gte, lt, lte or exists.",
+							"maxLength": 2048
+						},
+						"cursor": {
+							"type": "string",
+							"description": "Where the last page ended, as its answer's cursor said.",
+							"maxLength": 512
+						},
+						"collection": {
+							"type": "string",
+							"format": "nsid",
+							"description": "Which of the collections it reads."
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"records",
+							"complete"
+						],
+						"properties": {
+							"cursor": {
+								"type": "string",
+								"description": "Where the next page starts, as the index says it; absent on the last.",
+								"maxLength": 512
+							},
+							"groups": {
+								"type": "array",
+								"description": "With group: each value of its field, and how many records hold it, the most held first.",
+								"items": {
+									"type": "ref",
+									"ref": "#group"
+								},
+								"maxLength": 100
+							},
+							"records": {
+								"type": "array",
+								"description": "The records; none with group.",
+								"items": {
+									"type": "ref",
+									"ref": "#record"
+								}
+							},
+							"complete": {
+								"type": "boolean",
+								"description": "Whether the index has every repository holding the collection in, and every field asked of indexed: else ask again in a while for more."
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "NotFound",
+						"description": "HUD has no frame app of this id."
+					},
+					{
+						"name": "InvalidRequest",
+						"description": "The input is not what the method takes: a collection the app does not name in its reads, or a filter, sort or group not of the records' value, among others."
+					},
+					{
+						"name": "RateLimitExceeded",
+						"description": "This address asked too often in the last minute: ask again in a minute."
+					},
+					{
+						"name": "IndexUnavailable",
+						"description": "This server names no index (HUD_INDEX) to read records from."
+					},
+					{
+						"name": "UpstreamFailure",
+						"description": "The index refused, or could not be reached."
+					}
+				]
+			},
+			"group": {
+				"type": "object",
+				"description": "A value of a field, and how many records hold it.",
+				"required": [
+					"key",
+					"count"
+				],
+				"properties": {
+					"key": {
+						"type": "string",
+						"description": "The value, a number written as text.",
+						"maxLength": 8192
+					},
+					"count": {
+						"type": "integer",
+						"minimum": 0
+					}
+				}
+			},
+			"record": {
+				"type": "object",
+				"description": "A public record, as its author's repository holds it.",
+				"required": [
+					"uri",
+					"cid",
+					"author",
+					"value"
+				],
+				"properties": {
+					"cid": {
+						"type": "string",
+						"format": "cid"
+					},
+					"uri": {
+						"type": "string",
+						"format": "at-uri"
+					},
+					"value": {
+						"type": "unknown",
+						"description": "The record; each blob in it given its addresses as a public record's are (url, thumb and proxy beside its ref)."
+					},
+					"author": {
+						"type": "ref",
+						"ref": "place.hud.defs#actor"
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreicwe3jlwu7kmjpxw7hovifb7zxcyw7kehmd6qtnhf5erjnmnqbs3e",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"main": [
+			"place.hud.defs"
+		],
+		"group": [],
+		"record": [
+			"place.hud.defs"
+		]
+	}
+}

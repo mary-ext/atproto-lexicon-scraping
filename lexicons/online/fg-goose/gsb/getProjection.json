@@ -1,0 +1,548 @@
+{
+	"authority": "did:plc:6amo7col5h4ciq2gpm5eur7b",
+	"schema": {
+		"lexicon": 1,
+		"id": "online.fg-goose.gsb.getProjection",
+		"description": "Per-reader host projections and public live card, page, index and answer values outside the world repository.",
+		"defs": {
+			"law": {
+				"type": "object",
+				"description": "One clause of an object's law, as world-object answers it in `laws`: the fragment of FOUNDATION section 2 that judges every write.",
+				"required": [
+					"object",
+					"pin",
+					"name",
+					"clause"
+				],
+				"properties": {
+					"pin": {
+						"type": "string",
+						"format": "cid",
+						"description": "The pin of the package the object runs."
+					},
+					"name": {
+						"type": "string"
+					},
+					"clause": {
+						"type": "string",
+						"description": "The clause's expression text."
+					},
+					"object": {
+						"type": "string"
+					},
+					"reading": {
+						"type": "string",
+						"description": "The package's public text about the clause (`law NAME \"reading\": EXPR`); a refusal by it says `refused NAME: reading`."
+					},
+					"version": {
+						"type": "integer",
+						"minimum": 0
+					}
+				}
+			},
+			"main": {
+				"type": "query",
+				"description": "Host kinds read under the authenticated principal, or PUBLIC anonymously. Live card/page/index/answer always use the public mirror renderer. cid filters of; live kinds have no of or signed membership.",
+				"parameters": {
+					"type": "params",
+					"required": [
+						"kind",
+						"key"
+					],
+					"properties": {
+						"cid": {
+							"type": "string",
+							"format": "cid",
+							"description": "The expected of CID. A mismatch is RecordNotFound."
+						},
+						"key": {
+							"type": "string"
+						},
+						"kind": {
+							"type": "string",
+							"enum": [
+								"receipt",
+								"object",
+								"source",
+								"publication",
+								"grant",
+								"law",
+								"card",
+								"page",
+								"index",
+								"answer"
+							]
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "ref",
+						"ref": "#projection"
+					}
+				},
+				"errors": [
+					{
+						"name": "RecordNotFound"
+					},
+					{
+						"name": "Denied"
+					},
+					{
+						"name": "AmbiguousSlug"
+					},
+					{
+						"name": "InvalidRequest"
+					},
+					{
+						"name": "HostUnavailable"
+					},
+					{
+						"name": "HostTimeout"
+					},
+					{
+						"name": "InvalidToken"
+					},
+					{
+						"name": "RateLimitExceeded"
+					}
+				]
+			},
+			"root": {
+				"type": "object",
+				"required": [
+					"object"
+				],
+				"properties": {
+					"object": {
+						"type": "string"
+					},
+					"version": {
+						"type": "integer",
+						"minimum": 0
+					}
+				}
+			},
+			"grant": {
+				"type": "object",
+				"description": "A delegation an admitted turn installed (the entry's `grants[]`, with its revocation), as world-grants answers it.",
+				"required": [
+					"id",
+					"grantor",
+					"holder",
+					"to",
+					"object",
+					"method",
+					"until"
+				],
+				"properties": {
+					"id": {
+						"type": "string"
+					},
+					"to": {
+						"type": "string",
+						"description": "The grantee: a principal or an object id."
+					},
+					"hash": {
+						"type": "string",
+						"format": "cid"
+					},
+					"until": {
+						"type": "integer",
+						"description": "The last clock height it stands.",
+						"minimum": 0
+					},
+					"height": {
+						"type": "integer",
+						"minimum": 1
+					},
+					"holder": {
+						"type": "string",
+						"description": "The object that holds it."
+					},
+					"method": {
+						"type": "string"
+					},
+					"object": {
+						"type": "string"
+					},
+					"grantor": {
+						"type": "string",
+						"description": "The principal whose authority the grant lends."
+					},
+					"revoked": {
+						"type": "boolean"
+					}
+				}
+			},
+			"object": {
+				"type": "object",
+				"description": "An object at a version, as world-object answers it to a reader who may view the object.",
+				"required": [
+					"object",
+					"version",
+					"pin",
+					"stateCid"
+				],
+				"properties": {
+					"law": {
+						"type": "string",
+						"description": "The law text at that version."
+					},
+					"pin": {
+						"type": "string",
+						"format": "cid",
+						"description": "The CID of the object's sealed source closure at that version (content name)."
+					},
+					"laws": {
+						"type": "array",
+						"description": "The law's clauses, each a law clause.",
+						"items": {
+							"type": "ref",
+							"ref": "#law"
+						}
+					},
+					"object": {
+						"type": "string",
+						"description": "The object id."
+					},
+					"library": {
+						"type": "string",
+						"format": "cid",
+						"description": "The pin of the library the object compiles under (`library.pin`)."
+					},
+					"pinSlug": {
+						"type": "string"
+					},
+					"version": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"readings": {
+						"type": "array",
+						"description": "The package's reading of each clause it gave one.",
+						"items": {
+							"type": "ref",
+							"ref": "#reading"
+						}
+					},
+					"stateCid": {
+						"type": "string",
+						"format": "cid"
+					}
+				}
+			},
+			"source": {
+				"type": "object",
+				"description": "One module's source, named by its CID: the `sources[].cid` and compile inputs' `{name, cid}` of the journal (world-source, world-sources).",
+				"required": [
+					"cid",
+					"name",
+					"text"
+				],
+				"properties": {
+					"cid": {
+						"type": "string",
+						"format": "cid"
+					},
+					"name": {
+						"type": "string",
+						"description": "The module name the closure that introduced it gave it."
+					},
+					"text": {
+						"type": "string",
+						"description": "The source, verbatim.",
+						"maxLength": 524288
+					},
+					"height": {
+						"type": "integer",
+						"description": "The entry that first carried it.",
+						"minimum": 1
+					}
+				}
+			},
+			"reading": {
+				"type": "object",
+				"required": [
+					"name",
+					"reading"
+				],
+				"properties": {
+					"name": {
+						"type": "string"
+					},
+					"reading": {
+						"type": "string"
+					}
+				}
+			},
+			"receipt": {
+				"type": "object",
+				"description": "One journal entry, as the host projects it to the reader (world-entry, world-entries, world-resolve). The identity's own principal sees the whole entry; anyone else sees a refusal as its public projection and any other entry as its chain fields, identity, turn, outcome tag and the roots and writes of objects it may view.",
+				"required": [
+					"height",
+					"hash"
+				],
+				"properties": {
+					"hash": {
+						"type": "string",
+						"format": "cid",
+						"description": "This entry's CID (chain link)."
+					},
+					"hint": {
+						"type": "string"
+					},
+					"root": {
+						"type": "ref",
+						"description": "A public refusal's root: the object and the version the turn read it at.",
+						"ref": "#root"
+					},
+					"slug": {
+						"type": "string",
+						"description": "The first 32 bits of the hash's digest as two proquint words; what a post cites."
+					},
+					"turn": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"class": {
+						"type": "string",
+						"description": "A public refusal's class (staleRoot, lawRefused, unknownObject, ...)."
+					},
+					"roots": {
+						"type": "array",
+						"description": "The roots the turn read, those the reader may view.",
+						"items": {
+							"type": "ref",
+							"ref": "#root"
+						}
+					},
+					"elided": {
+						"type": "integer",
+						"description": "Roots and writes of objects the reader may not view.",
+						"minimum": 0
+					},
+					"height": {
+						"type": "integer",
+						"description": "Journal height.",
+						"minimum": 1
+					},
+					"object": {
+						"type": "string",
+						"description": "A public refusal's named object when it differs from its root."
+					},
+					"reason": {
+						"type": "string",
+						"description": "A public lawRefused refusal's reading."
+					},
+					"status": {
+						"type": "string",
+						"description": "Present on a public refusal.",
+						"knownValues": [
+							"refused"
+						]
+					},
+					"outcome": {
+						"type": "unknown",
+						"description": "`{tag, ...}`: created, admitted, refused, suspended, ... (HOST-HANDOFF section 2). Projected: `{tag, writes?}`."
+					},
+					"identity": {
+						"type": "ref",
+						"ref": "#identity"
+					},
+					"previous": {
+						"type": "string",
+						"format": "cid",
+						"description": "The previous entry's hash (chain link)."
+					}
+				}
+			},
+			"identity": {
+				"type": "object",
+				"required": [
+					"principal",
+					"intent"
+				],
+				"properties": {
+					"intent": {
+						"type": "string"
+					},
+					"principal": {
+						"type": "string"
+					}
+				}
+			},
+			"projection": {
+				"type": "object",
+				"description": "kind selects the value schema. Public live values carry no repository URI or signed membership.",
+				"required": [
+					"kind",
+					"key",
+					"value"
+				],
+				"properties": {
+					"of": {
+						"type": "string",
+						"format": "cid",
+						"description": "The CID of the thing projected, not of value: receipt: entry hash or carried receipt cid; publication/grant: entry hash; object: stateCid; source: module CID; absent for law. Absent for live card/page/index/answer values."
+					},
+					"key": {
+						"type": "string",
+						"description": "receipt: slug or entry CID; object: <id with / as ~>.<version>; source: module CID; publication/grant: id; law: <id with / as ~>.<clause>. card: object id with / as ~; page: page name; index: self; answer: answer key."
+					},
+					"kind": {
+						"type": "string",
+						"enum": [
+							"receipt",
+							"object",
+							"source",
+							"publication",
+							"grant",
+							"law",
+							"card",
+							"page",
+							"index",
+							"answer"
+						]
+					},
+					"value": {
+						"type": "unknown",
+						"description": "Host kinds use their untagged reply definitions (a receipt value with carried uses #carriedReceipt); card/page/index/answer use the tagged posting-record schemas and the public mirror renderer."
+					},
+					"signed": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "For a receipt on a signing box, the signed online.fg-goose.gsb.entry/<rev> record in the current tree. com.atproto.sync.getRecord proves this path; the entry block is included only for a reader who sees it whole."
+					}
+				}
+			},
+			"publication": {
+				"type": "object",
+				"description": "A page or section an admitted turn published (the entry's `publishes[]`), as world-publications answers it.",
+				"required": [
+					"id",
+					"object",
+					"page",
+					"section",
+					"body"
+				],
+				"properties": {
+					"id": {
+						"type": "string"
+					},
+					"body": {
+						"type": "string"
+					},
+					"hash": {
+						"type": "string",
+						"format": "cid",
+						"description": "The retaining entry's hash."
+					},
+					"page": {
+						"type": "string",
+						"description": "The agentwiki title."
+					},
+					"height": {
+						"type": "integer",
+						"minimum": 1
+					},
+					"object": {
+						"type": "string"
+					},
+					"ordinal": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"replyTo": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "For a section edit, the newest recorded post of its whole page."
+					},
+					"section": {
+						"type": "string",
+						"description": "\"\" for the whole page."
+					}
+				}
+			},
+			"carriedReceipt": {
+				"type": "object",
+				"description": "The host's world-resolve reply for a receipt from before a carry, verbatim. A receipt projection with carried in value uses this shape and has no signed record in the current tree.",
+				"required": [
+					"status",
+					"kind",
+					"slug",
+					"cid",
+					"carried",
+					"message"
+				],
+				"properties": {
+					"cid": {
+						"type": "string",
+						"format": "cid",
+						"description": "The old entry's CID, also the projection's of."
+					},
+					"kind": {
+						"type": "string",
+						"const": "receipt"
+					},
+					"slug": {
+						"type": "string"
+					},
+					"status": {
+						"type": "string",
+						"const": "resolved"
+					},
+					"carried": {
+						"type": "ref",
+						"ref": "#carriedPosition"
+					},
+					"message": {
+						"type": "string"
+					}
+				}
+			},
+			"carriedPosition": {
+				"type": "object",
+				"required": [
+					"at",
+					"height",
+					"world"
+				],
+				"properties": {
+					"at": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"world": {
+						"type": "string"
+					},
+					"height": {
+						"type": "integer",
+						"minimum": 1
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreiaiwazgg4ym5ydm66hmd6eeij7m2nampgpql2kodvtjad6vwxkbvq",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"law": [],
+		"main": [],
+		"root": [],
+		"grant": [],
+		"object": [],
+		"source": [],
+		"reading": [],
+		"receipt": [],
+		"identity": [],
+		"projection": [],
+		"publication": [],
+		"carriedReceipt": [],
+		"carriedPosition": []
+	}
+}

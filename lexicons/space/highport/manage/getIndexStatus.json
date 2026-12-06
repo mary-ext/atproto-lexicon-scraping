@@ -1,0 +1,117 @@
+{
+	"authority": "did:plc:ciygg5hma4q7ah2kxaszkyob",
+	"schema": {
+		"lexicon": 1,
+		"id": "space.highport.manage.getIndexStatus",
+		"defs": {
+			"main": {
+				"type": "query",
+				"description": "Per-blob progress of a publish. Give exactly one of uri or domain. The top level describes the active revision, or the prepared record if nothing is active yet. A newer record prepared while another is active appears under preparation.",
+				"parameters": {
+					"type": "params",
+					"properties": {
+						"uri": {
+							"type": "string",
+							"format": "at-uri",
+							"description": "The record's AT-URI, in public or space form. Mutually exclusive with domain."
+						},
+						"domain": {
+							"type": "string",
+							"description": "The site's hostname. Mutually exclusive with uri.",
+							"maxLength": 253
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"state",
+							"failed",
+							"errors"
+						],
+						"properties": {
+							"cid": {
+								"type": "string",
+								"format": "cid"
+							},
+							"rev": {
+								"type": "string",
+								"description": "The commit revision of the indexed record."
+							},
+							"edge": {
+								"type": "ref",
+								"description": "Whether the edge routes this site's hostname to bard. Present only for a domain-backed record. An active index state says nothing about routing: a fully indexed site can still have its requests answered by something else. Treat unknown as no opinion.",
+								"ref": "space.highport.defs#edgeReachability"
+							},
+							"state": {
+								"type": "ref",
+								"ref": "space.highport.defs#indexState"
+							},
+							"errors": {
+								"type": "array",
+								"items": {
+									"type": "ref",
+									"ref": "space.highport.defs#validationError"
+								}
+							},
+							"failed": {
+								"type": "array",
+								"description": "Blobs that could not be fetched. Each includes sourceDid and role, which makes it clear when re-uploading will not help, such as a BlobUnavailable on a tile blob.",
+								"items": {
+									"type": "ref",
+									"ref": "space.highport.defs#blobFailure"
+								}
+							},
+							"fetched": {
+								"type": "integer",
+								"description": "Blobs fetched and checked against their CIDs so far."
+							},
+							"pending": {
+								"type": "integer",
+								"description": "Blobs still to fetch."
+							},
+							"entryCount": {
+								"type": "integer"
+							},
+							"activatedAt": {
+								"type": "string",
+								"format": "datetime"
+							},
+							"preparation": {
+								"type": "ref",
+								"description": "A validated record waiting to be committed, while the domain still serves an earlier revision.",
+								"ref": "space.highport.defs#preparationStatus"
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "RecordNotFound",
+						"description": "Bard has no record at that URI or domain."
+					},
+					{
+						"name": "NotOwner",
+						"description": "The record does not belong to the caller. For a tile URI, the caller must be the tile's repo."
+					},
+					{
+						"name": "SpaceNotFound",
+						"description": "The URI is in space form and names a space bard does not serve, or one the caller is not in. Both cases get the same error, so it cannot be used to probe membership."
+					}
+				]
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreidrl7xpxs2xddxqo7hxadwkjjs53h23hdfj74bu5irmdzkjchxg3q",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"main": [
+			"space.highport.defs"
+		]
+	}
+}

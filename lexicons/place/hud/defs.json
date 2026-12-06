@@ -1,0 +1,761 @@
+{
+	"authority": "did:plc:3tzbz4pml36u4mkresb6pdhv",
+	"schema": {
+		"lexicon": 1,
+		"id": "place.hud.defs",
+		"description": "The shapes HUD's workspace methods share: canvases, their members and tiles, tabs, and the live events.",
+		"defs": {
+			"by": {
+				"type": "object",
+				"description": "Who caused a change.",
+				"required": [
+					"did"
+				],
+				"properties": {
+					"did": {
+						"type": "string",
+						"format": "did",
+						"description": "The person, or the person an agent acts for."
+					},
+					"kind": {
+						"type": "string",
+						"description": "person: on a workspace page, or another client of these methods; agent: an MCP client of theirs, through HUD's canvas tools.",
+						"knownValues": [
+							"person",
+							"agent"
+						]
+					},
+					"handle": {
+						"type": "string",
+						"description": "Their handle, where known.",
+						"maxLength": 253
+					}
+				}
+			},
+			"tab": {
+				"type": "object",
+				"description": "A canvas open as a tab.",
+				"required": [
+					"canvas"
+				],
+				"properties": {
+					"canvas": {
+						"type": "ref",
+						"ref": "place.hud.defs#canvasView"
+					}
+				}
+			},
+			"actor": {
+				"type": "object",
+				"description": "A person, by DID and handle.",
+				"required": [
+					"did"
+				],
+				"properties": {
+					"did": {
+						"type": "string",
+						"format": "did"
+					},
+					"handle": {
+						"type": "string",
+						"description": "Their handle, verified, where known.",
+						"maxLength": 253
+					}
+				}
+			},
+			"theme": {
+				"type": "object",
+				"description": "A theme the workspace is drawn in: one of HUD's, by key, or a person's place.hud.theme record, by uri; never both. Light and dark are HUD's own look in that scheme, as each platform draws it, so they have no palette; every other theme is a palette, drawn over its scheme's look.",
+				"required": [
+					"name",
+					"colorScheme"
+				],
+				"properties": {
+					"key": {
+						"type": "string",
+						"description": "One of HUD's themes, as setTheme names it.",
+						"maxLength": 64,
+						"knownValues": [
+							"light",
+							"dark",
+							"amber",
+							"blueprint",
+							"dusk",
+							"frost",
+							"paper",
+							"phosphor"
+						]
+					},
+					"uri": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "A person's theme: its place.hud.theme record, as setTheme names it."
+					},
+					"name": {
+						"type": "string",
+						"description": "What it is called, as the workspace lists it.",
+						"maxLength": 640,
+						"maxGraphemes": 64
+					},
+					"creator": {
+						"type": "ref",
+						"description": "Who made a person's theme.",
+						"ref": "#actor"
+					},
+					"palette": {
+						"type": "ref",
+						"description": "Its colours; none for light and dark, HUD's own look.",
+						"ref": "#palette"
+					},
+					"colorScheme": {
+						"type": "string",
+						"description": "Whether it is light or dark: what its palette falls back on, and how a platform draws what the theme does not colour, as scrollbars and system controls.",
+						"maxLength": 16,
+						"knownValues": [
+							"light",
+							"dark"
+						]
+					}
+				}
+			},
+			"member": {
+				"type": "object",
+				"description": "A member of a canvas: its owner, or someone it invited.",
+				"required": [
+					"did"
+				],
+				"properties": {
+					"did": {
+						"type": "string",
+						"format": "did"
+					},
+					"role": {
+						"type": "string",
+						"knownValues": [
+							"owner",
+							"editor",
+							"viewer"
+						]
+					},
+					"handle": {
+						"type": "string",
+						"description": "Their handle, verified when they were invited or signed in.",
+						"maxLength": 253
+					},
+					"pending": {
+						"type": "boolean",
+						"description": "True while their invitation waits: they are not in it yet."
+					},
+					"invitedBy": {
+						"type": "string",
+						"format": "did",
+						"description": "Who invited them; none for the owner."
+					}
+				}
+			},
+			"tabRef": {
+				"type": "object",
+				"description": "A tab, by its canvas.",
+				"required": [
+					"canvas"
+				],
+				"properties": {
+					"canvas": {
+						"type": "string",
+						"description": "A canvas's id: 12 hex digits, its space's key where it is kept in one.",
+						"minLength": 12,
+						"maxLength": 12
+					}
+				}
+			},
+			"palette": {
+				"type": "object",
+				"description": "A theme's colours, each named for what it colours rather than its hue, as a hex colour #rrggbb. Every text reads at 4.5:1 or better on what it is drawn on.",
+				"required": [
+					"canvas",
+					"background",
+					"panel",
+					"soft",
+					"border",
+					"borderStrong",
+					"text",
+					"textMuted",
+					"textFaint",
+					"primary",
+					"onPrimary",
+					"accent",
+					"accentSoft",
+					"success",
+					"danger",
+					"done",
+					"attention",
+					"neutral",
+					"onSolid",
+					"notice",
+					"onNotice"
+				],
+				"properties": {
+					"done": {
+						"type": "string",
+						"description": "What is done: a pull merged.",
+						"maxLength": 7
+					},
+					"soft": {
+						"type": "string",
+						"description": "A surface further apart: a hovered row, a field.",
+						"maxLength": 7
+					},
+					"text": {
+						"type": "string",
+						"description": "The body's text.",
+						"maxLength": 7
+					},
+					"panel": {
+						"type": "string",
+						"description": "A surface a little apart from the background: a header.",
+						"maxLength": 7
+					},
+					"accent": {
+						"type": "string",
+						"description": "What marks rather than acts: links, the tab one is on, the row a search picks.",
+						"maxLength": 7
+					},
+					"border": {
+						"type": "string",
+						"description": "Lines between parts, and a card's hairline.",
+						"maxLength": 7
+					},
+					"canvas": {
+						"type": "string",
+						"description": "The grey behind the tiles.",
+						"maxLength": 7
+					},
+					"danger": {
+						"type": "string",
+						"description": "What failed, is removed, or is dangerous.",
+						"maxLength": 7
+					},
+					"notice": {
+						"type": "string",
+						"description": "A notice's surface: what a reader should know, and the toast that says what an agent did.",
+						"maxLength": 7
+					},
+					"neutral": {
+						"type": "string",
+						"description": "What closed or was skipped.",
+						"maxLength": 7
+					},
+					"onSolid": {
+						"type": "string",
+						"description": "Text on a state's pill, drawn in success, danger, done, attention or neutral.",
+						"maxLength": 7
+					},
+					"primary": {
+						"type": "string",
+						"description": "The main buttons, and the edge of what has focus.",
+						"maxLength": 7
+					},
+					"success": {
+						"type": "string",
+						"description": "What is open, passed, or added.",
+						"maxLength": 7
+					},
+					"onNotice": {
+						"type": "string",
+						"description": "A notice's text.",
+						"maxLength": 7
+					},
+					"attention": {
+						"type": "string",
+						"description": "What waits or runs, and an agent's work.",
+						"maxLength": 7
+					},
+					"onPrimary": {
+						"type": "string",
+						"description": "Text on the main buttons.",
+						"maxLength": 7
+					},
+					"textFaint": {
+						"type": "string",
+						"description": "Text said more quietly still: hints, placeholders.",
+						"maxLength": 7
+					},
+					"textMuted": {
+						"type": "string",
+						"description": "Text said quietly: times, counts.",
+						"maxLength": 7
+					},
+					"accentSoft": {
+						"type": "string",
+						"description": "Behind what the accent marks: the row a search picks.",
+						"maxLength": 7
+					},
+					"background": {
+						"type": "string",
+						"description": "A tile's body, and the page's chrome: what is drawn on the canvas.",
+						"maxLength": 7
+					},
+					"borderStrong": {
+						"type": "string",
+						"description": "A stronger edge, for a field or a column that has focus nearby.",
+						"maxLength": 7
+					}
+				}
+			},
+			"storage": {
+				"type": "object",
+				"description": "Where a canvas is kept.",
+				"required": [
+					"kind"
+				],
+				"properties": {
+					"uri": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "The canvas's space, for kind space."
+					},
+					"kind": {
+						"type": "string",
+						"description": "space: a personal space on the owner's PDS; file: the HUD server's own files.",
+						"knownValues": [
+							"file",
+							"space"
+						]
+					},
+					"reason": {
+						"type": "string",
+						"description": "Why it is not in a space, where spaces are on.",
+						"maxLength": 1000
+					}
+				}
+			},
+			"launcher": {
+				"type": "object",
+				"description": "A query a bundled view offers a workspace's New tile: its app, the domain whose icon it shows, its title, and the query to call, its params made the person's.",
+				"required": [
+					"app",
+					"domain",
+					"title",
+					"method",
+					"service",
+					"params"
+				],
+				"properties": {
+					"app": {
+						"type": "string",
+						"description": "The app's name, as an account's profile names the domain of its method (Bluesky for bsky.app).",
+						"maxLength": 64
+					},
+					"title": {
+						"type": "string",
+						"maxLength": 120
+					},
+					"domain": {
+						"type": "string",
+						"description": "The domain of the app, from its method's NSID: its icon is /icon/<domain>.",
+						"maxLength": 253
+					},
+					"method": {
+						"type": "string",
+						"format": "nsid"
+					},
+					"params": {
+						"type": "unknown",
+						"description": "The query's params, as an object."
+					},
+					"service": {
+						"type": "string",
+						"description": "The service the query is called at, as did:…#fragment.",
+						"maxLength": 2048
+					}
+				}
+			},
+			"tileView": {
+				"type": "object",
+				"description": "A tile: one of HUD's read tools and its arguments, never its result, as a column of the strip, or stacked in one.",
+				"required": [
+					"key",
+					"author",
+					"record"
+				],
+				"properties": {
+					"key": {
+						"type": "string",
+						"description": "The tile's id: 12 hex digits, its record's key.",
+						"minLength": 12,
+						"maxLength": 12
+					},
+					"uri": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "The tile's record, in its canvas's space, where the canvas is kept in one; none for one kept on the HUD server."
+					},
+					"icon": {
+						"type": "string",
+						"format": "uri",
+						"description": "The icon of the app whose data it shows: its favicon, from this server's /icon/<domain>, the domain the NSID's first two segments reversed (app.bsky → bsky.app), of the collection a record tile shows or the method a query tile calls. None where it names no NSID; it answers 404 where the app has no icon."
+					},
+					"author": {
+						"type": "string",
+						"format": "did",
+						"description": "The member who added it, in whose repo its record is."
+					},
+					"record": {
+						"type": "unknown",
+						"description": "The tile, a place.hud.tile record, as kept: its tool and arguments (or argumentsJson), title, order, width, stack, by, createdAt and from."
+					}
+				}
+			},
+			"shareLink": {
+				"type": "object",
+				"description": "A link a person shared: anyone with it can view what it shares, a canvas as it is now, or a tile or a chat's answer as it was shared.",
+				"required": [
+					"key",
+					"kind",
+					"url",
+					"title",
+					"createdAt"
+				],
+				"properties": {
+					"key": {
+						"type": "string",
+						"description": "The link's key: 128 random bits in base32, lowercase, unpadded; never derived from what it shares. Its pages are /c/<key>, /t/<key> and /chat/<key>.",
+						"minLength": 26,
+						"maxLength": 26
+					},
+					"url": {
+						"type": "string",
+						"format": "uri",
+						"description": "Its page on this server: /c/<id>, /t/<id> or /chat/<id>."
+					},
+					"kind": {
+						"type": "string",
+						"description": "What it shares: canvas, a canvas, live; tile, one tile's call; chat, one answer of a chat.",
+						"knownValues": [
+							"canvas",
+							"tile",
+							"chat"
+						]
+					},
+					"title": {
+						"type": "string",
+						"description": "What it is called: the canvas's name, the tile's title, or the question the answer is to.",
+						"maxLength": 200
+					},
+					"canvas": {
+						"type": "string",
+						"description": "The canvas it shares, for kind canvas: told its sharer alone, never a link's holder.",
+						"minLength": 12,
+						"maxLength": 12
+					},
+					"createdAt": {
+						"type": "string",
+						"format": "datetime"
+					}
+				}
+			},
+			"tileEvent": {
+				"type": "object",
+				"description": "A tile of an open canvas changed. One change may move others, each its own event: a column's head taken off, the next in its stack heads it.",
+				"required": [
+					"canvas",
+					"op",
+					"key"
+				],
+				"properties": {
+					"by": {
+						"type": "ref",
+						"ref": "place.hud.defs#by"
+					},
+					"op": {
+						"type": "string",
+						"description": "add: a tile added; update: its place, width, stack or title changed; remove: taken off.",
+						"knownValues": [
+							"add",
+							"update",
+							"remove"
+						]
+					},
+					"key": {
+						"type": "string",
+						"description": "The tile's id.",
+						"minLength": 12,
+						"maxLength": 12
+					},
+					"tile": {
+						"type": "ref",
+						"description": "The tile as it now is; none once removed.",
+						"ref": "place.hud.defs#tileView"
+					},
+					"canvas": {
+						"type": "string",
+						"description": "A canvas's id: 12 hex digits, its space's key where it is kept in one.",
+						"minLength": 12,
+						"maxLength": 12
+					}
+				}
+			},
+			"allowedApp": {
+				"type": "object",
+				"description": "A frame app a person allows to save entries.",
+				"required": [
+					"app"
+				],
+				"properties": {
+					"app": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "Its place.hud.app record."
+					}
+				}
+			},
+			"canvasView": {
+				"type": "object",
+				"description": "A canvas, apart from its tiles.",
+				"required": [
+					"key",
+					"owner",
+					"record"
+				],
+				"properties": {
+					"key": {
+						"type": "string",
+						"description": "The canvas's id: 12 hex digits, its space's key where it is kept in one.",
+						"minLength": 12,
+						"maxLength": 12
+					},
+					"link": {
+						"type": "ref",
+						"description": "Its link, while anyone with the link can view it.",
+						"ref": "place.hud.defs#shareLink"
+					},
+					"owner": {
+						"type": "string",
+						"format": "did",
+						"description": "The canvas's owner, its space's authority."
+					},
+					"record": {
+						"type": "unknown",
+						"description": "The canvas's info, a place.hud.canvas record, as kept: its name, createdAt and updatedAt."
+					},
+					"viewer": {
+						"type": "ref",
+						"ref": "place.hud.defs#canvasViewerState"
+					},
+					"members": {
+						"type": "array",
+						"description": "Its owner and those it invited.",
+						"items": {
+							"type": "ref",
+							"ref": "place.hud.defs#member"
+						},
+						"maxLength": 20
+					},
+					"storage": {
+						"type": "ref",
+						"ref": "place.hud.defs#storage"
+					},
+					"tileCount": {
+						"type": "integer",
+						"description": "How many tiles it holds.",
+						"minimum": 0
+					}
+				}
+			},
+			"sharedCall": {
+				"type": "object",
+				"description": "A tile on a shared page: one of HUD's read tools and its arguments, an inline view among them where it has one, never its result. The page calls it as whoever opens it.",
+				"required": [
+					"tool",
+					"arguments",
+					"title"
+				],
+				"properties": {
+					"tool": {
+						"type": "string",
+						"description": "The read tool, by its MCP name.",
+						"maxLength": 64
+					},
+					"title": {
+						"type": "string",
+						"maxLength": 200
+					},
+					"arguments": {
+						"type": "unknown",
+						"description": "Its arguments, an object of at most 64 KiB as JSON."
+					}
+				}
+			},
+			"sharedTile": {
+				"type": "object",
+				"description": "A tile of a canvas shared by link, as its link's holders see it: its call and its place, never who added it.",
+				"required": [
+					"key",
+					"tool",
+					"arguments",
+					"title",
+					"width"
+				],
+				"properties": {
+					"key": {
+						"type": "string",
+						"description": "The tile's id: 12 hex digits, what callSharedTool names it by.",
+						"minLength": 12,
+						"maxLength": 12
+					},
+					"icon": {
+						"type": "string",
+						"format": "uri",
+						"description": "The icon of the app whose data it shows, as a tileView's."
+					},
+					"tool": {
+						"type": "string",
+						"description": "The read tool, by its MCP name.",
+						"maxLength": 64
+					},
+					"stack": {
+						"type": "string",
+						"description": "The column-head tile it is stacked under; none for a head.",
+						"minLength": 12,
+						"maxLength": 12
+					},
+					"title": {
+						"type": "string",
+						"maxLength": 200
+					},
+					"width": {
+						"type": "string",
+						"description": "Its column's width, a share of the strip's visible width; a stacked tile's column is its head's.",
+						"knownValues": [
+							"third",
+							"half",
+							"two-thirds",
+							"full"
+						]
+					},
+					"arguments": {
+						"type": "unknown",
+						"description": "Its arguments, an object of at most 64 KiB as JSON."
+					}
+				}
+			},
+			"canvasesEvent": {
+				"type": "object",
+				"description": "The person's workspace changed: a canvas made, renamed, shared, deleted, opened, closed or reordered, an invitation, where canvases are kept. Read getWorkspace again.",
+				"properties": {
+					"by": {
+						"type": "ref",
+						"ref": "place.hud.defs#by"
+					},
+					"canvas": {
+						"type": "string",
+						"description": "The canvas that changed; none when it concerns all the person's, as where they are kept.",
+						"minLength": 12,
+						"maxLength": 12
+					}
+				}
+			},
+			"presenceEvent": {
+				"type": "object",
+				"description": "Who is on an open canvas: as a stream opens it, and as anyone comes or goes, by whom.",
+				"required": [
+					"canvas",
+					"present"
+				],
+				"properties": {
+					"by": {
+						"type": "ref",
+						"ref": "place.hud.defs#by"
+					},
+					"canvas": {
+						"type": "string",
+						"description": "A canvas's id: 12 hex digits, its space's key where it is kept in one.",
+						"minLength": 12,
+						"maxLength": 12
+					},
+					"present": {
+						"type": "array",
+						"description": "Who has it open now, each once.",
+						"items": {
+							"type": "ref",
+							"ref": "place.hud.defs#actor"
+						}
+					}
+				}
+			},
+			"contrastProblem": {
+				"type": "object",
+				"description": "A text of a palette that reads at under 4.5:1 on a surface it is drawn on.",
+				"required": [
+					"text",
+					"on",
+					"ratio"
+				],
+				"properties": {
+					"on": {
+						"type": "string",
+						"description": "The palette's colour it is drawn on, by its field.",
+						"maxLength": 32
+					},
+					"text": {
+						"type": "string",
+						"description": "The palette's colour drawn as text, by its field.",
+						"maxLength": 32
+					},
+					"ratio": {
+						"type": "string",
+						"description": "How it reads, as 3.21 for 3.21:1.",
+						"maxLength": 8
+					}
+				}
+			},
+			"canvasViewerState": {
+				"type": "object",
+				"description": "The person asking, in a canvas.",
+				"properties": {
+					"role": {
+						"type": "string",
+						"description": "The person's role in it.",
+						"knownValues": [
+							"owner",
+							"editor",
+							"viewer"
+						]
+					},
+					"invitedBy": {
+						"type": "string",
+						"format": "did",
+						"description": "Who invited the person, while the invitation waits: an invitation, not yet a canvas they are in."
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreih2zs5vbk7leheiejtb5cokdry2u4qgboa2fizwka5rs6blpmqvhq",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"by": [],
+		"tab": [],
+		"actor": [],
+		"theme": [],
+		"member": [],
+		"tabRef": [],
+		"palette": [],
+		"storage": [],
+		"launcher": [],
+		"tileView": [],
+		"shareLink": [],
+		"tileEvent": [],
+		"allowedApp": [],
+		"canvasView": [],
+		"sharedCall": [],
+		"sharedTile": [],
+		"canvasesEvent": [],
+		"presenceEvent": [],
+		"contrastProblem": [],
+		"canvasViewerState": []
+	}
+}

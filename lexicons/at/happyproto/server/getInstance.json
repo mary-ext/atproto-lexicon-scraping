@@ -1,0 +1,247 @@
+{
+	"authority": "did:plc:mo7vq4jbioxwafy5zkcc3eux",
+	"schema": {
+		"lexicon": 1,
+		"id": "at.happyproto.server.getInstance",
+		"defs": {
+			"main": {
+				"type": "query",
+				"description": "One of the caller's own instances. Customers only.",
+				"parameters": {
+					"type": "params",
+					"required": [
+						"id"
+					],
+					"properties": {
+						"id": {
+							"type": "string",
+							"description": "The instance's UUID."
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"instance"
+						],
+						"properties": {
+							"instance": {
+								"type": "ref",
+								"ref": "#instance"
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "AuthRequired",
+						"description": "This endpoint requires an authenticated caller."
+					},
+					{
+						"name": "Forbidden",
+						"description": "The caller is not a HappyProto customer, or the provisioner refused them."
+					},
+					{
+						"name": "InvalidRequest",
+						"description": "id is not a UUID."
+					},
+					{
+						"name": "NotFound",
+						"description": "No such instance, or it is not the caller's. The two are indistinguishable."
+					},
+					{
+						"name": "InvalidSlug",
+						"description": "Passed through from the provisioner."
+					},
+					{
+						"name": "SlugTaken",
+						"description": "Passed through from the provisioner."
+					},
+					{
+						"name": "NotEntitled",
+						"description": "Passed through from the provisioner."
+					},
+					{
+						"name": "InstanceLimit",
+						"description": "Passed through from the provisioner."
+					},
+					{
+						"name": "NoCapacity",
+						"description": "Passed through from the provisioner."
+					},
+					{
+						"name": "OperationInProgress",
+						"description": "Passed through from the provisioner."
+					},
+					{
+						"name": "AccountSuspended",
+						"description": "Passed through from the provisioner: staff have suspended the account."
+					},
+					{
+						"name": "PlanNotOffered",
+						"description": "Passed through from the provisioner: owners may not pick that plan themselves; it is available on request."
+					},
+					{
+						"name": "Upstream",
+						"description": "The provisioner is unreachable, not configured, or answered with an error it does not explain to callers."
+					}
+				]
+			},
+			"instance": {
+				"type": "object",
+				"description": "A customer's HappyView instance. Never carries the provisioner's placement or internal fields.",
+				"required": [
+					"id",
+					"slug",
+					"url",
+					"plan",
+					"version",
+					"state",
+					"createdAt"
+				],
+				"properties": {
+					"id": {
+						"type": "string",
+						"description": "A UUID."
+					},
+					"url": {
+						"type": "string",
+						"format": "uri"
+					},
+					"plan": {
+						"type": "string",
+						"description": "The plan's id."
+					},
+					"slug": {
+						"type": "string"
+					},
+					"state": {
+						"type": "string",
+						"knownValues": [
+							"provisioning",
+							"running",
+							"stopped",
+							"failed",
+							"deleting"
+						]
+					},
+					"version": {
+						"type": "string",
+						"description": "The HappyView release it runs."
+					},
+					"createdAt": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"operation": {
+						"type": "ref",
+						"description": "The change in progress, if any.",
+						"ref": "#operation"
+					},
+					"servedPlan": {
+						"type": "string",
+						"description": "The plan whose resources the instance runs on, when it isn't plan: during a trial without a card, the trial's Hobby resources."
+					},
+					"stoppedFor": {
+						"type": "string",
+						"description": "Why the provisioner stopped it, while it is stopped: billing, for a paused or held subscription; trialIdle, for a trial instance that had no traffic for a while.",
+						"knownValues": [
+							"billing",
+							"trialIdle"
+						]
+					},
+					"versionLabel": {
+						"type": "string",
+						"description": "The HappyView version the release carries, e.g. 3.0.0-alpha.41, when known."
+					},
+					"waitingForRoom": {
+						"type": "boolean",
+						"description": "A card was added, but the instance's host has no room for plan yet, so it runs at servedPlan and waits in the capacity queue."
+					},
+					"availableVersion": {
+						"type": "ref",
+						"description": "A newer release, when one is on offer.",
+						"ref": "#availableVersion"
+					}
+				}
+			},
+			"operation": {
+				"type": "object",
+				"required": [
+					"id",
+					"kind",
+					"status"
+				],
+				"properties": {
+					"id": {
+						"type": "string"
+					},
+					"kind": {
+						"type": "string",
+						"knownValues": [
+							"create",
+							"update",
+							"upgrade",
+							"stop",
+							"start",
+							"destroy"
+						]
+					},
+					"step": {
+						"type": "string",
+						"description": "The step it last reached."
+					},
+					"error": {
+						"type": "string",
+						"description": "The provisioner's error code, when it failed."
+					},
+					"status": {
+						"type": "string",
+						"knownValues": [
+							"pending",
+							"running",
+							"succeeded",
+							"failed"
+						]
+					}
+				}
+			},
+			"availableVersion": {
+				"type": "object",
+				"description": "A newer HappyView release the instance can upgrade to.",
+				"required": [
+					"version",
+					"releasedAt"
+				],
+				"properties": {
+					"label": {
+						"type": "string",
+						"description": "The HappyView version the release carries, e.g. 3.0.0-alpha.41, when known."
+					},
+					"version": {
+						"type": "string",
+						"description": "The release to pass to at.happyproto.server.upgradeInstance."
+					},
+					"releasedAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "When HappyProto first offered it."
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreigvjvkndeb45kyk5aphxpnt2c6ijnvyoxbziszkjjo7dqhcevc4sq",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"main": [],
+		"instance": [],
+		"operation": [],
+		"availableVersion": []
+	}
+}

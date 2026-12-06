@@ -1,0 +1,136 @@
+{
+	"authority": "did:plc:2xrqztnmzlckb3xfuuukupso",
+	"schema": {
+		"lexicon": 1,
+		"id": "com.getorbyt.community.manageMember",
+		"defs": {
+			"main": {
+				"type": "procedure",
+				"description": "Mute, ban, or re-role a member. Only an administrator may set a role; a moderator may mute and ban, but never a peer or an administrator. Administration is service state and may be granted to an account that does not hold the declaration record; authority over the record itself is never transferable and always belongs to the repository that holds it.",
+				"input": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"community",
+							"did",
+							"action"
+						],
+						"properties": {
+							"did": {
+								"type": "string",
+								"format": "did"
+							},
+							"role": {
+								"type": "string",
+								"description": "The role to set. Granting owner grants administration — moderation and role assignment — to another account; it does not move the declaration record, which stays in the repository that holds it, and the holder's own administration can never be revoked.",
+								"knownValues": [
+									"owner",
+									"moderator",
+									"member"
+								]
+							},
+							"action": {
+								"type": "string",
+								"knownValues": [
+									"setRole",
+									"mute",
+									"unmute",
+									"ban",
+									"unban"
+								]
+							},
+							"message": {
+								"type": "string",
+								"description": "For mute and ban: what the member is told.",
+								"maxLength": 2000
+							},
+							"roleKey": {
+								"type": "string",
+								"description": "With role moderator, the Community-defined role to give. Absent gives the built-in moderator role. Someone who is not an administrator may only give a role whose permissions they hold themselves, and never owner.",
+								"maxLength": 64
+							},
+							"community": {
+								"type": "string",
+								"format": "at-uri"
+							},
+							"durationDays": {
+								"type": "integer",
+								"description": "For mute and ban: how many days it lasts. Absent means until a moderator lifts it.",
+								"minimum": 1,
+								"maximum": 999
+							}
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"status"
+						],
+						"properties": {
+							"status": {
+								"type": "string",
+								"knownValues": [
+									"none",
+									"active",
+									"muted",
+									"banned"
+								]
+							},
+							"viewerActions": {
+								"type": "array",
+								"description": "The manageMember actions this viewer may now take on the member, in the state this action left them, decided as listMembers decides memberView.viewerActions. Absent means the service predates this field.",
+								"items": {
+									"type": "string",
+									"knownValues": [
+										"setRole",
+										"mute",
+										"unmute",
+										"ban",
+										"unban"
+									]
+								},
+								"maxLength": 16
+							},
+							"restrictedUntil": {
+								"type": "string",
+								"format": "datetime",
+								"description": "When a timed mute or ban ends."
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "CommunityNotFound"
+					},
+					{
+						"name": "InsufficientRole"
+					},
+					{
+						"name": "InvalidAction"
+					},
+					{
+						"name": "RoleNotFound",
+						"description": "roleKey names no role the Community defined."
+					},
+					{
+						"name": "AuthenticationRequired",
+						"description": "The request carried no service-auth token, or one this service could not verify for the method. Distinct from InsufficientRole: the caller's identity was never established, so no role decision was made. A client should reauthorize and retry once rather than tell the viewer they lack access."
+					}
+				]
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreiav5z33g3et5btqkcqyofmla2htmp46tr6cycqctqvwc532aeesei",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"main": []
+	}
+}

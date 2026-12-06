@@ -1,6 +1,7 @@
 {
 	"authority": "did:web:coves.social",
 	"schema": {
+		"lexicon": 1,
 		"id": "social.coves.community.post.defs",
 		"defs": {
 			"postView": {
@@ -24,6 +25,8 @@
 						"format": "at-uri"
 					},
 					"embed": {
+						"type": "union",
+						"description": "Embedded content from the post record. Untransformed embeds keep their record types; when the AppView rewrites blob references to URLs or resolves quoted posts, it serves the corresponding #view type.",
 						"refs": [
 							"social.coves.embed.images",
 							"social.coves.embed.images#view",
@@ -33,17 +36,15 @@
 							"social.coves.embed.external#view",
 							"social.coves.embed.post",
 							"social.coves.embed.post#view"
-						],
-						"type": "union",
-						"description": "Embedded content from the post record. Untransformed embeds keep their record types; when the AppView rewrites blob references to URLs or resolves quoted posts, it serves the corresponding #view type."
+						]
 					},
 					"stats": {
-						"ref": "#postStats",
-						"type": "ref"
+						"type": "ref",
+						"ref": "#postStats"
 					},
 					"author": {
-						"ref": "#authorView",
-						"type": "ref"
+						"type": "ref",
+						"ref": "#authorView"
 					},
 					"record": {
 						"type": "unknown",
@@ -51,8 +52,8 @@
 					},
 					"status": {
 						"type": "string",
-						"maxLength": 64,
 						"description": "This post's per-community admission status. Present on an accepted post, and on an author's own view of their non-accepted posts; omitted from a public postView of a legacy/bridged row. Optional.",
+						"maxLength": 64,
 						"knownValues": [
 							"pending",
 							"accepted",
@@ -62,8 +63,8 @@
 						]
 					},
 					"viewer": {
-						"ref": "#viewerState",
-						"type": "ref"
+						"type": "ref",
+						"ref": "#viewerState"
 					},
 					"editedAt": {
 						"type": "string",
@@ -74,8 +75,8 @@
 						"format": "language"
 					},
 					"community": {
-						"ref": "#communityRef",
-						"type": "ref"
+						"type": "ref",
+						"ref": "#communityRef"
 					},
 					"createdAt": {
 						"type": "string",
@@ -160,6 +161,7 @@
 			},
 			"blockedPost": {
 				"type": "object",
+				"description": "Post is hidden from this viewer because the viewer blocked its author. Community blocks mute aggregate feeds only and never produce this member (permalinks stay reachable); moderator removals are served as removedPost.",
 				"required": [
 					"uri",
 					"blocked"
@@ -170,8 +172,8 @@
 						"format": "at-uri"
 					},
 					"author": {
-						"ref": "#blockedAuthor",
-						"type": "ref"
+						"type": "ref",
+						"ref": "#blockedAuthor"
 					},
 					"blocked": {
 						"type": "boolean",
@@ -179,8 +181,8 @@
 					},
 					"blockedBy": {
 						"type": "string",
-						"maxLength": 64,
 						"description": "What caused the block. The AppView emits only 'author' (the viewer blocked the post's author). 'community' is reserved and not emitted — a community block mutes aggregate feeds, not permalinks. 'moderator' is not emitted either; removals are served as removedPost.",
+						"maxLength": 64,
 						"knownValues": [
 							"author",
 							"community",
@@ -188,14 +190,14 @@
 						]
 					},
 					"community": {
-						"ref": "#blockedCommunity",
-						"type": "ref"
+						"type": "ref",
+						"ref": "#blockedCommunity"
 					}
-				},
-				"description": "Post is hidden from this viewer because the viewer blocked its author. Community blocks mute aggregate feeds only and never produce this member (permalinks stay reachable); moderator removals are served as removedPost."
+				}
 			},
 			"removedPost": {
 				"type": "object",
+				"description": "Post was removed by its own community's moderators. Served as a tombstone carrying the removal code — distinct from notFoundPost (which is indistinguishable from 'never existed') so a client can explain the takedown to the author.",
 				"required": [
 					"uri",
 					"removed"
@@ -207,32 +209,31 @@
 					},
 					"code": {
 						"type": "string",
-						"maxLength": 64,
-						"description": "The community's removal decision code (e.g. rule-violation, spam, off-topic)."
+						"description": "The community's removal decision code (e.g. rule-violation, spam, off-topic).",
+						"maxLength": 64
 					},
 					"removed": {
 						"type": "boolean",
 						"const": true
 					}
-				},
-				"description": "Post was removed by its own community's moderators. Served as a tombstone carrying the removal code — distinct from notFoundPost (which is indistinguishable from 'never existed') so a client can explain the takedown to the author."
+				}
 			},
 			"viewerState": {
 				"type": "object",
 				"properties": {
 					"tags": {
 						"type": "array",
+						"description": "Tags applied by the viewer to this post",
 						"items": {
 							"type": "string",
 							"maxLength": 640,
 							"maxGraphemes": 64
-						},
-						"description": "Tags applied by the viewer to this post"
+						}
 					},
 					"vote": {
 						"type": "string",
-						"maxLength": 64,
 						"description": "Viewer's vote on this post",
+						"maxLength": 64,
 						"knownValues": [
 							"up",
 							"down"
@@ -277,13 +278,14 @@
 					},
 					"origin": {
 						"type": "string",
-						"maxLength": 253,
-						"description": "Instance this community actually lives on (hostname only, e.g. lemmy.world). Validated by the AppView at index time."
+						"description": "Instance this community actually lives on (hostname only, e.g. lemmy.world). Validated by the AppView at index time.",
+						"maxLength": 253
 					}
 				}
 			},
 			"notFoundPost": {
 				"type": "object",
+				"description": "Post was not found (deleted, never indexed, or invalid URI)",
 				"required": [
 					"uri",
 					"notFound"
@@ -297,11 +299,11 @@
 						"type": "boolean",
 						"const": true
 					}
-				},
-				"description": "Post was not found (deleted, never indexed, or invalid URI)"
+				}
 			},
 			"blockedAuthor": {
 				"type": "object",
+				"description": "Minimal author info for blocked posts",
 				"required": [
 					"did"
 				],
@@ -310,11 +312,11 @@
 						"type": "string",
 						"format": "did"
 					}
-				},
-				"description": "Minimal author info for blocked posts"
+				}
 			},
 			"blockedCommunity": {
 				"type": "object",
+				"description": "Minimal community info for blocked posts",
 				"required": [
 					"did"
 				],
@@ -327,14 +329,13 @@
 						"type": "string",
 						"maxLength": 63
 					}
-				},
-				"description": "Minimal community info for blocked posts"
+				}
 			}
 		},
-		"$type": "com.atproto.lexicon.schema",
-		"lexicon": 1
+		"$type": "com.atproto.lexicon.schema"
 	},
 	"meta": {
+		"cid": "bafyreiexjkvlxsti5z5slqihohatc5auyua73zufkmtwmvsehrfou52lze",
 		"indexedAt": 1788835501726
 	},
 	"references": {

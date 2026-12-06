@@ -1,0 +1,102 @@
+{
+	"authority": "did:plc:32thk4eifx4ou6mxevswgjhg",
+	"schema": {
+		"lexicon": 1,
+		"id": "at.adsb.receiver.sighting",
+		"description": "A batch of aircraft observations from a single receiver covering a configurable time window (default 60 seconds). Contains a manifest of observed aircraft and blobbed telemetry data.",
+		"defs": {
+			"main": {
+				"type": "record",
+				"description": "A receiver's batch sighting covering a configurable observation window.",
+				"key": "tid",
+				"record": {
+					"type": "object",
+					"required": [
+						"windowStart",
+						"windowEnd",
+						"manifest",
+						"telemetry",
+						"sources",
+						"createdAt"
+					],
+					"properties": {
+						"sources": {
+							"type": "array",
+							"description": "Deduplicated list of decoder source types that contributed position fixes in this batch window.",
+							"items": {
+								"type": "string",
+								"maxLength": 32
+							},
+							"minLength": 1,
+							"maxLength": 50
+						},
+						"manifest": {
+							"type": "array",
+							"description": "Lightweight list of all aircraft observed in this window.",
+							"items": {
+								"type": "ref",
+								"ref": "#manifestEntry"
+							},
+							"minLength": 1,
+							"maxLength": 1000
+						},
+						"createdAt": {
+							"type": "string",
+							"format": "datetime"
+						},
+						"telemetry": {
+							"type": "blob",
+							"description": "Zstd-compressed JSON object keyed by ICAO hex, values are arrays of at.adsb.flight.defs#position objects.",
+							"accept": [
+								"application/zstd"
+							],
+							"maxSize": 2000000
+						},
+						"windowEnd": {
+							"type": "string",
+							"format": "datetime",
+							"description": "End of the observation window (exclusive)."
+						},
+						"rawCapture": {
+							"type": "blob",
+							"description": "Raw demodulated SDR frames captured during this window, in ATRX envelope format. Optional — strengthens provenance but not required.",
+							"accept": [
+								"application/vnd.at-adsb.raw-capture+zstd"
+							],
+							"maxSize": 2000000
+						},
+						"windowStart": {
+							"type": "string",
+							"format": "datetime",
+							"description": "Start of the observation window (inclusive)."
+						}
+					}
+				}
+			},
+			"manifestEntry": {
+				"type": "object",
+				"description": "An aircraft observed in this batch window.",
+				"required": [
+					"icaoHex"
+				],
+				"properties": {
+					"icaoHex": {
+						"type": "string",
+						"description": "ICAO 24-bit hex address (uppercased).",
+						"minLength": 6,
+						"maxLength": 6
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreifd2vyeji25swawdd7i3pjnliw4d7upn6ebixkbnovlukwpjc5lxa",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"main": [],
+		"manifestEntry": []
+	}
+}

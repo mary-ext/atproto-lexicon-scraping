@@ -1,0 +1,187 @@
+{
+	"authority": "did:plc:6vxjigxrqizmbo56gojxico3",
+	"schema": {
+		"lexicon": 1,
+		"id": "cafe.thunderbird.contagion.game",
+		"defs": {
+			"kept": {
+				"type": "object",
+				"required": [
+					"contamination",
+					"defense",
+					"home",
+					"hospital",
+					"water"
+				],
+				"properties": {
+					"home": {
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 16
+					},
+					"water": {
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 16
+					},
+					"defense": {
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 16
+					},
+					"hospital": {
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 16
+					},
+					"contamination": {
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 16
+					}
+				}
+			},
+			"main": {
+				"type": "record",
+				"description": "One finished game of Contagion (a push-your-luck dice web tile, from House Dice), saved by its player to their own account. Written by the host page the game ran in, which fills in the game's address and version from the tile it actually ran. Anyone can check it: give the tile's engine.wasm the essentials (mode, day or seed, moves) and it must answer with exactly the other fields (its standard question, std_check_daily or std_check_free).",
+				"key": "tid",
+				"record": {
+					"type": "object",
+					"required": [
+						"game",
+						"mode",
+						"moves",
+						"ending",
+						"kept",
+						"pass",
+						"score",
+						"resourceCount",
+						"fullSetBonus",
+						"exhaustionBonus",
+						"grid",
+						"createdAt"
+					],
+					"properties": {
+						"day": {
+							"type": "string",
+							"description": "A daily game's day, YYYY-MM-DD (the America/Denver calendar day). Its dice come from the seed the engine works out for it (seed_for_day).",
+							"minLength": 10,
+							"maxLength": 10
+						},
+						"game": {
+							"type": "ref",
+							"description": "The Contagion tile that played the game: its ing.dasl.masl record's address and exact version.",
+							"ref": "com.atproto.repo.strongRef"
+						},
+						"grid": {
+							"type": "array",
+							"description": "The grid at the end, 16 cells row by row from the top left: the face of a die still on it, or empty.",
+							"items": {
+								"type": "string",
+								"enum": [
+									"empty",
+									"defense",
+									"home",
+									"hospital",
+									"water"
+								]
+							},
+							"minLength": 16,
+							"maxLength": 16
+						},
+						"kept": {
+							"type": "ref",
+							"description": "How many dice of each face were set aside.",
+							"ref": "#kept"
+						},
+						"mode": {
+							"type": "string",
+							"description": "daily: the day's dice, the same for everyone (carries day, never seed). free: free play, dice from its own seed (carries seed, never day).",
+							"knownValues": [
+								"daily",
+								"free"
+							]
+						},
+						"pass": {
+							"type": "boolean",
+							"description": "Contained: defense at least as many as contamination."
+						},
+						"seed": {
+							"type": "integer",
+							"description": "A free-play game's seed.",
+							"minimum": 0,
+							"maximum": 4294967295
+						},
+						"moves": {
+							"type": "array",
+							"description": "Every move in order (the opening roll isn't one): a keep (defense, home, hospital or water), then roll or bank. The engine numbers these words 0 to 5 in the order listed here, so a host turns each word into its position in this list before asking the engine.",
+							"items": {
+								"type": "string",
+								"enum": [
+									"roll",
+									"bank",
+									"defense",
+									"home",
+									"hospital",
+									"water"
+								]
+							},
+							"minLength": 0,
+							"maxLength": 32
+						},
+						"score": {
+							"type": "integer",
+							"description": "The score: if contained, the resources kept, +3 for all three resource types, +1 for emptying the grid, at least 1 (a stuck game scores 1); otherwise 0.",
+							"minimum": 0,
+							"maximum": 20
+						},
+						"ending": {
+							"type": "string",
+							"description": "How the game ended: bank (the player banked); emptied (a keep set aside the last dice); stuck (a roll left nothing that could be kept: 1 if contained, otherwise 0, no bonuses).",
+							"knownValues": [
+								"bank",
+								"emptied",
+								"stuck"
+							]
+						},
+						"engine": {
+							"type": "string",
+							"format": "cid",
+							"description": "The CID of the engine (the tile's /engine.wasm) that checked the game, when the host ran it."
+						},
+						"createdAt": {
+							"type": "string",
+							"format": "datetime",
+							"description": "When the game was saved."
+						},
+						"fullSetBonus": {
+							"type": "boolean",
+							"description": "All three resource types kept, and contained (+3)."
+						},
+						"resourceCount": {
+							"type": "integer",
+							"description": "Home, hospital and water dice kept (the real count, also when not contained).",
+							"minimum": 0,
+							"maximum": 16
+						},
+						"exhaustionBonus": {
+							"type": "boolean",
+							"description": "A keep emptied the grid, and contained (+1)."
+						}
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreiesp7vuzif7ntnvhlb2ardtw7ol6a343phv77l7jwaqlufsjpduhi",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"kept": [],
+		"main": [
+			"com.atproto.repo.strongRef"
+		]
+	}
+}

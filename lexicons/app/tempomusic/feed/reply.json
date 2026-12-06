@@ -1,0 +1,98 @@
+{
+	"authority": "did:plc:pxsuqmultto34oks44m2lgxm",
+	"schema": {
+		"lexicon": 1,
+		"id": "app.tempomusic.feed.reply",
+		"defs": {
+			"main": {
+				"type": "record",
+				"description": "A text reply attached to a Tempo post. Reply records form threads via the reply ref; the music subject lives on the root post, not on the reply itself.",
+				"key": "tid",
+				"record": {
+					"type": "object",
+					"required": [
+						"text",
+						"reply",
+						"createdAt"
+					],
+					"properties": {
+						"text": {
+							"type": "string",
+							"description": "The reply content.",
+							"maxLength": 3000,
+							"maxGraphemes": 300
+						},
+						"langs": {
+							"type": "array",
+							"description": "BCP-47 language tags for the text content. Up to three.",
+							"items": {
+								"type": "string",
+								"format": "language"
+							},
+							"maxLength": 3
+						},
+						"reply": {
+							"type": "ref",
+							"description": "Threading context. Required: every reply must point at the post (and possibly intermediate reply) it answers.",
+							"ref": "#replyRef"
+						},
+						"facets": {
+							"type": "array",
+							"description": "Rich text annotations over `text`, as app.tempomusic.richtext.facet. Each index is a slice of the UTF-8 encoding of `text`, in bounds and on code point boundaries; slices do not overlap. The AppView ignores a facet that breaks these rules for its own projections (notifications, rendering hints) and never rejects the record for it.",
+							"items": {
+								"type": "ref",
+								"ref": "app.tempomusic.richtext.facet"
+							}
+						},
+						"labels": {
+							"type": "union",
+							"description": "Author-declared content warnings. Uses the standard AT Protocol self-label vocabulary for ecosystem compatibility.",
+							"refs": [
+								"com.atproto.label.defs#selfLabels"
+							]
+						},
+						"createdAt": {
+							"type": "string",
+							"format": "datetime",
+							"description": "Client-declared timestamp when this reply was originally created."
+						}
+					}
+				}
+			},
+			"replyRef": {
+				"type": "object",
+				"description": "Threading context. AppViews MUST enforce: root references an app.tempomusic.feed.post (threads anchor on a post); parent references either an app.tempomusic.feed.post or an app.tempomusic.feed.reply (sub-thread replies). strongRef is collection-agnostic by design — these constraints live in AppView validation, not in the lexicon schema.",
+				"required": [
+					"root",
+					"parent"
+				],
+				"properties": {
+					"root": {
+						"type": "ref",
+						"ref": "com.atproto.repo.strongRef"
+					},
+					"parent": {
+						"type": "ref",
+						"ref": "com.atproto.repo.strongRef"
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreihbzyrrjhjaq6pb376khu7wbb3qut7hkkntbx6cmltldia3rbmbqm",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"main": [
+			"app.tempomusic.feed.defs",
+			"app.tempomusic.richtext.facet",
+			"com.atproto.label.defs",
+			"com.atproto.repo.strongRef"
+		],
+		"replyRef": [
+			"com.atproto.repo.strongRef"
+		]
+	}
+}

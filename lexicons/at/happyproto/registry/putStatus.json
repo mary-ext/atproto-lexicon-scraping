@@ -1,0 +1,129 @@
+{
+	"authority": "did:plc:mo7vq4jbioxwafy5zkcc3eux",
+	"schema": {
+		"lexicon": 1,
+		"id": "at.happyproto.registry.putStatus",
+		"defs": {
+			"main": {
+				"type": "procedure",
+				"description": "Add a software.release.status record about one of the caller's projects or versions. Statuses are never edited or deleted: to cancel one, add another with status `withdrawn` that names it in `withdraws`.",
+				"input": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"subject",
+							"status"
+						],
+						"properties": {
+							"kind": {
+								"type": "string",
+								"description": "Why, as a category a client can act on.",
+								"maxLength": 64,
+								"knownValues": [
+									"security",
+									"broken",
+									"superseded"
+								]
+							},
+							"reason": {
+								"type": "string",
+								"description": "Why, in words shown to operators.",
+								"maxLength": 3000,
+								"maxGraphemes": 300
+							},
+							"status": {
+								"type": "string",
+								"description": "An ECMA-428 event type. `endOfDevelopment`, `endOfSupport` and `supersededBy` deprecate the subject; `endOfDistribution` makes it unavailable; `endOfLife` retires it; `withdrawn` cancels the status named in `withdraws`.",
+								"maxLength": 64,
+								"knownValues": [
+									"endOfDevelopment",
+									"endOfSupport",
+									"supersededBy",
+									"endOfDistribution",
+									"endOfLife",
+									"withdrawn"
+								]
+							},
+							"subject": {
+								"type": "string",
+								"format": "at-uri",
+								"description": "The caller's software.release.project or software.release.version the status is about."
+							},
+							"withdraws": {
+								"type": "string",
+								"format": "at-uri",
+								"description": "Required when status is `withdrawn`: the caller's software.release.status record to cancel."
+							},
+							"supersededBy": {
+								"type": "string",
+								"description": "Required when status is `supersededBy`: the version of the same project to use instead.",
+								"minLength": 1,
+								"maxLength": 64
+							}
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"uri",
+							"cid"
+						],
+						"properties": {
+							"cid": {
+								"type": "string",
+								"format": "cid"
+							},
+							"uri": {
+								"type": "string",
+								"format": "at-uri",
+								"description": "The software.release.status written."
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "AuthRequired",
+						"description": "The caller's identity could not be determined, so there is no repo to write to."
+					},
+					{
+						"name": "NotConfigured",
+						"description": "The registry has no identity configured. An operator problem, not a caller's."
+					},
+					{
+						"name": "InvalidRecord",
+						"description": "The input breaks a rule the registry applies, so it would refuse the records. The message names the field."
+					},
+					{
+						"name": "InvalidRequest",
+						"description": "The input breaks the method's lexicon, such as a field of the wrong format or past its length, and HappyView refused it before the registry saw it. The message names the field."
+					},
+					{
+						"name": "Upstream",
+						"description": "A record could not be written to the caller's repo. Records written before the failure stay, and the same call can be made again."
+					},
+					{
+						"name": "SubjectNotFound",
+						"description": "The subject, or the status named in withdraws, is not an indexed record of the caller's."
+					},
+					{
+						"name": "InvalidStatus",
+						"description": "The status is missing a field it requires, such as supersededBy or withdraws, or names one that is not valid."
+					}
+				]
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreieqcghpwd5je6kc7cnnfrlp5uzhegeziezyvrsb6suvw7ydncookm",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"main": []
+	}
+}

@@ -1,0 +1,341 @@
+{
+	"authority": "did:plc:hhtgwctzcuhlkqrxu526sco5",
+	"schema": {
+		"lexicon": 1,
+		"id": "live.voxport.podcast.episode",
+		"description": "A podcast episode belonging to a series",
+		"defs": {
+			"main": {
+				"type": "record",
+				"description": "A podcast episode belonging to a series",
+				"key": "tid",
+				"record": {
+					"type": "object",
+					"required": [
+						"series",
+						"title",
+						"createdAt"
+					],
+					"properties": {
+						"tags": {
+							"type": "array",
+							"description": "Episode tags/keywords",
+							"items": {
+								"type": "string",
+								"maxLength": 64
+							},
+							"maxLength": 20
+						},
+						"audio": {
+							"type": "blob",
+							"description": "Audio file reference",
+							"accept": [
+								"audio/mpeg",
+								"audio/mp4",
+								"audio/wav",
+								"audio/ogg",
+								"audio/aac"
+							],
+							"maxSize": 524288000
+						},
+						"image": {
+							"type": "blob",
+							"description": "Episode-specific cover art",
+							"accept": [
+								"image/png",
+								"image/jpeg"
+							],
+							"maxSize": 2097152
+						},
+						"title": {
+							"type": "string",
+							"description": "Episode title",
+							"maxLength": 256
+						},
+						"series": {
+							"type": "ref",
+							"description": "Reference to parent series (uri + optional cid)",
+							"ref": "live.voxport.podcast.series#seriesRef"
+						},
+						"persons": {
+							"type": "array",
+							"description": "People associated with this episode — hosts, guests, co-hosts (Podcasting 2.0 podcast:person)",
+							"items": {
+								"type": "ref",
+								"ref": "#person"
+							},
+							"maxLength": 50
+						},
+						"summary": {
+							"type": "string",
+							"description": "Episode description/show notes (supports markdown)",
+							"maxLength": 10000
+						},
+						"audioUrl": {
+							"type": "string",
+							"format": "uri",
+							"description": "External audio URL (if not using blob)"
+						},
+						"chapters": {
+							"type": "array",
+							"description": "Episode chapters/timestamps",
+							"items": {
+								"type": "ref",
+								"ref": "#chapter"
+							},
+							"maxLength": 100
+						},
+						"duration": {
+							"type": "integer",
+							"description": "Duration in seconds",
+							"minimum": 0
+						},
+						"explicit": {
+							"type": "boolean",
+							"description": "Whether episode is explicit"
+						},
+						"audioType": {
+							"type": "string",
+							"description": "MIME type of the audio file when using audioUrl. Pairs with audioLength for RSS enclosure reconstruction.",
+							"maxLength": 64,
+							"knownValues": [
+								"audio/mpeg",
+								"audio/mp4",
+								"audio/wav",
+								"audio/ogg",
+								"audio/aac"
+							]
+						},
+						"createdAt": {
+							"type": "string",
+							"format": "datetime"
+						},
+						"updatedAt": {
+							"type": "string",
+							"format": "datetime"
+						},
+						"soundbites": {
+							"type": "array",
+							"description": "Short clip markers for apps to surface (Podcasting 2.0 podcast:soundbite)",
+							"items": {
+								"type": "ref",
+								"ref": "#soundbite"
+							},
+							"maxLength": 20
+						},
+						"transcript": {
+							"type": "ref",
+							"description": "Episode transcript (singular — deprecated, prefer transcripts array)",
+							"ref": "#transcript"
+						},
+						"audioLength": {
+							"type": "integer",
+							"description": "Byte size of the audio file when using audioUrl. Required for a valid RSS enclosure — without this, a firehose consumer cannot reconstruct the feed from records alone.",
+							"minimum": 0
+						},
+						"episodeType": {
+							"type": "string",
+							"description": "Episode type per RSS spec",
+							"default": "full",
+							"maxLength": 16,
+							"knownValues": [
+								"full",
+								"trailer",
+								"bonus"
+							]
+						},
+						"publishedAt": {
+							"type": "string",
+							"format": "datetime",
+							"description": "Publication date (null = draft)"
+						},
+						"transcripts": {
+							"type": "array",
+							"description": "Episode transcripts — multiple entries for different languages/formats (Podcasting 2.0 podcast:transcript). Preferred over the singular transcript field.",
+							"items": {
+								"type": "ref",
+								"ref": "#transcript"
+							},
+							"maxLength": 20
+						},
+						"importedGuid": {
+							"type": "string",
+							"description": "Original GUID from RSS feed (for imported episodes)",
+							"maxLength": 2048
+						},
+						"seasonNumber": {
+							"type": "integer",
+							"description": "Season number",
+							"minimum": 1
+						},
+						"episodeNumber": {
+							"type": "integer",
+							"description": "Episode number in series",
+							"minimum": 1
+						},
+						"blueskyPostRef": {
+							"type": "ref",
+							"description": "Reference to the Atmosphere cross-post (app.bsky.feed.post) for this episode. Set when the episode is auto-cross-posted, enabling custom feed operators to discover the cross-post from the episode record.",
+							"ref": "com.atproto.repo.strongRef"
+						}
+					}
+				}
+			},
+			"person": {
+				"type": "object",
+				"required": [
+					"name"
+				],
+				"properties": {
+					"did": {
+						"type": "string",
+						"format": "did",
+						"description": "ATProto DID if the person has a verified identity"
+					},
+					"url": {
+						"type": "string",
+						"format": "uri",
+						"description": "External profile URL (maps to podcast:person href attribute)"
+					},
+					"name": {
+						"type": "string",
+						"description": "Full name or alias of the person (spec: max 128 chars)",
+						"maxLength": 128
+					},
+					"role": {
+						"type": "string",
+						"description": "Role from the Podcast Taxonomy Project (e.g. host, guest, co-host). Defaults to 'host' if absent.",
+						"maxLength": 64
+					},
+					"group": {
+						"type": "string",
+						"description": "Group from the Podcast Taxonomy Project (e.g. cast, writing, visuals). Defaults to 'cast' if absent.",
+						"maxLength": 64
+					},
+					"image": {
+						"type": "string",
+						"format": "uri",
+						"description": "Profile image URL (maps to podcast:person img attribute)"
+					},
+					"handle": {
+						"type": "string",
+						"format": "handle",
+						"description": "ATProto handle (e.g. alice.bsky.social) if the person has a Bluesky account"
+					}
+				}
+			},
+			"chapter": {
+				"type": "object",
+				"required": [
+					"title",
+					"startTime"
+				],
+				"properties": {
+					"url": {
+						"type": "string",
+						"format": "uri",
+						"description": "Chapter link URL (Podcasting 2.0 chapter url)"
+					},
+					"image": {
+						"type": "string",
+						"format": "uri"
+					},
+					"title": {
+						"type": "string",
+						"maxLength": 256
+					},
+					"hidden": {
+						"type": "boolean",
+						"description": "Whether the chapter is hidden from the table of contents (Podcasting 2.0 toc:false)"
+					},
+					"endTime": {
+						"type": "integer",
+						"description": "End time in seconds (optional)"
+					},
+					"startTime": {
+						"type": "integer",
+						"description": "Start time in seconds"
+					}
+				}
+			},
+			"soundbite": {
+				"type": "object",
+				"required": [
+					"startTime",
+					"duration"
+				],
+				"properties": {
+					"title": {
+						"type": "string",
+						"description": "Title/label for the soundbite (spec: max 128 chars)",
+						"maxLength": 128
+					},
+					"duration": {
+						"type": "string",
+						"description": "Duration in fractional seconds (e.g. '60.0', '42.25'). Matches Podcasting 2.0 spec exactly.",
+						"maxLength": 16
+					},
+					"startTime": {
+						"type": "string",
+						"description": "Start time in fractional seconds (e.g. '73.0', '1234.5'). Matches Podcasting 2.0 spec exactly.",
+						"maxLength": 16
+					}
+				}
+			},
+			"transcript": {
+				"type": "object",
+				"required": [
+					"url",
+					"type"
+				],
+				"properties": {
+					"rel": {
+						"type": "string",
+						"description": "If 'captions', the file is a closed captions file with time codes",
+						"maxLength": 16,
+						"knownValues": [
+							"captions"
+						]
+					},
+					"url": {
+						"type": "string",
+						"format": "uri",
+						"description": "URL of the transcript file"
+					},
+					"type": {
+						"type": "string",
+						"description": "MIME type of the transcript file",
+						"maxLength": 64,
+						"knownValues": [
+							"text/plain",
+							"text/html",
+							"text/vtt",
+							"application/x-subrip",
+							"application/json"
+						]
+					},
+					"language": {
+						"type": "string",
+						"format": "language",
+						"description": "Language of the transcript (defaults to feed language if absent)"
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreibtvk5eds3knox6aw4bsxt4a5x7hldl4a3dz7d3e2gljgdx5fymoy",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"main": [
+			"com.atproto.repo.strongRef",
+			"live.voxport.podcast.series"
+		],
+		"person": [],
+		"chapter": [],
+		"soundbite": [],
+		"transcript": []
+	}
+}

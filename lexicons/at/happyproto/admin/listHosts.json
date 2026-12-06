@@ -1,0 +1,175 @@
+{
+	"authority": "did:plc:mo7vq4jbioxwafy5zkcc3eux",
+	"schema": {
+		"lexicon": 1,
+		"id": "at.happyproto.admin.listHosts",
+		"defs": {
+			"host": {
+				"type": "object",
+				"description": "A host. Never carries its addresses or agent certificate.",
+				"required": [
+					"id",
+					"name",
+					"state",
+					"memoryMb",
+					"cpuMillis",
+					"diskGb",
+					"tenantCount",
+					"reservedMemoryMb",
+					"reservedDiskGb"
+				],
+				"properties": {
+					"id": {
+						"type": "string",
+						"description": "A UUID."
+					},
+					"name": {
+						"type": "string"
+					},
+					"state": {
+						"type": "string",
+						"knownValues": [
+							"active",
+							"draining",
+							"degraded",
+							"retired"
+						]
+					},
+					"diskGb": {
+						"type": "integer"
+					},
+					"memoryMb": {
+						"type": "integer"
+					},
+					"cpuMillis": {
+						"type": "integer"
+					},
+					"freeDiskGb": {
+						"type": "integer",
+						"description": "diskGb less reservedDiskGb. Negative when the host is over-committed."
+					},
+					"lastSeenAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "When its agent last answered. Absent if it never has."
+					},
+					"tenantCount": {
+						"type": "integer",
+						"description": "Instances placed here and not deleted."
+					},
+					"freeMemoryMb": {
+						"type": "integer",
+						"description": "memoryMb less reservedMemoryMb. Negative when the host is over-committed."
+					},
+					"placeablePlans": {
+						"type": "array",
+						"description": "Plans open for new instances that fit in this host's free memory and disk, smallest first. Empty unless the host is active.",
+						"items": {
+							"type": "string"
+						}
+					},
+					"reservedDiskGb": {
+						"type": "integer",
+						"description": "Disk held by the plans of instances placed here and not yet purged. A deleted instance keeps its disk through its recovery window."
+					},
+					"reservedMemoryMb": {
+						"type": "integer",
+						"description": "Memory those instances' plans hold."
+					}
+				}
+			},
+			"main": {
+				"type": "query",
+				"description": "Every host, with what its tenants hold. Staff only.",
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"hosts"
+						],
+						"properties": {
+							"hosts": {
+								"type": "array",
+								"items": {
+									"type": "ref",
+									"ref": "#host"
+								}
+							},
+							"unplaceablePlans": {
+								"type": "array",
+								"description": "Plans open for new instances that fit on no active host, smallest first. A new instance on one of these fails with NoCapacity. Absent from a provisioner that does not report it.",
+								"items": {
+									"type": "string"
+								}
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "AuthRequired",
+						"description": "This endpoint requires an authenticated caller."
+					},
+					{
+						"name": "Forbidden",
+						"description": "The caller is not HappyProto staff, or the provisioner does not treat them as staff."
+					},
+					{
+						"name": "InvalidRequest",
+						"description": "The provisioner refused the request as malformed. Not expected from this read; declared because every provisioner refusal is mapped the same way."
+					},
+					{
+						"name": "NotFound",
+						"description": "Passed through from the provisioner."
+					},
+					{
+						"name": "InvalidSlug",
+						"description": "Passed through from the provisioner."
+					},
+					{
+						"name": "SlugTaken",
+						"description": "Passed through from the provisioner."
+					},
+					{
+						"name": "NotEntitled",
+						"description": "Passed through from the provisioner."
+					},
+					{
+						"name": "InstanceLimit",
+						"description": "Passed through from the provisioner."
+					},
+					{
+						"name": "NoCapacity",
+						"description": "Passed through from the provisioner."
+					},
+					{
+						"name": "OperationInProgress",
+						"description": "Passed through from the provisioner."
+					},
+					{
+						"name": "AccountSuspended",
+						"description": "Passed through from the provisioner: staff have suspended the account."
+					},
+					{
+						"name": "PlanNotOffered",
+						"description": "Passed through from the provisioner: owners may not pick that plan themselves; it is available on request."
+					},
+					{
+						"name": "Upstream",
+						"description": "The provisioner is unreachable, not configured, or answered with an error it does not explain to callers."
+					}
+				]
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreibnaz7kutlsrqmlmh7r4ueszjza4ufz5aoi2al3ylotuqcr2cjnw4",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"host": [],
+		"main": []
+	}
+}

@@ -1,0 +1,87 @@
+{
+	"authority": "did:plc:yqsg7znbbhfmj3a2nrpnaerk",
+	"schema": {
+		"lexicon": 1,
+		"id": "dev.knotless.rerun",
+		"description": "A repository owner's request that its runners run a ref's or a pull's workflows again.",
+		"defs": {
+			"var": {
+				"type": "object",
+				"description": "A variable a requested run's steps see.",
+				"required": [
+					"name",
+					"value"
+				],
+				"properties": {
+					"name": {
+						"type": "string",
+						"description": "A shell variable's name, not the runner's own, which begin KNOTLESS_RUN.",
+						"maxLength": 64
+					},
+					"value": {
+						"type": "string",
+						"maxLength": 4096
+					}
+				}
+			},
+			"main": {
+				"type": "record",
+				"description": "Kept in the account of the repository's owner, keyed `<repo key>.<tid>`. A runner acts on the requests in the owner's account, newer than the last it acted on, and on no one else's; it runs the ref or the pull's head where it points when the runner reads it. Naming neither a ref nor a pull asks for nothing. With a ref and a workflow, it runs only that workflow there, its steps seeing env: one that runs on a push to the ref, or one whose trigger is to be asked for. With a pull and a workflow, it runs only that one of the pull's workflows, where the pull is.",
+				"key": "any",
+				"record": {
+					"type": "object",
+					"required": [
+						"repo",
+						"createdAt"
+					],
+					"properties": {
+						"env": {
+							"type": "array",
+							"description": "With workflow, variables its steps see, over the workflow's own of the same names.",
+							"items": {
+								"type": "ref",
+								"ref": "#var"
+							},
+							"maxLength": 32
+						},
+						"ref": {
+							"type": "string",
+							"description": "The full ref name to run again, such as refs/heads/main.",
+							"maxLength": 1024
+						},
+						"pull": {
+							"type": "string",
+							"format": "at-uri",
+							"description": "The dev.knotless.pull record whose head to run again."
+						},
+						"repo": {
+							"type": "ref",
+							"description": "The repository, which is the owner's.",
+							"ref": "dev.knotless.defs#repoRef"
+						},
+						"workflow": {
+							"type": "string",
+							"description": "The name of the one workflow to run at the ref, or of the pull's.",
+							"maxLength": 64
+						},
+						"createdAt": {
+							"type": "string",
+							"format": "datetime"
+						}
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreih6wor5bdcssmz6axq35rutvwffnyahjz66blhpsw33twlepdulzu",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"var": [],
+		"main": [
+			"dev.knotless.defs"
+		]
+	}
+}

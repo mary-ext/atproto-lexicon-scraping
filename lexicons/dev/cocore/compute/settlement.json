@@ -1,0 +1,98 @@
+{
+	"authority": "did:plc:5quuhkmwe2q4k3azfsgg7kdz",
+	"schema": {
+		"lexicon": 1,
+		"id": "dev.cocore.compute.settlement",
+		"description": "An exchange's signed proof of payment for a receipt. Published by the exchange in its own repo. Strong-refs both the receipt being settled and the requester's payment authorization, so the full chain is independently verifiable.",
+		"defs": {
+			"main": {
+				"type": "record",
+				"key": "tid",
+				"record": {
+					"type": "object",
+					"required": [
+						"receipt",
+						"requesterAuthorization",
+						"amountCharged",
+						"providerPayout",
+						"exchangeFee",
+						"processorReference",
+						"status",
+						"settledAt"
+					],
+					"properties": {
+						"sig": {
+							"type": "string",
+							"description": "ES256 signature (base64url, no padding) over the canonical JSON of every other field. Verified against the verificationMethod publicKeyMultibase in the exchange's did document. Optional for v0.3.x exchanges that haven't enabled signing; required for trust-tier=hardware-attested exchanges.",
+							"maxLength": 256
+						},
+						"policy": {
+							"type": "ref",
+							"description": "Strong-ref to the dev.cocore.compute.exchangePolicy this settlement was computed under. Lets a verifier re-run the fee math against the same policy that produced the record.",
+							"ref": "com.atproto.repo.strongRef"
+						},
+						"status": {
+							"type": "ref",
+							"ref": "dev.cocore.compute.defs#settlementStatus"
+						},
+						"receipt": {
+							"type": "ref",
+							"description": "Strong-ref to the dev.cocore.compute.receipt being settled.",
+							"ref": "com.atproto.repo.strongRef"
+						},
+						"refundOf": {
+							"type": "ref",
+							"description": "When status=refunded, strong-ref to the prior settled settlement record this refund reverses.",
+							"ref": "com.atproto.repo.strongRef"
+						},
+						"settledAt": {
+							"type": "string",
+							"format": "datetime"
+						},
+						"exchangeFee": {
+							"type": "ref",
+							"description": "Exchange's retained fee. amountCharged = providerPayout + exchangeFee.",
+							"ref": "dev.cocore.compute.defs#money"
+						},
+						"amountCharged": {
+							"type": "ref",
+							"description": "Amount charged to the requester. MUST equal receipt.price for status=settled.",
+							"ref": "dev.cocore.compute.defs#money"
+						},
+						"providerPayout": {
+							"type": "ref",
+							"description": "Amount paid out to the provider after fees.",
+							"ref": "dev.cocore.compute.defs#money"
+						},
+						"processorReference": {
+							"type": "bytes",
+							"description": "Opaque processor transaction id (e.g. Stripe PaymentIntent id), encrypted to the involved parties (requester, provider, exchange) so the public record does not leak processor metadata. Verifiers without keys treat this as opaque.",
+							"maxLength": 1024
+						},
+						"exchangeAttestation": {
+							"type": "ref",
+							"description": "Strong-ref to the dev.cocore.compute.exchangeAttestation pinning the software / signing-key combination that produced this settlement.",
+							"ref": "com.atproto.repo.strongRef"
+						},
+						"requesterAuthorization": {
+							"type": "ref",
+							"description": "Strong-ref to the dev.cocore.compute.paymentAuthorization in the requester's repo. Verifiers MUST check it names this exchange's DID and that ceiling >= amountCharged.",
+							"ref": "com.atproto.repo.strongRef"
+						}
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreihbkcra4dw3fz2xgwmlc45rcromr24l7oacxtgdronnjwjbal3anq",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"main": [
+			"com.atproto.repo.strongRef",
+			"dev.cocore.compute.defs"
+		]
+	}
+}

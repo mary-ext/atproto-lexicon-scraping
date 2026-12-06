@@ -1,0 +1,100 @@
+{
+	"authority": "did:plc:3tzbz4pml36u4mkresb6pdhv",
+	"schema": {
+		"lexicon": 1,
+		"id": "place.hud.removeInstanceMembers",
+		"description": "Take people out of a private instance, or leave one.",
+		"defs": {
+			"main": {
+				"type": "procedure",
+				"description": "Take members out of a private instance of a frame app, as its authority (com.atproto.memberspace.removeMembers on their own PDS): they no longer read it, and their entries are no longer in it. A member who is not its authority names only themselves, to leave: HUD asks as them where the space's policy allows it, else answers Forbidden saying to ask its authority. Requires auth: the workspace's web session (its cookie, with X-HUD: 1 and the server's own Origin) or a HUD access token as Bearer.",
+				"input": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"instance",
+							"members"
+						],
+						"properties": {
+							"members": {
+								"type": "array",
+								"items": {
+									"type": "ref",
+									"ref": "#member"
+								},
+								"minLength": 1,
+								"maxLength": 100
+							},
+							"instance": {
+								"type": "string",
+								"format": "at-uri",
+								"description": "The instance's space, at:space/<authority DID>/place.hud.app.instance/<key>."
+							}
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"properties": {
+							"instance": {
+								"type": "ref",
+								"description": "The instance as it is now, to its authority; left out once the person has left it.",
+								"ref": "place.hud.getInstance#instance"
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "InvalidRequest",
+						"description": "The input is not what the method takes, or the authority naming themselves: delete it instead."
+					},
+					{
+						"name": "NotFound",
+						"description": "It was deleted."
+					},
+					{
+						"name": "Forbidden",
+						"description": "The person is not its authority and named someone else, or the space's policy lets only its authority take members out: ask them. Or it is a group's, whose roles decide who reads and writes in it: leaving the group is how one leaves it."
+					},
+					{
+						"name": "AuthRequired",
+						"description": "No live web session or HUD access token, or the person's sign-in at their PDS ended: sign in."
+					},
+					{
+						"name": "UpstreamFailure",
+						"description": "Their PDS refused or could not be reached; or their sign-in does not allow HUD's private instances, which the message says: sign in again."
+					}
+				]
+			},
+			"member": {
+				"type": "object",
+				"description": "Someone to take out.",
+				"required": [
+					"did"
+				],
+				"properties": {
+					"did": {
+						"type": "string",
+						"format": "did"
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreids2mljlosyxe2xvuaxofpcoojvczbe3ybdrmw573ymeaj7gs4rwq",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"main": [
+			"place.hud.defs",
+			"place.hud.getInstance"
+		],
+		"member": []
+	}
+}

@@ -1,0 +1,95 @@
+{
+	"authority": "did:plc:yqsg7znbbhfmj3a2nrpnaerk",
+	"schema": {
+		"lexicon": 1,
+		"id": "dev.knotless.pack",
+		"description": "A self-contained git packfile: every object reachable from `tips` and not from `bases`.",
+		"defs": {
+			"main": {
+				"type": "record",
+				"description": "Keyed `<repo key>.<tid>`, so a newest-first listing from the cursor `<repo key>/` walks one repository's packs in push order. Never updated; compaction writes one pack superseding many and deletes them in the same applyWrites.",
+				"key": "any",
+				"record": {
+					"type": "object",
+					"required": [
+						"repo",
+						"tips",
+						"size",
+						"objects",
+						"createdAt"
+					],
+					"properties": {
+						"data": {
+							"type": "bytes",
+							"description": "The pack itself, when small. Exactly one of data and parts is present. Inline so small pushes cost no blob uploads, which hosts rate-limit far more tightly than record writes.",
+							"maxLength": 262144
+						},
+						"repo": {
+							"type": "string",
+							"format": "tid",
+							"description": "The `key` of the dev.knotless.repo this pack belongs to."
+						},
+						"size": {
+							"type": "integer",
+							"description": "Bytes in the pack.",
+							"minimum": 12
+						},
+						"tips": {
+							"type": "array",
+							"description": "Hex object IDs the pack holds everything reachable from, short of `bases`.",
+							"items": {
+								"type": "string",
+								"minLength": 40,
+								"maxLength": 64
+							}
+						},
+						"bases": {
+							"type": "array",
+							"description": "Hex object IDs of objects the pack's history needs and does not hold.",
+							"items": {
+								"type": "string",
+								"minLength": 40,
+								"maxLength": 64
+							}
+						},
+						"parts": {
+							"type": "array",
+							"description": "The pack, split over blobs in order.",
+							"items": {
+								"type": "blob",
+								"accept": [
+									"application/x-git-packed-objects"
+								]
+							}
+						},
+						"objects": {
+							"type": "integer",
+							"description": "Objects in the pack.",
+							"minimum": 1
+						},
+						"createdAt": {
+							"type": "string",
+							"format": "datetime"
+						},
+						"supersedes": {
+							"type": "array",
+							"description": "Record keys of the dev.knotless.pack records this one replaced.",
+							"items": {
+								"type": "string",
+								"format": "record-key"
+							}
+						}
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreif4aul2pd27tqvrvgelk24ctfndcij5cctrbzi5vse4dsmjmf6br4",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"main": []
+	}
+}

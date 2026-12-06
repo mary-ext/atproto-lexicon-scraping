@@ -1,0 +1,361 @@
+{
+	"authority": "did:plc:tndzxgswtjuwylmsa5x3whwa",
+	"schema": {
+		"lexicon": 1,
+		"id": "work.sequential.defs",
+		"defs": {
+			"tag": {
+				"type": "string",
+				"description": "A free-form tag, without a leading '#'.",
+				"maxLength": 640,
+				"maxGraphemes": 64
+			},
+			"rgba": {
+				"type": "object",
+				"description": "A color with opacity.",
+				"required": [
+					"r",
+					"g",
+					"b",
+					"a"
+				],
+				"properties": {
+					"a": {
+						"type": "integer",
+						"description": "Opacity, from 0 (fully transparent) to 100 (fully opaque).",
+						"minimum": 0,
+						"maximum": 100
+					},
+					"b": {
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 255
+					},
+					"g": {
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 255
+					},
+					"r": {
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 255
+					}
+				}
+			},
+			"panel": {
+				"type": "object",
+				"description": "A panel on a page or strip. Carries the image's alt text, one description per panel, and optionally its position for panel-by-panel reading. A splash page or single-panel strip is a single panel.",
+				"properties": {
+					"alt": {
+						"type": "array",
+						"description": "Localized alt text for this panel: describes the art and transcribes the dialogue, captions and sound effects.",
+						"items": {
+							"type": "ref",
+							"ref": "work.sequential.defs#localizedAlt"
+						},
+						"maxLength": 100
+					},
+					"mask": {
+						"type": "blob",
+						"description": "Black and white mask of the panel's exact shape, for panels that aren't rectangles or whose art bleeds past the panel border. Covers the panel's bounds, at the same size or aspect ratio, so the bounds must enclose everything the mask shows. Ignored when bounds are omitted. White shows the art, black hides it, and grays blend for soft edges.",
+						"accept": [
+							"image/png"
+						],
+						"maxSize": 4194304
+					},
+					"bounds": {
+						"type": "ref",
+						"description": "Where the panel sits on the image. Optional, so alt text can be added without mapping panel positions.",
+						"ref": "#bounds"
+					},
+					"background": {
+						"type": "ref",
+						"description": "When reading panel-by-panel, fills the viewport around the panel if the panel's aspect ratio differs from the viewport's. The alpha is the opacity: 0 shows the panel with the surrounding page still visible, 100 hides the page behind a solid color so the panel stands on its own. Treated as fully transparent when omitted.",
+						"ref": "#rgba"
+					},
+					"transition": {
+						"type": "string",
+						"description": "When reading panel-by-panel, how the app moves to this panel from the previous one. Played in reverse when reading backward. 'none' switches instantly, 'pan' moves the view across the image to the panel, 'fade' crossfades from the previous panel, and 'zoom' pulls back to show the whole image then pushes in to the panel. Duration is up to the AppView. AppViews treat unknown values as 'none'.",
+						"default": "none",
+						"knownValues": [
+							"none",
+							"pan",
+							"fade",
+							"zoom"
+						]
+					}
+				}
+			},
+			"bounds": {
+				"type": "object",
+				"description": "A rectangle relative to an image, in ten-thousandths of the image's width and height (0-10000), with the origin at the top left.",
+				"required": [
+					"x",
+					"y",
+					"width",
+					"height"
+				],
+				"properties": {
+					"x": {
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 10000
+					},
+					"y": {
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 10000
+					},
+					"width": {
+						"type": "integer",
+						"minimum": 1,
+						"maximum": 10000
+					},
+					"height": {
+						"type": "integer",
+						"minimum": 1,
+						"maximum": 10000
+					}
+				}
+			},
+			"credit": {
+				"type": "object",
+				"required": [
+					"displayName",
+					"role"
+				],
+				"properties": {
+					"did": {
+						"type": "string",
+						"format": "did"
+					},
+					"role": {
+						"type": "string",
+						"description": "The role of the credit. AppViews may define their own roles.",
+						"maxLength": 640,
+						"maxGraphemes": 64,
+						"knownValues": [
+							"writer",
+							"penciler",
+							"inker",
+							"colorist",
+							"flats",
+							"letterer",
+							"cover",
+							"creator",
+							"editor",
+							"editorInChief",
+							"associateEditor",
+							"assistantEditor",
+							"designer",
+							"artist",
+							"translator",
+							"painter",
+							"backgrounds"
+						]
+					},
+					"displayName": {
+						"type": "string",
+						"maxLength": 1000,
+						"maxGraphemes": 100
+					}
+				}
+			},
+			"version": {
+				"type": "object",
+				"description": "Another version of the same artwork, such as a production stage (pencils, inks) or an alternate treatment (virgin, black and white).",
+				"required": [
+					"image",
+					"kind"
+				],
+				"properties": {
+					"kind": {
+						"type": "string",
+						"description": "What this version shows. AppViews may define their own kinds.",
+						"maxLength": 640,
+						"maxGraphemes": 64,
+						"knownValues": [
+							"thumbnails",
+							"layout",
+							"roughs",
+							"pencils",
+							"lineart",
+							"inks",
+							"flats",
+							"colors",
+							"letters"
+						]
+					},
+					"image": {
+						"type": "blob",
+						"description": "The version image.",
+						"accept": [
+							"image/jpeg",
+							"image/png",
+							"image/webp",
+							"image/avif"
+						],
+						"maxSize": 4194304
+					}
+				}
+			},
+			"category": {
+				"type": "string",
+				"description": "A category for a series. AppViews may define their own categories.",
+				"maxLength": 640,
+				"maxGraphemes": 64
+			},
+			"aspectRatio": {
+				"type": "object",
+				"required": [
+					"width",
+					"height"
+				],
+				"properties": {
+					"width": {
+						"type": "integer",
+						"minimum": 1
+					},
+					"height": {
+						"type": "integer",
+						"minimum": 1
+					}
+				}
+			},
+			"localizedAlt": {
+				"type": "object",
+				"description": "Localized alt text. Describes the art and transcribes the dialogue, captions and sound effects.",
+				"required": [
+					"lang",
+					"text"
+				],
+				"properties": {
+					"lang": {
+						"type": "string",
+						"format": "language",
+						"description": "BCP-47 language tag for this text."
+					},
+					"text": {
+						"type": "string",
+						"maxLength": 100000,
+						"maxGraphemes": 10000
+					}
+				}
+			},
+			"localizedText": {
+				"type": "object",
+				"required": [
+					"lang",
+					"text"
+				],
+				"properties": {
+					"lang": {
+						"type": "string",
+						"format": "language",
+						"description": "BCP-47 language tag for this text."
+					},
+					"text": {
+						"type": "string",
+						"maxLength": 10000,
+						"maxGraphemes": 1000
+					},
+					"facets": {
+						"type": "array",
+						"description": "Annotations of this text: mentions, links, hashtags and styles (bold, italic, underline, strikethrough, code, spoiler). Ranges are into this language's text.",
+						"items": {
+							"type": "ref",
+							"ref": "work.sequential.richtext.facet"
+						}
+					}
+				}
+			},
+			"localizedImage": {
+				"type": "object",
+				"required": [
+					"image",
+					"lang"
+				],
+				"properties": {
+					"lang": {
+						"type": "string",
+						"format": "language",
+						"description": "BCP-47 language tag for this image (e.g. 'en', 'pt-BR')."
+					},
+					"image": {
+						"type": "blob",
+						"description": "The localized image.",
+						"accept": [
+							"image/jpeg",
+							"image/png",
+							"image/webp",
+							"image/avif"
+						],
+						"maxSize": 4194304
+					}
+				}
+			},
+			"localizedTitle": {
+				"type": "object",
+				"required": [
+					"lang",
+					"text"
+				],
+				"properties": {
+					"lang": {
+						"type": "string",
+						"format": "language",
+						"description": "BCP-47 language tag for this title."
+					},
+					"text": {
+						"type": "string",
+						"maxLength": 1000,
+						"maxGraphemes": 100
+					}
+				}
+			},
+			"localizedDescription": {
+				"type": "object",
+				"required": [
+					"lang",
+					"text"
+				],
+				"properties": {
+					"lang": {
+						"type": "string",
+						"format": "language",
+						"description": "BCP-47 language tag for this description."
+					},
+					"text": {
+						"type": "string",
+						"maxLength": 30000,
+						"maxGraphemes": 3000
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreif4qxy62wuw4y5xdufxb4nk6f7nibwxr6354fodre37pkuirs4s5q",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"tag": [],
+		"rgba": [],
+		"panel": [],
+		"bounds": [],
+		"credit": [],
+		"version": [],
+		"category": [],
+		"aspectRatio": [],
+		"localizedAlt": [],
+		"localizedText": [
+			"app.bsky.richtext.facet",
+			"work.sequential.richtext.facet"
+		],
+		"localizedImage": [],
+		"localizedTitle": [],
+		"localizedDescription": []
+	}
+}

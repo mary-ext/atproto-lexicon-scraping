@@ -1,0 +1,303 @@
+{
+	"authority": "did:plc:prku2qgbkcu2tkjimf7zqfpz",
+	"schema": {
+		"lexicon": 1,
+		"id": "us.polhem.skywrite.defs",
+		"defs": {
+			"backlink": {
+				"type": "object",
+				"description": "Records of another collection that link to this collection's records, such as a list's items. They're found by the link, so nothing is stored in the record itself.",
+				"required": [
+					"name",
+					"collection",
+					"path"
+				],
+				"properties": {
+					"name": {
+						"type": "string",
+						"description": "Short name for the set of backlinking records. Must differ from the collection's own fields and computed values.",
+						"minLength": 1,
+						"maxLength": 640,
+						"maxGraphemes": 64
+					},
+					"path": {
+						"type": "string",
+						"description": "Field path to the link in those records, such as 'list', or 'subject.uri' for a strong reference.",
+						"maxLength": 640
+					},
+					"limit": {
+						"type": "integer",
+						"description": "The most records there should be; 1 for a single record, such as a list's starter pack. No limit when absent.",
+						"minimum": 1
+					},
+					"sortBy": {
+						"type": "string",
+						"description": "A field of the linking records to sort them by, such as 'position'. Dates sort by time and numbers by value; when it's an integer field, the records can be put in order by dragging, which rewrites it. Default: newest first.",
+						"maxLength": 640,
+						"maxGraphemes": 64
+					},
+					"anyRepo": {
+						"type": "boolean",
+						"description": "Include linking records from any account's repo, not only the repo of the record being edited."
+					},
+					"display": {
+						"type": "string",
+						"description": "How the records are shown in the editor: 'list', each previewed (the default); 'chips', each by its title, in a row; 'count', just how many there are.",
+						"knownValues": [
+							"list",
+							"chips",
+							"count"
+						]
+					},
+					"filters": {
+						"type": "array",
+						"description": "Show only linking records that match every filter.",
+						"items": {
+							"type": "ref",
+							"ref": "us.polhem.skywrite.widget#listFilter"
+						},
+						"maxLength": 8
+					},
+					"collection": {
+						"type": "string",
+						"format": "nsid",
+						"description": "The collection the linking records are in, such as 'app.bsky.graph.listitem'."
+					},
+					"descending": {
+						"type": "boolean",
+						"description": "Whether the largest comes first when sorting by a field. Default: false (smallest first)."
+					},
+					"previewFields": {
+						"type": "ref",
+						"description": "How to preview these records in the editor, in place of the collection's own preview: parts left out are left out of the preview. The collection's preview applies when absent.",
+						"ref": "#previewFields"
+					}
+				}
+			},
+			"richText": {
+				"type": "object",
+				"description": "Text written in one of the record's fields and edited with a rich text editor, which fills in other fields from it as it's written: a plain text copy, Bluesky-style facets, a short summary.",
+				"required": [
+					"field",
+					"format"
+				],
+				"properties": {
+					"field": {
+						"type": "string",
+						"description": "The field written in, such as 'text' or 'content'. Names the rich text field in the editor and its layout.",
+						"maxLength": 640
+					},
+					"format": {
+						"type": "string",
+						"description": "How it's written: 'text', plain text whose mentions, links and hashtags are facets (as in a Bluesky post: give it a 'facets' output), or 'markdown'.",
+						"knownValues": [
+							"text",
+							"markdown"
+						]
+					},
+					"outputs": {
+						"type": "array",
+						"description": "Fields filled in from what's written.",
+						"items": {
+							"type": "ref",
+							"ref": "#richTextOutput"
+						},
+						"maxLength": 8
+					},
+					"markdownType": {
+						"type": "string",
+						"description": "For Markdown: how it's saved, as text, as an at.markpub.markdown object, or as the blocks of a Leaflet, pckt or Offprint document. Default: text if the lexicon makes the field a string, else at.markpub.markdown.",
+						"knownValues": [
+							"text",
+							"at.markpub.markdown",
+							"pub.leaflet.content",
+							"blog.pckt.content",
+							"app.offprint.content"
+						]
+					}
+				}
+			},
+			"fieldPath": {
+				"type": "object",
+				"description": "A chained lookup for finding a record field's value. Each segment can be an attribute of the input from the previous step, or a lookup function such as: getRecord(), describeRepo(), getBskyProfile(), getUri(), getRkey() or getDef().",
+				"required": [
+					"path"
+				],
+				"properties": {
+					"path": {
+						"type": "string",
+						"description": "Field path or lookup function name."
+					}
+				}
+			},
+			"reference": {
+				"type": "object",
+				"description": "A field of the record that links to records of one collection.",
+				"required": [
+					"field",
+					"collection"
+				],
+				"properties": {
+					"field": {
+						"type": "string",
+						"description": "The record's field holding the link: an AT URI, or a strong reference.",
+						"maxLength": 640
+					},
+					"collection": {
+						"type": "string",
+						"format": "nsid",
+						"description": "The collection the linked records are in."
+					}
+				}
+			},
+			"quickCompose": {
+				"type": "object",
+				"description": "What a Quick Compose box asks for when writing a new record in a collection. Taken whole: with these settings saved, nothing is guessed from the lexicon. Required properties the box can't fill in itself are always asked for.",
+				"properties": {
+					"fields": {
+						"type": "array",
+						"description": "The fields the box asks for, taken from the collection's editor fields. They're shown in the order the editor has them. The text goes in the first rich text field (or text field such as 'text') among them, and a field such as 'title' is the title.",
+						"items": {
+							"type": "string",
+							"maxLength": 640
+						},
+						"maxLength": 64
+					},
+					"defaults": {
+						"type": "unknown",
+						"description": "Values the box starts with, by field name, for fields it asks for: any value the field can hold, such as a document's 'site' or a post's 'tags'."
+					}
+				}
+			},
+			"computedValue": {
+				"type": "object",
+				"description": "Additional value to calculate for the record, computed by chaining together field paths and lookup methods. For example, to reference the \"title\" attribute from a record linked as this record's \"subject\": \"subject.uri.getRecord().title\"",
+				"required": [
+					"name",
+					"value"
+				],
+				"properties": {
+					"name": {
+						"type": "string",
+						"description": "Short name for this value, used as its template variable or column heading. Must differ from the collection's own fields and backlinks.",
+						"maxLength": 640,
+						"maxGraphemes": 64
+					},
+					"value": {
+						"type": "union",
+						"refs": [
+							"#fieldPath",
+							"#fieldTemplate"
+						]
+					}
+				}
+			},
+			"fieldTemplate": {
+				"type": "object",
+				"description": "A value rendered from a Mustache template. The template can use the record's fields, plus any variables defined in vars.",
+				"required": [
+					"template"
+				],
+				"properties": {
+					"vars": {
+						"type": "array",
+						"description": "Extra template variables, each computed from the record.",
+						"items": {
+							"type": "ref",
+							"ref": "#computedValue"
+						}
+					},
+					"template": {
+						"type": "string",
+						"description": "Mustache template, such as '{{name}} ({{slug}})'."
+					}
+				}
+			},
+			"previewFields": {
+				"type": "object",
+				"description": "A set of fields defining how a record is displayed in preview summaries throughout Skywrite.",
+				"properties": {
+					"body": {
+						"type": "union",
+						"description": "What to display as the collection records' body/description.",
+						"refs": [
+							"#fieldPath",
+							"#fieldTemplate"
+						]
+					},
+					"title": {
+						"type": "union",
+						"description": "What to display as the collection records' titles.",
+						"refs": [
+							"#fieldPath",
+							"#fieldTemplate"
+						]
+					},
+					"thumbnail": {
+						"type": "union",
+						"description": "What to display as the collection records' thumbnail. (Should resolve to an image blob or URL.)",
+						"refs": [
+							"#fieldPath",
+							"#fieldTemplate"
+						]
+					},
+					"timestamp": {
+						"type": "union",
+						"description": "What to display as the collection records' timestamp. (Should resolve to a datetime value.)",
+						"refs": [
+							"#fieldPath",
+							"#fieldTemplate"
+						]
+					}
+				}
+			},
+			"richTextOutput": {
+				"type": "object",
+				"description": "A field a rich text field fills in from what's written.",
+				"required": [
+					"field",
+					"kind"
+				],
+				"properties": {
+					"kind": {
+						"type": "string",
+						"description": "What goes in it: 'plainText', the text without its formatting; 'facets', the facets of the text (of the plain text copy, for Markdown), as app.bsky.richtext.facet or pub.leaflet.richtext.facet, whichever the field holds; 'summary', the plain text cut short.",
+						"knownValues": [
+							"plainText",
+							"facets",
+							"summary"
+						]
+					},
+					"field": {
+						"type": "string",
+						"description": "The field to fill in.",
+						"maxLength": 640
+					},
+					"maxLength": {
+						"type": "integer",
+						"description": "For a summary, the most characters it has. Default: 300, or the field's own limit.",
+						"minimum": 1
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreif5lonf3s6mcnenqbokwtw6537ulq2fsyc5vggniywnp5boxpi2fm",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"backlink": [
+			"us.polhem.skywrite.widget"
+		],
+		"richText": [],
+		"fieldPath": [],
+		"reference": [],
+		"quickCompose": [],
+		"computedValue": [],
+		"fieldTemplate": [],
+		"previewFields": [],
+		"richTextOutput": []
+	}
+}

@@ -1,0 +1,153 @@
+{
+	"authority": "did:plc:3tzbz4pml36u4mkresb6pdhv",
+	"schema": {
+		"lexicon": 1,
+		"id": "place.hud.listInstances",
+		"description": "The private instances of frame apps the person is in.",
+		"defs": {
+			"main": {
+				"type": "query",
+				"description": "The private instances of frame apps (place.hud.app.instance spaces) the person is in, the newest made first, at most 100: those their PDS lists (the ones they made, and others' they have written in) and those HUD added them to or they opened. Each is read as the person reads it, so one they are no longer in, or that was deleted, is left out, as is one that can't be read now. Kept a minute, and read afresh once HUD adds the person to one or takes them out. Requires auth: the workspace's web session (its cookie) or a HUD access token as Bearer.",
+				"parameters": {
+					"type": "params",
+					"properties": {
+						"app": {
+							"type": "string",
+							"format": "at-uri",
+							"description": "Only the instances running this app (any version of it), its authority a DID or a handle."
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"instances"
+						],
+						"properties": {
+							"instances": {
+								"type": "array",
+								"items": {
+									"type": "ref",
+									"ref": "#instanceView"
+								},
+								"maxLength": 100
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "InvalidRequest",
+						"description": "app is not a frame app's at-uri."
+					},
+					{
+						"name": "NotFound",
+						"description": "No one is the authority app names."
+					},
+					{
+						"name": "AuthRequired",
+						"description": "No live web session or HUD access token, or the person's sign-in at their PDS ended: sign in."
+					},
+					{
+						"name": "UpstreamFailure",
+						"description": "The person's PDS failed to list their spaces, or their sign-in does not allow private instances (the message says to sign in again)."
+					}
+				]
+			},
+			"appView": {
+				"type": "object",
+				"description": "The app a private instance runs, as it is published now.",
+				"required": [
+					"uri",
+					"name"
+				],
+				"properties": {
+					"uri": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "The place.hud.app it runs, by its author's DID."
+					},
+					"icon": {
+						"type": "string",
+						"format": "uri",
+						"description": "Its icon's address, through HUD's blob proxy."
+					},
+					"name": {
+						"type": "string",
+						"maxLength": 640
+					}
+				}
+			},
+			"instanceView": {
+				"type": "object",
+				"description": "A private instance as a list of the person's shows it.",
+				"required": [
+					"uri",
+					"name",
+					"app",
+					"authority",
+					"role",
+					"memberCount",
+					"url"
+				],
+				"properties": {
+					"app": {
+						"type": "ref",
+						"ref": "#appView"
+					},
+					"uri": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "Its space, at:space/<authority DID>/place.hud.app.instance/<key>: what getInstance takes as instance."
+					},
+					"url": {
+						"type": "string",
+						"format": "uri",
+						"description": "Its page on this server, /a/<actor>/<rkey>/i/<authority>/<key>, each account by its handle where it has one."
+					},
+					"name": {
+						"type": "string",
+						"description": "What its members call it.",
+						"maxLength": 640
+					},
+					"role": {
+						"type": "string",
+						"description": "What the person is in it: its authority, a member who writes in it, or one who reads it alone.",
+						"maxLength": 16,
+						"knownValues": [
+							"authority",
+							"writer",
+							"reader"
+						]
+					},
+					"authority": {
+						"type": "ref",
+						"description": "Who made it.",
+						"ref": "place.hud.defs#actor"
+					},
+					"memberCount": {
+						"type": "integer",
+						"description": "How many members it has, its authority among them.",
+						"minimum": 1
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreifxamvb6p4yo7bvhnvdmofzwf2q2wpoyhczdmpcfzuvgne3vdt3gq",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"main": [
+			"place.hud.defs"
+		],
+		"appView": [],
+		"instanceView": [
+			"place.hud.defs"
+		]
+	}
+}

@@ -1,0 +1,259 @@
+{
+	"authority": "did:plc:u73ld57pmwsta45y45uitdfi",
+	"schema": {
+		"lexicon": 1,
+		"id": "org.consentvid.videoV2",
+		"defs": {
+			"main": {
+				"type": "record",
+				"description": "A video registered for inclusion in a consent-first dataset (version 2 of org.consentvid.video). The record commits to the bytes by content hash and says where they are stored; it does not hold them. Its consent, if any, is the org.consentvid.consentV2 record in the same repo with the same record key (a sidecar record). Records are public: never put personal data or filesystem paths in them.",
+				"key": "tid",
+				"record": {
+					"type": "object",
+					"required": [
+						"title",
+						"contentHash",
+						"storage",
+						"createdAt"
+					],
+					"properties": {
+						"size": {
+							"type": "integer",
+							"description": "Size of the video bytes, in bytes.",
+							"minimum": 1,
+							"maximum": 9007199254740991
+						},
+						"tags": {
+							"type": "array",
+							"description": "Topic tags.",
+							"items": {
+								"type": "string",
+								"minLength": 1,
+								"maxLength": 640,
+								"maxGraphemes": 64
+							},
+							"maxLength": 8
+						},
+						"langs": {
+							"type": "array",
+							"description": "Spoken languages, primary first (BCP-47, lowercase primary subtag, e.g. en, cs, pt-BR).",
+							"items": {
+								"type": "string",
+								"format": "language"
+							},
+							"maxLength": 3
+						},
+						"title": {
+							"type": "string",
+							"description": "Human-readable title.",
+							"minLength": 1,
+							"maxLength": 3000,
+							"maxGraphemes": 300
+						},
+						"width": {
+							"type": "integer",
+							"description": "Frame width in pixels.",
+							"minimum": 0,
+							"maximum": 9007199254740991
+						},
+						"height": {
+							"type": "integer",
+							"description": "Frame height in pixels.",
+							"minimum": 0,
+							"maximum": 9007199254740991
+						},
+						"labels": {
+							"type": "union",
+							"description": "Self-labels the contributor applies to the video (e.g. 'nudity', 'sexual', 'porn', 'graphic-media'). Dataset tools leave labeled clips out unless asked to include them.",
+							"refs": [
+								"com.atproto.label.defs#selfLabels"
+							]
+						},
+						"storage": {
+							"type": "union",
+							"description": "Where the bytes live. Readers that don't know a storage type treat the bytes as unreachable.",
+							"refs": [
+								"#r2Ref",
+								"#ipfsRef",
+								"#peertubeRef",
+								"#urlRef",
+								"#localRef",
+								"#bskyPostRef",
+								"#pdsBlobRef"
+							]
+						},
+						"mimeType": {
+							"type": "string",
+							"description": "MIME type of the video bytes. Readers reject values outside knownValues: it becomes the dataset's encodingFormat, which dataset loaders act on.",
+							"maxLength": 128,
+							"knownValues": [
+								"video/3gpp",
+								"video/matroska",
+								"video/mp2t",
+								"video/mp4",
+								"video/mpeg",
+								"video/quicktime",
+								"video/vnd.avi",
+								"video/webm",
+								"video/x-matroska",
+								"video/x-msvideo"
+							]
+						},
+						"createdAt": {
+							"type": "string",
+							"format": "datetime",
+							"description": "Record write time."
+						},
+						"durationMs": {
+							"type": "integer",
+							"description": "Duration in milliseconds.",
+							"minimum": 0,
+							"maximum": 9007199254740991
+						},
+						"contentHash": {
+							"type": "string",
+							"format": "cid",
+							"description": "The video bytes' CIDv1 with the raw codec and a sha-256 multihash, in base32 (bafkrei...): the same value a PDS blob ref carries for these bytes. Readers reject any other codec or hash."
+						},
+						"description": {
+							"type": "string",
+							"maxLength": 30000,
+							"maxGraphemes": 3000
+						}
+					}
+				}
+			},
+			"r2Ref": {
+				"type": "object",
+				"description": "The public https URL of a Cloudflare R2 object.",
+				"required": [
+					"url"
+				],
+				"properties": {
+					"url": {
+						"type": "string",
+						"format": "uri",
+						"description": "https URL on a public host and the default port, without credentials.",
+						"maxLength": 2048
+					}
+				}
+			},
+			"urlRef": {
+				"type": "object",
+				"description": "Bytes at a public https URL.",
+				"required": [
+					"url"
+				],
+				"properties": {
+					"url": {
+						"type": "string",
+						"format": "uri",
+						"description": "https URL on a public host and the default port, without credentials.",
+						"maxLength": 2048
+					}
+				}
+			},
+			"ipfsRef": {
+				"type": "object",
+				"description": "Bytes on IPFS.",
+				"required": [
+					"cid"
+				],
+				"properties": {
+					"cid": {
+						"type": "string",
+						"description": "The IPFS CID: CIDv1 in lowercase base32 (b...) or CIDv0 (Qm...); IPFS commonly uses codecs other than atproto's, so this is not format 'cid'.",
+						"maxLength": 128
+					}
+				}
+			},
+			"localRef": {
+				"type": "object",
+				"description": "Bytes kept by the contributor, not published. Never dereferenced.",
+				"required": [
+					"name"
+				],
+				"properties": {
+					"name": {
+						"type": "string",
+						"description": "An opaque name (no control characters). Never a filesystem path: records are public.",
+						"minLength": 1,
+						"maxLength": 256
+					}
+				}
+			},
+			"pdsBlobRef": {
+				"type": "object",
+				"description": "The bytes are a blob in the contributor's own PDS, uploaded with com.atproto.repo.uploadBlob and referenced by this record only (no post). The PDS keeps a blob while any record in the repo references it and deletes it once none does, so withdrawing (deleting this record) frees the bytes; they are also unavailable while the account is deactivated and deleted with it. Served by the contributor's PDS through com.atproto.sync.getBlob. Readers require blob.ref to equal contentHash, blob.size to equal size when size is given, and blob.mimeType to name the same container as mimeType (the PDS stores the type its own sniffing reports, e.g. video/matroska for video/x-matroska).",
+				"required": [
+					"blob"
+				],
+				"properties": {
+					"blob": {
+						"type": "blob",
+						"description": "The video bytes. Its ref is their raw-codec sha-256 CID, equal to contentHash. maxSize is Bluesky's video limit (300 MB); a PDS may accept less (the reference PDS defaults to 5 MiB, its installer sets 300 MiB), and the PDS does not enforce accept or maxSize for lexicons it doesn't know, so readers do.",
+						"accept": [
+							"video/*"
+						],
+						"maxSize": 300000000
+					}
+				}
+			},
+			"bskyPostRef": {
+				"type": "object",
+				"description": "The video of one of the contributor's own Bluesky posts: the bytes are the video blob that post embeds (app.bsky.embed.video, directly or as the media of app.bsky.embed.recordWithMedia), served by the contributor's PDS through com.atproto.sync.getBlob. Deliberately not a blob reference: the bytes stay tied to the post, so deleting the post deletes them and readers then treat the clip as unavailable. Readers require post.uri to be an app.bsky.feed.post in the same repo as this record, blob to equal contentHash, and the post (at post.cid) to embed exactly that blob.",
+				"required": [
+					"post",
+					"blob"
+				],
+				"properties": {
+					"blob": {
+						"type": "string",
+						"format": "cid",
+						"description": "CID of the video blob as the post's embed carries it (raw codec, sha-256): equal to contentHash."
+					},
+					"post": {
+						"type": "ref",
+						"description": "The app.bsky.feed.post (DID-form at:// URI and CID) that embeds the video.",
+						"ref": "com.atproto.repo.strongRef"
+					}
+				}
+			},
+			"peertubeRef": {
+				"type": "object",
+				"description": "A video on a PeerTube instance.",
+				"required": [
+					"url"
+				],
+				"properties": {
+					"url": {
+						"type": "string",
+						"format": "uri",
+						"description": "https watch or download URL on a public host and the default port, without credentials.",
+						"maxLength": 2048
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreie5642ufwmodi53t5sysz26nlkgzjijzfcyv7uyp464dmlxuitxpi",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"main": [
+			"com.atproto.label.defs",
+			"com.atproto.repo.strongRef"
+		],
+		"r2Ref": [],
+		"urlRef": [],
+		"ipfsRef": [],
+		"localRef": [],
+		"pdsBlobRef": [],
+		"bskyPostRef": [
+			"com.atproto.repo.strongRef"
+		],
+		"peertubeRef": []
+	}
+}

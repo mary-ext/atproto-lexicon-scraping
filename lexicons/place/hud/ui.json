@@ -1,0 +1,4062 @@
+{
+	"authority": "did:plc:3tzbz4pml36u4mkresb6pdhv",
+	"schema": {
+		"lexicon": 1,
+		"id": "place.hud.ui",
+		"description": "A view resolved on the server: its layout drawn against its data, as a tree a client draws with nothing left to interpret, sent as a tool result's _meta.ui. Nodes are told apart by their component (c), not by $type: a node's props (p) are as the def named for its component describes (#textProps for Text, #errorProps for Error), and its items as the def its component's items name. A number with a fraction (a picture's ratio, a Stat's value, a track's duration) is a JSON number, which no lexicon type holds: such fields are described, not declared. hud_core::ui::check holds a tree to this.",
+		"defs": {
+			"run": {
+				"type": "object",
+				"description": "A run of text: plain, or a link, an account or a tag; each formatting flag present only when true.",
+				"required": [
+					"text"
+				],
+				"properties": {
+					"alt": {
+						"type": "boolean",
+						"description": "A picture's alt text, in its place."
+					},
+					"tag": {
+						"type": "string",
+						"description": "The tag it names."
+					},
+					"bold": {
+						"type": "boolean"
+					},
+					"code": {
+						"type": "boolean"
+					},
+					"link": {
+						"type": "string",
+						"description": "The http or https page it opens; in an app's own page's text, a mailto: address too."
+					},
+					"open": {
+						"type": "ref",
+						"description": "With tag: a search for it in the app the tree is in, where that app has one.",
+						"ref": "#open"
+					},
+					"text": {
+						"type": "string"
+					},
+					"actor": {
+						"type": "string",
+						"description": "The account it opens: its DID, or the handle a text written with no facets names it by (a profile's description)."
+					},
+					"italic": {
+						"type": "boolean"
+					},
+					"strike": {
+						"type": "boolean"
+					},
+					"highlight": {
+						"type": "boolean"
+					},
+					"underline": {
+						"type": "boolean"
+					}
+				}
+			},
+			"tab": {
+				"type": "object",
+				"description": "A tab: its words, the call it draws, and whether that call is the one drawn now.",
+				"required": [
+					"label",
+					"open",
+					"selected"
+				],
+				"properties": {
+					"open": {
+						"type": "ref",
+						"ref": "#open"
+					},
+					"label": {
+						"type": "string",
+						"maxLength": 400,
+						"maxGraphemes": 40
+					},
+					"selected": {
+						"type": "boolean",
+						"description": "Its call is the one drawn now; at most one tab is."
+					}
+				}
+			},
+			"call": {
+				"type": "object",
+				"description": "A tool call: the client makes it as it is.",
+				"required": [
+					"name",
+					"args"
+				],
+				"properties": {
+					"args": {
+						"type": "unknown",
+						"description": "Its arguments."
+					},
+					"name": {
+						"type": "string",
+						"description": "The tool, as get_record, describe_repo or query.",
+						"maxLength": 64
+					}
+				}
+			},
+			"face": {
+				"type": "object",
+				"description": "An account's picture, null where it has none (a placeholder drawn), and in a Faces' first two or a pile, its name; its handle and what it opens where it has them.",
+				"required": [
+					"src"
+				],
+				"nullable": [
+					"src"
+				],
+				"properties": {
+					"src": {
+						"type": "ref",
+						"ref": "#picture"
+					},
+					"name": {
+						"type": "string",
+						"description": "Its name, said in the words.",
+						"maxLength": 640
+					},
+					"open": {
+						"type": "ref",
+						"description": "What it opens: its account.",
+						"ref": "#open"
+					},
+					"handle": {
+						"type": "string",
+						"description": "Its handle, under its name where a pile lists them all.",
+						"maxLength": 640
+					}
+				}
+			},
+			"head": {
+				"type": "object",
+				"description": "What a page drawing the tree says of itself in its HTML head, to search engines and link previews: a trusted view's mode's head read against its data, each field left out where it read nothing. Its text is on one line and cut short; the page escapes all of it as it writes HTML, and its structured data's < too.",
+				"properties": {
+					"at": {
+						"type": "array",
+						"description": "The atproto records behind the page, as at-tags (https://tangled.org/chrisshank.com/at-tags), canonical first, then alternate, then author: 50 at most of each rel, none repeated. Absent where there are none.",
+						"items": {
+							"type": "ref",
+							"ref": "#atTag"
+						},
+						"maxLength": 150
+					},
+					"type": {
+						"type": "string",
+						"description": "What the page is, as Open Graph's og:type.",
+						"maxLength": 16,
+						"knownValues": [
+							"website",
+							"article",
+							"profile"
+						]
+					},
+					"image": {
+						"type": "string",
+						"format": "uri",
+						"description": "The picture a preview shows: an absolute https URL.",
+						"maxLength": 2048
+					},
+					"title": {
+						"type": "string",
+						"description": "The page's title.",
+						"maxLength": 500,
+						"maxGraphemes": 121
+					},
+					"jsonLd": {
+						"type": "unknown",
+						"description": "schema.org structured data, an object, at most 32 KiB as JSON."
+					},
+					"noindex": {
+						"type": "boolean",
+						"description": "True where search engines should not index the page (its account or record is labelled); absent otherwise."
+					},
+					"imageAlt": {
+						"type": "string",
+						"description": "The picture's alt text.",
+						"maxLength": 1700,
+						"maxGraphemes": 421
+					},
+					"canonical": {
+						"type": "string",
+						"description": "The page's own path on the app's site, with its query (/profile/alice.test/gallery/3k…), percent-encoded: the page's canonical URL is the site's origin and it.",
+						"maxLength": 512
+					},
+					"imageWidth": {
+						"type": "integer",
+						"description": "The picture's width in pixels, where the view said both sides; absent otherwise.",
+						"minimum": 1,
+						"maximum": 10000
+					},
+					"description": {
+						"type": "string",
+						"description": "What the page shows, for a search result or a preview.",
+						"maxLength": 1250,
+						"maxGraphemes": 301
+					},
+					"imageHeight": {
+						"type": "integer",
+						"description": "The picture's height in pixels, where the view said both sides; absent otherwise.",
+						"minimum": 1,
+						"maximum": 10000
+					}
+				}
+			},
+			"main": {
+				"type": "object",
+				"description": "The tree, version 1: an object, not a method, so it needs no auth; it is read in a tool's answer, whatever that answer needed.",
+				"required": [
+					"v",
+					"trusted",
+					"root"
+				],
+				"properties": {
+					"v": {
+						"type": "integer",
+						"description": "The tree's format: 1, as this describes.",
+						"minimum": 1
+					},
+					"head": {
+						"type": "ref",
+						"ref": "#head"
+					},
+					"hero": {
+						"type": "string",
+						"description": "The first picture the tree draws large, in the order it draws them (an Image not drawn small, the first picture of a Gallery, Slides or Covers, a Profile's banner else its avatar): its src, which a page loads first (eagerly, at high priority, and preloaded from its head), the rest as they near the screen.",
+						"maxLength": 8192
+					},
+					"next": {
+						"type": "ref",
+						"description": "The call for the page after: its tree's page list's items go after these (a node with page and items, whatever its component).",
+						"ref": "#call"
+					},
+					"root": {
+						"type": "ref",
+						"ref": "#node"
+					},
+					"title": {
+						"type": "string",
+						"description": "The view's description."
+					},
+					"events": {
+						"type": "ref",
+						"ref": "#events"
+					},
+					"latest": {
+						"type": "ref",
+						"ref": "#latest"
+					},
+					"people": {
+						"type": "string",
+						"description": "The domain of the app the tree is of, where it has a page: an account a mention names opens as describe_app { domain, actor }, its page there; absent: as describe_repo.",
+						"maxLength": 253
+					},
+					"report": {
+						"type": "ref",
+						"ref": "#report"
+					},
+					"measure": {
+						"type": "string",
+						"description": "How wide the view would be drawn, where its host can give it the room: wide, wider than its reading width; full, all the room it has for a view. Absent: its reading width. A host may draw it so, or as any other; it never asks for more room by itself.",
+						"maxLength": 16,
+						"knownValues": [
+							"wide",
+							"full"
+						]
+					},
+					"refresh": {
+						"type": "ref",
+						"ref": "#refresh"
+					},
+					"trusted": {
+						"type": "boolean",
+						"description": "Whether the view is a bundled one. An untrusted view's actions ask the person before they write."
+					},
+					"heroSrcset": {
+						"type": "string",
+						"description": "The hero's sizes, where it is a gallery's photo that has them: its srcset, which a page preloads with it (imagesrcset), with the sizes it draws it at.",
+						"maxLength": 8192
+					}
+				}
+			},
+			"more": {
+				"type": "object",
+				"description": "A chip after a List's items: its words and what it opens.",
+				"required": [
+					"label",
+					"open"
+				],
+				"properties": {
+					"open": {
+						"type": "ref",
+						"ref": "#open"
+					},
+					"label": {
+						"type": "string",
+						"maxLength": 400,
+						"maxGraphemes": 40
+					}
+				}
+			},
+			"node": {
+				"type": "object",
+				"description": "A component drawn: its name, its props, its children and, for a component of items, its items. Error stands where a component could not draw.",
+				"required": [
+					"c"
+				],
+				"properties": {
+					"c": {
+						"type": "string",
+						"description": "The component.",
+						"maxLength": 64,
+						"knownValues": [
+							"Stack",
+							"Row",
+							"Split",
+							"Box",
+							"Header",
+							"Text",
+							"RichText",
+							"Time",
+							"Image",
+							"Stat",
+							"Link",
+							"Tabs",
+							"Search",
+							"Menu",
+							"Bar",
+							"Panes",
+							"Pane",
+							"Accounts",
+							"Toggle",
+							"Choice",
+							"Icon",
+							"Empty",
+							"Diff",
+							"List",
+							"Messages",
+							"Tree",
+							"Chain",
+							"Gallery",
+							"Slides",
+							"Covers",
+							"Faces",
+							"Player",
+							"Map",
+							"Profile",
+							"Fields",
+							"Json",
+							"ContentWarning",
+							"Document",
+							"Embed",
+							"FeedContext",
+							"Action",
+							"Compose",
+							"App",
+							"Error"
+						]
+					},
+					"k": {
+						"type": "array",
+						"description": "Its children, in order. Absent where it has none.",
+						"items": {
+							"type": "ref",
+							"ref": "#node"
+						}
+					},
+					"p": {
+						"type": "unknown",
+						"description": "The component's props, as #<component>Props describes (its name's first letter lower case: #richTextProps for RichText). Absent where it has none."
+					},
+					"items": {
+						"type": "array",
+						"description": "A List's, Messages', Tree's, Chain's, Gallery's, Slides', Covers', Player's or Map's items, each as #listItem, #messageItem, #treeItem (a Tree's and a Chain's), #galleryItem, #slideItem, #coverItem, #playerItem or #mapPin describes.",
+						"items": {
+							"type": "unknown"
+						}
+					},
+					"fallback": {
+						"type": "ref",
+						"description": "What a client that doesn't know the component draws in its place where it has no children: the node its view gave, drawn over the same scope. Absent where the view gave none.",
+						"ref": "#node"
+					}
+				}
+			},
+			"open": {
+				"type": "object",
+				"description": "What something opens: a tool call (call), an http(s) page (url), or what the host app does itself (host).",
+				"properties": {
+					"url": {
+						"type": "string",
+						"description": "An http or https page, opened in the host's browser."
+					},
+					"call": {
+						"type": "ref",
+						"ref": "#call"
+					},
+					"host": {
+						"type": "string",
+						"description": "What the host app does itself, from a bundled view alone: signOut signs the account out of the app, as an app's own Settings' Sign out. A host that does not do it draws nothing that opens it.",
+						"maxLength": 64,
+						"knownValues": [
+							"signOut"
+						]
+					},
+					"root": {
+						"type": "boolean",
+						"description": "The call's screen is chosen in its tab's root's place, as a strip's tab is, where its answer's strip offers it and that root (a feed opened from My feeds); else it opens over what is open, as any call. A host with no stack opens it as any call. Present only when true."
+					},
+					"sheet": {
+						"type": "boolean",
+						"description": "The call's screen opens as a sheet over what is open, rather than in place of it (a story's comments over the story). Present only when true."
+					}
+				}
+			},
+			"size": {
+				"type": "string",
+				"description": "A width its host sets (the web 6rem, 10rem, 15rem and 24rem; the native kits 96, 160, 240 and 384 points). xl is a Split's side alone, since HUD 0.16.0.",
+				"maxLength": 8,
+				"knownValues": [
+					"sm",
+					"md",
+					"lg",
+					"xl"
+				]
+			},
+			"atTag": {
+				"type": "object",
+				"description": "One at-tag: a page writes it as <meta name=\"at:<rel>\" content=\"<uri>\">.",
+				"required": [
+					"rel",
+					"uri"
+				],
+				"properties": {
+					"rel": {
+						"type": "string",
+						"description": "canonical, the record the page is for; alternate, another it shows (a gallery's photo); author, an account that wrote them (at://<did>).",
+						"maxLength": 16,
+						"knownValues": [
+							"canonical",
+							"alternate",
+							"author"
+						]
+					},
+					"uri": {
+						"type": "string",
+						"format": "at-uri",
+						"maxLength": 512
+					}
+				}
+			},
+			"block": {
+				"type": "object",
+				"description": "A block of text with structure, by kind: paragraph { runs }; heading { level, runs }; list { ordered, start?, tight?, items }; code { text, lang? }; quote { blocks }; rule; table { head, rows }; footnotes { items }, in the order they are first referred to; details { runs, blocks, expanded? }, markdown's <details>, its summary's runs and the blocks it hides; image { src, alt, ratio, width? }; gallery { images }; card { kicker, title, description?, image, open? }; button { label, open? }; bskyPost { uri, quote?, fallback }; gap; unsupported { text }; json { value }. An image's ratio, width over height, is a number with a fraction, and a json block's value anything at all, so neither is declared here.",
+				"required": [
+					"kind"
+				],
+				"nullable": [
+					"src",
+					"image"
+				],
+				"properties": {
+					"alt": {
+						"type": "string"
+					},
+					"src": {
+						"type": "ref",
+						"description": "An image's; null for a value that is no blob.",
+						"ref": "#picture"
+					},
+					"uri": {
+						"type": "string",
+						"description": "A Bluesky post's at-uri."
+					},
+					"head": {
+						"type": "array",
+						"description": "A table's head: its cells, each an array of #run.",
+						"items": {
+							"type": "unknown"
+						}
+					},
+					"kind": {
+						"type": "string",
+						"knownValues": [
+							"paragraph",
+							"heading",
+							"list",
+							"code",
+							"quote",
+							"rule",
+							"table",
+							"footnotes",
+							"details",
+							"image",
+							"gallery",
+							"card",
+							"button",
+							"bskyPost",
+							"gap",
+							"unsupported",
+							"json"
+						]
+					},
+					"lang": {
+						"type": "string",
+						"description": "The language its fence names."
+					},
+					"open": {
+						"type": "ref",
+						"ref": "#open"
+					},
+					"rows": {
+						"type": "array",
+						"description": "A table's rows, each an array of cells, each an array of #run.",
+						"items": {
+							"type": "unknown"
+						}
+					},
+					"runs": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#run"
+						}
+					},
+					"text": {
+						"type": "string"
+					},
+					"align": {
+						"type": "string",
+						"description": "A Leaflet block's own alignment.",
+						"knownValues": [
+							"center",
+							"right",
+							"justify"
+						]
+					},
+					"image": {
+						"type": "ref",
+						"description": "A card's, drawn small.",
+						"ref": "#picture"
+					},
+					"items": {
+						"type": "array",
+						"description": "A list's items, or the footnotes.",
+						"items": {
+							"type": "ref",
+							"ref": "#blockItem"
+						}
+					},
+					"label": {
+						"type": "string"
+					},
+					"level": {
+						"type": "integer",
+						"minimum": 1,
+						"maximum": 6
+					},
+					"quote": {
+						"type": "ref",
+						"description": "The post as an embed's quote, once the tool fetched it.",
+						"ref": "#embedProps"
+					},
+					"start": {
+						"type": "integer",
+						"description": "Where an ordered list starts, where that is not 1.",
+						"minimum": 0
+					},
+					"tight": {
+						"type": "boolean",
+						"description": "Its items' paragraphs are drawn without their space."
+					},
+					"title": {
+						"type": "string"
+					},
+					"width": {
+						"type": "integer",
+						"description": "An image's: the most CSS pixels it is drawn across, where its picture says; absent, as wide as its place.",
+						"minimum": 1
+					},
+					"blocks": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#block"
+						}
+					},
+					"images": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#blockImage"
+						}
+					},
+					"kicker": {
+						"type": "string"
+					},
+					"ordered": {
+						"type": "boolean"
+					},
+					"expanded": {
+						"type": "boolean",
+						"description": "Details' own: it starts open."
+					},
+					"fallback": {
+						"type": "ref",
+						"description": "The block drawn without the post.",
+						"ref": "#block"
+					},
+					"description": {
+						"type": "string"
+					}
+				}
+			},
+			"field": {
+				"type": "object",
+				"description": "A field: its name, a small tag of its type, and its value as it is drawn.",
+				"required": [
+					"name",
+					"tag",
+					"value"
+				],
+				"properties": {
+					"tag": {
+						"type": "string",
+						"description": "Its format, or its type (unknown where its lexicon names none)."
+					},
+					"name": {
+						"type": "string"
+					},
+					"value": {
+						"type": "ref",
+						"ref": "#fieldValue"
+					}
+				}
+			},
+			"label": {
+				"type": "object",
+				"description": "What a thing's self-labels do, as its app file defines them: its worst label's action and name.",
+				"required": [
+					"action",
+					"name"
+				],
+				"properties": {
+					"name": {
+						"type": "string",
+						"description": "The label's name, as its app file gives it.",
+						"maxLength": 128
+					},
+					"action": {
+						"type": "string",
+						"description": "hide and warn-content cover all of it, warn-media its pictures, badge names it beside it.",
+						"maxLength": 16,
+						"knownValues": [
+							"hide",
+							"warn-content",
+							"warn-media",
+							"badge"
+						]
+					}
+				}
+			},
+			"events": {
+				"type": "object",
+				"description": "The entries of its app's event source (the app file's events, since 0.44.0) that read the tree again, and how often the source is asked while it shows. A client running that source (the app's web shell, an app built on HUDKit or hudkit) makes the tree's own call again as an entry fits one of on, asks the source every everyMs at most while the tree is on screen, and asks nothing of the tree's refresh, which the source does in its place; one running none (the workspace, an MCP host) keeps to refresh.",
+				"required": [
+					"on"
+				],
+				"properties": {
+					"on": {
+						"type": "array",
+						"description": "The matchers, read in the answer as the tree was resolved: an entry fitting one reads the tree again. Empty where no matcher could fit (its binding read nothing).",
+						"items": {
+							"type": "ref",
+							"ref": "#matcher"
+						},
+						"maxLength": 8
+					},
+					"everyMs": {
+						"type": "integer",
+						"description": "How many milliseconds apart the source is asked at most while the tree is on screen: an open conversation soon, a list of them later. Absent: the source's own pace.",
+						"minimum": 1000,
+						"maximum": 3600000
+					}
+				}
+			},
+			"latest": {
+				"type": "object",
+				"description": "How to tell something newer came than the items a query's tree drew: make call, and something did when its tree's latest has an item whose key none of these items has.",
+				"required": [
+					"call",
+					"items"
+				],
+				"properties": {
+					"call": {
+						"type": "ref",
+						"description": "The tree's own call with no cursor, asking for its newest items alone (2, where its method takes a limit).",
+						"ref": "#call"
+					},
+					"noun": {
+						"type": "string",
+						"description": "What the items are, plural (posts), as its view's summary names them.",
+						"maxLength": 32
+					},
+					"items": {
+						"type": "array",
+						"description": "The items drawn, in order.",
+						"items": {
+							"type": "ref",
+							"ref": "#latestItem"
+						},
+						"maxLength": 100
+					}
+				}
+			},
+			"mapPin": {
+				"type": "object",
+				"description": "A pin, at lat and lng, in degrees: JSON numbers with fractions, which no lexicon type holds, so not declared here.",
+				"properties": {
+					"open": {
+						"type": "ref",
+						"ref": "#open"
+					},
+					"count": {
+						"type": "integer",
+						"description": "How many it stands for, as a place's galleries.",
+						"minimum": 0
+					},
+					"label": {
+						"type": "string",
+						"description": "What it is, as a place's name."
+					}
+				}
+			},
+			"report": {
+				"type": "object",
+				"description": "A feed told what is done with its items.",
+				"required": [
+					"feed",
+					"seen"
+				],
+				"properties": {
+					"feed": {
+						"type": "string",
+						"description": "The feed's at-uri."
+					},
+					"seen": {
+						"type": "boolean",
+						"description": "Whether items seen are told: a signed-in call's alone."
+					}
+				}
+			},
+			"diffRow": {
+				"type": "object",
+				"description": "A row of a diff, its line numbers as text.",
+				"required": [
+					"kind",
+					"text"
+				],
+				"properties": {
+					"new": {
+						"type": "string",
+						"description": "The new line's number."
+					},
+					"old": {
+						"type": "string",
+						"description": "The old line's number."
+					},
+					"kind": {
+						"type": "string",
+						"knownValues": [
+							"added",
+							"removed",
+							"hunk",
+							"note",
+							"context"
+						]
+					},
+					"text": {
+						"type": "string"
+					}
+				}
+			},
+			"feedGap": {
+				"type": "object",
+				"description": "Posts left out of a thread: View full thread.",
+				"required": [
+					"open"
+				],
+				"nullable": [
+					"open"
+				],
+				"properties": {
+					"open": {
+						"type": "ref",
+						"ref": "#open"
+					}
+				}
+			},
+			"matcher": {
+				"type": "object",
+				"description": "A matcher of an event source's entries: each of its fields an entry's (its $type among them) and the string, number or boolean that field must hold. An entry fits it where every field it names holds that value, so {} fits any entry.",
+				"properties": {}
+			},
+			"picture": {
+				"type": "object",
+				"description": "A picture to load. Where one is nullable, null is a value that is no usable source: a placeholder is drawn.",
+				"required": [
+					"src",
+					"fallback"
+				],
+				"nullable": [
+					"fallback"
+				],
+				"properties": {
+					"src": {
+						"type": "string",
+						"description": "Its URL, small or large as it is drawn."
+					},
+					"fallback": {
+						"type": "string",
+						"description": "Loaded once where src does not load: a blob's own, through the server's blob proxy."
+					}
+				}
+			},
+			"refresh": {
+				"type": "object",
+				"description": "An answer asked for again: of HUD's index, or a conversation (a tree whose top node is a Messages). A client drawing the tree while it is on screen makes the tree's own call again after afterMs, never two at once, and draws what it answers in its place, the drawing kept until then. Still filling, it stops where that answer has no refresh, and after ten minutes of asking. Kept live (live), it draws an answer again only where its refresh's version differs from the drawn one's (or either has none), asks every minute after three that did not (unless steady), and stops after thirty minutes on screen.",
+				"required": [
+					"afterMs"
+				],
+				"properties": {
+					"live": {
+						"type": "boolean",
+						"description": "True where the answer is complete and the index keeps it current from the live stream. Present only when true."
+					},
+					"note": {
+						"type": "string",
+						"description": "Where the answer holds nothing to draw yet: a line saying how far it has come (Reading 12 of 543 repositories…), which a client draws after the tree, quietly. Absent where the answer holds something.",
+						"maxLength": 512
+					},
+					"steady": {
+						"type": "boolean",
+						"description": "With live (a conversation's, since 0.39.0): asked again every afterMs however many answers in a row read nothing else, never every minute. Present only when true."
+					},
+					"afterMs": {
+						"type": "integer",
+						"description": "How many milliseconds to wait before asking again: soon while the index finds who holds the collection, later as it reads the last of them, and 20 seconds once complete; a conversation, 5 seconds.",
+						"minimum": 1000,
+						"maximum": 60000
+					},
+					"version": {
+						"type": "string",
+						"description": "With live: the index's mark of what the answer read (its response.version), the same for an answer asked again that read nothing else; a conversation's, a hash of what it draws. Absent where the index said none.",
+						"maxLength": 128
+					}
+				}
+			},
+			"appProps": {
+				"type": "object",
+				"description": "A frame app (place.hud.app), drawn as its page draws it: its document in a sandboxed frame with HUD's bridge, filling the tile, which says it runs its own code. A kit that does not run frames draws its icon, name and author with Open, its page in the browser.",
+				"required": [
+					"uri",
+					"cid",
+					"did",
+					"name",
+					"frame",
+					"page"
+				],
+				"properties": {
+					"cid": {
+						"type": "string",
+						"format": "cid",
+						"description": "The record's version drawn."
+					},
+					"did": {
+						"type": "string",
+						"format": "did",
+						"description": "Its author."
+					},
+					"uri": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "The app's record, by its author's DID."
+					},
+					"icon": {
+						"type": "string",
+						"description": "Its icon, through this server's blob proxy; absent where it has none."
+					},
+					"name": {
+						"type": "string",
+						"maxLength": 640
+					},
+					"page": {
+						"type": "string",
+						"description": "Its page on this server, /a/<handle>/<rkey>, opened in the browser."
+					},
+					"frame": {
+						"type": "string",
+						"description": "Its document on this server, /frame/<did>/<rkey>, with the bridge put first."
+					},
+					"author": {
+						"type": "string",
+						"description": "Its author's handle, without its leading @; absent where it has none.",
+						"maxLength": 253
+					}
+				}
+			},
+			"barProps": {
+				"type": "object",
+				"description": "The screen's top bar: its title, and buttons beside it, its children (#node: Links, Actions, Composes, Menus), each drawn as its icon alone, its label read aloud. Where the app has no bar, drawn where it stands: its title a heading at the start of its row, its buttons at the end.",
+				"properties": {
+					"title": {
+						"type": "string",
+						"description": "The screen's title, which the app draws in its bar. Absent where the view gives none."
+					}
+				}
+			},
+			"boxProps": {
+				"type": "object",
+				"description": "Its children, one above another, as wide as they are; their labels and marks in its tone's colour; in a pill, a capsule filled with its tone, in the colour that reads on it; in a tag, a small quiet capsule edged in a hairline, or on a pale tint of its color.",
+				"properties": {
+					"hint": {
+						"type": "string",
+						"description": "What it says to one who asks: a tooltip, read after it."
+					},
+					"tone": {
+						"type": "string",
+						"maxLength": 16,
+						"knownValues": [
+							"success",
+							"danger",
+							"done",
+							"attention",
+							"neutral"
+						]
+					},
+					"color": {
+						"type": "string",
+						"description": "A tag's #rrggbb colour, its fill a pale tint of it; absent for any other, and for a Box not a tag.",
+						"maxLength": 7
+					},
+					"style": {
+						"type": "string",
+						"description": "pill: a capsule filled with its tone (neutral where it has none); tag: a small capsule edged in a hairline, what it holds on one line. Absent: no fill.",
+						"maxLength": 16,
+						"knownValues": [
+							"pill",
+							"tag"
+						]
+					}
+				}
+			},
+			"listItem": {
+				"type": "object",
+				"description": "A List's item: what it opens, its report to its feed, and its children drawn with it.",
+				"required": [
+					"k"
+				],
+				"properties": {
+					"k": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#node"
+						}
+					},
+					"open": {
+						"type": "ref",
+						"ref": "#open"
+					},
+					"report": {
+						"type": "ref",
+						"ref": "#itemReport"
+					}
+				}
+			},
+			"mapProps": {
+				"type": "object",
+				"description": "A map with pins (#mapPin), drawn over OpenStreetMap's tiles on the web and Apple's maps on iOS.",
+				"required": [
+					"height"
+				],
+				"properties": {
+					"pins": {
+						"type": "boolean",
+						"description": "false: no pin drawn, the map still placed by them, a plain map of where they are. Present only when false."
+					},
+					"zoom": {
+						"type": "integer",
+						"description": "Centred on its pins at this zoom (1, the world; 18, a street). Absent: fitted to its pins, no closer than zoom 11.",
+						"minimum": 1,
+						"maximum": 18
+					},
+					"bleed": {
+						"type": "boolean",
+						"description": "As an Image's: to the edges of what holds it, square-cornered. Present only when true."
+					},
+					"height": {
+						"type": "string",
+						"description": "short: a page's header, still; tall: a map to move and zoom.",
+						"knownValues": [
+							"short",
+							"tall"
+						]
+					}
+				}
+			},
+			"rowProps": {
+				"type": "object",
+				"description": "Its children side by side.",
+				"properties": {
+					"gap": {
+						"type": "string",
+						"description": "sm where the view says none.",
+						"knownValues": [
+							"xs",
+							"sm",
+							"md",
+							"lg"
+						]
+					},
+					"wrap": {
+						"type": "string",
+						"description": "cut keeps them on one line, cutting short what does not fit; inline runs its texts and times on as the words of one paragraph, a space between each.",
+						"knownValues": [
+							"wrap",
+							"cut",
+							"inline"
+						]
+					},
+					"align": {
+						"type": "string",
+						"knownValues": [
+							"start",
+							"center"
+						]
+					},
+					"style": {
+						"type": "string",
+						"description": "pair: its two children, Images, drawn as two faces in the room of one, the second down and to the right over the first, ringed in the surface's colour; present only for pair, and then alone. buttons: its children, buttons, in one line that never wraps, each an equal share of its width, stretched to fill it. actions: a profile's actions, as buttons but the whole width of its box, a last Menu (not a button) its ⋯ as a square at the end, every button short with rounded corners, the filled ones (not done) in the accent and the rest in the neutral fill.",
+						"knownValues": [
+							"pair",
+							"buttons",
+							"actions"
+						]
+					}
+				}
+			},
+			"treeItem": {
+				"type": "object",
+				"description": "A Tree's or a Chain's item, or a post a FeedContext shows: what it opens, its children drawn with it, and, in a Tree, its own items nested under it.",
+				"required": [
+					"k"
+				],
+				"properties": {
+					"k": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#node"
+						}
+					},
+					"open": {
+						"type": "ref",
+						"ref": "#open"
+					},
+					"children": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#treeItem"
+						}
+					}
+				}
+			},
+			"blockItem": {
+				"type": "object",
+				"description": "A list's item, or a footnote.",
+				"required": [
+					"blocks"
+				],
+				"properties": {
+					"check": {
+						"type": "boolean",
+						"description": "A task's, done or not."
+					},
+					"blocks": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#block"
+						}
+					}
+				}
+			},
+			"countNoun": {
+				"type": "object",
+				"description": "What something counted is called, one and many.",
+				"required": [
+					"one",
+					"many"
+				],
+				"properties": {
+					"one": {
+						"type": "string",
+						"maxLength": 64
+					},
+					"many": {
+						"type": "string",
+						"maxLength": 64
+					}
+				}
+			},
+			"coverItem": {
+				"type": "object",
+				"description": "A cover card, opening what it stands for.",
+				"required": [
+					"src",
+					"title",
+					"count",
+					"stat",
+					"date",
+					"labels"
+				],
+				"nullable": [
+					"src",
+					"title",
+					"count",
+					"stat",
+					"date"
+				],
+				"properties": {
+					"src": {
+						"type": "ref",
+						"ref": "#picture"
+					},
+					"date": {
+						"type": "string",
+						"description": "The timestamp, as the data gave it."
+					},
+					"many": {
+						"type": "boolean",
+						"description": "It holds more than one picture, marked so on a tile."
+					},
+					"open": {
+						"type": "ref",
+						"ref": "#open"
+					},
+					"pick": {
+						"type": "unknown",
+						"description": "Where it may be picked (coversSelect): the input its call takes."
+					},
+					"stat": {
+						"type": "ref",
+						"ref": "#coverStat"
+					},
+					"badge": {
+						"type": "ref",
+						"description": "The mark it wears (since 0.35.0), absent where it wears none. A kit before 0.35.0 is sent true here instead, where it wears its Covers' one badge (coversBadge).",
+						"ref": "#coverBadge"
+					},
+					"count": {
+						"type": "string",
+						"description": "Written out, as 16 photos."
+					},
+					"label": {
+						"type": "ref",
+						"description": "What its self-labels do, by its app file's definitions: hide and warn-content cover the whole card, warn-media its picture, badge names it; absent where none acts.",
+						"ref": "#label"
+					},
+					"title": {
+						"type": "string"
+					},
+					"labels": {
+						"type": "array",
+						"description": "For a kit before 0.12.0: the name of the label covering its picture until shown, where one does (anything but a badge).",
+						"items": {
+							"type": "string"
+						}
+					},
+					"srcset": {
+						"type": "string",
+						"description": "The sizes its picture comes in, where its view names them: an <img>'s srcset (url 640w, url 1000w), narrowest first; absent where it names none. src stays what a kit without it loads.",
+						"maxLength": 8192
+					},
+					"placeholder": {
+						"type": "string",
+						"description": "Its picture's ThumbHash, base64 with padding, where its view binds one: drawn in its place while it loads. Absent where there is none.",
+						"maxLength": 100
+					}
+				}
+			},
+			"coverStat": {
+				"type": "object",
+				"description": "A number on a cover card, beside its count. Its value is a JSON number, which may have a fraction, so not declared here.",
+				"properties": {
+					"icon": {
+						"type": "string",
+						"knownValues": [
+							"heart",
+							"repost",
+							"reply",
+							"star",
+							"play",
+							"comment",
+							"fork"
+						]
+					}
+				}
+			},
+			"diffProps": {
+				"type": "object",
+				"description": "One file's diff: its header and, with rows, its rows.",
+				"required": [
+					"path"
+				],
+				"properties": {
+					"from": {
+						"type": "string",
+						"description": "Where it was renamed from; present only where that is not path."
+					},
+					"note": {
+						"type": "string",
+						"description": "Why rows are not shown."
+					},
+					"path": {
+						"type": "string"
+					},
+					"rows": {
+						"type": "array",
+						"description": "Absent for the header alone.",
+						"items": {
+							"type": "ref",
+							"ref": "#diffRow"
+						}
+					},
+					"added": {
+						"type": "integer",
+						"description": "Lines added."
+					},
+					"digits": {
+						"type": "integer",
+						"description": "The widest line number's digits, for the gutters; present with rows.",
+						"minimum": 1
+					},
+					"status": {
+						"type": "string"
+					},
+					"removed": {
+						"type": "integer",
+						"description": "Lines removed."
+					}
+				}
+			},
+			"iconProps": {
+				"type": "object",
+				"description": "A small rounded square of a tint with a white glyph, as a menu row's icon; of style glyph, the glyph alone in its tint's colour, as a notification's reason; of style mark, the glyph alone at the size of a label's words, in the colour of the Box around it, as a pull's state.",
+				"required": [
+					"name"
+				],
+				"properties": {
+					"name": {
+						"type": "string",
+						"knownValues": [
+							"issue",
+							"pull",
+							"review",
+							"notification",
+							"repo",
+							"star",
+							"check",
+							"release",
+							"activity",
+							"search",
+							"people",
+							"feed",
+							"heart",
+							"follow",
+							"comment",
+							"reply",
+							"mention",
+							"repost",
+							"globe",
+							"link",
+							"shield",
+							"lock",
+							"photo",
+							"mail",
+							"pullDraft",
+							"pullClosed",
+							"merge",
+							"issueClosed",
+							"x",
+							"running",
+							"clock",
+							"skipped",
+							"circle"
+						]
+					},
+					"tint": {
+						"type": "string",
+						"description": "A role each platform maps to a colour of its theme that a white glyph reads on; of style glyph, a colour of text (red the heart's, green a repost's, blue the accent). Absent of style mark.",
+						"knownValues": [
+							"green",
+							"blue",
+							"purple",
+							"gray",
+							"yellow",
+							"red",
+							"orange"
+						]
+					},
+					"label": {
+						"type": "string",
+						"description": "What it is read as; absent, it is not read aloud."
+					},
+					"style": {
+						"type": "string",
+						"description": "glyph: the glyph alone, in its tint's colour, as tall as an avatar beside it; mark: the glyph alone, at the size of a label's words, in the colour around it; absent: on its square.",
+						"maxLength": 16,
+						"knownValues": [
+							"glyph",
+							"mark"
+						]
+					}
+				}
+			},
+			"jsonProps": {
+				"type": "object",
+				"description": "A value as it is, as a collapsible tree. The value is anything at all, so not declared here.",
+				"required": [
+					"open"
+				],
+				"properties": {
+					"open": {
+						"type": "integer",
+						"description": "How many levels are drawn open.",
+						"minimum": 0
+					}
+				}
+			},
+			"linkProps": {
+				"type": "object",
+				"description": "A link: its words, and what it opens, or current where it is the query drawn now.",
+				"required": [
+					"label"
+				],
+				"properties": {
+					"cut": {
+						"type": "boolean",
+						"description": "In a Row with wrap cut, the one cut short, the rest kept whole. Present only when true."
+					},
+					"copy": {
+						"type": "string",
+						"description": "Text to copy to the clipboard rather than anything to open: a profile's handle, a message's text.",
+						"maxLength": 10000
+					},
+					"icon": {
+						"type": "string",
+						"description": "Drawn before its words; in a Bar, over a Slides' picture or with style icon, alone, its label read aloud.",
+						"maxLength": 32,
+						"knownValues": [
+							"settings",
+							"plus",
+							"search",
+							"notification",
+							"people",
+							"comment",
+							"send"
+						]
+					},
+					"open": {
+						"type": "ref",
+						"ref": "#open"
+					},
+					"label": {
+						"type": "string"
+					},
+					"share": {
+						"type": "string",
+						"format": "uri",
+						"description": "An https address to share (the host's share sheet, else copied to the clipboard) rather than anything to open: a profile's page on its app's site."
+					},
+					"style": {
+						"type": "string",
+						"description": "button: drawn as a button, as a profile's Message; secondary: a button in the neutral fill, in the text's colour; name: as an account's name beside its picture, in the text's own colour, bold; muted: in the muted text's colour and size, on one line, cut with an ellipsis, as a gallery's location under its author; icon: its icon alone, as quiet as a Stat beside it, its label read aloud, as a gallery's Share after its counts; absent: as words.",
+						"maxLength": 16,
+						"knownValues": [
+							"button",
+							"secondary",
+							"name",
+							"muted",
+							"icon"
+						]
+					},
+					"answer": {
+						"type": "string",
+						"description": "With confirm, the words of the button that answers it (Make members-only), in place of its label.",
+						"maxLength": 400
+					},
+					"reason": {
+						"type": "string",
+						"description": "With disabled, why: drawn muted and smaller under it, and read as its description.",
+						"maxLength": 3000
+					},
+					"confirm": {
+						"type": "string",
+						"description": "With open, a question asked before it opens (Make galleries members-only?), its answer, else its label, the button that opens it.",
+						"maxLength": 3000
+					},
+					"current": {
+						"type": "boolean",
+						"description": "It names the query drawn now: drawn as where the reader is, opening nothing."
+					},
+					"disabled": {
+						"type": "boolean",
+						"description": "Drawn greyed, opening nothing, as a group's last admin's Leave group. Present only when true."
+					}
+				}
+			},
+			"listProps": {
+				"type": "object",
+				"description": "Its items (#listItem), each drawn as its children.",
+				"required": [
+					"style"
+				],
+				"properties": {
+					"min": {
+						"type": "ref",
+						"description": "A grid's narrowest tile: as many across as fit, each at least this wide. Absent: the grid's own.",
+						"ref": "#size"
+					},
+					"more": {
+						"type": "ref",
+						"description": "Chips' alone: one chip more after the items, in the accent colour, where the view's limit left items out (See all).",
+						"ref": "#more"
+					},
+					"next": {
+						"type": "ref",
+						"description": "The call for the page after its own items, where they are a query join's answer that pages itself (a profile's favorites in its Panes): it answers a tree whose root is this list with those items alone and the next next, which go after these. A client asks for it as the list's foot comes near, apart from the tree's next; where the tree's page list carries one, the list pages itself and the tree's next is not asked. Absent at its end, and where the list does not page itself.",
+						"ref": "#call"
+					},
+					"page": {
+						"type": "boolean",
+						"description": "Its items are a page's, which a page more (the tree's next) grows."
+					},
+					"empty": {
+						"type": "string",
+						"description": "What it says where its items would be, with none."
+					},
+					"pages": {
+						"type": "boolean",
+						"description": "Opening an item opens a pager of them all, full screen: a swipe goes to the one beside it, and an item's Slides running off its end goes on to the next."
+					},
+					"shown": {
+						"type": "ref",
+						"description": "Called as the signed-in person when it is first shown, and again each time it shows an answer read since (notifications marked seen).",
+						"ref": "#procedureCall"
+					},
+					"style": {
+						"type": "string",
+						"description": "chips: side by side and wrapping, each item a filled pill that opens it, under a small capital title; strip: one row that scrolls sideways, its items one width, evenly apart; shelf: one row of cards that scrolls sideways, each one width, its parts centred and wrapping (suggested accounts); spread: one row its items share evenly, each centred.",
+						"knownValues": [
+							"rows",
+							"cards",
+							"grid",
+							"inline",
+							"chips",
+							"strip",
+							"shelf",
+							"spread"
+						]
+					},
+					"title": {
+						"type": "string",
+						"description": "A heading over it, drawn only when it has items."
+					},
+					"columns": {
+						"type": "integer",
+						"description": "The most tiles across a grid draws, however wide its box is.",
+						"minimum": 1,
+						"maximum": 6
+					},
+					"divided": {
+						"type": "boolean",
+						"description": "Rows' alone, false where given: no line between the rows, a little more space in its place, as a feed's posts."
+					},
+					"chevrons": {
+						"type": "boolean",
+						"description": "Rows' alone: each that opens something ends with a chevron, as a settings page's rows that open pages of their own."
+					}
+				}
+			},
+			"menuProps": {
+				"type": "object",
+				"description": "A ⋯ button opening its children (#node: Actions, Links, Composes) as a menu's rows; with style button, a button of its words.",
+				"required": [
+					"label"
+				],
+				"properties": {
+					"icon": {
+						"type": "string",
+						"description": "With style button, drawn before its words.",
+						"maxLength": 32,
+						"knownValues": [
+							"check",
+							"people",
+							"notification"
+						]
+					},
+					"label": {
+						"type": "string",
+						"description": "The button's words, read aloud; with style button, drawn.",
+						"maxLength": 400
+					},
+					"style": {
+						"type": "string",
+						"description": "button: drawn as a button of its words and a chevron down, as an Action's button but secondary, as a group's Joined; absent, and in a Bar: its ⋯.",
+						"maxLength": 16,
+						"knownValues": [
+							"button"
+						]
+					}
+				}
+			},
+			"paneProps": {
+				"type": "object",
+				"description": "One of a Panes: its children (#node), shown when chosen.",
+				"required": [
+					"label"
+				],
+				"properties": {
+					"icon": {
+						"type": "string",
+						"maxLength": 32,
+						"knownValues": [
+							"grid",
+							"heart",
+							"clock",
+							"feed",
+							"people"
+						]
+					},
+					"label": {
+						"type": "string",
+						"description": "Its name, read aloud, and drawn where it has no icon.",
+						"maxLength": 400
+					}
+				}
+			},
+			"slideItem": {
+				"type": "object",
+				"description": "A picture shown full size. Its ratio, width over height, is a number with a fraction or null where its record gives none, so not declared here.",
+				"required": [
+					"src",
+					"alt"
+				],
+				"nullable": [
+					"src"
+				],
+				"properties": {
+					"k": {
+						"type": "array",
+						"description": "Drawn over it: a Menu at its top row's end, as its ⋯ (Report, Delete); the rest at its bottom-right, icons alone (its comments, its Favorite).",
+						"items": {
+							"type": "ref",
+							"ref": "#node"
+						}
+					},
+					"alt": {
+						"type": "string"
+					},
+					"src": {
+						"type": "ref",
+						"ref": "#picture"
+					},
+					"call": {
+						"type": "ref",
+						"description": "Called once as the signed-in person when it is first shown (a story marked watched).",
+						"ref": "#procedureCall"
+					},
+					"open": {
+						"type": "ref",
+						"description": "The screen it is (a story's record's): never opened by a tap, but an app's address follows it while it shows.",
+						"ref": "#open"
+					},
+					"time": {
+						"type": "string",
+						"description": "When it was posted."
+					},
+					"label": {
+						"type": "ref",
+						"description": "The label covering it until shown (hide, warn-content or warn-media), by its app file's definitions; absent where none does.",
+						"ref": "#label"
+					},
+					"place": {
+						"type": "string",
+						"description": "Where.",
+						"maxLength": 3000
+					},
+					"srcset": {
+						"type": "string",
+						"description": "The sizes it comes in, where its view names them: an <img>'s srcset (url 640w, url 1440w), narrowest first; absent where it names none. src stays what a kit without it loads.",
+						"maxLength": 8192
+					},
+					"comment": {
+						"type": "ref",
+						"description": "Since 0.27.0: its latest comment, one line over its foot above its icons; absent where its comment reads nothing, and for a kit before 0.27.0.",
+						"ref": "#slideComment"
+					},
+					"warning": {
+						"type": "string",
+						"description": "For a kit before 0.12.0: the name of the label covering it, where one does.",
+						"maxLength": 128
+					},
+					"placeholder": {
+						"type": "string",
+						"description": "Its ThumbHash, base64 with padding, where its view binds one: drawn under its own shape while it loads. Absent where there is none.",
+						"maxLength": 100
+					}
+				}
+			},
+			"statProps": {
+				"type": "object",
+				"description": "A small icon and a number: a count, or an array's length where the view bound one. Its value is a JSON number, which may have a fraction, so not declared here.",
+				"properties": {
+					"icon": {
+						"type": "string",
+						"knownValues": [
+							"heart",
+							"repost",
+							"reply",
+							"star",
+							"play",
+							"comment",
+							"fork"
+						]
+					},
+					"more": {
+						"type": "boolean",
+						"description": "There are more than the number counts (a page with a cursor after it): drawn as N+. Present only when true."
+					},
+					"label": {
+						"type": "string",
+						"description": "What the number counts, read aloud."
+					}
+				}
+			},
+			"tabsProps": {
+				"type": "object",
+				"description": "Tabs over what is drawn: choosing one replaces the call drawn with its own, in place (the same tile, the same screen), never opening another.",
+				"required": [
+					"items"
+				],
+				"properties": {
+					"items": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#tab"
+						},
+						"minLength": 2,
+						"maxLength": 20
+					},
+					"style": {
+						"type": "string",
+						"description": "strip: a line of words that scrolls sideways, the one drawn now underlined, as a feed app's feeds; absent: a segmented control.",
+						"maxLength": 16,
+						"knownValues": [
+							"strip"
+						]
+					}
+				}
+			},
+			"textProps": {
+				"type": "object",
+				"description": "Plain text, its http(s) URLs links.",
+				"required": [
+					"runs",
+					"style"
+				],
+				"properties": {
+					"cut": {
+						"type": "boolean",
+						"description": "In a Row with wrap cut, the one cut short, the rest kept whole. Present only when true."
+					},
+					"runs": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#run"
+						}
+					},
+					"clamp": {
+						"type": "integer",
+						"description": "About the most lines shown before more.",
+						"minimum": 1
+					},
+					"style": {
+						"type": "string",
+						"description": "quote: smaller and quieter, on one line, behind a rule at its left, as what a reply replies to; label: small and of medium weight, on one line, in the colour of the Box around it.",
+						"knownValues": [
+							"body",
+							"strong",
+							"heading",
+							"muted",
+							"mono",
+							"quote",
+							"label"
+						]
+					},
+					"shownRuns": {
+						"type": "array",
+						"description": "With clamp, where runs take more lines than it: what is shown until more is opened, runs cut at a word, an ellipsis after them. Absent where they fit.",
+						"items": {
+							"type": "ref",
+							"ref": "#run"
+						}
+					}
+				}
+			},
+			"timeProps": {
+				"type": "object",
+				"description": "A date and time, drawn in the reader's own zone.",
+				"required": [
+					"value"
+				],
+				"properties": {
+					"value": {
+						"type": "string",
+						"description": "The timestamp, as the data gave it."
+					}
+				}
+			},
+			"treeProps": {
+				"type": "object",
+				"description": "A tree, as a thread's replies: its items (#treeItem) say all but where its thread line runs.",
+				"properties": {
+					"line": {
+						"type": "string",
+						"description": "face: the thread line runs down the items' face column (each starts with a Row whose first part is a face Image), as FeedContext's; absent: beside the items.",
+						"maxLength": 16,
+						"knownValues": [
+							"face"
+						]
+					}
+				}
+			},
+			"blockImage": {
+				"type": "object",
+				"description": "A gallery block's picture, drawn small. Its ratio is a number with a fraction or null, so not declared here.",
+				"required": [
+					"src",
+					"alt"
+				],
+				"nullable": [
+					"src",
+					"alt"
+				],
+				"properties": {
+					"alt": {
+						"type": "string"
+					},
+					"src": {
+						"type": "ref",
+						"ref": "#picture"
+					}
+				}
+			},
+			"chainProps": {
+				"type": "object",
+				"description": "A chain, as the posts a post replies to: its items (#treeItem, oldest first) say all but where its thread line runs.",
+				"properties": {
+					"line": {
+						"type": "string",
+						"description": "face: the thread line runs from under each item's face to the next's, the last's into the face of what follows the chain, as FeedContext's; absent: beside the items.",
+						"maxLength": 16,
+						"knownValues": [
+							"face"
+						]
+					}
+				}
+			},
+			"coverBadge": {
+				"type": "object",
+				"description": "The mark a cover wears (since 0.35.0), drawn small over the top left of its picture, a glyph then its words on a pill, as a group's galleries each name their group.",
+				"required": [
+					"icon",
+					"label"
+				],
+				"properties": {
+					"icon": {
+						"type": "string",
+						"description": "One of Icon's glyphs: lock.",
+						"maxLength": 32
+					},
+					"tone": {
+						"type": "string",
+						"description": "The pill's tone, where it is not the dark default: attention, as a Box's, as a group one has left.",
+						"maxLength": 32,
+						"knownValues": [
+							"attention"
+						]
+					},
+					"label": {
+						"type": "string",
+						"description": "Its words, read with the cover's name: Friends. A kit cuts them past 24 characters in the pill.",
+						"maxLength": 256,
+						"maxGraphemes": 64
+					}
+				}
+			},
+			"embedImage": {
+				"type": "object",
+				"description": "An embed's picture. Its ratio, width over height, a quarter to 4, is a number with a fraction, so not declared here.",
+				"required": [
+					"src",
+					"full",
+					"alt"
+				],
+				"nullable": [
+					"src",
+					"full"
+				],
+				"properties": {
+					"alt": {
+						"type": "string"
+					},
+					"src": {
+						"type": "ref",
+						"description": "Drawn small.",
+						"ref": "#picture"
+					},
+					"full": {
+						"type": "string",
+						"description": "Its full size, an http(s) page to open."
+					}
+				}
+			},
+			"embedProps": {
+				"type": "object",
+				"description": "A Bluesky post's embed as it is shown, by kind: images { images }; external { url, title, description, host, thumb, gif }; video { src, hls, poster, ratio, alt, watch }; quote { author, when, runs, open, embed }, a quoted post; post { uri, quote?, fallback }, a raw quote of a post, quote the post as a quote embed once the tool fetched it, else fallback, a compact card; gone { text }; card { avatar, title, byline, detail, open, compact? }, a feed, list, starter pack or labeler, or a record quoted raw; recordWithMedia { media, record }. A video's ratio, width over height, is a number with a fraction, so not declared here.",
+				"required": [
+					"kind"
+				],
+				"nullable": [
+					"url",
+					"description",
+					"host",
+					"thumb",
+					"src",
+					"hls",
+					"poster",
+					"watch",
+					"when",
+					"runs",
+					"open",
+					"embed",
+					"avatar",
+					"detail",
+					"media",
+					"record"
+				],
+				"properties": {
+					"alt": {
+						"type": "string"
+					},
+					"gif": {
+						"type": "boolean",
+						"description": "An external link's picture is a GIF, drawn large."
+					},
+					"hls": {
+						"type": "string",
+						"description": "A video's HLS playlist on Bluesky's video service, played where the platform plays HLS, before src.",
+						"maxLength": 2048
+					},
+					"src": {
+						"type": "string",
+						"description": "A video's stream, played from the server."
+					},
+					"uri": {
+						"type": "string",
+						"description": "A raw quote's at-uri."
+					},
+					"url": {
+						"type": "string",
+						"description": "An external link's page."
+					},
+					"host": {
+						"type": "string",
+						"description": "An external link's host, without www."
+					},
+					"kind": {
+						"type": "string",
+						"knownValues": [
+							"images",
+							"external",
+							"video",
+							"quote",
+							"post",
+							"gone",
+							"card",
+							"recordWithMedia"
+						]
+					},
+					"open": {
+						"type": "ref",
+						"ref": "#open"
+					},
+					"runs": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#run"
+						}
+					},
+					"text": {
+						"type": "string",
+						"description": "Why a quoted post is gone."
+					},
+					"when": {
+						"type": "string",
+						"description": "A quoted post's timestamp, as the data gave it."
+					},
+					"embed": {
+						"type": "ref",
+						"description": "A quoted post's own embed, one level down.",
+						"ref": "#embedProps"
+					},
+					"media": {
+						"type": "ref",
+						"ref": "#embedProps"
+					},
+					"quote": {
+						"type": "ref",
+						"ref": "#embedProps"
+					},
+					"thumb": {
+						"type": "ref",
+						"ref": "#picture"
+					},
+					"title": {
+						"type": "string"
+					},
+					"watch": {
+						"type": "string",
+						"description": "Where a video with no stream is watched: its post on bsky.app."
+					},
+					"author": {
+						"type": "ref",
+						"ref": "#embedAuthor"
+					},
+					"avatar": {
+						"type": "ref",
+						"ref": "#picture"
+					},
+					"byline": {
+						"type": "string"
+					},
+					"detail": {
+						"type": "string",
+						"description": "A card's count, written out."
+					},
+					"images": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#embedImage"
+						}
+					},
+					"poster": {
+						"type": "string",
+						"description": "A video's poster picture."
+					},
+					"record": {
+						"type": "ref",
+						"ref": "#embedProps"
+					},
+					"compact": {
+						"type": "boolean",
+						"description": "A record quoted raw: drawn small."
+					},
+					"fallback": {
+						"type": "ref",
+						"ref": "#embedProps"
+					},
+					"description": {
+						"type": "string"
+					}
+				}
+			},
+			"emptyProps": {
+				"type": "object",
+				"description": "Where content would be and is not (none yet, locked, unavailable), drawn centred in its pane with room above and below: its icon large and muted, its title strong, its text muted, then its children, its actions, side by side.",
+				"required": [
+					"title"
+				],
+				"properties": {
+					"icon": {
+						"type": "string",
+						"description": "One of Icon's glyphs. Absent: none.",
+						"maxLength": 32,
+						"knownValues": [
+							"issue",
+							"pull",
+							"review",
+							"notification",
+							"repo",
+							"star",
+							"check",
+							"release",
+							"activity",
+							"search",
+							"people",
+							"feed",
+							"heart",
+							"follow",
+							"comment",
+							"reply",
+							"mention",
+							"repost",
+							"globe"
+						]
+					},
+					"text": {
+						"type": "string",
+						"description": "A line or two under it, muted. Absent where it has none."
+					},
+					"title": {
+						"type": "string",
+						"description": "A few words: Members only, No galleries yet."
+					}
+				}
+			},
+			"errorProps": {
+				"type": "object",
+				"description": "Where a component could not draw.",
+				"required": [
+					"component",
+					"message"
+				],
+				"properties": {
+					"message": {
+						"type": "string",
+						"description": "Why."
+					},
+					"component": {
+						"type": "string",
+						"description": "The component that could not draw.",
+						"maxLength": 64
+					}
+				}
+			},
+			"facesProps": {
+				"type": "object",
+				"description": "A few accounts' faces, overlapping, and words: lead, the names, and how many more; or, of style pile, the faces alone, each opening its account, a way to list them all where it expands.",
+				"required": [
+					"faces",
+					"count"
+				],
+				"properties": {
+					"max": {
+						"type": "integer",
+						"description": "A pile's: how many faces it draws.",
+						"minimum": 1,
+						"maximum": 8
+					},
+					"lead": {
+						"type": "string",
+						"description": "Before the names (Followed by).",
+						"maxLength": 400
+					},
+					"open": {
+						"type": "ref",
+						"ref": "#open"
+					},
+					"count": {
+						"type": "integer",
+						"description": "How many there are.",
+						"minimum": 1
+					},
+					"faces": {
+						"type": "array",
+						"description": "The first few's pictures, drawn small and round, the first two with their names; of a pile, every one's, each with its name.",
+						"items": {
+							"type": "ref",
+							"ref": "#face"
+						},
+						"maxLength": 100
+					},
+					"style": {
+						"type": "string",
+						"description": "pile: the faces alone, an avatar's size, the first max, past them +N, as a photo app's notification shows who favorited a gallery. Present only for pile.",
+						"maxLength": 16,
+						"knownValues": [
+							"pile"
+						]
+					},
+					"expand": {
+						"type": "boolean",
+						"description": "A pile's: it lists them all, each its face, name and handle, opening its account. Present only when true."
+					},
+					"others": {
+						"type": "string",
+						"description": "What the rest are, uncounted (others you follow), the names then said as a list: alice and bob; alice, bob and others you follow. Not a pile's.",
+						"maxLength": 400
+					},
+					"strong": {
+						"type": "boolean",
+						"description": "The names drawn stronger than the words around them. Present only when true; not a pile's."
+					},
+					"countNoun": {
+						"type": "ref",
+						"description": "What the rest are (other you follow, others you follow).",
+						"ref": "#countNoun"
+					}
+				}
+			},
+			"feedReason": {
+				"type": "object",
+				"description": "Why an item is in its feed: reposted (by name, opening the reposter), or pinned.",
+				"required": [
+					"kind"
+				],
+				"properties": {
+					"kind": {
+						"type": "string",
+						"knownValues": [
+							"repost",
+							"pin"
+						]
+					},
+					"name": {
+						"type": "string"
+					},
+					"open": {
+						"type": "ref",
+						"ref": "#open"
+					}
+				}
+			},
+			"feedThread": {
+				"type": "object",
+				"description": "The posts a reply replies to: its thread's top where that is not its parent, a gap where posts between are left out, whom the parent replied to, and its parent; each post a #treeItem.",
+				"required": [
+					"parent"
+				],
+				"properties": {
+					"gap": {
+						"type": "ref",
+						"ref": "#feedGap"
+					},
+					"top": {
+						"type": "ref",
+						"ref": "#treeItem"
+					},
+					"parent": {
+						"type": "ref",
+						"ref": "#treeItem"
+					},
+					"repliedTo": {
+						"type": "string",
+						"description": "The name of whom the parent replied to."
+					}
+				}
+			},
+			"fieldValue": {
+				"type": "object",
+				"description": "A field's value as what it is drawn as, by kind: text { text, mono }, datetime { iso }, scalar { text }, record { uri, open }, link { url }, actor { actor, label, open }, image { src, mimeType, size }, audio { url, mimeType, size }, file { mimeType, size }, array { items, inline }, group { type, fields }, json { value }. A json value is anything at all, so not declared here.",
+				"required": [
+					"kind"
+				],
+				"nullable": [
+					"src",
+					"size",
+					"type"
+				],
+				"properties": {
+					"iso": {
+						"type": "string"
+					},
+					"src": {
+						"type": "ref",
+						"ref": "#picture"
+					},
+					"uri": {
+						"type": "string"
+					},
+					"url": {
+						"type": "string"
+					},
+					"kind": {
+						"type": "string",
+						"knownValues": [
+							"text",
+							"datetime",
+							"scalar",
+							"record",
+							"link",
+							"actor",
+							"image",
+							"audio",
+							"file",
+							"array",
+							"group",
+							"json"
+						]
+					},
+					"mono": {
+						"type": "boolean",
+						"description": "An identifier, drawn in the monospace face."
+					},
+					"open": {
+						"type": "ref",
+						"ref": "#open"
+					},
+					"size": {
+						"type": "integer",
+						"description": "In bytes; null where unknown."
+					},
+					"text": {
+						"type": "string"
+					},
+					"type": {
+						"type": "string",
+						"description": "An object's $type, where it has one."
+					},
+					"actor": {
+						"type": "string",
+						"description": "A DID or a handle."
+					},
+					"items": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#fieldValue"
+						}
+					},
+					"label": {
+						"type": "string",
+						"description": "Its verified handle (@handle), or its DID."
+					},
+					"fields": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#field"
+						}
+					},
+					"inline": {
+						"type": "boolean",
+						"description": "Every item is a short word or a number, drawn as chips."
+					},
+					"mimeType": {
+						"type": "string"
+					}
+				}
+			},
+			"imageProps": {
+				"type": "object",
+				"description": "One picture. Its ratio, width over height (1 for a size, else the data's, else 4/3), is a number with a fraction, so not declared here.",
+				"required": [
+					"src",
+					"alt"
+				],
+				"nullable": [
+					"src"
+				],
+				"properties": {
+					"alt": {
+						"type": "string"
+					},
+					"fit": {
+						"type": "string",
+						"description": "Present only for contain.",
+						"knownValues": [
+							"contain"
+						]
+					},
+					"src": {
+						"type": "ref",
+						"ref": "#picture"
+					},
+					"open": {
+						"type": "ref",
+						"description": "What tapping it opens (an author's picture, their profile), rather than what holds it; read aloud as its alt.",
+						"ref": "#open"
+					},
+					"plus": {
+						"type": "boolean",
+						"description": "A small + in the accent at its corner, as a photo app marks one's own face first in its stories. Present only when true."
+					},
+					"ring": {
+						"type": "boolean",
+						"description": "Ringed in the accent, as a photo app marks stories not yet seen. Present only when true."
+					},
+					"size": {
+						"type": "string",
+						"description": "mini: smallest and round, a face in a line of small text, as a chip's; else drawn small and round, larger, or largest as a profile's own; icon: small, a rounded square holding the picture whole, as an app's icon; thumb: a little larger, a rounded square the picture fills, cropped, as a notification's gallery; absent for a picture drawn at its ratio.",
+						"knownValues": [
+							"mini",
+							"avatar",
+							"face",
+							"large",
+							"icon",
+							"thumb"
+						]
+					},
+					"bleed": {
+						"type": "boolean",
+						"description": "Drawn to the edges of what holds it, past its padding, square-cornered, as a photo app's feed draws a photo. Present only when true."
+					},
+					"showAlt": {
+						"type": "boolean",
+						"description": "Marked ALT, its alt text shown over it when tapped. Present only when true, and only where alt is not empty."
+					},
+					"placeholder": {
+						"type": "string",
+						"description": "Its ThumbHash, base64 with padding, where its view binds one: drawn in its place while it loads (its average colour, and where a kit can, the blurred picture the hash holds). Absent where there is none.",
+						"maxLength": 100
+					}
+				}
+			},
+			"itemReport": {
+				"type": "object",
+				"description": "An item as its feed is told of it, on its being seen and its opening.",
+				"required": [
+					"item"
+				],
+				"properties": {
+					"item": {
+						"type": "string",
+						"description": "The item's at-uri."
+					},
+					"reqId": {
+						"type": "string",
+						"description": "The feed's request id, as the feed gave it."
+					},
+					"feedContext": {
+						"type": "string",
+						"description": "The feed's context for it, as the feed gave it."
+					}
+				}
+			},
+			"latestItem": {
+				"type": "object",
+				"description": "An item drawn, as a tree's latest knows it.",
+				"required": [
+					"key"
+				],
+				"properties": {
+					"key": {
+						"type": "string",
+						"description": "The item's key, as its view names it (a post's at-uri).",
+						"maxLength": 8192
+					}
+				}
+			},
+			"panesProps": {
+				"type": "object",
+				"description": "Panes one shown at a time, chosen by a row of icons over them: its children (#node), each a Pane. With one, no row.",
+				"properties": {}
+			},
+			"playerItem": {
+				"type": "object",
+				"description": "A track. Its duration, in seconds, is a JSON number, which may have a fraction, or null, so not declared here.",
+				"required": [
+					"src",
+					"title",
+					"subtitle",
+					"art"
+				],
+				"nullable": [
+					"src",
+					"title",
+					"subtitle",
+					"art"
+				],
+				"properties": {
+					"art": {
+						"type": "ref",
+						"ref": "#picture"
+					},
+					"src": {
+						"type": "string",
+						"description": "The audio; null where nothing may play."
+					},
+					"title": {
+						"type": "string"
+					},
+					"subtitle": {
+						"type": "string"
+					},
+					"subtitleOpen": {
+						"type": "ref",
+						"description": "What its subtitle opens, as an artist's account.",
+						"ref": "#open"
+					}
+				}
+			},
+			"spaceStart": {
+				"type": "object",
+				"description": "The space a conversation's first send starts (create_record's start): the account's own, of type, a memberspace publishing its policy and members, with these members.",
+				"required": [
+					"type",
+					"members"
+				],
+				"properties": {
+					"type": {
+						"type": "string",
+						"format": "nsid",
+						"description": "The space's type."
+					},
+					"members": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#spaceMember"
+						},
+						"minLength": 1,
+						"maxLength": 8
+					}
+				}
+			},
+			"splitProps": {
+				"type": "object",
+				"description": "Its two children (#node) side by side where its box holds both at their narrowest, else one under the other in their order. The aside, at its narrowest, is the second, or with side start the first; the main takes the rest.",
+				"properties": {
+					"main": {
+						"type": "ref",
+						"description": "The narrowest the main goes beside the aside; md where absent.",
+						"ref": "#size"
+					},
+					"side": {
+						"type": "string",
+						"description": "start: the first child is the aside. Absent: the second.",
+						"maxLength": 8,
+						"knownValues": [
+							"start"
+						]
+					},
+					"aside": {
+						"type": "ref",
+						"description": "The aside's width beside the main; sm where absent.",
+						"ref": "#size"
+					}
+				}
+			},
+			"stackProps": {
+				"type": "object",
+				"description": "Its children, one above another.",
+				"properties": {
+					"gap": {
+						"type": "string",
+						"description": "md where the view says none; none sets its children against one another; tile as far apart as a Covers grid's tiles.",
+						"knownValues": [
+							"none",
+							"xs",
+							"sm",
+							"md",
+							"lg",
+							"tile"
+						]
+					},
+					"wrap": {
+						"type": "string",
+						"knownValues": [
+							"wrap",
+							"cut"
+						]
+					},
+					"align": {
+						"type": "string",
+						"knownValues": [
+							"start",
+							"center"
+						]
+					},
+					"measure": {
+						"type": "string",
+						"description": "content: held to the host's reading width, centred, in a view drawn wider (a wide profile's header over its grid). Absent: as wide as its box.",
+						"maxLength": 16,
+						"knownValues": [
+							"content"
+						]
+					}
+				}
+			},
+			"actionProps": {
+				"type": "object",
+				"description": "A button that writes as the signed-in account: exactly one of create, delete, interaction and call. The client stamps {\"$now\": true} in a record it creates or an input it sends.",
+				"required": [
+					"label",
+					"done",
+					"key"
+				],
+				"properties": {
+					"key": {
+						"type": "string",
+						"description": "What it is, for state kept as it is drawn again.",
+						"maxLength": 16
+					},
+					"call": {
+						"type": "ref",
+						"ref": "#procedureCall"
+					},
+					"done": {
+						"type": "string",
+						"description": "Its label once it succeeded."
+					},
+					"icon": {
+						"type": "string",
+						"knownValues": [
+							"heart",
+							"repost",
+							"trash",
+							"plus",
+							"minus",
+							"reply",
+							"comment",
+							"pin",
+							"pinned",
+							"up",
+							"down",
+							"check",
+							"x"
+						]
+					},
+					"tone": {
+						"type": "string",
+						"description": "danger: drawn in the danger colour, as Block and Delete.",
+						"maxLength": 16,
+						"knownValues": [
+							"danger"
+						]
+					},
+					"undo": {
+						"type": "string",
+						"description": "With create, the words of the one row of the menu it opens once done, which undoes it (Following's Unfollow): done, it is drawn with a chevron down, and a tap opens that menu rather than undoing.",
+						"maxLength": 400
+					},
+					"count": {
+						"type": "integer",
+						"description": "How many there are, as a post's likes, the account's own among them where it starts done: drawn as the icon and this number, counted up or down as it is done or undone, its label read aloud.",
+						"minimum": 0
+					},
+					"label": {
+						"type": "string"
+					},
+					"leave": {
+						"type": "boolean",
+						"description": "Once it succeeds, the screen it is on closes, as deleting the gallery shown."
+					},
+					"style": {
+						"type": "string",
+						"description": "button: drawn as a button of its own, filled until done and outlined once done, as a profile's Follow; outline: a button of its own outlined, done or not, as a done button is (a group's Requested); secondary: a button of its own in the neutral fill, in the text's colour, done or not; row: drawn as a row of a List with style rows, the whole width, joining the rows right before it (Settings' Delete account after Sign out); absent: compact, as a count beside it.",
+						"maxLength": 16,
+						"knownValues": [
+							"button",
+							"row",
+							"outline",
+							"secondary"
+						]
+					},
+					"answer": {
+						"type": "string",
+						"description": "With confirm, the words of the button that answers it (Block), in place of its label.",
+						"maxLength": 400
+					},
+					"create": {
+						"type": "ref",
+						"ref": "#actionCreate"
+					},
+					"delete": {
+						"type": "ref",
+						"ref": "#actionDelete"
+					},
+					"handle": {
+						"type": "string",
+						"description": "With confirm, the account's handle, which the person types to confirm.",
+						"maxLength": 253
+					},
+					"reason": {
+						"type": "string",
+						"description": "With disabled, why: drawn muted and smaller under it, and read as its description.",
+						"maxLength": 3000
+					},
+					"reload": {
+						"type": "boolean",
+						"description": "Once it succeeds, the view is read again, as deleting a comment in it."
+					},
+					"repeat": {
+						"type": "boolean",
+						"description": "With call, a view's deletes that repeats: called again until its answer's output.done is true, each output.deleted the records it deleted, as an account's data."
+					},
+					"compose": {
+						"type": "string",
+						"description": "No longer drawn: a box to write in is a Compose (#composeProps).",
+						"maxLength": 400
+					},
+					"confirm": {
+						"type": "string",
+						"description": "A question asked before it writes (Block @alice?), in a trusted view too.",
+						"maxLength": 3000
+					},
+					"signOut": {
+						"type": "boolean",
+						"description": "Once it succeeds, the host signs the account out, as deleting one's account; a host that does not sign out draws it not."
+					},
+					"disabled": {
+						"type": "boolean",
+						"description": "Drawn greyed, doing nothing, as a group's last admin's Step down as admin. Present only when true."
+					},
+					"existing": {
+						"type": "string",
+						"description": "With create, the at-uri of the record the account already made: it starts done."
+					},
+					"interaction": {
+						"type": "ref",
+						"ref": "#actionInteraction"
+					}
+				}
+			},
+			"choiceProps": {
+				"type": "object",
+				"description": "A setting of one of a few values: chosen, it sends call as the signed-in account, each {\"$on\": true} in its input the value chosen.",
+				"required": [
+					"label",
+					"options",
+					"key",
+					"call"
+				],
+				"properties": {
+					"on": {
+						"type": "string",
+						"description": "The value chosen now; absent where none is.",
+						"maxLength": 512
+					},
+					"key": {
+						"type": "string",
+						"description": "What it is, for state kept as it is drawn again.",
+						"maxLength": 16
+					},
+					"call": {
+						"type": "ref",
+						"ref": "#procedureCall"
+					},
+					"about": {
+						"type": "string",
+						"description": "A line under the label, what it does.",
+						"maxLength": 3000
+					},
+					"label": {
+						"type": "string",
+						"maxLength": 400
+					},
+					"options": {
+						"type": "array",
+						"description": "What may be chosen, in order.",
+						"items": {
+							"type": "ref",
+							"ref": "#choiceOption"
+						},
+						"minLength": 2,
+						"maxLength": 6
+					}
+				}
+			},
+			"coversBadge": {
+				"type": "object",
+				"description": "For a kit from 0.33.0 to before 0.35.0: the one mark drawn small over the top left of each badged cover's picture (those with badge true), a glyph then its words on a dark pill, as a group's members-only galleries. Present only where one is badged. A newer kit is sent each cover's own (coverBadge) instead.",
+				"required": [
+					"icon",
+					"label"
+				],
+				"properties": {
+					"icon": {
+						"type": "string",
+						"description": "One of Icon's glyphs: lock.",
+						"maxLength": 32
+					},
+					"label": {
+						"type": "string",
+						"description": "Its words, read with each badged cover's name: Members.",
+						"maxLength": 96,
+						"maxGraphemes": 24
+					}
+				}
+			},
+			"coversProps": {
+				"type": "object",
+				"description": "A grid of cover cards (#coverItem).",
+				"properties": {
+					"min": {
+						"type": "ref",
+						"description": "As a List grid's: the narrowest cover.",
+						"ref": "#size"
+					},
+					"next": {
+						"type": "ref",
+						"description": "As a List's.",
+						"ref": "#call"
+					},
+					"page": {
+						"type": "boolean",
+						"description": "As a List's."
+					},
+					"badge": {
+						"type": "ref",
+						"ref": "#coversBadge"
+					},
+					"empty": {
+						"type": "string",
+						"description": "With no covers, what it says in place of the kit's own words (Nothing here yet.). Present only then.",
+						"maxLength": 200
+					},
+					"style": {
+						"type": "string",
+						"description": "tiles: square pictures edge to edge, without words; absent: cards.",
+						"knownValues": [
+							"tiles"
+						]
+					},
+					"select": {
+						"type": "ref",
+						"ref": "#coversSelect"
+					},
+					"columns": {
+						"type": "integer",
+						"description": "As a List grid's: the most across.",
+						"minimum": 1,
+						"maximum": 6
+					}
+				}
+			},
+			"embedAuthor": {
+				"type": "object",
+				"description": "A quoted post's author.",
+				"required": [
+					"name",
+					"handle",
+					"avatar"
+				],
+				"nullable": [
+					"handle",
+					"avatar"
+				],
+				"properties": {
+					"name": {
+						"type": "string"
+					},
+					"avatar": {
+						"type": "ref",
+						"ref": "#picture"
+					},
+					"handle": {
+						"type": "string"
+					}
+				}
+			},
+			"feedReplyTo": {
+				"type": "object",
+				"description": "What a post replied to, under its author.",
+				"required": [
+					"label"
+				],
+				"properties": {
+					"open": {
+						"type": "ref",
+						"ref": "#open"
+					},
+					"label": {
+						"type": "string",
+						"description": "Replied to its author, a blocked post or a post."
+					}
+				}
+			},
+			"fieldsProps": {
+				"type": "object",
+				"description": "A record's fields read through its lexicon (fields, extra), or with none its value as it is (json).",
+				"properties": {
+					"uri": {
+						"type": "string",
+						"description": "The record's at-uri, drawn as a card under it; absent where a list's card is its frame."
+					},
+					"json": {
+						"type": "unknown",
+						"description": "The record's value, drawn open two levels."
+					},
+					"extra": {
+						"type": "array",
+						"description": "Those its lexicon does not name.",
+						"items": {
+							"type": "ref",
+							"ref": "#field"
+						}
+					},
+					"fields": {
+						"type": "array",
+						"description": "Those its lexicon names: the required first, then the rest, in its order.",
+						"items": {
+							"type": "ref",
+							"ref": "#field"
+						}
+					}
+				}
+			},
+			"galleryInfo": {
+				"type": "object",
+				"description": "A line of a photo's info, its parts' words joined.",
+				"required": [
+					"text"
+				],
+				"properties": {
+					"text": {
+						"type": "string",
+						"maxLength": 3000
+					}
+				}
+			},
+			"galleryItem": {
+				"type": "object",
+				"description": "A photo. Its ratio, width over height, is a number with a fraction or null where its record gives none, so not declared here.",
+				"required": [
+					"src",
+					"full",
+					"alt"
+				],
+				"nullable": [
+					"src",
+					"full",
+					"alt"
+				],
+				"properties": {
+					"alt": {
+						"type": "string"
+					},
+					"src": {
+						"type": "ref",
+						"description": "Drawn small.",
+						"ref": "#picture"
+					},
+					"full": {
+						"type": "string",
+						"description": "Its full size, an http(s) page to open."
+					},
+					"info": {
+						"type": "array",
+						"description": "Its lines of words, as its camera; absent where it has none. Drawn behind an ⓘ in its bottom-left corner.",
+						"items": {
+							"type": "ref",
+							"ref": "#galleryInfo"
+						},
+						"maxLength": 4
+					},
+					"srcset": {
+						"type": "string",
+						"description": "The sizes it comes in, in a stack or a carousel whose view names them: an <img>'s srcset (url 1000w, url 2000w), narrowest first; absent where it names none.",
+						"maxLength": 8192
+					},
+					"placeholder": {
+						"type": "string",
+						"description": "Its ThumbHash, base64 with padding, where its view binds one: drawn in its place while it loads, fitted whole under its own shape alone. Absent where there is none.",
+						"maxLength": 100
+					}
+				}
+			},
+			"headerProps": {
+				"type": "object",
+				"description": "A page's or a set's header. Every prop is optional, so it always draws.",
+				"nullable": [
+					"image"
+				],
+				"properties": {
+					"meta": {
+						"type": "array",
+						"description": "A line of words, none empty.",
+						"items": {
+							"type": "string"
+						}
+					},
+					"image": {
+						"type": "ref",
+						"description": "Drawn small; present only where the view's value is (null for a placeholder), so a header with none has no picture's box.",
+						"ref": "#picture"
+					},
+					"title": {
+						"type": "string"
+					},
+					"kicker": {
+						"type": "string"
+					},
+					"subtitle": {
+						"type": "string"
+					}
+				}
+			},
+			"messageItem": {
+				"type": "object",
+				"description": "A message: its bubble's children, who sent it and when. One with no sender is a note of the conversation's own, drawn centred.",
+				"required": [
+					"k"
+				],
+				"properties": {
+					"k": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#node"
+						}
+					},
+					"at": {
+						"type": "string",
+						"description": "When it was sent, as the data says (RFC 3339).",
+						"maxLength": 64
+					},
+					"who": {
+						"type": "ref",
+						"ref": "#messageSender"
+					},
+					"from": {
+						"type": "string",
+						"format": "did",
+						"description": "Its sender."
+					},
+					"menu": {
+						"type": "ref",
+						"description": "Since 0.43.0, its bubble's menu, a Menu node (Unsend, Copy text, Report): drawn as a ⋯ beside the bubble, shown where a pointer or the focus is, a long press opening it on a touch screen.",
+						"ref": "#node"
+					},
+					"mine": {
+						"type": "boolean",
+						"description": "Whether the signed-in person sent it: drawn on the right."
+					}
+				}
+			},
+			"playerProps": {
+				"type": "object",
+				"description": "An audio player's track list (#playerItem).",
+				"properties": {
+					"page": {
+						"type": "boolean",
+						"description": "As a List's."
+					}
+				}
+			},
+			"searchProps": {
+				"type": "object",
+				"description": "A search field: the words typed fill param of open's query, and searching opens it, or, where current, draws it in place of what is drawn, as a tab does.",
+				"required": [
+					"open",
+					"param"
+				],
+				"properties": {
+					"open": {
+						"type": "ref",
+						"description": "The query searched, its other params read already.",
+						"ref": "#open"
+					},
+					"param": {
+						"type": "string",
+						"description": "The param of open's query the words fill.",
+						"maxLength": 64
+					},
+					"value": {
+						"type": "string",
+						"description": "The words searched already, shown in the field.",
+						"maxLength": 3000
+					},
+					"current": {
+						"type": "boolean",
+						"description": "open's query is the one drawn now: searching again draws its answer in place. Present only when true."
+					},
+					"placeholder": {
+						"type": "string",
+						"description": "What the field says while empty.",
+						"maxLength": 400
+					}
+				}
+			},
+			"slidesProps": {
+				"type": "object",
+				"description": "Pictures shown one at a time, as stories (#slideItem): bars over them, the one shown filling over its seconds before the next.",
+				"properties": {
+					"face": {
+						"type": "ref",
+						"description": "Whose they are: their picture, drawn small and round over the top.",
+						"ref": "#picture"
+					},
+					"like": {
+						"type": "string",
+						"description": "The label of an Action among a picture's own children that a double-tap on the picture runs where it is not done yet (a story's Favorite), never undoing it.",
+						"maxLength": 400
+					},
+					"name": {
+						"type": "string",
+						"description": "Whose they are: their name, beside the face.",
+						"maxLength": 640
+					},
+					"open": {
+						"type": "ref",
+						"description": "Since 0.39.0: what a tap on the face or name opens (their account), never going on or back; absent where its view says none.",
+						"ref": "#open"
+					},
+					"page": {
+						"type": "boolean",
+						"description": "As a List's."
+					},
+					"empty": {
+						"type": "string",
+						"description": "With no pictures, the words in the middle of its screen; its children (#node), a way to add one, under them.",
+						"maxLength": 400
+					},
+					"start": {
+						"type": "integer",
+						"description": "The picture shown first, from 0; absent, the first.",
+						"minimum": 1
+					},
+					"seconds": {
+						"type": "integer",
+						"description": "How long each is shown; absent, 5.",
+						"minimum": 2,
+						"maximum": 15
+					}
+				}
+			},
+			"spaceMember": {
+				"type": "object",
+				"description": "One member of a space started, and whether they read and write in it.",
+				"required": [
+					"did",
+					"read",
+					"write"
+				],
+				"properties": {
+					"did": {
+						"type": "string",
+						"format": "did"
+					},
+					"read": {
+						"type": "boolean"
+					},
+					"write": {
+						"type": "boolean"
+					}
+				}
+			},
+			"toggleProps": {
+				"type": "object",
+				"description": "A settings switch: flipped, it sends call as the signed-in account, each {\"$on\": true} in its input the new state.",
+				"required": [
+					"label",
+					"on",
+					"key",
+					"call"
+				],
+				"properties": {
+					"on": {
+						"type": "boolean",
+						"description": "Whether it is on now."
+					},
+					"key": {
+						"type": "string",
+						"description": "What it is, for state kept as it is drawn again.",
+						"maxLength": 16
+					},
+					"call": {
+						"type": "ref",
+						"ref": "#procedureCall"
+					},
+					"about": {
+						"type": "string",
+						"description": "A line under the label, what it does.",
+						"maxLength": 3000
+					},
+					"label": {
+						"type": "string",
+						"maxLength": 400
+					}
+				}
+			},
+			"actionCreate": {
+				"type": "object",
+				"description": "A record to create.",
+				"required": [
+					"collection",
+					"record"
+				],
+				"properties": {
+					"space": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "The space it is created in (create_record's space), the account's repo in it; absent, the account's own repository."
+					},
+					"record": {
+						"type": "unknown",
+						"description": "The record, its bindings read; {\"$now\": true} left for the client."
+					},
+					"collection": {
+						"type": "string",
+						"description": "Its collection's NSID.",
+						"maxLength": 317
+					}
+				}
+			},
+			"actionDelete": {
+				"type": "object",
+				"description": "A record to delete.",
+				"required": [
+					"uri"
+				],
+				"properties": {
+					"uri": {
+						"type": "string",
+						"description": "Its at-uri."
+					}
+				}
+			},
+			"choiceOption": {
+				"type": "object",
+				"description": "One option of a Choice: its words, and the value choosing it sends.",
+				"required": [
+					"label",
+					"value"
+				],
+				"properties": {
+					"label": {
+						"type": "string",
+						"maxLength": 400
+					},
+					"value": {
+						"type": "string",
+						"maxLength": 512
+					}
+				}
+			},
+			"composeField": {
+				"type": "object",
+				"description": "One thing a composer asks: its name (what its writes read), its kind, and the keys that kind takes.",
+				"required": [
+					"name",
+					"kind"
+				],
+				"properties": {
+					"alt": {
+						"type": "boolean",
+						"description": "Photos: each has its alt text asked."
+					},
+					"max": {
+						"type": "integer",
+						"description": "Text or line: the most grapheme clusters it holds, the view's narrowed by its record's lexicon's maxGraphemes (left out where neither gives one); photos: photos; langs: languages.",
+						"minimum": 1
+					},
+					"min": {
+						"type": "integer",
+						"description": "Photos: the fewest sent.",
+						"minimum": 0,
+						"maximum": 10
+					},
+					"exif": {
+						"type": "boolean",
+						"description": "Photos: each one's camera details are read and sent (false where the account's preference says not)."
+					},
+					"from": {
+						"type": "string",
+						"description": "Card: the field whose first link the card is made from. Place: the photos field whose first located photo's place fills it while none is picked (left out where the account's preference says not).",
+						"maxLength": 32
+					},
+					"kind": {
+						"type": "string",
+						"maxLength": 16,
+						"knownValues": [
+							"text",
+							"line",
+							"photos",
+							"langs",
+							"labels",
+							"choice",
+							"place",
+							"card"
+						]
+					},
+					"name": {
+						"type": "string",
+						"description": "Lowercase letters and digits.",
+						"maxLength": 32
+					},
+					"label": {
+						"type": "string",
+						"maxLength": 400,
+						"maxGraphemes": 40
+					},
+					"round": {
+						"type": "boolean",
+						"description": "Photos: drawn round, as an avatar: the picture it opens showing and the one picked."
+					},
+					"style": {
+						"type": "string",
+						"description": "Choice: select, drawn as a row of its label and what is chosen (the option standing alone's label where none is), opening to its options: with multiple, a checkbox each, the option standing alone none of them; else one to choose. Without it, pills on the web, a menu of every option in the apps.",
+						"maxLength": 16,
+						"knownValues": [
+							"select"
+						]
+					},
+					"value": {
+						"type": "string",
+						"description": "Text or line: the words it opens holding (a profile's name, a reply's @handle of whom it answers).",
+						"maxLength": 8192
+					},
+					"camera": {
+						"type": "boolean",
+						"description": "Photos: taking one with the device's camera is offered beside picking one; where it has none, picking."
+					},
+					"facets": {
+						"type": "boolean",
+						"description": "Text: its links, mentions and tags are marked as written."
+					},
+					"upload": {
+						"type": "boolean",
+						"description": "Photos: its picture, an https URL on the view's origins, is its photo until another is picked or it is removed: counted toward min, its alt written as a picked photo's, and sent as { url, alt }, which HUD reads, checks and uploads as the write is made. Present only where true; a kit before 0.36.0 is sent the field without it."
+					},
+					"maxSide": {
+						"type": "integer",
+						"description": "Photos: the longest side one is sent at, in pixels.",
+						"minimum": 1
+					},
+					"options": {
+						"type": "array",
+						"description": "Labels or choice: what may be chosen, a labels field's 1 to 8; a choice's those of its options read from data too (a person's groups), 50 at most.",
+						"items": {
+							"type": "ref",
+							"ref": "#composeOption"
+						},
+						"maxLength": 50
+					},
+					"picture": {
+						"type": "ref",
+						"description": "Photos: the picture it opens showing, kept unless another is picked (a profile's avatar).",
+						"ref": "#picture"
+					},
+					"suggest": {
+						"type": "unknown",
+						"description": "Text or line: the accounts suggested as it is typed in, a text's for an @ and what follows it, a line's for all it holds (one picked shown as @handle, its DID sent): { accounts: true }, HUD's own search of accounts (the search_actors tool), or a query whose answers hold them, { method, service?, param, params?, items, did, handle, name?, avatar? }."
+					},
+					"maxBytes": {
+						"type": "integer",
+						"description": "Photos: the most bytes one is sent at, made smaller to fit. Text or line: the most UTF-8 bytes it holds, its record's lexicon's maxLength. Sending waits while either limit is passed.",
+						"minimum": 1
+					},
+					"multiple": {
+						"type": "boolean",
+						"description": "Choice: more than one may be chosen."
+					},
+					"required": {
+						"type": "boolean"
+					},
+					"pictureAlt": {
+						"type": "string",
+						"description": "Photos, with upload: the alt text its picture opens holding.",
+						"maxLength": 8000,
+						"maxGraphemes": 2000
+					},
+					"placeholder": {
+						"type": "string",
+						"description": "Text or line: shown while it is empty.",
+						"maxLength": 800,
+						"maxGraphemes": 80
+					}
+				}
+			},
+			"composeProps": {
+				"type": "object",
+				"description": "A button opening a form to write (a reply, a post, a gallery): sent, its values fill writes through apply_writes, and the tree is drawn again.",
+				"required": [
+					"key",
+					"label",
+					"send",
+					"fields",
+					"given",
+					"writes"
+				],
+				"properties": {
+					"key": {
+						"type": "string",
+						"description": "What it is, for a draft kept as it is drawn again.",
+						"maxLength": 16
+					},
+					"call": {
+						"type": "ref",
+						"description": "In place of writes (then empty): the procedure called, the form's values set on its input by their names (a report).",
+						"ref": "#procedureCall"
+					},
+					"form": {
+						"type": "string",
+						"description": "photo: drawn as a photo app's review of the one photo it takes (a story): its first field's photo, once picked, full-bleed, a place field from it a chip over the photo's foot.",
+						"maxLength": 16,
+						"knownValues": [
+							"photo"
+						]
+					},
+					"icon": {
+						"type": "string",
+						"maxLength": 32,
+						"knownValues": [
+							"reply",
+							"comment",
+							"plus",
+							"quote",
+							"photo"
+						]
+					},
+					"open": {
+						"type": "boolean",
+						"description": "Its form opens at once, once, where the tree is first drawn in a browser or an app (never on a server): the screen was opened at it (the query's compose), as one's own empty stories at Add to your story. A photo form of a camera field goes to the camera first where it can. Present only when true."
+					},
+					"send": {
+						"type": "string",
+						"description": "The form's primary button's word.",
+						"maxLength": 400
+					},
+					"tone": {
+						"type": "string",
+						"description": "danger: drawn in the danger colour, as an Action's (Remove from group).",
+						"maxLength": 16,
+						"knownValues": [
+							"danger"
+						]
+					},
+					"about": {
+						"type": "string",
+						"description": "A line over its fields: who is answered, the post quoted.",
+						"maxLength": 3000
+					},
+					"count": {
+						"type": "integer",
+						"description": "Drawn beside the icon, as a counted Action's.",
+						"minimum": 0
+					},
+					"given": {
+						"type": "unknown",
+						"description": "Values the view fixed, an object of names: sent with the fields' values."
+					},
+					"label": {
+						"type": "string",
+						"description": "The button's words, read aloud.",
+						"maxLength": 400
+					},
+					"leave": {
+						"type": "boolean",
+						"description": "Once sent, the screen it is on closes rather than being read again, as an Action's leave: a gallery moved into a space, the public one deleted by its writes' deletes. Present only when true."
+					},
+					"shows": {
+						"type": "ref",
+						"description": "What its button opens in place of its form, signed in or out, its count still its own: a feed's comment icon opening the gallery's comments as a sheet, their own form at their foot.",
+						"ref": "#open"
+					},
+					"style": {
+						"type": "string",
+						"description": "button: drawn as an Action with style button is, a button of its own (a profile's New gallery); secondary: as an Action with style secondary is, in the neutral fill (a profile's Edit profile); field: drawn as a field to write in, the whole width, holding prompt (a gallery's Add a comment… under its comments).",
+						"maxLength": 16,
+						"knownValues": [
+							"button",
+							"secondary",
+							"field"
+						]
+					},
+					"title": {
+						"type": "string",
+						"description": "The form's title, where not its label.",
+						"maxLength": 2000
+					},
+					"fields": {
+						"type": "array",
+						"description": "What it asks, in order.",
+						"items": {
+							"type": "ref",
+							"ref": "#composeField"
+						},
+						"maxLength": 10
+					},
+					"prompt": {
+						"type": "string",
+						"description": "With style field: the words the field holds.",
+						"maxLength": 400
+					},
+					"signIn": {
+						"type": "string",
+						"description": "Drawn where the form can't be sent because no one is signed in and the app can sign someone in, starting signing in (Sign in to comment); without it, nothing is drawn there but a count.",
+						"maxLength": 400
+					},
+					"writes": {
+						"type": "array",
+						"description": "The writes template, sent back as it is to apply_writes: up to 8 writes, and at most one deletes, last.",
+						"items": {
+							"type": "ref",
+							"ref": "#composeWrite"
+						},
+						"maxLength": 9
+					}
+				}
+			},
+			"composeWrite": {
+				"type": "object",
+				"description": "One write of a composer's template (crate::compose), sent back as it is; its when, the 1 to 4 names of values that must be there for it to be made, an array of names, and its update, the one record it replaces (read first, the fields its record names set over it, {\"$stored\": path} reading it; created where there is none), a record key (self) or {\"$value\": name} holding one (a gallery's, given), a string or an object, so neither declared here. A write has its collection and record; the last of a template may instead be deletes alone, what the send deletes once its records are written.",
+				"properties": {
+					"as": {
+						"type": "string",
+						"description": "Its name, for another write's $uri or $rkey.",
+						"maxLength": 32
+					},
+					"each": {
+						"type": "string",
+						"description": "A value whose elements each make one of it.",
+						"maxLength": 32
+					},
+					"rkey": {
+						"type": "unknown",
+						"description": "Its record key: {\"$rkey\": as}, another write's."
+					},
+					"space": {
+						"type": "unknown",
+						"description": "The space it goes into, { type, at }: at the space's at-uri, read as the tree was resolved, or {\"$value\": name} holding one (a value given), so not declared here; absent, or holding nothing, the account's own repository."
+					},
+					"record": {
+						"type": "unknown",
+						"description": "The record, a template of the values written and given."
+					},
+					"deletes": {
+						"type": "ref",
+						"description": "Alone, the template's last: the query whose deletion plan apply_writes commits in the account's own repository once the records before it are written (a gallery copied into a space, its public records then deleted).",
+						"ref": "#composeDeletes"
+					},
+					"whenItem": {
+						"type": "string",
+						"description": "With each: a path within the element that must be there.",
+						"maxLength": 64
+					},
+					"collection": {
+						"type": "string",
+						"format": "nsid"
+					}
+				}
+			},
+			"coversSelect": {
+				"type": "object",
+				"description": "Picking some of the covers (those with a pick) and calling a procedure for each, one after another, once asked: as one deletes several of one's own galleries. The view is drawn again after.",
+				"required": [
+					"label",
+					"action",
+					"one",
+					"many",
+					"method",
+					"service"
+				],
+				"properties": {
+					"one": {
+						"type": "string",
+						"description": "What one is called: gallery.",
+						"maxLength": 400
+					},
+					"many": {
+						"type": "string",
+						"description": "What several are called: galleries.",
+						"maxLength": 400
+					},
+					"tone": {
+						"type": "string",
+						"description": "danger: the action in the danger colour.",
+						"maxLength": 16,
+						"knownValues": [
+							"danger"
+						]
+					},
+					"label": {
+						"type": "string",
+						"description": "The button that starts picking: Select.",
+						"maxLength": 400
+					},
+					"action": {
+						"type": "string",
+						"description": "What is done to those picked: Delete.",
+						"maxLength": 400
+					},
+					"method": {
+						"type": "string",
+						"format": "nsid",
+						"description": "The procedure called for each picked."
+					},
+					"confirm": {
+						"type": "string",
+						"description": "Said after the question (Delete 3 galleries?).",
+						"maxLength": 3000
+					},
+					"service": {
+						"type": "string",
+						"description": "The service it is called at: a DID and its #fragment.",
+						"maxLength": 2048
+					}
+				}
+			},
+			"galleryProps": {
+				"type": "object",
+				"description": "Photos in justified rows, one under another at full width, or one at a time (#galleryItem).",
+				"properties": {
+					"like": {
+						"type": "string",
+						"description": "The label of an Action in the same list item as the gallery (in none, the view's own) that a double-tap on a photo runs where it is not done yet (a gallery's Favorite), never undoing it.",
+						"maxLength": 400
+					},
+					"page": {
+						"type": "boolean",
+						"description": "As a List's."
+					},
+					"zoom": {
+						"type": "boolean",
+						"description": "A carousel's tap opens the photo full screen, to be pinched and zoomed, rather than going to what holds it. Present only when true."
+					},
+					"bleed": {
+						"type": "boolean",
+						"description": "Each photo drawn as an Image with bleed is. Present only when true."
+					},
+					"style": {
+						"type": "string",
+						"description": "stack: each photo the full width at its own shape, one under another; carousel: one at a time, the full width, swiped, dots saying which, all in one frame (the narrowest photo's shape, no narrower than 9:16); absent: justified rows.",
+						"maxLength": 16,
+						"knownValues": [
+							"stack",
+							"carousel"
+						]
+					},
+					"showAlt": {
+						"type": "boolean",
+						"description": "Each photo with alt text marked ALT, as an Image with showAlt is. Present only when true."
+					}
+				}
+			},
+			"messageWrite": {
+				"type": "object",
+				"description": "What a conversation's box writes, through create_record as the signed-in account, what is written where its record holds {\"$text\": true}: into its space (space), else into the space its first send starts (start), where the sends after it go.",
+				"required": [
+					"collection",
+					"record"
+				],
+				"properties": {
+					"space": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "The conversation's space (create_record's space), the account's repo in it. Absent where it has none yet, and start is there."
+					},
+					"start": {
+						"type": "ref",
+						"ref": "#spaceStart"
+					},
+					"record": {
+						"type": "unknown",
+						"description": "The record, its bindings read; {\"$now\": true} and {\"$text\": true} left for the client, and {\"$facets\": key} for HUD, which makes it the facets of the text in the field key as it writes."
+					},
+					"collection": {
+						"type": "string",
+						"description": "Its collection's NSID.",
+						"maxLength": 317
+					}
+				}
+			},
+			"profileProps": {
+				"type": "object",
+				"description": "An account's profile card, or with style header a page's head as Bluesky's app draws one; its children, at the end of its avatar's row. It always draws.",
+				"required": [
+					"avatar",
+					"banner"
+				],
+				"nullable": [
+					"avatar",
+					"banner"
+				],
+				"properties": {
+					"name": {
+						"type": "string"
+					},
+					"open": {
+						"type": "ref",
+						"description": "The account its handle names.",
+						"ref": "#open"
+					},
+					"style": {
+						"type": "string",
+						"description": "header: the banner to the edges of what holds it, the avatar over its foot, the name large under it; absent: a card. Present only for header.",
+						"maxLength": 16,
+						"knownValues": [
+							"header"
+						]
+					},
+					"avatar": {
+						"type": "ref",
+						"description": "Drawn small.",
+						"ref": "#picture"
+					},
+					"banner": {
+						"type": "ref",
+						"description": "Drawn large.",
+						"ref": "#picture"
+					},
+					"handle": {
+						"type": "string",
+						"description": "Without its leading @."
+					},
+					"description": {
+						"type": "string",
+						"description": "No longer sent: descriptionRuns."
+					},
+					"descriptionRuns": {
+						"type": "array",
+						"description": "Its description, its links, @mentions and #tags found as Bluesky's app finds them.",
+						"items": {
+							"type": "ref",
+							"ref": "#run"
+						}
+					}
+				}
+			},
+			"slideComment": {
+				"type": "object",
+				"description": "A slide's comment line: the commenter's face, small and round, their name in semibold, then its words, cut to one line. A tap on it opens open and never goes on or back; read aloud as name: text.",
+				"required": [
+					"text"
+				],
+				"properties": {
+					"face": {
+						"type": "ref",
+						"description": "The commenter's picture, drawn small; absent where it reads none.",
+						"ref": "#picture"
+					},
+					"name": {
+						"type": "string",
+						"description": "The commenter's name; absent where it reads none.",
+						"maxLength": 640
+					},
+					"open": {
+						"type": "ref",
+						"description": "What a tap on it opens (a story's comments, as a sheet); absent where it opens nothing.",
+						"ref": "#open"
+					},
+					"text": {
+						"type": "string",
+						"maxLength": 3000
+					}
+				}
+			},
+			"accountsProps": {
+				"type": "object",
+				"description": "The accounts the host app is signed in to, drawn by the host from what it keeps (each its picture, name and handle, the one in use ticked, a tap on another switching to it, then Add account): its children (#node) drawn in its place where the host keeps none.",
+				"properties": {}
+			},
+			"composeOption": {
+				"type": "object",
+				"description": "One option of a labels or choice field, and its value, what choosing it sends: any JSON value (a label's word, a threadgate's rules, null for none), so not declared here.",
+				"required": [
+					"label"
+				],
+				"properties": {
+					"only": {
+						"type": "boolean",
+						"description": "Chosen, it is the only one chosen."
+					},
+					"image": {
+						"type": "ref",
+						"description": "Choice: a small picture drawn beside its label (a group's avatar).",
+						"ref": "#picture"
+					},
+					"label": {
+						"type": "string",
+						"maxLength": 400,
+						"maxGraphemes": 40
+					},
+					"picked": {
+						"type": "boolean",
+						"description": "Choice: it opens chosen, as its field's value says (an edit's content warnings). Present only when true; where none is, the first enabled opens chosen."
+					},
+					"reason": {
+						"type": "string",
+						"description": "Choice: why it is disabled, drawn with it.",
+						"maxLength": 1200,
+						"maxGraphemes": 120
+					},
+					"disabled": {
+						"type": "boolean",
+						"description": "Choice: shown, greyed, but it can't be chosen (a members-only group a person's PDS can't post to); never picked. Present only when true."
+					}
+				}
+			},
+			"documentProps": {
+				"type": "object",
+				"description": "A long-form document's content read into blocks.",
+				"required": [
+					"look",
+					"blocks"
+				],
+				"properties": {
+					"look": {
+						"type": "string",
+						"description": "How its blocks are drawn.",
+						"knownValues": [
+							"leaflet",
+							"markdown",
+							"plain"
+						]
+					},
+					"blocks": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#block"
+						}
+					}
+				}
+			},
+			"messageSender": {
+				"type": "object",
+				"description": "A message's sender, as the conversation's people name them.",
+				"properties": {
+					"name": {
+						"type": "string",
+						"maxLength": 640
+					},
+					"avatar": {
+						"type": "ref",
+						"ref": "#picture"
+					}
+				}
+			},
+			"messagesProps": {
+				"type": "object",
+				"description": "A conversation, a tree's top node: its items (#messageItem) each a bubble, drawn the oldest at the top. A page more's items are earlier ones, asked for at its top.",
+				"required": [
+					"group"
+				],
+				"properties": {
+					"page": {
+						"type": "boolean",
+						"description": "Its items are a page's, which a page more (the tree's next) grows with earlier ones."
+					},
+					"send": {
+						"type": "ref",
+						"description": "A box to write in, sent as this call with what is written where its input holds {\"$text\": true}; a trusted view's, signed in.",
+						"ref": "#procedureCall"
+					},
+					"empty": {
+						"type": "string",
+						"description": "What it says where its items would be, with none.",
+						"maxLength": 200
+					},
+					"group": {
+						"type": "boolean",
+						"description": "Whether more than two people are in it: others' names are drawn over their runs."
+					},
+					"order": {
+						"type": "string",
+						"description": "Which way its items are listed; oldest-first where absent.",
+						"maxLength": 32,
+						"knownValues": [
+							"newest-first",
+							"oldest-first"
+						]
+					},
+					"shown": {
+						"type": "ref",
+						"description": "Called as the signed-in person when the conversation is drawn, and again each time its newest message changes while it is shown, as to mark it read (since 0.40.0).",
+						"ref": "#procedureCall"
+					},
+					"write": {
+						"type": "ref",
+						"description": "In place of send (since 0.39.0): a box to write in, what is written written as this record into a space; a trusted view's, signed in.",
+						"ref": "#messageWrite"
+					}
+				}
+			},
+			"procedureCall": {
+				"type": "object",
+				"description": "A procedure a trusted view calls as the signed-in account, through call_procedure.",
+				"required": [
+					"method",
+					"service",
+					"input"
+				],
+				"properties": {
+					"input": {
+						"type": "unknown",
+						"description": "Its input, its bindings read; {\"$now\": true} and {\"$text\": true} left for the client, and in a Messages' send {\"$facets\": key} for HUD, which makes it the facets of the text in the field key as it calls."
+					},
+					"method": {
+						"type": "string",
+						"format": "nsid",
+						"description": "The procedure."
+					},
+					"service": {
+						"type": "string",
+						"description": "The service: a DID and its service's #fragment.",
+						"maxLength": 2048
+					}
+				}
+			},
+			"richTextProps": {
+				"type": "object",
+				"description": "Text with its facets, or with its links, mentions and tags found (runs); or markdown or GFM read into blocks (blocks).",
+				"properties": {
+					"runs": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#run"
+						}
+					},
+					"clamp": {
+						"type": "integer",
+						"description": "About the most lines shown before more.",
+						"minimum": 1
+					},
+					"style": {
+						"type": "string",
+						"description": "muted: runs smaller and quieter, as Text's; absent: body text.",
+						"maxLength": 16,
+						"knownValues": [
+							"muted"
+						]
+					},
+					"blocks": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#block"
+						}
+					},
+					"shownRuns": {
+						"type": "array",
+						"description": "With clamp and runs, where they take more lines than it: what is shown until more is opened, runs cut at a word, an ellipsis after them. Absent where they fit.",
+						"items": {
+							"type": "ref",
+							"ref": "#run"
+						}
+					},
+					"shownBlocks": {
+						"type": "array",
+						"description": "With clamp and blocks, where they take more lines than it: what is shown until more is opened, whole blocks and then the next cut. Absent where they fit.",
+						"items": {
+							"type": "ref",
+							"ref": "#block"
+						}
+					}
+				}
+			},
+			"composeDeletes": {
+				"type": "object",
+				"description": "The query whose plan a composer's send deletes after its writes, as an Action's deletes, its params read as the tree was resolved.",
+				"required": [
+					"method",
+					"service",
+					"params"
+				],
+				"properties": {
+					"method": {
+						"type": "string",
+						"format": "nsid",
+						"description": "The query answering the plan."
+					},
+					"params": {
+						"type": "unknown",
+						"description": "The query's params."
+					},
+					"service": {
+						"type": "string",
+						"description": "Its service: a DID and its service's #fragment.",
+						"maxLength": 2048
+					}
+				}
+			},
+			"feedContextProps": {
+				"type": "object",
+				"description": "What a feed item's post comes with: above it, why it is in the feed (reason) and the posts it replies to (thread); or, under its author, what it replied to (replyTo).",
+				"properties": {
+					"reason": {
+						"type": "ref",
+						"ref": "#feedReason"
+					},
+					"thread": {
+						"type": "ref",
+						"ref": "#feedThread"
+					},
+					"replyTo": {
+						"type": "ref",
+						"ref": "#feedReplyTo"
+					}
+				}
+			},
+			"actionInteraction": {
+				"type": "object",
+				"description": "What an item's feed is told the person thinks of it: a trusted view's alone.",
+				"required": [
+					"event",
+					"report"
+				],
+				"properties": {
+					"event": {
+						"type": "string",
+						"description": "As app.bsky.feed.defs#requestMore."
+					},
+					"report": {
+						"type": "ref",
+						"ref": "#itemReport"
+					}
+				}
+			},
+			"contentWarningProps": {
+				"type": "object",
+				"description": "A warning over its children; with no labels, its children as they are.",
+				"required": [
+					"labels"
+				],
+				"properties": {
+					"key": {
+						"type": "string",
+						"description": "What it hides, for a reveal kept as it is drawn again; present where it covers.",
+						"maxLength": 16
+					},
+					"cover": {
+						"type": "string",
+						"description": "content where it holds the whole of what is labelled, covered for hide and warn-content; all (since 0.14.0) the same, covered for warn-media too; absent where it holds its pictures.",
+						"maxLength": 16,
+						"knownValues": [
+							"content",
+							"all"
+						]
+					},
+					"label": {
+						"type": "ref",
+						"description": "The label it acts on: covering it until shown, or for badge naming it above it; absent where it acts on none (a content or all one around it took it, or none acts).",
+						"ref": "#label"
+					},
+					"labels": {
+						"type": "array",
+						"description": "For a kit before 0.12.0: the name of the label covering it, a pictures' warning's alone.",
+						"items": {
+							"type": "string"
+						}
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreicmdxqsa6hckxeydude7f2mth4wpavvbhhuiaeevtvswypw2suola",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"run": [],
+		"tab": [],
+		"call": [],
+		"face": [],
+		"head": [],
+		"main": [],
+		"more": [],
+		"node": [],
+		"open": [],
+		"size": [],
+		"atTag": [],
+		"block": [],
+		"field": [],
+		"label": [],
+		"events": [],
+		"latest": [],
+		"mapPin": [],
+		"report": [],
+		"diffRow": [],
+		"feedGap": [],
+		"matcher": [],
+		"picture": [],
+		"refresh": [],
+		"appProps": [],
+		"barProps": [],
+		"boxProps": [],
+		"listItem": [],
+		"mapProps": [],
+		"rowProps": [],
+		"treeItem": [],
+		"blockItem": [],
+		"countNoun": [],
+		"coverItem": [],
+		"coverStat": [],
+		"diffProps": [],
+		"iconProps": [],
+		"jsonProps": [],
+		"linkProps": [],
+		"listProps": [],
+		"menuProps": [],
+		"paneProps": [],
+		"slideItem": [],
+		"statProps": [],
+		"tabsProps": [],
+		"textProps": [],
+		"timeProps": [],
+		"treeProps": [],
+		"blockImage": [],
+		"chainProps": [],
+		"coverBadge": [],
+		"embedImage": [],
+		"embedProps": [],
+		"emptyProps": [],
+		"errorProps": [],
+		"facesProps": [],
+		"feedReason": [],
+		"feedThread": [],
+		"fieldValue": [],
+		"imageProps": [],
+		"itemReport": [],
+		"latestItem": [],
+		"panesProps": [],
+		"playerItem": [],
+		"spaceStart": [],
+		"splitProps": [],
+		"stackProps": [],
+		"actionProps": [],
+		"choiceProps": [],
+		"coversBadge": [],
+		"coversProps": [],
+		"embedAuthor": [],
+		"feedReplyTo": [],
+		"fieldsProps": [],
+		"galleryInfo": [],
+		"galleryItem": [],
+		"headerProps": [],
+		"messageItem": [],
+		"playerProps": [],
+		"searchProps": [],
+		"slidesProps": [],
+		"spaceMember": [],
+		"toggleProps": [],
+		"actionCreate": [],
+		"actionDelete": [],
+		"choiceOption": [],
+		"composeField": [],
+		"composeProps": [],
+		"composeWrite": [],
+		"coversSelect": [],
+		"galleryProps": [],
+		"messageWrite": [],
+		"profileProps": [],
+		"slideComment": [],
+		"accountsProps": [],
+		"composeOption": [],
+		"documentProps": [],
+		"messageSender": [],
+		"messagesProps": [],
+		"procedureCall": [],
+		"richTextProps": [],
+		"composeDeletes": [],
+		"feedContextProps": [],
+		"actionInteraction": [],
+		"contentWarningProps": []
+	}
+}

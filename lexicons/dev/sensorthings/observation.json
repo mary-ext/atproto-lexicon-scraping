@@ -1,0 +1,190 @@
+{
+	"authority": "did:plc:gqcmwsromoknyigx2afqcvqk",
+	"schema": {
+		"lexicon": 1,
+		"id": "dev.sensorthings.observation",
+		"revision": 1,
+		"defs": {
+			"main": {
+				"type": "record",
+				"description": "A single act of observation. The result type is determined by the $type discriminator on the result object.",
+				"key": "any",
+				"record": {
+					"type": "object",
+					"required": [
+						"datastream",
+						"result",
+						"phenomenonTime"
+					],
+					"properties": {
+						"result": {
+							"type": "union",
+							"description": "The observation result. Type determined by $type discriminator.",
+							"refs": [
+								"#numericResult",
+								"#categoryResult",
+								"#booleanResult",
+								"#arrayResult",
+								"#geoPointResult"
+							]
+						},
+						"datastream": {
+							"type": "string",
+							"format": "at-uri",
+							"description": "AT-URI of the parent Datastream"
+						},
+						"parameters": {
+							"type": "unknown",
+							"description": "Additional name-value pairs (e.g. depth, height above ground)"
+						},
+						"resultTime": {
+							"type": "string",
+							"format": "datetime",
+							"description": "Time the result became available (if different from phenomenonTime)"
+						},
+						"derivedFrom": {
+							"type": "array",
+							"description": "AT-URIs of source observations or datastreams from which this observation was derived (e.g. tidal residual derived from observed and predicted level datastreams)",
+							"items": {
+								"type": "string",
+								"format": "at-uri"
+							},
+							"maxLength": 16
+						},
+						"resultQuality": {
+							"type": "string",
+							"description": "Quality flag as a token reference",
+							"maxLength": 64,
+							"knownValues": [
+								"dev.sensorthings.quality#good",
+								"dev.sensorthings.quality#suspect",
+								"dev.sensorthings.quality#missing"
+							]
+						},
+						"phenomenonTime": {
+							"type": "string",
+							"format": "datetime",
+							"description": "Time the phenomenon was observed (ISO 8601). Start of interval if phenomenonTimeEnd is present."
+						},
+						"featureOfInterest": {
+							"type": "string",
+							"format": "at-uri",
+							"description": "AT-URI of the feature being observed, if different from the Thing's location"
+						},
+						"phenomenonTimeEnd": {
+							"type": "string",
+							"format": "datetime",
+							"description": "End of observation interval (ISO 8601). If absent, the observation is an instant. Used for aggregates (daily means), processing windows (wave burst statistics), and accumulations (hourly rainfall)."
+						}
+					}
+				}
+			},
+			"arrayResult": {
+				"type": "object",
+				"description": "Array of scaled integer values sharing the parent Datastream's resultScaleFactor. Used for wave spectra (energy at frequency bins), current profiles (speed at depth bins), and similar array-valued observations.",
+				"required": [
+					"values"
+				],
+				"properties": {
+					"labels": {
+						"type": "array",
+						"description": "Optional labels identifying each element (e.g. frequency bin edges in Hz, depth bin centres in m). Must be same length as values if present.",
+						"items": {
+							"type": "string",
+							"maxLength": 32
+						},
+						"maxLength": 1024
+					},
+					"values": {
+						"type": "array",
+						"description": "Ordered array of scaled integer values",
+						"items": {
+							"type": "integer"
+						},
+						"maxLength": 1024
+					}
+				}
+			},
+			"booleanResult": {
+				"type": "object",
+				"description": "True/false observation. Used for threshold exceedances, detection flags, binary sensor states.",
+				"required": [
+					"value"
+				],
+				"properties": {
+					"value": {
+						"type": "boolean"
+					}
+				}
+			},
+			"numericResult": {
+				"type": "object",
+				"description": "Scaled integer result. Real value = value × 10^(−resultScaleFactor). The common case for continuous measurements.",
+				"required": [
+					"value"
+				],
+				"properties": {
+					"value": {
+						"type": "integer"
+					}
+				}
+			},
+			"categoryResult": {
+				"type": "object",
+				"description": "Categorical observation from a controlled vocabulary. Used for weather codes, flood alert levels, land cover classes, sea state.",
+				"required": [
+					"value"
+				],
+				"properties": {
+					"value": {
+						"type": "string",
+						"description": "Code or label from the vocabulary",
+						"maxLength": 256
+					},
+					"vocabulary": {
+						"type": "string",
+						"format": "uri",
+						"description": "URI of the code list or vocabulary (e.g. https://codes.wmo.int/306/4677 for WMO present weather codes)"
+					}
+				}
+			},
+			"geoPointResult": {
+				"type": "object",
+				"description": "Geographic position result for position-as-observation (e.g. GPS fix from a drifting buoy). Uses the same encoding as Thing.location.",
+				"required": [
+					"latE7",
+					"lonE7"
+				],
+				"properties": {
+					"altMm": {
+						"type": "integer",
+						"description": "Altitude in mm above WGS84 ellipsoid"
+					},
+					"latE7": {
+						"type": "integer",
+						"minimum": -900000000,
+						"maximum": 900000000
+					},
+					"lonE7": {
+						"type": "integer",
+						"minimum": -1800000000,
+						"maximum": 1800000000
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreibqo7zzhbsf3nopmqk5dxipezcqcgoib7qxh56wjb2mvcddhood7i",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"main": [],
+		"arrayResult": [],
+		"booleanResult": [],
+		"numericResult": [],
+		"categoryResult": [],
+		"geoPointResult": []
+	}
+}

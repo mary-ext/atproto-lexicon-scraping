@@ -1,0 +1,137 @@
+{
+	"authority": "did:plc:whg4cehv5lzx6yorjkwzbk56",
+	"schema": {
+		"lexicon": 1,
+		"id": "ink.igav.galaxius.temp.period",
+		"description": "One published period of a Galaxius game: the orders batch, the revealed secret and the state it produced.",
+		"defs": {
+			"main": {
+				"type": "record",
+				"description": "A period record, written by the game master; a link in a game's ledger.",
+				"key": "any",
+				"record": {
+					"type": "object",
+					"required": [
+						"game",
+						"index",
+						"ticks",
+						"stateRoot",
+						"batch",
+						"secret",
+						"keyChanges"
+					],
+					"properties": {
+						"game": {
+							"type": "ref",
+							"description": "A strongRef to the game this period belongs to.",
+							"ref": "com.atproto.repo.strongRef"
+						},
+						"batch": {
+							"type": "blob",
+							"description": "The batch blob: the period's lines (envelopes, bot orders, refusals, key changes) as gzip-compressed JSON Lines.",
+							"accept": [
+								"application/gzip"
+							],
+							"maxSize": 1000000
+						},
+						"index": {
+							"type": "integer",
+							"description": "The period's index, from zero.",
+							"minimum": 0
+						},
+						"ticks": {
+							"type": "ref",
+							"description": "The tick range the period covers.",
+							"ref": "#tickRange"
+						},
+						"secret": {
+							"type": "string",
+							"description": "The secret for this period, revealed here as 64 lowercase hex digits; hashing it gives the previous link's commitment.",
+							"maxLength": 64
+						},
+						"previous": {
+							"type": "ref",
+							"description": "A strongRef to the previous period; absent for period zero.",
+							"ref": "com.atproto.repo.strongRef"
+						},
+						"stateRoot": {
+							"type": "string",
+							"description": "The root of the state after the period's last tick, as 64 lowercase hex digits.",
+							"maxLength": 64
+						},
+						"encryption": {
+							"type": "unknown",
+							"description": "An encryption descriptor, absent in sandbox games until M4."
+						},
+						"keyChanges": {
+							"type": "array",
+							"description": "The session key changes that took effect during this period.",
+							"items": {
+								"type": "ref",
+								"ref": "#keyChange"
+							},
+							"maxLength": 100
+						}
+					}
+				}
+			},
+			"keyChange": {
+				"type": "object",
+				"required": [
+					"seat",
+					"sessionKey"
+				],
+				"properties": {
+					"join": {
+						"type": "ref",
+						"description": "The join record that brought the new key.",
+						"ref": "com.atproto.repo.strongRef"
+					},
+					"seat": {
+						"type": "integer",
+						"description": "The seat whose key changed.",
+						"minimum": 1
+					},
+					"sessionKey": {
+						"type": "string",
+						"description": "The seat's new Ed25519 public key as a did:key multikey.",
+						"maxLength": 128
+					}
+				}
+			},
+			"tickRange": {
+				"type": "object",
+				"required": [
+					"from",
+					"to"
+				],
+				"properties": {
+					"to": {
+						"type": "integer",
+						"description": "The last tick the period covers.",
+						"minimum": 0
+					},
+					"from": {
+						"type": "integer",
+						"description": "The first tick the period covers.",
+						"minimum": 0
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreigfuxepelwtudrfwkkqjyszq6vbtjyyajkyh4kid6shpstr273hqi",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"main": [
+			"com.atproto.repo.strongRef"
+		],
+		"keyChange": [
+			"com.atproto.repo.strongRef"
+		],
+		"tickRange": []
+	}
+}

@@ -1,0 +1,96 @@
+{
+	"authority": "did:plc:uxjwdy4wvuridijisalvxlxe",
+	"schema": {
+		"lexicon": 1,
+		"id": "io.kich.pantry.listItems",
+		"description": "What is in a household's kitchen, soonest to turn first. Read-only.",
+		"defs": {
+			"main": {
+				"type": "query",
+				"description": "List a household's pantry items. Items with status `finished` are never returned — they are history, not stock.",
+				"parameters": {
+					"type": "params",
+					"required": [
+						"household"
+					],
+					"properties": {
+						"limit": {
+							"type": "integer",
+							"default": 50,
+							"minimum": 1,
+							"maximum": 100
+						},
+						"cursor": {
+							"type": "string"
+						},
+						"status": {
+							"type": "string",
+							"description": "Only items in this state",
+							"knownValues": [
+								"in_stock",
+								"low",
+								"depleted"
+							]
+						},
+						"household": {
+							"type": "string",
+							"description": "The household whose pantry to read. Must be the household the credential is scoped to."
+						},
+						"expiringWithinDays": {
+							"type": "integer",
+							"description": "Only items that turn within this many days",
+							"minimum": 1,
+							"maximum": 365
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"items"
+						],
+						"properties": {
+							"items": {
+								"type": "array",
+								"items": {
+									"type": "ref",
+									"ref": "io.kich.pantry.defs#pantryItemView"
+								}
+							},
+							"cursor": {
+								"type": "string",
+								"description": "Absent when there is no further page."
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "AuthRequired",
+						"description": "No bearer token, or one this endpoint does not accept."
+					},
+					{
+						"name": "HouseholdNotFound",
+						"description": "No such household, or the credential is not scoped to it. Deliberately the same error for both: a caller holding the wrong token learns nothing about which households exist."
+					},
+					{
+						"name": "InvalidCursor",
+						"description": "The cursor was not one this endpoint issued."
+					}
+				]
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreig65hfjzzzasm4sunjkandhpuiwrywj3pjfsejywdll5fqc6ojyb4",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"main": [
+			"io.kich.pantry.defs"
+		]
+	}
+}

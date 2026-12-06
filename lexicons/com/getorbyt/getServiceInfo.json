@@ -1,0 +1,242 @@
+{
+	"authority": "did:plc:2xrqztnmzlckb3xfuuukupso",
+	"schema": {
+		"lexicon": 1,
+		"id": "com.getorbyt.getServiceInfo",
+		"defs": {
+			"main": {
+				"type": "query",
+				"description": "What this deployment of the Orbyt service can currently do, for clients that cannot be upgraded in step with it. Clients feature-detect against `capabilities` rather than comparing version numbers: only one version of this service is ever live, while many client builds run for months. Every field is optional and the whole call is optional — a client that cannot reach it, or reads an older service that does not serve it, must behave exactly as it did before. Unauthenticated.",
+				"parameters": {
+					"type": "params",
+					"properties": {
+						"version": {
+							"type": "string",
+							"description": "The asking client's own version, as a semantic version. Lets the service aim `config` values at particular builds, for example to turn something off only in the builds that have a bug. Absent or unreadable is answered as if no build were targeted.",
+							"maxLength": 32
+						},
+						"platform": {
+							"type": "string",
+							"description": "Which client is asking, so version advice can be answered for it. An unknown or absent platform is answered without version advice rather than refused.",
+							"knownValues": [
+								"ios",
+								"web"
+							]
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"capabilities"
+						],
+						"properties": {
+							"config": {
+								"type": "ref",
+								"description": "Values the client reads instead of building them in, so they can change without a release. Absent from an older service; a client that finds it absent, or a key missing from it, keeps its built-in default.",
+								"ref": "#config"
+							},
+							"notices": {
+								"type": "array",
+								"description": "Messages for the viewer, such as a degraded subsystem or a scheduled maintenance window.",
+								"items": {
+									"type": "ref",
+									"ref": "#notice"
+								},
+								"maxLength": 8
+							},
+							"providers": {
+								"type": "ref",
+								"description": "Which external services this deployment is attached to, so a client can aim `atproto-proxy` at them without a release. Absent from an older service; a client that finds it absent keeps its built-in defaults.",
+								"ref": "#providers"
+							},
+							"capabilities": {
+								"type": "array",
+								"description": "Behaviours this deployment supports, as opaque identifiers a client tests for membership of. Deliberately not `knownValues`: the whole point is that a client meets identifiers it has never heard of and ignores them. Removing one is how a feature is turned off in already-installed clients.",
+								"items": {
+									"type": "string",
+									"maxLength": 64
+								},
+								"maxLength": 128
+							},
+							"releaseNotes": {
+								"type": "ref",
+								"description": "What is new in the asking client's own version, for the sheet a client shows once on its first launch after an update. Present only when the request names a platform and a readable version this service has notes for. Absent from an older service; a client that finds it absent shows nothing.",
+								"ref": "#releaseNotes"
+							},
+							"minimumClient": {
+								"type": "string",
+								"description": "The oldest client version this service still answers correctly for the requested platform, as a semantic version. Advisory: this service does not refuse older clients, it tells them. A client below it should prompt for an update.",
+								"maxLength": 32
+							},
+							"recommendedClient": {
+								"type": "string",
+								"description": "The newest released client version for the requested platform, so a client can offer a soft update prompt without a separate service.",
+								"maxLength": 32
+							}
+						}
+					}
+				}
+			},
+			"config": {
+				"type": "object",
+				"description": "Client settings decided by the service. Every value is optional for the client: it keeps a built-in default for each key it reads and ignores keys it does not know.",
+				"required": [
+					"values"
+				],
+				"properties": {
+					"values": {
+						"type": "array",
+						"description": "Already filtered to the requesting platform and version.",
+						"items": {
+							"type": "ref",
+							"ref": "#configValue"
+						},
+						"maxLength": 64
+					}
+				}
+			},
+			"notice": {
+				"type": "object",
+				"description": "One operator message. `id` is stable so a client can remember that this viewer has already dismissed it.",
+				"required": [
+					"id",
+					"message"
+				],
+				"properties": {
+					"id": {
+						"type": "string",
+						"maxLength": 64
+					},
+					"url": {
+						"type": "string",
+						"format": "uri"
+					},
+					"message": {
+						"type": "string",
+						"maxLength": 1000
+					},
+					"severity": {
+						"type": "string",
+						"description": "Absent means info. A severity this client does not recognise must be presented as info rather than dropped or treated as blocking.",
+						"knownValues": [
+							"info",
+							"warning",
+							"blocking"
+						]
+					}
+				}
+			},
+			"providers": {
+				"type": "object",
+				"description": "Service identities only, never operational endpoints. Each service field is absent when this deployment has none; for `appView` that means standard social reads are unavailable and the client should not attempt them.",
+				"required": [
+					"network"
+				],
+				"properties": {
+					"chat": {
+						"type": "string",
+						"description": "Service DID with fragment for chat.",
+						"maxLength": 256
+					},
+					"appView": {
+						"type": "string",
+						"description": "Service DID with fragment answering `app.bsky.*` reads, e.g. `did:web:api.bsky.app#bsky_appview`.",
+						"maxLength": 256
+					},
+					"network": {
+						"type": "string",
+						"description": "A stable label for the connected network, such as `bluesky`.",
+						"maxLength": 32
+					},
+					"discoveryFeed": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "The feed generator behind Your Mix."
+					},
+					"discoveryFeedService": {
+						"type": "string",
+						"description": "Service DID with fragment for `discoveryFeed`.",
+						"maxLength": 256
+					}
+				}
+			},
+			"configValue": {
+				"type": "object",
+				"description": "One setting. Values are strings so new keys need no schema change; the client parses each key it reads and falls back to its default when the value does not parse.",
+				"required": [
+					"key",
+					"value"
+				],
+				"properties": {
+					"key": {
+						"type": "string",
+						"maxLength": 64
+					},
+					"value": {
+						"type": "string",
+						"maxLength": 256
+					}
+				}
+			},
+			"releaseNote": {
+				"type": "object",
+				"description": "One new thing: a short name and a sentence or two about it.",
+				"required": [
+					"title"
+				],
+				"properties": {
+					"title": {
+						"type": "string",
+						"maxLength": 100
+					},
+					"detail": {
+						"type": "string",
+						"maxLength": 500
+					}
+				}
+			},
+			"releaseNotes": {
+				"type": "object",
+				"description": "Notes for one released client version. Written by people for people, in the service so they can be written or corrected without a release.",
+				"required": [
+					"version",
+					"items"
+				],
+				"properties": {
+					"items": {
+						"type": "array",
+						"description": "What is new, most important first.",
+						"items": {
+							"type": "ref",
+							"ref": "#releaseNote"
+						},
+						"minLength": 1,
+						"maxLength": 8
+					},
+					"version": {
+						"type": "string",
+						"description": "The version these notes describe, as a semantic version. A client shows them only when it is its own version.",
+						"maxLength": 32
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreibzhtg4fewppxj5ssze2zzxj75wrbe436epaiimotec23fpliulqa",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"main": [],
+		"config": [],
+		"notice": [],
+		"providers": [],
+		"configValue": [],
+		"releaseNote": [],
+		"releaseNotes": []
+	}
+}

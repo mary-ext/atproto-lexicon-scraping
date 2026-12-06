@@ -1,0 +1,160 @@
+{
+	"authority": "did:plc:yqsg7znbbhfmj3a2nrpnaerk",
+	"schema": {
+		"lexicon": 1,
+		"id": "dev.knotless.getBlame",
+		"description": "Who last changed each line of a file at a revision.",
+		"defs": {
+			"hunk": {
+				"type": "object",
+				"description": "A run of lines one commit last changed.",
+				"required": [
+					"sha",
+					"start",
+					"count"
+				],
+				"properties": {
+					"sha": {
+						"type": "string",
+						"description": "The commit, in hex: one of `commits`."
+					},
+					"count": {
+						"type": "integer",
+						"description": "How many lines it runs for.",
+						"minimum": 1
+					},
+					"start": {
+						"type": "integer",
+						"description": "The run's first line, counted from 1.",
+						"minimum": 1
+					},
+					"previous": {
+						"type": "ref",
+						"ref": "#previous"
+					}
+				}
+			},
+			"main": {
+				"type": "query",
+				"description": "Who last changed each line of a text file at a revision, as git blame finds it: the file's text, the ranges its highlighting paints, its lines in runs from the same commit, and each of those commits once. A binary file, or one over 256 KiB, is refused. No authentication needed; asked as an account, with a service token or the pages' session cookie, a private repository it is a member of is read too, and the answer is that account's alone.",
+				"parameters": {
+					"type": "params",
+					"required": [
+						"repo"
+					],
+					"properties": {
+						"ref": {
+							"type": "string",
+							"description": "A branch, a tag or a commit, which may run on into the path, as dev.knotless.getFile takes it; the default branch if absent.",
+							"maxLength": 1024
+						},
+						"path": {
+							"type": "string",
+							"description": "A file in the tree, from its root.",
+							"maxLength": 4096
+						},
+						"repo": {
+							"type": "string",
+							"format": "at-uri",
+							"description": "The repository's dev.knotless.repo record, as dev.knotless.getFile takes it."
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"ref",
+							"path",
+							"lines",
+							"text",
+							"ranges",
+							"hunks",
+							"commits"
+						],
+						"properties": {
+							"ref": {
+								"type": "string",
+								"description": "The ref or commit shown, as `ref` named it, less any path."
+							},
+							"path": {
+								"type": "string",
+								"description": "The file, from the root."
+							},
+							"text": {
+								"type": "string",
+								"description": "The file's text."
+							},
+							"hunks": {
+								"type": "array",
+								"description": "Its lines in runs, each last changed by one commit, from the first line on.",
+								"items": {
+									"type": "ref",
+									"ref": "#hunk"
+								}
+							},
+							"lines": {
+								"type": "integer",
+								"description": "How many lines the text has.",
+								"minimum": 1
+							},
+							"ranges": {
+								"type": "string",
+								"description": "The ranges its highlighting paints, encoded as the pages read them, as dev.knotless.getFile has them."
+							},
+							"commits": {
+								"type": "array",
+								"description": "Each commit a run names, once.",
+								"items": {
+									"type": "ref",
+									"ref": "dev.knotless.defs#commitView"
+								}
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "NotFound",
+						"description": "No such repository, revision or file."
+					},
+					{
+						"name": "InvalidRequest",
+						"description": "The file is binary, or too large to blame."
+					}
+				]
+			},
+			"previous": {
+				"type": "object",
+				"description": "Where blame goes on before the run's commit: its parent, and the file's path there. Absent where the commit made the file.",
+				"required": [
+					"sha",
+					"path"
+				],
+				"properties": {
+					"sha": {
+						"type": "string",
+						"description": "The commit's parent, in hex."
+					},
+					"path": {
+						"type": "string",
+						"description": "The file's path in that parent, from the root."
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreigafu65vmau2pqt7lpwzoe6gspunphyao6obfz2cpe4juv4x5iqy4",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"hunk": [],
+		"main": [
+			"dev.knotless.defs"
+		],
+		"previous": []
+	}
+}

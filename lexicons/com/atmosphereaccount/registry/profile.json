@@ -1,0 +1,212 @@
+{
+	"authority": "did:plc:ab7uvkn4kyf7l7prl26pz4r2",
+	"schema": {
+		"lexicon": 1,
+		"id": "com.atmosphereaccount.registry.profile",
+		"defs": {
+			"main": {
+				"type": "record",
+				"description": "A user or project profile in the Atmosphere registry. Created by the account owner on their PDS; one record per account. Reviews, ratings, moderation, and other social data live in sibling com.atmosphereaccount.registry.* records.",
+				"key": "literal:self",
+				"record": {
+					"type": "object",
+					"required": [
+						"name",
+						"createdAt"
+					],
+					"properties": {
+						"icon": {
+							"type": "blob",
+							"description": "Optional vector icon (SVG) intended for developers building badges, app showcases, sign-in flows, etc. Not displayed on the public Explore profile. Sanitised on upload (script tags, event handlers, foreignObject and javascript:/data: hrefs are stripped).",
+							"accept": [
+								"image/svg+xml"
+							],
+							"maxSize": 200000
+						},
+						"name": {
+							"type": "string",
+							"description": "Display name for the user or project.",
+							"minLength": 1,
+							"maxLength": 60,
+							"maxGraphemes": 60
+						},
+						"links": {
+							"type": "array",
+							"description": "Outbound buttons shown on the public profile after the Web / iOS / Android app links. Atmosphere links (kind = bsky / tangled / supper) derive their URL from the project's current handle by default; a `url` override is allowed for tangled / supper when the canonical destination differs from the handle. Custom link kinds (kind = website / other) always carry their `url`; new records no longer emit website entries.",
+							"items": {
+								"type": "ref",
+								"ref": "#linkEntry"
+							},
+							"maxLength": 12
+						},
+						"avatar": {
+							"type": "blob",
+							"description": "Project icon. Recommended 512x512 square.",
+							"accept": [
+								"image/png",
+								"image/jpeg",
+								"image/webp"
+							],
+							"maxSize": 1000000
+						},
+						"banner": {
+							"type": "blob",
+							"description": "Optional project banner image. Rendered at the top of the project page and used as the OpenGraph / Twitter card preview when the page is shared. Recommended 1200x630 (1.91:1 OG ratio).",
+							"accept": [
+								"image/png",
+								"image/jpeg",
+								"image/webp"
+							],
+							"maxSize": 3000000
+						},
+						"iconBw": {
+							"type": "blob",
+							"description": "Optional black & white companion to `icon`. Same audience and sanitisation rules — published alongside the color mark for monochrome contexts (light/dark badges, sign-in chrome, print).",
+							"accept": [
+								"image/svg+xml"
+							],
+							"maxSize": 200000
+						},
+						"iosLink": {
+							"type": "string",
+							"format": "uri",
+							"description": "Optional App Store URL for projects with an iOS app. Rendered as an iOS button on the public profile when present.",
+							"maxLength": 512
+						},
+						"mainLink": {
+							"type": "string",
+							"format": "uri",
+							"description": "Primary web destination for the project (the actual web app, service, or website). Rendered as the Web button inside the public profile card when present. Optional when an iOS or Android destination is provided.",
+							"maxLength": 512
+						},
+						"createdAt": {
+							"type": "string",
+							"format": "datetime",
+							"maxLength": 64
+						},
+						"categories": {
+							"type": "array",
+							"description": "All categories that apply to the project. A project can be both an app and an account provider, etc. The first item is treated as the primary category for sort/grouping. New values can be added to knownValues over time without breaking existing records.",
+							"items": {
+								"type": "string",
+								"maxLength": 32,
+								"knownValues": [
+									"app",
+									"accountProvider",
+									"moderator",
+									"infrastructure",
+									"developerTool"
+								]
+							},
+							"minLength": 1,
+							"maxLength": 4
+						},
+						"androidLink": {
+							"type": "string",
+							"format": "uri",
+							"description": "Optional Google Play or Android distribution URL for projects with an Android app. Rendered as an Android button on the public profile when present.",
+							"maxLength": 512
+						},
+						"description": {
+							"type": "string",
+							"description": "Optional short description for a project or bio for a user profile.",
+							"maxLength": 500,
+							"maxGraphemes": 500
+						},
+						"profileType": {
+							"type": "string",
+							"description": "Distinguishes project profiles from user profiles. Omitted means project for backwards compatibility with existing records.",
+							"maxLength": 16,
+							"knownValues": [
+								"project",
+								"user"
+							]
+						},
+						"screenshots": {
+							"type": "array",
+							"description": "Optional screenshots for the project. Up to 4 PNG, JPEG, or WebP images.",
+							"items": {
+								"type": "ref",
+								"ref": "#screenshotEntry"
+							},
+							"maxLength": 4
+						},
+						"subcategories": {
+							"type": "array",
+							"description": "Open-ended subcategory tags. For apps: microblog, photo, video, blogging, music, events, clients, tools, social, reading, productivity, research, science, reviews, gaming, community, food, location, liveStreaming, niche, content, art.",
+							"items": {
+								"type": "string",
+								"maxLength": 32
+							},
+							"maxLength": 10
+						}
+					}
+				}
+			},
+			"linkEntry": {
+				"type": "object",
+				"required": [
+					"kind"
+				],
+				"properties": {
+					"url": {
+						"type": "string",
+						"format": "uri",
+						"description": "Optional for atmosphere kinds (bsky derives URL from clientId+handle; tangled/supper default to the canonical handle URL but accept an override). Required for `website` and `other`.",
+						"maxLength": 512
+					},
+					"kind": {
+						"type": "string",
+						"description": "Link kind. Drives the icon/label and how `url` / `clientId` are resolved at render time. New atmosphere services can be added to knownValues without breaking older records.",
+						"maxLength": 32,
+						"knownValues": [
+							"bsky",
+							"tangled",
+							"supper",
+							"website",
+							"other"
+						]
+					},
+					"label": {
+						"type": "string",
+						"description": "Required when kind=\"other\". Used as the visible button title for custom links.",
+						"maxLength": 64
+					},
+					"clientId": {
+						"type": "string",
+						"description": "Required when kind=\"bsky\". Picks which Bluesky-compatible web client should host the link (bluesky, blacksky, deer, …).",
+						"maxLength": 64
+					}
+				}
+			},
+			"screenshotEntry": {
+				"type": "object",
+				"required": [
+					"image"
+				],
+				"properties": {
+					"image": {
+						"type": "blob",
+						"description": "Screenshot image. Up to 5MB.",
+						"accept": [
+							"image/png",
+							"image/jpeg",
+							"image/webp"
+						],
+						"maxSize": 5000000
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreibtgmip7drdnoewu22pmgirrgoti3ncdwei3mey4qqm4kv6wlhs7i",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"main": [],
+		"linkEntry": [],
+		"screenshotEntry": []
+	}
+}

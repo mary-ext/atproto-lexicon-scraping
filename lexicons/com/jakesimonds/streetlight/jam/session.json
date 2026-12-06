@@ -1,0 +1,196 @@
+{
+	"authority": "did:plc:aurnkk6uy6axy66uqaq6dqy6",
+	"schema": {
+		"lexicon": 1,
+		"id": "com.jakesimonds.streetlight.jam.session",
+		"description": "One jam captured at the piano: the room audio, the MIDI Jake actually played, and a rough machine transcript of whatever he sang over it. Written by the viewer's POST /api/jam-session (local-viewer/server.mjs) through mintRecord, one row appended per save to nodes/jam-capture/sessions.jsonl, read back by GET /api/jam-sessions and rendered by the jam-capture node page. THE SPLIT BETWEEN ROW AND BLOB: everything in this record is text and numbers and lives in git; the audio itself is a webm blob under nodes/jam-capture/sessions/<id>/audio.webm, which is gitignored and referenced by the `audio` path field. That split is the whole reason this store is browsable — before 2026-08-15 a jam was a per-session session.json sitting beside its audio inside an ignored directory, carrying no $type, so the lexicon scan read three separate orphan stores and could show a count and nothing else. SCALING CAVEAT, stated rather than discovered: `noteEvents` is the raw MIDI stream and runs ~1000 entries for a four-minute jam, so a row is tens of KB and a browse page fetches them 60 at a time. At a few dozen jams that is fine; if the library ever reaches hundreds, the fix is to move noteEvents beside the audio as a sibling blob and leave the derived `chords`/`cheat` in the row, NOT to start truncating a record that says it holds everything. Kept whole for now because chords and cheat are both derived from noteEvents and dropping it would make them unre-derivable.",
+		"defs": {
+			"seg": {
+				"type": "object",
+				"description": "One finalized run of recognized speech.",
+				"required": [
+					"t",
+					"text"
+				],
+				"properties": {
+					"t": {
+						"type": "integer",
+						"description": "Milliseconds from the start of the recording to when the segment was finalized — which trails the words themselves by however long the recognizer took to commit them."
+					},
+					"text": {
+						"type": "string",
+						"description": "The recognized words, trimmed. Interim results are never stored; only what the recognizer marked final."
+					}
+				}
+			},
+			"main": {
+				"type": "record",
+				"description": "One saved jam. Immutable once written — there is no edit path, only save and delete.",
+				"key": "any",
+				"record": {
+					"type": "object",
+					"required": [
+						"id",
+						"title",
+						"createdAt",
+						"durationMs",
+						"audio"
+					],
+					"properties": {
+						"id": {
+							"type": "string",
+							"description": "The jam's id and its directory name under sessions/: \"jam-\" + the save time in base 36 + a short random tail, so ids sort chronologically as plain strings. Minted server-side; the browser never picks one.",
+							"maxLength": 64
+						},
+						"audio": {
+							"type": "string",
+							"description": "Repo-relative path to the recording, always nodes/jam-capture/sessions/<id>/audio.webm. The file is GITIGNORED, so this path can point at nothing on a fresh clone — the page renders such a row with its text intact and no player rather than hiding it.",
+							"maxLength": 300
+						},
+						"cheat": {
+							"type": "array",
+							"description": "The cheat sheet: each distinct chord name once, in order of first appearance, with how many times it recurred. The shape a person actually wants when reopening a jam — the chord changes, without the timeline.",
+							"items": {
+								"type": "ref",
+								"ref": "#cheatRow"
+							}
+						},
+						"title": {
+							"type": "string",
+							"description": "What Jake typed into the name box when he saved. Free text, and \"untitled jam\" when he saved without typing — which is what all three of the original 2026-08-12 jams did, so an untitled row is normal and not a defect.",
+							"maxLength": 200
+						},
+						"chords": {
+							"type": "array",
+							"description": "Notes struck within 180ms of each other, clustered and named. Derived at STOP by the page, then frozen into the row: re-deriving on read would let a change to the naming table silently rewrite what Jake played last month.",
+							"items": {
+								"type": "ref",
+								"ref": "#chord"
+							}
+						},
+						"createdAt": {
+							"type": "string",
+							"format": "datetime",
+							"description": "When the jam was SAVED, not when recording started — the two differ by however long the name box sat open. ISO-8601. The three migrated rows carry the save-time epoch the old server.mjs stored as a number, converted; nothing else was reconstructible.",
+							"maxLength": 64
+						},
+						"durationMs": {
+							"type": "integer",
+							"description": "How long the recording ran, measured by the page's own clock (performance.now deltas), not read back off the audio file. A jam whose audio failed to flush would still carry a duration here.",
+							"minimum": 0
+						},
+						"noteEvents": {
+							"type": "array",
+							"description": "Every MIDI note struck during the jam, in the order they were released. Raw capture — `chords` and `cheat` are both derived from this array and nothing else.",
+							"items": {
+								"type": "ref",
+								"ref": "#noteEvent"
+							}
+						},
+						"transcript": {
+							"type": "string",
+							"description": "The rough lyrics: every final Web Speech segment joined with spaces. Machine transcription of singing, so it is wrong often and interestingly — it is kept as a SEARCH INDEX for finding a jam again (\"where was that one about the tractor\"), never as a record of what was sung. Empty when the browser had no speech recognition or the mic caught nothing."
+						},
+						"transcriptSegs": {
+							"type": "array",
+							"description": "The same transcript, still cut into the segments the recognizer emitted, each stamped with its offset into the jam. This is what makes the words seekable against the audio; the joined `transcript` above is the flattening of it.",
+							"items": {
+								"type": "ref",
+								"ref": "#seg"
+							}
+						}
+					}
+				}
+			},
+			"chord": {
+				"type": "object",
+				"description": "A cluster of notes struck together, with a best-effort name.",
+				"required": [
+					"t",
+					"name",
+					"notes"
+				],
+				"properties": {
+					"t": {
+						"type": "integer",
+						"description": "Milliseconds from the start of the recording to the first note of the cluster."
+					},
+					"name": {
+						"type": "string",
+						"description": "The named chord — \"F\", \"Gm7\", \"Bm/D\". When no template matches, this falls back to the bare pitch classes joined by spaces (\"C E F G\"), which is the honest answer for a cluster that is not a chord; those appear in real rows and are not errors.",
+						"maxLength": 64
+					},
+					"notes": {
+						"type": "array",
+						"description": "The MIDI note numbers in the cluster, as struck — inversions preserved, so the voicing survives even though the name flattens it.",
+						"items": {
+							"type": "integer"
+						}
+					}
+				}
+			},
+			"cheatRow": {
+				"type": "object",
+				"description": "One distinct chord in the jam, counted.",
+				"required": [
+					"name",
+					"count",
+					"firstT"
+				],
+				"properties": {
+					"name": {
+						"type": "string",
+						"description": "The chord name, matching a `chords[].name`.",
+						"maxLength": 64
+					},
+					"count": {
+						"type": "integer",
+						"description": "How many clusters in the jam carried this name.",
+						"minimum": 1
+					},
+					"firstT": {
+						"type": "integer",
+						"description": "Milliseconds to its first appearance — the sort key for the sheet, so the list reads in playing order rather than by frequency."
+					}
+				}
+			},
+			"noteEvent": {
+				"type": "object",
+				"description": "One key, from press to release.",
+				"required": [
+					"note",
+					"on",
+					"off"
+				],
+				"properties": {
+					"on": {
+						"type": "integer",
+						"description": "Milliseconds from the start of the recording to key-down, rounded. Notes still held when STOP is pressed are flushed with `off` set to the stop time, so a held final chord is captured rather than dropped."
+					},
+					"off": {
+						"type": "integer",
+						"description": "Milliseconds from the start of the recording to key-up, rounded."
+					},
+					"note": {
+						"type": "integer",
+						"description": "MIDI note number, 0-127. Middle C is 60.",
+						"minimum": 0,
+						"maximum": 127
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreicqtxr7ov64p7mmovh7lhb2ltebkffuu76m4s6wzjtbvscf5u52ee",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"seg": [],
+		"main": [],
+		"chord": [],
+		"cheatRow": [],
+		"noteEvent": []
+	}
+}

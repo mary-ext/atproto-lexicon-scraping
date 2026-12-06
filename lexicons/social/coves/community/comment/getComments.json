@@ -1,10 +1,108 @@
 {
 	"authority": "did:web:coves.social",
 	"schema": {
+		"lexicon": 1,
 		"id": "social.coves.community.comment.getComments",
 		"defs": {
 			"main": {
 				"type": "query",
+				"description": "Get comments for a post with threading and sorting support. Supports hot/top/new sorting, configurable nesting depth, and pagination.",
+				"parameters": {
+					"type": "params",
+					"required": [
+						"post"
+					],
+					"properties": {
+						"feed": {
+							"type": "string",
+							"format": "at-uri",
+							"description": "AT-URI of the comment feed generator (kind comments, thread scope) that orders the thread, such as the instance's comments-hot, comments-top or comments-new. Takes precedence over sort. When neither is given, the instance's comments-hot is used."
+						},
+						"post": {
+							"type": "string",
+							"format": "at-uri",
+							"description": "AT-URI of the post to get comments for"
+						},
+						"sort": {
+							"type": "string",
+							"description": "Deprecated alias of feed: hot, top and new select the instance's comments-hot, comments-top and comments-new generators. Ignored when feed is given.",
+							"default": "hot",
+							"maxLength": 64,
+							"knownValues": [
+								"hot",
+								"top",
+								"new"
+							]
+						},
+						"depth": {
+							"type": "integer",
+							"description": "Maximum reply nesting depth to return. 0 returns only top-level comments.",
+							"default": 10,
+							"minimum": 0,
+							"maximum": 100
+						},
+						"limit": {
+							"type": "integer",
+							"description": "Maximum number of top-level comments to return per page",
+							"default": 50,
+							"minimum": 1,
+							"maximum": 100
+						},
+						"cursor": {
+							"type": "string",
+							"description": "Pagination cursor from previous response",
+							"maxLength": 500
+						},
+						"timeframe": {
+							"type": "string",
+							"description": "Timeframe the top level is ranked within. Accepted only when the resolved feed is comments-top; any other feed rejects it as InvalidRequest. Unset means all time.",
+							"maxLength": 64,
+							"knownValues": [
+								"hour",
+								"day",
+								"week",
+								"month",
+								"year",
+								"all"
+							]
+						},
+						"parentRkey": {
+							"type": "string",
+							"format": "record-key",
+							"description": "Record key of a comment within the post. When provided, the response contains only the subtree rooted at that comment: the comment itself as the sole top-level entry, with its descendants nested beneath it. depth is relative to this comment (0 returns only the comment itself), and limit/cursor paginate its direct replies."
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"comments",
+							"post"
+						],
+						"properties": {
+							"post": {
+								"type": "ref",
+								"description": "The post these comments belong to",
+								"ref": "social.coves.community.post.defs#postView"
+							},
+							"cursor": {
+								"type": "string",
+								"description": "Pagination cursor for fetching next page of top-level comments",
+								"maxLength": 500
+							},
+							"comments": {
+								"type": "array",
+								"description": "Top-level comments with nested replies up to requested depth",
+								"items": {
+									"type": "ref",
+									"ref": "social.coves.community.comment.defs#threadViewComment"
+								}
+							}
+						}
+					}
+				},
 				"errors": [
 					{
 						"name": "NotFound",
@@ -26,110 +124,13 @@
 						"name": "UnsupportedFeedScope",
 						"description": "The feed is not a comment feed for threads"
 					}
-				],
-				"output": {
-					"schema": {
-						"type": "object",
-						"required": [
-							"comments",
-							"post"
-						],
-						"properties": {
-							"post": {
-								"ref": "social.coves.community.post.defs#postView",
-								"type": "ref",
-								"description": "The post these comments belong to"
-							},
-							"cursor": {
-								"type": "string",
-								"maxLength": 500,
-								"description": "Pagination cursor for fetching next page of top-level comments"
-							},
-							"comments": {
-								"type": "array",
-								"items": {
-									"ref": "social.coves.community.comment.defs#threadViewComment",
-									"type": "ref"
-								},
-								"description": "Top-level comments with nested replies up to requested depth"
-							}
-						}
-					},
-					"encoding": "application/json"
-				},
-				"parameters": {
-					"type": "params",
-					"required": [
-						"post"
-					],
-					"properties": {
-						"feed": {
-							"type": "string",
-							"format": "at-uri",
-							"description": "AT-URI of the comment feed generator (kind comments, thread scope) that orders the thread, such as the instance's comments-hot, comments-top or comments-new. Takes precedence over sort. When neither is given, the instance's comments-hot is used."
-						},
-						"post": {
-							"type": "string",
-							"format": "at-uri",
-							"description": "AT-URI of the post to get comments for"
-						},
-						"sort": {
-							"type": "string",
-							"default": "hot",
-							"maxLength": 64,
-							"description": "Deprecated alias of feed: hot, top and new select the instance's comments-hot, comments-top and comments-new generators. Ignored when feed is given.",
-							"knownValues": [
-								"hot",
-								"top",
-								"new"
-							]
-						},
-						"depth": {
-							"type": "integer",
-							"default": 10,
-							"maximum": 100,
-							"minimum": 0,
-							"description": "Maximum reply nesting depth to return. 0 returns only top-level comments."
-						},
-						"limit": {
-							"type": "integer",
-							"default": 50,
-							"maximum": 100,
-							"minimum": 1,
-							"description": "Maximum number of top-level comments to return per page"
-						},
-						"cursor": {
-							"type": "string",
-							"maxLength": 500,
-							"description": "Pagination cursor from previous response"
-						},
-						"timeframe": {
-							"type": "string",
-							"maxLength": 64,
-							"description": "Timeframe the top level is ranked within. Accepted only when the resolved feed is comments-top; any other feed rejects it as InvalidRequest. Unset means all time.",
-							"knownValues": [
-								"hour",
-								"day",
-								"week",
-								"month",
-								"year",
-								"all"
-							]
-						},
-						"parentRkey": {
-							"type": "string",
-							"format": "record-key",
-							"description": "Record key of a comment within the post. When provided, the response contains only the subtree rooted at that comment: the comment itself as the sole top-level entry, with its descendants nested beneath it. depth is relative to this comment (0 returns only the comment itself), and limit/cursor paginate its direct replies."
-						}
-					}
-				},
-				"description": "Get comments for a post with threading and sorting support. Supports hot/top/new sorting, configurable nesting depth, and pagination."
+				]
 			}
 		},
-		"$type": "com.atproto.lexicon.schema",
-		"lexicon": 1
+		"$type": "com.atproto.lexicon.schema"
 	},
 	"meta": {
+		"cid": "bafyreierl3xcb4x6ywnjilvfjmhsczei6lw4mu5mmle63oxcqy2x3s7cuq",
 		"indexedAt": 1795411392663
 	},
 	"references": {

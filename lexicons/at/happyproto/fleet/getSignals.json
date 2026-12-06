@@ -1,0 +1,145 @@
+{
+	"authority": "did:plc:mo7vq4jbioxwafy5zkcc3eux",
+	"schema": {
+		"lexicon": 1,
+		"id": "at.happyproto.fleet.getSignals",
+		"defs": {
+			"main": {
+				"type": "query",
+				"description": "Fleet-wide failure signals, derived from each instance's most recent snapshot. Admin only.",
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"instances",
+							"signals",
+							"quiet"
+						],
+						"properties": {
+							"quiet": {
+								"type": "array",
+								"description": "Instances whose most recent snapshot is older than the quiet threshold.",
+								"items": {
+									"type": "ref",
+									"ref": "#quietInstance"
+								}
+							},
+							"signals": {
+								"type": "array",
+								"items": {
+									"type": "ref",
+									"ref": "#signal"
+								}
+							},
+							"instances": {
+								"type": "ref",
+								"description": "Instances by recency. Previously a single integer counting every instance that ever reported, which overstated a fleet whose members had died.",
+								"ref": "#instanceCounts"
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "AuthRequired",
+						"description": "This endpoint requires an authenticated caller."
+					},
+					{
+						"name": "Forbidden",
+						"description": "The caller is not a HappyProto admin."
+					},
+					{
+						"name": "Upstream",
+						"description": "The telemetry store could not be queried."
+					}
+				]
+			},
+			"signal": {
+				"type": "object",
+				"required": [
+					"key",
+					"label",
+					"instances"
+				],
+				"properties": {
+					"key": {
+						"type": "string"
+					},
+					"label": {
+						"type": "string"
+					},
+					"total": {
+						"type": "integer",
+						"description": "Sum across the fleet."
+					},
+					"severity": {
+						"type": "string",
+						"knownValues": [
+							"warn",
+							"info"
+						]
+					},
+					"instances": {
+						"type": "integer",
+						"description": "How many instances reported this at least once."
+					}
+				}
+			},
+			"quietInstance": {
+				"type": "object",
+				"required": [
+					"instanceId",
+					"lastSeen"
+				],
+				"properties": {
+					"lastSeen": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"instanceId": {
+						"type": "string"
+					}
+				}
+			},
+			"instanceCounts": {
+				"type": "object",
+				"required": [
+					"active",
+					"quiet",
+					"dormant",
+					"total"
+				],
+				"properties": {
+					"quiet": {
+						"type": "integer",
+						"description": "48 hours to 90 days — plus any manual-mode instance, at any age."
+					},
+					"total": {
+						"type": "integer",
+						"description": "Every instance with at least one snapshot."
+					},
+					"active": {
+						"type": "integer",
+						"description": "Reported within 48 hours."
+					},
+					"dormant": {
+						"type": "integer",
+						"description": "Silent over 90 days. EXCLUDES manual-mode instances: a manual instance quiet for 90 days is quiet, not dead."
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreid4qelafyfwo2zzpuodgki3gracnpsdviodmzj6aok7ine5ypdc3i",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"main": [],
+		"signal": [],
+		"quietInstance": [],
+		"instanceCounts": []
+	}
+}

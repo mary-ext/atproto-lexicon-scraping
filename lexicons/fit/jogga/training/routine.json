@@ -1,0 +1,193 @@
+{
+	"authority": "did:plc:4zpy75fr5f32lciz24feilam",
+	"schema": {
+		"lexicon": 1,
+		"id": "fit.jogga.training.routine",
+		"defs": {
+			"main": {
+				"type": "record",
+				"description": "One workout of a training plan, for example a chest day: the exercises and their targets. A fit.jogga.training.plan points to routines. Each record is public.",
+				"key": "tid",
+				"record": {
+					"type": "object",
+					"required": [
+						"name",
+						"exercises",
+						"createdAt"
+					],
+					"properties": {
+						"name": {
+							"type": "string",
+							"maxLength": 1000,
+							"maxGraphemes": 100
+						},
+						"basedOn": {
+							"type": "ref",
+							"description": "The routine of a different athlete that this record is a copy of.",
+							"ref": "com.atproto.repo.strongRef"
+						},
+						"createdAt": {
+							"type": "string",
+							"format": "datetime",
+							"description": "The time when the athlete wrote the record, in UTC with a 'Z' suffix."
+						},
+						"exercises": {
+							"type": "array",
+							"description": "The items of the workout, in sequence: one exercise (#slot), or a superset or a circuit (#group). The union is open. A reader ignores an item of a type that it does not know.",
+							"items": {
+								"type": "union",
+								"refs": [
+									"#slot",
+									"#group"
+								]
+							},
+							"minLength": 1,
+							"maxLength": 100
+						},
+						"weightUnit": {
+							"type": "string",
+							"description": "The unit of the athlete who wrote the routine. The weights are in grams. A reader can show them in this unit.",
+							"maxLength": 64,
+							"knownValues": [
+								"kg",
+								"lb"
+							]
+						},
+						"description": {
+							"type": "string",
+							"description": "What the routine is for and how to do it. A post of the routine shows it, and a copy keeps it.",
+							"maxLength": 10000,
+							"maxGraphemes": 1000
+						}
+					}
+				}
+			},
+			"slot": {
+				"type": "object",
+				"description": "One exercise of the routine, with its target. Each target field is optional.",
+				"required": [
+					"exercise",
+					"name"
+				],
+				"properties": {
+					"name": {
+						"type": "string",
+						"description": "The name of the exercise, for a reader that cannot get the exercise record.",
+						"maxLength": 1000,
+						"maxGraphemes": 100
+					},
+					"note": {
+						"type": "string",
+						"maxLength": 3000,
+						"maxGraphemes": 300
+					},
+					"reps": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"sets": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"side": {
+						"type": "ref",
+						"description": "The athlete does the sets of the slot on this side only. A slot without a side is for each side.",
+						"ref": "fit.jogga.defs#side"
+					},
+					"repsMin": {
+						"type": "integer",
+						"description": "The bottom of the rep range. The top is reps.",
+						"minimum": 0
+					},
+					"exercise": {
+						"type": "ref",
+						"description": "The fit.jogga.training.exercise record of the slot.",
+						"ref": "com.atproto.repo.strongRef"
+					},
+					"restSeconds": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"weightGrams": {
+						"type": "integer",
+						"description": "The lexicon has no maximum. The AppView sets a realistic limit.",
+						"minimum": 0
+					},
+					"distanceMeters": {
+						"type": "integer",
+						"description": "The distance of each set. A cardio exercise is one set.",
+						"minimum": 0
+					},
+					"durationSeconds": {
+						"type": "integer",
+						"description": "The time of each set. A cardio exercise is one set.",
+						"minimum": 0
+					}
+				}
+			},
+			"group": {
+				"type": "object",
+				"description": "A superset, a tri-set, a giant set or a circuit. In each round, the athlete does one set of each slot, in sequence, with no rest between the slots. Then the athlete rests, and does the next round.",
+				"required": [
+					"slots"
+				],
+				"properties": {
+					"kind": {
+						"type": "string",
+						"description": "The type that the author selected. A superset is two exercises, frequently for opposite muscles. A tri-set (three) and a giant set (four or more) are usually for one muscle. A circuit is a series of stations, usually for the full body. Without a type that it knows, a reader uses the number of slots. Two is a superset, three is a tri-set, and more is a circuit.",
+						"maxLength": 64,
+						"knownValues": [
+							"superset",
+							"tri-set",
+							"giant-set",
+							"circuit"
+						]
+					},
+					"name": {
+						"type": "string",
+						"maxLength": 640,
+						"maxGraphemes": 64
+					},
+					"slots": {
+						"type": "array",
+						"description": "The slots of one round. A slot in a group has no sets and no restSeconds. The group has them.",
+						"items": {
+							"type": "ref",
+							"ref": "#slot"
+						},
+						"minLength": 2,
+						"maxLength": 10
+					},
+					"rounds": {
+						"type": "integer",
+						"minimum": 1
+					},
+					"restSeconds": {
+						"type": "integer",
+						"description": "The rest after each round.",
+						"minimum": 0
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreiazmjgemmlmnp7hmnlweeryq3hhc2pvszq4fwajskan6x77v66fdi",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"main": [
+			"com.atproto.repo.strongRef",
+			"fit.jogga.defs"
+		],
+		"slot": [
+			"com.atproto.repo.strongRef",
+			"fit.jogga.defs"
+		],
+		"group": [
+			"com.atproto.repo.strongRef",
+			"fit.jogga.defs"
+		]
+	}
+}

@@ -1,0 +1,328 @@
+{
+	"authority": "did:plc:mo7vq4jbioxwafy5zkcc3eux",
+	"schema": {
+		"lexicon": 1,
+		"id": "at.happyproto.server.listDomains",
+		"defs": {
+			"main": {
+				"type": "query",
+				"description": "The domains of one of the caller's instances: its platform subdomain and any custom domain. Customers only.",
+				"parameters": {
+					"type": "params",
+					"required": [
+						"instanceId"
+					],
+					"properties": {
+						"instanceId": {
+							"type": "string",
+							"description": "The instance's UUID."
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"platform",
+							"domains"
+						],
+						"properties": {
+							"domains": {
+								"type": "array",
+								"description": "The custom domains, at most one today.",
+								"items": {
+									"type": "ref",
+									"ref": "#domain"
+								}
+							},
+							"platform": {
+								"type": "ref",
+								"ref": "#platformDomain"
+							},
+							"requestedPrimary": {
+								"type": "string",
+								"description": "The hostname the primary is switching to, while a switch is in flight. Absent otherwise. The primary flags keep describing the live primary until the instance has restarted onto it."
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "AuthRequired",
+						"description": "This endpoint requires an authenticated caller."
+					},
+					{
+						"name": "Forbidden",
+						"description": "The caller is not a HappyProto customer, or the provisioner refused them."
+					},
+					{
+						"name": "InvalidRequest",
+						"description": "instanceId is not a UUID."
+					},
+					{
+						"name": "NotFound",
+						"description": "No such instance or domain, or it is not the caller's. The cases are indistinguishable."
+					},
+					{
+						"name": "NotAvailable",
+						"description": "Custom domains are not switched on yet."
+					},
+					{
+						"name": "InvalidSlug",
+						"description": "Passed through from the provisioner."
+					},
+					{
+						"name": "SlugTaken",
+						"description": "Passed through from the provisioner."
+					},
+					{
+						"name": "NotEntitled",
+						"description": "Passed through from the provisioner."
+					},
+					{
+						"name": "InstanceLimit",
+						"description": "Passed through from the provisioner."
+					},
+					{
+						"name": "NoCapacity",
+						"description": "Passed through from the provisioner."
+					},
+					{
+						"name": "OperationInProgress",
+						"description": "Passed through from the provisioner: the instance is already changing, or a request with this idempotencyKey is still running."
+					},
+					{
+						"name": "AccountSuspended",
+						"description": "Passed through from the provisioner: staff have suspended the account."
+					},
+					{
+						"name": "PlanNotOffered",
+						"description": "Passed through from the provisioner: owners may not pick that plan themselves; it is available on request."
+					},
+					{
+						"name": "InvalidHostname",
+						"description": "Passed through from the provisioner."
+					},
+					{
+						"name": "PlatformHostname",
+						"description": "Passed through from the provisioner."
+					},
+					{
+						"name": "DomainExists",
+						"description": "Passed through from the provisioner."
+					},
+					{
+						"name": "DomainLimit",
+						"description": "Passed through from the provisioner."
+					},
+					{
+						"name": "TooSoon",
+						"description": "Passed through from the provisioner."
+					},
+					{
+						"name": "DomainIsPrimary",
+						"description": "Passed through from the provisioner."
+					},
+					{
+						"name": "NotVerified",
+						"description": "Passed through from the provisioner."
+					},
+					{
+						"name": "CertificateNotReady",
+						"description": "Passed through from the provisioner."
+					},
+					{
+						"name": "VersionTooOld",
+						"description": "Passed through from the provisioner."
+					},
+					{
+						"name": "Upstream",
+						"description": "The provisioner is unreachable, not configured, or answered with an error it does not explain to callers, or the job could not be started."
+					}
+				]
+			},
+			"checks": {
+				"type": "object",
+				"required": [
+					"ownership",
+					"checkedAt"
+				],
+				"properties": {
+					"pointing": {
+						"type": "string",
+						"description": "Whether the hostname resolves to the instance's host. Absent when the check didn't get that far, such as when the TXT record was missing.",
+						"knownValues": [
+							"ok",
+							"elsewhere",
+							"error"
+						]
+					},
+					"checkedAt": {
+						"type": "string",
+						"description": "When the check ran."
+					},
+					"ownership": {
+						"type": "string",
+						"description": "Whether the TXT record carries this claim's token.",
+						"knownValues": [
+							"ok",
+							"missing",
+							"error"
+						]
+					}
+				}
+			},
+			"domain": {
+				"type": "object",
+				"description": "A custom domain on one of the caller's instances.",
+				"required": [
+					"id",
+					"hostname",
+					"state",
+					"primary",
+					"records",
+					"serving",
+					"createdAt"
+				],
+				"properties": {
+					"id": {
+						"type": "string",
+						"description": "The domain's UUID."
+					},
+					"state": {
+						"type": "string",
+						"description": "pending: waiting for the DNS records. verified: proven and served. lapsed: the TXT record went missing, and HappyProto stopped serving it; it recovers if the record comes back before expiresAt.",
+						"knownValues": [
+							"pending",
+							"verified",
+							"lapsed"
+						]
+					},
+					"checks": {
+						"type": "ref",
+						"description": "The latest DNS check. Absent until the first check has run.",
+						"ref": "#checks"
+					},
+					"primary": {
+						"type": "boolean",
+						"description": "Whether this is the instance's primary domain, the one its PUBLIC_URL follows."
+					},
+					"records": {
+						"type": "array",
+						"description": "The DNS records the customer publishes: the TXT that proves ownership, then the CNAME that points the hostname at the instance.",
+						"items": {
+							"type": "ref",
+							"ref": "#record"
+						}
+					},
+					"serving": {
+						"type": "string",
+						"description": "Whether the domain actually works: off until it is verified, issuing while its certificate is ordered, live once it serves over HTTPS.",
+						"knownValues": [
+							"routing",
+							"issuing",
+							"live",
+							"failed",
+							"off"
+						]
+					},
+					"hostname": {
+						"type": "string",
+						"description": "The hostname, lowercase, internationalized names in punycode."
+					},
+					"lapsesAt": {
+						"type": "string",
+						"description": "When HappyProto stops serving the domain if its TXT record stays missing. Absent while the record is present."
+					},
+					"createdAt": {
+						"type": "string",
+						"description": "When the domain was added."
+					},
+					"expiresAt": {
+						"type": "string",
+						"description": "When a pending claim expires if it is never verified. Absent once verified."
+					},
+					"verifiedAt": {
+						"type": "string",
+						"description": "When the domain was first verified."
+					}
+				}
+			},
+			"record": {
+				"type": "object",
+				"required": [
+					"type",
+					"name",
+					"value"
+				],
+				"properties": {
+					"alt": {
+						"type": "ref",
+						"description": "For an apex name, which cannot hold a CNAME: the A record to publish instead. Absent when the instance's host has no public IPv4.",
+						"ref": "#altRecord"
+					},
+					"name": {
+						"type": "string",
+						"description": "The record's name."
+					},
+					"type": {
+						"type": "string",
+						"description": "TXT or CNAME."
+					},
+					"value": {
+						"type": "string",
+						"description": "The record's value."
+					}
+				}
+			},
+			"altRecord": {
+				"type": "object",
+				"required": [
+					"type",
+					"value"
+				],
+				"properties": {
+					"type": {
+						"type": "string",
+						"description": "A."
+					},
+					"value": {
+						"type": "string",
+						"description": "The instance host's public IPv4."
+					}
+				}
+			},
+			"platformDomain": {
+				"type": "object",
+				"required": [
+					"hostname",
+					"primary"
+				],
+				"properties": {
+					"primary": {
+						"type": "boolean",
+						"description": "Whether it is the instance's primary domain."
+					},
+					"hostname": {
+						"type": "string",
+						"description": "The instance's own <slug>.hpy.at hostname, which always serves it."
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreie57m5grseqac2se425kewp2bvnkbxtilv6vvenqs7a5r2uc3ftwm",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"main": [],
+		"checks": [],
+		"domain": [],
+		"record": [],
+		"altRecord": [],
+		"platformDomain": []
+	}
+}

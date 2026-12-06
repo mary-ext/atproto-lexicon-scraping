@@ -1,0 +1,115 @@
+{
+	"authority": "did:plc:ahyfb4aosesmcpkc34kmc6mo",
+	"schema": {
+		"lexicon": 1,
+		"id": "app.cosmosis.supercluster",
+		"defs": {
+			"main": {
+				"type": "record",
+				"description": "A derived grouping of accounts defined as a set expression (union / intersection / difference) over Clusters and/or other Superclusters. No members are stored directly; membership is evaluated at query time by resolving the expression tree. Superclusters are always permissioned: each lives inside its own dedicated Space of type `app.cosmosis.superclusterSpace`, with the Space `skey` and record `rkey` sharing the same tid. (Every leaf of an expression is ultimately a Cluster, and Clusters are always permissioned, so a public Supercluster could not be resolved by third parties.) To resolve a Supercluster, the reader must have access to the Space of every Cluster and Supercluster it references, directly or transitively.",
+				"key": "tid",
+				"record": {
+					"type": "object",
+					"required": [
+						"name",
+						"expression",
+						"createdAt"
+					],
+					"properties": {
+						"name": {
+							"type": "string",
+							"maxLength": 100
+						},
+						"createdAt": {
+							"type": "string",
+							"format": "datetime"
+						},
+						"expression": {
+							"type": "union",
+							"description": "Root node of the expression tree: a set operation over child nodes, or a single leaf reference to a Cluster or Supercluster. The union is open so new node kinds can be added later without a breaking change.",
+							"refs": [
+								"#setOperation",
+								"#clusterRef",
+								"#superclusterRef"
+							]
+						},
+						"description": {
+							"type": "string",
+							"maxLength": 300
+						}
+					}
+				}
+			},
+			"clusterRef": {
+				"type": "object",
+				"description": "A leaf node referencing a Cluster record. Resolves to the set of `subject`s of that Cluster's clusterMember records. The resolver must have access to the referenced Cluster's Space.",
+				"required": [
+					"uri"
+				],
+				"properties": {
+					"uri": {
+						"type": "string",
+						"format": "uri",
+						"description": "The space record URI of the referenced `app.cosmosis.cluster` record."
+					}
+				}
+			},
+			"setOperation": {
+				"type": "object",
+				"description": "Combines two or more expression nodes using a set operation. 'difference' expects exactly 2 operands (A minus B); deeper subtractions should be expressed with nested setOperations.",
+				"required": [
+					"op",
+					"operands"
+				],
+				"properties": {
+					"op": {
+						"type": "string",
+						"knownValues": [
+							"union",
+							"intersection",
+							"difference"
+						]
+					},
+					"operands": {
+						"type": "array",
+						"items": {
+							"type": "union",
+							"description": "A child node: a nested set operation, or a leaf reference to a Cluster or Supercluster.",
+							"refs": [
+								"#setOperation",
+								"#clusterRef",
+								"#superclusterRef"
+							]
+						},
+						"minLength": 2
+					}
+				}
+			},
+			"superclusterRef": {
+				"type": "object",
+				"description": "A leaf node referencing another Supercluster record, enabling composition. Cycle detection must be enforced at write time, and resolvers must also guard against cycles (a referenced Supercluster can be edited after this one is written).",
+				"required": [
+					"uri"
+				],
+				"properties": {
+					"uri": {
+						"type": "string",
+						"format": "uri",
+						"description": "The space record URI of the referenced `app.cosmosis.supercluster` record."
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreie3ftd7joxdrzpleg2xyijvlhr32oj5gsqa67ro7dhuxehwq727gy",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"main": [],
+		"clusterRef": [],
+		"setOperation": [],
+		"superclusterRef": []
+	}
+}

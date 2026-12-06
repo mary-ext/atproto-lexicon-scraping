@@ -1,0 +1,178 @@
+{
+	"authority": "did:plc:lcieujcfkv4jx7gehsvok3pr",
+	"schema": {
+		"lexicon": 1,
+		"id": "net.anisota.feed.template",
+		"defs": {
+			"main": {
+				"type": "record",
+				"description": "A reusable post or reply: a stock answer, a fill-in-the-blanks message, or a pointer to an existing post to quote. The composer turns a template into an ordinary app.bsky.feed.post; nothing about the template travels with the published post. Text may contain {{key}} placeholders. Keys beginning with 'their.' or 'my.', and the key 'today', are filled by the client from context (the post being replied to, the signed-in account, the date); every other key is asked for when the template is used. Facets are deliberately absent: their byte offsets would shift once placeholders are filled, so the composer detects mentions, links and tags after filling, as it does for anything typed. How often a template is used is kept on the device, so using one never rewrites this record.",
+				"key": "tid",
+				"record": {
+					"type": "object",
+					"required": [
+						"name",
+						"text",
+						"createdAt"
+					],
+					"properties": {
+						"use": {
+							"type": "string",
+							"description": "Where the composer offers the template: as a reply, on a new post, or both.",
+							"default": "any",
+							"knownValues": [
+								"any",
+								"reply",
+								"post"
+							]
+						},
+						"name": {
+							"type": "string",
+							"description": "What the template is called in the picker, e.g. 'Is there an app?'.",
+							"maxLength": 640,
+							"maxGraphemes": 64
+						},
+						"text": {
+							"type": "string",
+							"description": "The post text, with optional {{key}} placeholders. May be empty when the template only carries an embed (a quote of an existing post, say). The filled result is held to the post limit by the composer, not here.",
+							"maxLength": 3000,
+							"maxGraphemes": 300
+						},
+						"embed": {
+							"type": "union",
+							"description": "Attached to every post made from the template. A record embed is how a template points at an existing post to quote.",
+							"refs": [
+								"app.bsky.embed.record",
+								"app.bsky.embed.external",
+								"app.bsky.embed.images",
+								"app.bsky.embed.recordWithMedia"
+							]
+						},
+						"group": {
+							"type": "string",
+							"description": "Optional heading the picker files the template under, e.g. 'Questions' or 'Bug reports'.",
+							"maxLength": 640,
+							"maxGraphemes": 64
+						},
+						"langs": {
+							"type": "array",
+							"description": "Languages of the template text, when the writer set them. Clients may use them as a hint; they are not applied to posts automatically.",
+							"items": {
+								"type": "string",
+								"format": "language"
+							},
+							"maxLength": 3
+						},
+						"keywords": {
+							"type": "array",
+							"description": "Words that, when they appear in the post being replied to, make the composer suggest this template first. Matched on the client, case-insensitively.",
+							"items": {
+								"type": "string",
+								"maxLength": 64
+							},
+							"maxLength": 20
+						},
+						"shortcut": {
+							"type": "string",
+							"description": "Optional short word. Typing a slash followed by it in the composer offers this template.",
+							"maxLength": 32
+						},
+						"createdAt": {
+							"type": "string",
+							"format": "datetime",
+							"description": "Client-declared timestamp when this template was created."
+						},
+						"updatedAt": {
+							"type": "string",
+							"format": "datetime",
+							"description": "Client-declared timestamp when this template was last edited."
+						},
+						"variables": {
+							"type": "array",
+							"description": "How to ask for each placeholder. A placeholder with no entry here is still asked for, with its key as the label. Context keys ('their.*', 'my.*', 'today') need no entry; one only supplies a label for when the context is missing, as when a reply template is used on a new post.",
+							"items": {
+								"type": "ref",
+								"ref": "#variable"
+							},
+							"maxLength": 12
+						}
+					}
+				}
+			},
+			"variable": {
+				"type": "object",
+				"description": "How the composer asks for one {{key}} placeholder.",
+				"required": [
+					"key"
+				],
+				"properties": {
+					"key": {
+						"type": "string",
+						"description": "The placeholder this describes, without braces: 'idea' for {{idea}}.",
+						"maxLength": 32
+					},
+					"hint": {
+						"type": "string",
+						"description": "An example or note shown under the answer field.",
+						"maxLength": 2000,
+						"maxGraphemes": 200
+					},
+					"kind": {
+						"type": "string",
+						"description": "'text' asks for a free answer; 'choice' offers the strings in 'choices'.",
+						"default": "text",
+						"knownValues": [
+							"text",
+							"choice"
+						]
+					},
+					"label": {
+						"type": "string",
+						"description": "The question asked when the template is used, e.g. 'What did they suggest?'.",
+						"maxLength": 640,
+						"maxGraphemes": 64
+					},
+					"choices": {
+						"type": "array",
+						"description": "The options for a 'choice' placeholder. Each is inserted as written.",
+						"items": {
+							"type": "string",
+							"maxLength": 3000,
+							"maxGraphemes": 300
+						},
+						"maxLength": 12
+					},
+					"default": {
+						"type": "string",
+						"description": "Pre-filled answer, which can be changed when the template is used.",
+						"maxLength": 3000,
+						"maxGraphemes": 300
+					},
+					"optional": {
+						"type": "boolean",
+						"description": "When true the placeholder may be left blank, and it is removed from the text.",
+						"default": false
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreifdbwhlc2dd4tfhspclfzuqicaqzeyijpqvifwvxx2wvgvcrxlycq",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"main": [
+			"app.bsky.embed.defs",
+			"app.bsky.embed.external",
+			"app.bsky.embed.gallery",
+			"app.bsky.embed.images",
+			"app.bsky.embed.record",
+			"app.bsky.embed.recordWithMedia",
+			"app.bsky.embed.video",
+			"com.atproto.repo.strongRef"
+		],
+		"variable": []
+	}
+}

@@ -1,0 +1,594 @@
+{
+	"authority": "did:plc:dp7v5b5kejmmzzpwmqyf5wj6",
+	"schema": {
+		"lexicon": 1,
+		"id": "games.cavu.tier-madness.defs",
+		"defs": {
+			"item": {
+				"type": "object",
+				"description": "A card, sourced from a Wikipedia article.",
+				"required": [
+					"id",
+					"name",
+					"summary"
+				],
+				"properties": {
+					"id": {
+						"type": "string",
+						"maxLength": 300
+					},
+					"name": {
+						"type": "string",
+						"maxLength": 300
+					},
+					"extract": {
+						"type": "string",
+						"maxLength": 10000
+					},
+					"summary": {
+						"type": "string",
+						"maxLength": 1000
+					},
+					"imageUrl": {
+						"type": "string",
+						"format": "uri"
+					},
+					"sourceUrl": {
+						"type": "string",
+						"format": "uri"
+					}
+				}
+			},
+			"mine": {
+				"type": "object",
+				"description": "The viewer's own round so far (only ever sent to that player).",
+				"required": [
+					"placements"
+				],
+				"properties": {
+					"swap": {
+						"type": "array",
+						"description": "The swap, once chosen ([] = skipped).",
+						"items": {
+							"type": "string",
+							"maxLength": 300
+						},
+						"maxLength": 2
+					},
+					"double": {
+						"type": "string",
+						"maxLength": 300
+					},
+					"placements": {
+						"type": "array",
+						"description": "As placed, before any swap.",
+						"items": {
+							"type": "ref",
+							"ref": "#placement"
+						}
+					},
+					"swapChosen": {
+						"type": "boolean"
+					},
+					"doubleChosen": {
+						"type": "boolean"
+					}
+				}
+			},
+			"tier": {
+				"type": "string",
+				"knownValues": [
+					"S",
+					"A",
+					"B",
+					"C",
+					"D",
+					"F"
+				]
+			},
+			"vote": {
+				"type": "object",
+				"description": "Where one player put the item being revealed.",
+				"required": [
+					"did",
+					"tier"
+				],
+				"properties": {
+					"did": {
+						"type": "string",
+						"format": "did"
+					},
+					"tier": {
+						"type": "ref",
+						"ref": "#tier"
+					}
+				}
+			},
+			"award": {
+				"type": "object",
+				"description": "An end-of-game superlative and the bonus points it paid.",
+				"required": [
+					"id",
+					"title",
+					"blurb",
+					"winners",
+					"points"
+				],
+				"properties": {
+					"id": {
+						"type": "string",
+						"maxLength": 64
+					},
+					"blurb": {
+						"type": "string",
+						"maxLength": 300
+					},
+					"title": {
+						"type": "string",
+						"maxLength": 100
+					},
+					"points": {
+						"type": "integer",
+						"description": "Points to each winner.",
+						"minimum": 0
+					},
+					"winners": {
+						"type": "array",
+						"description": "Everyone tied for it.",
+						"items": {
+							"type": "string",
+							"format": "did"
+						}
+					}
+				}
+			},
+			"phase": {
+				"type": "string",
+				"knownValues": [
+					"lobby",
+					"vote",
+					"pickCriteria",
+					"deal",
+					"swap",
+					"double",
+					"waiting",
+					"reveal",
+					"final",
+					"scores",
+					"bonus",
+					"gameover"
+				]
+			},
+			"scale": {
+				"type": "object",
+				"description": "A rating scale, embedded rather than written as a garden.lexicon.dazzling-boarfish.rating.scale record: the same fields, minus record bookkeeping.",
+				"required": [
+					"name",
+					"code"
+				],
+				"properties": {
+					"code": {
+						"type": "union",
+						"refs": [
+							"garden.lexicon.dazzling-boarfish.rating.scale#nominal",
+							"garden.lexicon.dazzling-boarfish.rating.scale#ordinal",
+							"garden.lexicon.dazzling-boarfish.rating.scale#interval",
+							"garden.lexicon.dazzling-boarfish.rating.scale#ratio"
+						]
+					},
+					"name": {
+						"type": "string",
+						"maxLength": 256
+					},
+					"langs": {
+						"type": "array",
+						"items": {
+							"type": "string",
+							"format": "language"
+						},
+						"maxLength": 3
+					},
+					"description": {
+						"type": "string",
+						"maxLength": 1024
+					}
+				}
+			},
+			"player": {
+				"type": "object",
+				"required": [
+					"did",
+					"initials",
+					"score",
+					"progress"
+				],
+				"properties": {
+					"bot": {
+						"type": "boolean",
+						"description": "Played by the server (a Jev bot), not a person."
+					},
+					"did": {
+						"type": "string",
+						"format": "did"
+					},
+					"host": {
+						"type": "boolean"
+					},
+					"score": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"forfeit": {
+						"type": "boolean",
+						"description": "This round's moves didn't verify, so they don't count."
+					},
+					"initials": {
+						"type": "string",
+						"maxLength": 3
+					},
+					"progress": {
+						"type": "integer",
+						"description": "Moves committed this phase, for 'waiting on…' indicators.",
+						"minimum": 0
+					},
+					"connected": {
+						"type": "boolean"
+					},
+					"scoreAfter": {
+						"type": "integer",
+						"description": "While a round or the end-of-game bonus is being revealed: this player's total once it's banked, so a spectator screen can play it out on its own clock."
+					},
+					"roundPoints": {
+						"type": "integer",
+						"description": "Points from the last scored round (may be negative)."
+					}
+				}
+			},
+			"prompt": {
+				"type": "object",
+				"description": "What a rating answers, embedded rather than written as a garden.lexicon.dazzling-boarfish.rating.prompt record. Its scale is the game's.",
+				"required": [
+					"text"
+				],
+				"properties": {
+					"text": {
+						"type": "string",
+						"maxLength": 1024
+					},
+					"langs": {
+						"type": "array",
+						"items": {
+							"type": "string",
+							"format": "language"
+						},
+						"maxLength": 3
+					}
+				}
+			},
+			"reveal": {
+				"type": "object",
+				"required": [
+					"item",
+					"votes"
+				],
+				"properties": {
+					"item": {
+						"type": "ref",
+						"ref": "#item"
+					},
+					"votes": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#vote"
+						}
+					}
+				}
+			},
+			"viewer": {
+				"type": "object",
+				"required": [
+					"role"
+				],
+				"properties": {
+					"did": {
+						"type": "string",
+						"format": "did"
+					},
+					"role": {
+						"type": "string",
+						"knownValues": [
+							"host",
+							"player",
+							"spectator"
+						]
+					}
+				}
+			},
+			"rematch": {
+				"type": "object",
+				"description": "A rematch lobby for the same table.",
+				"required": [
+					"code",
+					"host"
+				],
+				"properties": {
+					"code": {
+						"type": "string",
+						"minLength": 4,
+						"maxLength": 4
+					},
+					"host": {
+						"type": "string",
+						"format": "did"
+					}
+				}
+			},
+			"gameView": {
+				"type": "object",
+				"description": "The game as one viewer may see it. Secrets (other players' moves, items not yet dealt to this viewer) are left out until revealed.",
+				"required": [
+					"game",
+					"phase",
+					"round",
+					"totalRounds",
+					"players",
+					"viewer"
+				],
+				"properties": {
+					"code": {
+						"type": "string",
+						"description": "The join code, for players and spectators (who already know it).",
+						"minLength": 4,
+						"maxLength": 4
+					},
+					"game": {
+						"type": "string",
+						"maxLength": 64
+					},
+					"hand": {
+						"type": "array",
+						"description": "Cards this viewer may see: during the deal, a player's cards so far (the next is dealt once the previous placement is committed); from the reveal on, the whole round, for everyone.",
+						"items": {
+							"type": "ref",
+							"ref": "#item"
+						}
+					},
+					"host": {
+						"type": "string",
+						"format": "did"
+					},
+					"mine": {
+						"type": "ref",
+						"ref": "#mine"
+					},
+					"group": {
+						"type": "array",
+						"description": "The group's median list (final phase).",
+						"items": {
+							"type": "ref",
+							"ref": "#placement"
+						}
+					},
+					"phase": {
+						"type": "ref",
+						"ref": "#phase"
+					},
+					"round": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"awards": {
+						"type": "array",
+						"description": "The end-of-game superlatives (bonus phase on): who won each, and the points it paid them.",
+						"items": {
+							"type": "ref",
+							"ref": "#award"
+						}
+					},
+					"ballot": {
+						"type": "array",
+						"description": "Categories to vote on (vote phase).",
+						"items": {
+							"type": "string",
+							"maxLength": 300
+						}
+					},
+					"reveal": {
+						"type": "ref",
+						"ref": "#reveal"
+					},
+					"viewer": {
+						"type": "ref",
+						"ref": "#viewer"
+					},
+					"players": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#player"
+						}
+					},
+					"rematch": {
+						"type": "ref",
+						"description": "Game over: the rematch someone started, while it still takes players.",
+						"ref": "#rematch"
+					},
+					"results": {
+						"type": "array",
+						"description": "After the reveal: how each of the viewer's cards scored.",
+						"items": {
+							"type": "ref",
+							"ref": "#cardResult"
+						}
+					},
+					"reveals": {
+						"type": "array",
+						"description": "Spectators, once a round is revealed: every item's picks at once, so a spectator screen can play the reveal on timers instead of following the host.",
+						"items": {
+							"type": "ref",
+							"ref": "#reveal"
+						}
+					},
+					"category": {
+						"type": "string",
+						"maxLength": 300
+					},
+					"criteria": {
+						"type": "string",
+						"maxLength": 300
+					},
+					"deadline": {
+						"type": "integer",
+						"description": "When the server stops waiting on stalled players (ms since epoch), if it's counting down."
+					},
+					"joinable": {
+						"type": "boolean",
+						"description": "Whether the lobby still takes players."
+					},
+					"revealIndex": {
+						"type": "integer",
+						"description": "Reveal phase: which card (in deal order) is being revealed.",
+						"minimum": 0
+					},
+					"totalRounds": {
+						"type": "integer",
+						"minimum": 1
+					},
+					"revealPoints": {
+						"type": "array",
+						"description": "Reveal phase: the viewer's points against the other players, for each card revealed so far.",
+						"items": {
+							"type": "ref",
+							"ref": "#cardPoints"
+						}
+					},
+					"criteriaPicker": {
+						"type": "string",
+						"format": "did"
+					},
+					"criteriaOptions": {
+						"type": "array",
+						"items": {
+							"type": "string",
+							"maxLength": 300
+						}
+					}
+				}
+			},
+			"placement": {
+				"type": "object",
+				"required": [
+					"item",
+					"tier"
+				],
+				"properties": {
+					"item": {
+						"type": "string",
+						"maxLength": 300
+					},
+					"tier": {
+						"type": "ref",
+						"ref": "#tier"
+					}
+				}
+			},
+			"cardPoints": {
+				"type": "object",
+				"description": "Points one card scored for the viewer against the other players.",
+				"required": [
+					"item",
+					"points"
+				],
+				"properties": {
+					"item": {
+						"type": "string",
+						"maxLength": 300
+					},
+					"points": {
+						"type": "integer"
+					}
+				}
+			},
+			"cardResult": {
+				"type": "object",
+				"description": "How one card scored for the viewer.",
+				"required": [
+					"item",
+					"yours",
+					"group",
+					"points",
+					"fromPlayers"
+				],
+				"properties": {
+					"item": {
+						"type": "string",
+						"maxLength": 300
+					},
+					"group": {
+						"type": "ref",
+						"ref": "#tier"
+					},
+					"yours": {
+						"type": "ref",
+						"ref": "#tier"
+					},
+					"points": {
+						"type": "integer"
+					},
+					"doubled": {
+						"type": "boolean"
+					},
+					"fromPlayers": {
+						"type": "integer",
+						"description": "The part of `points` scored against the other players, already counted during the reveal."
+					}
+				}
+			},
+			"gamePlayer": {
+				"type": "object",
+				"required": [
+					"did",
+					"initials"
+				],
+				"properties": {
+					"did": {
+						"type": "string",
+						"format": "did"
+					},
+					"initials": {
+						"type": "string",
+						"minLength": 3,
+						"maxLength": 3
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreihmueqql4ffij4aaarciuoyughdfw7kszaf4ddlb4my3c4qfeei2m",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"item": [],
+		"mine": [],
+		"tier": [],
+		"vote": [],
+		"award": [],
+		"phase": [],
+		"scale": [
+			"garden.lexicon.dazzling-boarfish.rating.scale"
+		],
+		"player": [],
+		"prompt": [],
+		"reveal": [],
+		"viewer": [],
+		"rematch": [],
+		"gameView": [],
+		"placement": [],
+		"cardPoints": [],
+		"cardResult": [],
+		"gamePlayer": []
+	}
+}

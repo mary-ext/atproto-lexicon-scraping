@@ -1,0 +1,313 @@
+{
+	"authority": "did:plc:uqat5a7hrbww3snbbinxgwah",
+	"schema": {
+		"lexicon": 1,
+		"id": "app.bivri.feed.defs",
+		"description": "Feed view type definitions",
+		"defs": {
+			"draftView": {
+				"type": "object",
+				"description": "Private Draft metadata visible only to the Draft's Parties. Draft bytes are deliberately excluded and use a separate authorized path.",
+				"required": [
+					"id",
+					"creatorDid",
+					"createdAt",
+					"updatedAt"
+				],
+				"properties": {
+					"id": {
+						"type": "string",
+						"description": "Bivri-owned identifier for this unpublished Draft. It is not an AT URI or record key.",
+						"maxLength": 36
+					},
+					"clientDid": {
+						"type": "string",
+						"format": "did",
+						"description": "DID of the commissioning client when this Draft is a private delivery."
+					},
+					"createdAt": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"updatedAt": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"creatorDid": {
+						"type": "string",
+						"format": "did",
+						"description": "DID of the creator who owns the Draft."
+					}
+				}
+			},
+			"mediaView": {
+				"type": "object",
+				"description": "Image as the AppView resolved it. Carries fetchable URLs in place of the record's blob reference.",
+				"required": [
+					"thumb",
+					"fullsize",
+					"alt"
+				],
+				"properties": {
+					"alt": {
+						"type": "string",
+						"description": "Alternative text describing the image for members who cannot see it."
+					},
+					"thumb": {
+						"type": "string",
+						"format": "uri",
+						"description": "URL of the thumbnail-sized image."
+					},
+					"fullsize": {
+						"type": "string",
+						"format": "uri",
+						"description": "URL of the full-sized image."
+					},
+					"mimeType": {
+						"type": "string",
+						"description": "Original blob media type. GIF URLs must preserve original animation bytes."
+					},
+					"aspectRatio": {
+						"type": "ref",
+						"ref": "app.bivri.feed.defs#aspectRatio"
+					}
+				}
+			},
+			"aiDetection": {
+				"type": "object",
+				"required": [
+					"provider",
+					"model",
+					"score",
+					"scope"
+				],
+				"properties": {
+					"model": {
+						"type": "string",
+						"const": "genai"
+					},
+					"scope": {
+						"type": "string",
+						"const": "original-images-max"
+					},
+					"score": {
+						"type": "integer",
+						"description": "Maximum AI-generated probability among inspected originals, in basis points. Not an authorship determination.",
+						"minimum": 0,
+						"maximum": 10000
+					},
+					"provider": {
+						"type": "string",
+						"const": "sightengine"
+					}
+				}
+			},
+			"artworkView": {
+				"type": "object",
+				"required": [
+					"uri",
+					"cid",
+					"author",
+					"title",
+					"media",
+					"createdAt"
+				],
+				"properties": {
+					"cid": {
+						"type": "string",
+						"format": "cid"
+					},
+					"uri": {
+						"type": "string",
+						"format": "at-uri"
+					},
+					"tags": {
+						"type": "array",
+						"items": {
+							"type": "string"
+						}
+					},
+					"langs": {
+						"type": "array",
+						"items": {
+							"type": "string",
+							"format": "language"
+						}
+					},
+					"media": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "app.bivri.feed.defs#mediaView"
+						}
+					},
+					"title": {
+						"type": "string"
+					},
+					"author": {
+						"type": "ref",
+						"ref": "app.bivri.actor.defs#profileViewBasic"
+					},
+					"labels": {
+						"type": "union",
+						"description": "Self-label values the author declared on the artwork record. Author metadata, not platform moderation decisions.",
+						"refs": [
+							"com.atproto.label.defs#selfLabels"
+						]
+					},
+					"viewer": {
+						"type": "ref",
+						"description": "The requesting account's own relationship to this artwork. Present on every authenticated read, absent on an unauthenticated one.",
+						"ref": "app.bivri.feed.defs#viewerState"
+					},
+					"createdAt": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"indexedAt": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"likeCount": {
+						"type": "integer"
+					},
+					"viewCount": {
+						"type": "integer"
+					},
+					"aiDetection": {
+						"type": "ref",
+						"description": "Bivri server inspection shared with the creator's explicit consent; absent for private or uninspected work.",
+						"ref": "#aiDetection"
+					},
+					"description": {
+						"type": "string"
+					},
+					"aiProtection": {
+						"type": "ref",
+						"description": "Protection processing recorded by the author on the published Artwork.",
+						"ref": "app.bivri.feed.defs#aiProtection"
+					},
+					"commentCount": {
+						"type": "integer"
+					},
+					"bookmarkCount": {
+						"type": "integer"
+					}
+				}
+			},
+			"aspectRatio": {
+				"type": "object",
+				"description": "Width-to-height ratio of an image. A ratio, not an absolute pixel size.",
+				"required": [
+					"width",
+					"height"
+				],
+				"properties": {
+					"width": {
+						"type": "integer",
+						"minimum": 1
+					},
+					"height": {
+						"type": "integer",
+						"minimum": 1
+					}
+				}
+			},
+			"commentView": {
+				"type": "object",
+				"required": [
+					"uri",
+					"cid",
+					"author",
+					"content",
+					"createdAt"
+				],
+				"properties": {
+					"cid": {
+						"type": "string",
+						"format": "cid"
+					},
+					"uri": {
+						"type": "string",
+						"format": "at-uri"
+					},
+					"author": {
+						"type": "ref",
+						"ref": "app.bivri.actor.defs#profileViewBasic"
+					},
+					"parent": {
+						"type": "ref",
+						"ref": "com.atproto.repo.strongRef"
+					},
+					"content": {
+						"type": "string"
+					},
+					"subject": {
+						"type": "ref",
+						"ref": "com.atproto.repo.strongRef"
+					},
+					"createdAt": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"likeCount": {
+						"type": "integer"
+					}
+				}
+			},
+			"viewerState": {
+				"type": "object",
+				"description": "What the requesting account has done about this artwork. Every field names the requester's own record, because a mutation is undone by deleting the record that made it and only the record's URI identifies it.",
+				"properties": {
+					"like": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "The requester's app.bivri.feed.like record for this artwork, absent when the requester has not liked it. Pass it to app.bivri.feed.deleteLike to unlike."
+					},
+					"bookmarked": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "The requester's app.bivri.bookmark.item record for this artwork in their default playlist, absent when it is not saved there. Pass it to app.bivri.bookmark.deleteItem to remove it. Membership of any other playlist is private and is not reported here."
+					}
+				}
+			},
+			"aiProtection": {
+				"type": "object",
+				"description": "Public metadata stating that the Artwork's images were processed by the named protection provider before publication. This is author-declared metadata, not an AppView verification.",
+				"required": [
+					"provider"
+				],
+				"properties": {
+					"provider": {
+						"type": "string",
+						"description": "Protection provider that processed the published images.",
+						"knownValues": [
+							"dazzle"
+						]
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreienyvxzgbh5zyzst2iu7pdde2ddhrmyh7yx3ky3l6srpzfr4l3lvq",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"draftView": [],
+		"mediaView": [],
+		"aiDetection": [],
+		"artworkView": [
+			"app.bivri.actor.defs",
+			"com.atproto.label.defs"
+		],
+		"aspectRatio": [],
+		"commentView": [
+			"app.bivri.actor.defs",
+			"com.atproto.repo.strongRef"
+		],
+		"viewerState": [],
+		"aiProtection": []
+	}
+}

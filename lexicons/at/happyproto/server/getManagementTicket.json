@@ -1,0 +1,105 @@
+{
+	"authority": "did:plc:mo7vq4jbioxwafy5zkcc3eux",
+	"schema": {
+		"lexicon": 1,
+		"id": "at.happyproto.server.getManagementTicket",
+		"defs": {
+			"main": {
+				"type": "procedure",
+				"description": "A 60-second management ticket for one of the caller's instances, bound to the ticket key `keyProof` proves: a key the caller's browser generated and can't export. Send it to the instance as `Authorization: HV-Ticket <ticket>` with an `HV-Ticket-Proof` signed by that key for each request. Customers only.",
+				"input": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"instance",
+							"keyProof"
+						],
+						"properties": {
+							"instance": {
+								"type": "string",
+								"description": "The instance's UUID."
+							},
+							"keyProof": {
+								"type": "string",
+								"description": "A compact JWS signed by the ticket key, with `typ: hv-key-proof+jwt` and its public JWK in the header. Claims: `aud`, HappyProto's instance's issuer URL; `lxm`, `at.happyproto.server.getManagementTicket`; `dpop_jkt`, the thumbprint of the DPoP key signing this request; `iat`; `jti`."
+							}
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"ticket",
+							"expiresAt",
+							"audience",
+							"url"
+						],
+						"properties": {
+							"url": {
+								"type": "string",
+								"description": "The instance's public URL, which the request proofs name."
+							},
+							"ticket": {
+								"type": "string",
+								"description": "The ticket, a compact JWS."
+							},
+							"audience": {
+								"type": "string",
+								"description": "The instance the ticket names, as hpy:instance:<uuid>."
+							},
+							"expiresAt": {
+								"type": "integer",
+								"description": "When the ticket expires, in Unix seconds."
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "AuthRequired",
+						"description": "This endpoint requires an authenticated caller."
+					},
+					{
+						"name": "Forbidden",
+						"description": "The caller is not a HappyProto customer, or the provisioner refused them."
+					},
+					{
+						"name": "InvalidRequest",
+						"description": "instance is missing or not a UUID, keyProof is missing, or HappyView refused keyProof."
+					},
+					{
+						"name": "Unavailable",
+						"description": "HappyView made no caller assertion for this sign-in, for example because it isn't a DPoP session. Signing in again may fix it. A sign-in from another app is refused by the provisioner and comes back as Upstream."
+					},
+					{
+						"name": "NotFound",
+						"description": "No such instance, or it is not the caller's. The two are indistinguishable."
+					},
+					{
+						"name": "UnsupportedRelease",
+						"description": "Passed through from the provisioner: the instance's HappyView release predates tickets."
+					},
+					{
+						"name": "TicketsDisabled",
+						"description": "Passed through from the provisioner: tickets are not turned on."
+					},
+					{
+						"name": "Upstream",
+						"description": "The provisioner is unreachable, not configured, or answered with an error it does not explain to callers."
+					}
+				]
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreifjouu7ebegrswjt5k3otzczbmajvdqy35orzyk3tbanwahhx3vea",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"main": []
+	}
+}

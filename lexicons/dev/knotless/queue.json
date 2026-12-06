@@ -1,0 +1,111 @@
+{
+	"authority": "did:plc:yqsg7znbbhfmj3a2nrpnaerk",
+	"schema": {
+		"lexicon": 1,
+		"id": "dev.knotless.queue",
+		"description": "A pull put in the merge queue of the branch it targets, taken out of it, or turned away by the runner that lands the queue.",
+		"defs": {
+			"main": {
+				"type": "record",
+				"description": "Kept in the account of whoever wrote it; for a private repository, in their repo inside the repository's space. Readers take the latest about a pull from the repository's owner or a collaborator, who may merge it, and from no one else. A pull is in the queue while that is `queued` and the pull is open, in the order of those records' keys. A runner the repository names takes queued pulls in that order, a few at a time, squashes each onto the branch as a commit of its own, runs the workflows that run on a pull into the branch once, at the last of them, and once those pass moves the branch there, marking each pull `merged` with a dev.knotless.state. One that does not apply, or that its checks find breaks the branch, it marks `ejected`.",
+				"key": "tid",
+				"record": {
+					"type": "object",
+					"required": [
+						"repo",
+						"subject",
+						"state",
+						"createdAt"
+					],
+					"properties": {
+						"repo": {
+							"type": "ref",
+							"description": "The repository the pull is on.",
+							"ref": "dev.knotless.defs#repoRef"
+						},
+						"state": {
+							"type": "string",
+							"description": "`queued` puts the pull at the back of the queue; `left` takes it out; `ejected` is the runner turning it away, saying why in `reason`.",
+							"maxLength": 64,
+							"knownValues": [
+								"queued",
+								"left",
+								"ejected"
+							]
+						},
+						"checks": {
+							"type": "array",
+							"description": "For `ejected` by a batch that failed its checks, those that did not pass.",
+							"items": {
+								"type": "ref",
+								"ref": "#failedCheck"
+							},
+							"maxLength": 64
+						},
+						"commit": {
+							"type": "string",
+							"description": "The hex object ID of the pull's head: for `queued`, the one queued; for `ejected`, the one turned away.",
+							"minLength": 40,
+							"maxLength": 64
+						},
+						"reason": {
+							"type": "string",
+							"description": "For `ejected`, why: the paths it conflicts in, or the checks that failed and where to read their logs.",
+							"maxLength": 4096,
+							"maxGraphemes": 1000
+						},
+						"subject": {
+							"type": "string",
+							"format": "at-uri",
+							"description": "The dev.knotless.pull queued, taken out or turned away."
+						},
+						"createdAt": {
+							"type": "string",
+							"format": "datetime"
+						}
+					}
+				}
+			},
+			"failedCheck": {
+				"type": "object",
+				"description": "A run of the batch that did not pass, as the runner filed it.",
+				"required": [
+					"workflow"
+				],
+				"properties": {
+					"check": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "The dev.knotless.check record of the run, with its steps and log."
+					},
+					"status": {
+						"type": "string",
+						"description": "How it ended, as dev.knotless.check's status says.",
+						"maxLength": 64,
+						"knownValues": [
+							"failure",
+							"error",
+							"cancelled"
+						]
+					},
+					"workflow": {
+						"type": "string",
+						"description": "The workflow's name, as its file in .knotless/workflows names it.",
+						"maxLength": 256
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreidba47ntt4fgn4stnv5utsnfytg2prdseo2reibb3wokzclqu6sqe",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"main": [
+			"dev.knotless.defs"
+		],
+		"failedCheck": []
+	}
+}

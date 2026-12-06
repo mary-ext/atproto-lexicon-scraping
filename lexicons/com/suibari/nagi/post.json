@@ -1,0 +1,334 @@
+{
+	"authority": "did:plc:uixgxpiqf4i63p6rgpu7ytmx",
+	"schema": {
+		"lexicon": 1,
+		"id": "com.suibari.nagi.post",
+		"defs": {
+			"main": {
+				"type": "record",
+				"key": "tid",
+				"record": {
+					"type": "object",
+					"required": [
+						"text",
+						"createdAt"
+					],
+					"properties": {
+						"text": {
+							"type": "string",
+							"maxLength": 30000,
+							"maxGraphemes": 3000
+						},
+						"embed": {
+							"type": "union",
+							"refs": [
+								"#images",
+								"#video",
+								"#gallery",
+								"#quote"
+							]
+						},
+						"langs": {
+							"type": "array",
+							"items": {
+								"type": "string",
+								"format": "language"
+							},
+							"maxLength": 3
+						},
+						"reply": {
+							"type": "ref",
+							"ref": "#replyRef"
+						},
+						"facets": {
+							"type": "array",
+							"items": {
+								"type": "ref",
+								"ref": "app.bsky.richtext.facet"
+							}
+						},
+						"labels": {
+							"type": "ref",
+							"ref": "com.atproto.label.defs#selfLabels"
+						},
+						"channel": {
+							"type": "ref",
+							"ref": "com.atproto.repo.strongRef"
+						},
+						"kossori": {
+							"type": "boolean"
+						},
+						"botSilent": {
+							"type": "boolean"
+						},
+						"createdAt": {
+							"type": "string",
+							"format": "datetime"
+						},
+						"crosspost": {
+							"type": "ref",
+							"description": "Bluesky に同時投稿したコピー。Nagi 上で返信・引用したとき、Bluesky 側でも同じコピーへ続けるのに使う。",
+							"ref": "#crosspost"
+						},
+						"linkCards": {
+							"type": "array",
+							"items": {
+								"type": "ref",
+								"ref": "#linkCard"
+							},
+							"maxLength": 4
+						},
+						"replyGate": {
+							"type": "string",
+							"description": "返信を受け付ける相手。bot は投稿者本人と botたんだけ、nobody は投稿者本人だけが直接返信できる。省略時は誰でも。",
+							"knownValues": [
+								"bot",
+								"nobody"
+							]
+						},
+						"silentReply": {
+							"type": "boolean",
+							"description": "true の返信は直接の返信先へ通知しない。返信以外では効果を持たない。"
+						},
+						"cwRestricted": {
+							"type": "boolean"
+						}
+					}
+				}
+			},
+			"image": {
+				"type": "object",
+				"required": [
+					"image",
+					"alt"
+				],
+				"properties": {
+					"alt": {
+						"type": "string",
+						"maxLength": 10000,
+						"maxGraphemes": 1000
+					},
+					"image": {
+						"type": "blob",
+						"accept": [
+							"image/jpeg",
+							"image/png",
+							"image/webp",
+							"image/gif"
+						],
+						"maxSize": 2000000
+					},
+					"aspectRatio": {
+						"type": "ref",
+						"ref": "app.bsky.embed.defs#aspectRatio"
+					},
+					"contentWarning": {
+						"type": "boolean"
+					}
+				}
+			},
+			"quote": {
+				"type": "object",
+				"required": [
+					"record"
+				],
+				"properties": {
+					"video": {
+						"type": "ref",
+						"description": "images と併用できる（画像4枚＋動画1本まで）。引用付きで画像と動画を混ぜるときは #gallery ではなくここに持つ。",
+						"ref": "#video"
+					},
+					"images": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#image"
+						},
+						"minLength": 1,
+						"maxLength": 4
+					},
+					"record": {
+						"type": "ref",
+						"ref": "com.atproto.repo.strongRef"
+					}
+				}
+			},
+			"video": {
+				"type": "object",
+				"description": "video.bsky.app で変換した mp4。再生は同サービスの HLS を使う。",
+				"required": [
+					"video"
+				],
+				"properties": {
+					"alt": {
+						"type": "string",
+						"maxLength": 10000,
+						"maxGraphemes": 1000
+					},
+					"video": {
+						"type": "blob",
+						"accept": [
+							"video/mp4"
+						],
+						"maxSize": 300000000
+					},
+					"aspectRatio": {
+						"type": "ref",
+						"ref": "app.bsky.embed.defs#aspectRatio"
+					},
+					"contentWarning": {
+						"type": "boolean"
+					}
+				}
+			},
+			"images": {
+				"type": "object",
+				"required": [
+					"images"
+				],
+				"properties": {
+					"images": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#image"
+						},
+						"minLength": 1,
+						"maxLength": 4
+					}
+				}
+			},
+			"gallery": {
+				"type": "object",
+				"description": "画像と動画を1投稿に混ぜるための embed。app.bsky.embed.gallery と同じく型付き item の union 配列で持つ。現状は画像4枚・動画1本まで。順序はレコードに残すが、ビューは画像→動画の順で返す。画像だけ・動画だけの投稿は #images / #video を使う。",
+				"required": [
+					"items"
+				],
+				"properties": {
+					"items": {
+						"type": "array",
+						"items": {
+							"type": "union",
+							"refs": [
+								"#image",
+								"#video"
+							]
+						},
+						"minLength": 1,
+						"maxLength": 5
+					}
+				}
+			},
+			"linkCard": {
+				"type": "object",
+				"required": [
+					"uri",
+					"title"
+				],
+				"properties": {
+					"uri": {
+						"type": "string",
+						"format": "uri",
+						"maxLength": 2048
+					},
+					"thumb": {
+						"type": "blob",
+						"accept": [
+							"image/jpeg",
+							"image/png",
+							"image/webp"
+						],
+						"maxSize": 1000000
+					},
+					"title": {
+						"type": "string",
+						"maxLength": 3000,
+						"maxGraphemes": 300
+					},
+					"description": {
+						"type": "string",
+						"maxLength": 10000,
+						"maxGraphemes": 1000
+					}
+				}
+			},
+			"replyRef": {
+				"type": "object",
+				"required": [
+					"root",
+					"parent"
+				],
+				"properties": {
+					"root": {
+						"type": "ref",
+						"ref": "com.atproto.repo.strongRef"
+					},
+					"parent": {
+						"type": "ref",
+						"ref": "com.atproto.repo.strongRef"
+					}
+				}
+			},
+			"crosspost": {
+				"type": "object",
+				"required": [
+					"root",
+					"tail"
+				],
+				"properties": {
+					"root": {
+						"type": "ref",
+						"description": "コピーの先頭の app.bsky.feed.post。",
+						"ref": "com.atproto.repo.strongRef"
+					},
+					"tail": {
+						"type": "ref",
+						"description": "長い投稿を分割したときの末尾。分割していなければ root と同じ。",
+						"ref": "com.atproto.repo.strongRef"
+					},
+					"threadRoot": {
+						"type": "ref",
+						"description": "このコピー自体が返信のとき、Bluesky 上のスレッドの先頭。",
+						"ref": "com.atproto.repo.strongRef"
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreicukwks42o5h3d2ljvzffzpxtxvbhzeg7q4yoocxsxqdq634hb5dy",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"main": [
+			"app.bsky.embed.defs",
+			"app.bsky.richtext.facet",
+			"com.atproto.label.defs",
+			"com.atproto.repo.strongRef"
+		],
+		"image": [
+			"app.bsky.embed.defs"
+		],
+		"quote": [
+			"app.bsky.embed.defs",
+			"com.atproto.repo.strongRef"
+		],
+		"video": [
+			"app.bsky.embed.defs"
+		],
+		"images": [
+			"app.bsky.embed.defs"
+		],
+		"gallery": [
+			"app.bsky.embed.defs"
+		],
+		"linkCard": [],
+		"replyRef": [
+			"com.atproto.repo.strongRef"
+		],
+		"crosspost": [
+			"com.atproto.repo.strongRef"
+		]
+	}
+}

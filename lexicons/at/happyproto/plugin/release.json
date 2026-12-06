@@ -1,0 +1,208 @@
+{
+	"authority": "did:plc:mo7vq4jbioxwafy5zkcc3eux",
+	"schema": {
+		"lexicon": 1,
+		"id": "at.happyproto.plugin.release",
+		"defs": {
+			"main": {
+				"type": "record",
+				"description": "One version of a package. The record key is '<slug>:<version>'. A release at a given version is never modified: a registry that later sees a different CID at this key keeps the first and flags the conflict.",
+				"key": "any",
+				"record": {
+					"type": "object",
+					"required": [
+						"package",
+						"version",
+						"artifacts",
+						"extensions"
+					],
+					"properties": {
+						"repo": {
+							"type": "string",
+							"format": "uri",
+							"description": "Source repository for this release."
+						},
+						"notes": {
+							"type": "string",
+							"description": "What changed in this release, as Markdown. A client renders this to tell an operator what an upgrade brings, so it is publisher-supplied text shown to someone else: a renderer MUST NOT render embedded HTML, and MUST refuse a link scheme it does not recognise. Long enough for a changelog and no longer; `repo` is where the full history lives.",
+							"maxLength": 30000,
+							"maxGraphemes": 3000
+						},
+						"package": {
+							"type": "string",
+							"description": "The profile's slug. MUST equal the pre-':' portion of the record key.",
+							"maxLength": 512
+						},
+						"version": {
+							"type": "string",
+							"description": "Semver 2.0 without build metadata, since '+' is not a legal record-key character. MUST equal the post-':' portion of the record key. Dropping build metadata also means it can never affect version precedence, which semver says it should not.",
+							"maxLength": 256
+						},
+						"requires": {
+							"type": "unknown",
+							"description": "Dependencies, as a map lexicons cannot type. Every key is 'env:happyview' or an 'at://<did>/at.happyproto.plugin.profile/<slug>' URI; every value is a semver range. Keyed by AT URI rather than by DID because identity here is (publisher, slug) and one publisher may hold many packages. Validated by the registry and the installer. An unrecognised 'env:' key counts as unfulfilled, which warns rather than refuses."
+						},
+						"artifacts": {
+							"type": "ref",
+							"ref": "#artifacts"
+						},
+						"extensions": {
+							"type": "unknown",
+							"description": "Keyed by NSID. MUST carry 'at.happyproto.plugin.releaseExtension', which is the manifest."
+						}
+					}
+				}
+			},
+			"artifact": {
+				"type": "object",
+				"description": "The installable WASM module. It must carry 'blob', 'url', or both; lexicons cannot express that, so publishing and indexing enforce it.",
+				"required": [
+					"checksum"
+				],
+				"properties": {
+					"url": {
+						"type": "string",
+						"format": "uri"
+					},
+					"blob": {
+						"type": "blob",
+						"description": "The module, stored as a blob in the publisher's PDS.",
+						"accept": [
+							"application/wasm"
+						],
+						"maxSize": 16777216
+					},
+					"checksum": {
+						"type": "string",
+						"description": "Lowercase base32 multibase-encoded multihash of the artifact bytes; sha2-256 (code 0x12) must be supported. For a blob it MUST equal the multihash inside blob.ref's CID. Where both sources are present, both must serve bytes matching it. A client rejects an unsupported hash function rather than skipping verification.",
+						"maxLength": 256
+					},
+					"contentType": {
+						"type": "string",
+						"maxLength": 128
+					}
+				}
+			},
+			"artifacts": {
+				"type": "object",
+				"description": "Map of artifact type to artifact. 'package' is the installable module and is required; 'manifest' is its manifest.json, which is what says how to load a module published as a blob, since such a module has no directory beside it to hold a sibling file; the rest are presentation assets a browser renders from the index without fetching anything. A custom type takes an 'x-' prefix, so a type added here later cannot collide with someone's extension; such keys travel as extra properties and are validated out of band, as 'requires' is.",
+				"required": [
+					"package"
+				],
+				"properties": {
+					"icon": {
+						"type": "ref",
+						"ref": "#imageArtifact"
+					},
+					"banner": {
+						"type": "ref",
+						"ref": "#imageArtifact"
+					},
+					"package": {
+						"type": "ref",
+						"ref": "#artifact"
+					},
+					"manifest": {
+						"type": "ref",
+						"ref": "#manifestArtifact"
+					},
+					"screenshots": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#imageArtifact"
+						},
+						"maxLength": 8
+					}
+				}
+			},
+			"imageArtifact": {
+				"type": "object",
+				"description": "A presentation asset. SVG is deliberately absent: it carries script and renders in an operator's dashboard.",
+				"required": [
+					"checksum"
+				],
+				"properties": {
+					"alt": {
+						"type": "string",
+						"maxLength": 3000,
+						"maxGraphemes": 300
+					},
+					"url": {
+						"type": "string",
+						"format": "uri"
+					},
+					"blob": {
+						"type": "blob",
+						"accept": [
+							"image/png",
+							"image/jpeg",
+							"image/webp",
+							"image/gif",
+							"image/avif"
+						],
+						"maxSize": 1048576
+					},
+					"width": {
+						"type": "integer",
+						"minimum": 1
+					},
+					"height": {
+						"type": "integer",
+						"minimum": 1
+					},
+					"checksum": {
+						"type": "string",
+						"maxLength": 256
+					},
+					"contentType": {
+						"type": "string",
+						"maxLength": 128
+					}
+				}
+			},
+			"manifestArtifact": {
+				"type": "object",
+				"description": "The module's manifest.json. A module published as a blob has no directory beside it to hold a sibling file, so this is the only thing that says how to load it. It must carry 'blob', 'url', or both; lexicons cannot express that, so publishing and indexing enforce it.",
+				"required": [
+					"checksum"
+				],
+				"properties": {
+					"url": {
+						"type": "string",
+						"format": "uri"
+					},
+					"blob": {
+						"type": "blob",
+						"description": "The manifest, stored as a blob in the publisher's PDS.",
+						"accept": [
+							"application/json"
+						],
+						"maxSize": 1048576
+					},
+					"checksum": {
+						"type": "string",
+						"description": "As '#artifact.checksum': the multihash of the bytes, which whichever source serves them is verified against.",
+						"maxLength": 256
+					},
+					"contentType": {
+						"type": "string",
+						"maxLength": 128
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreietykmeahmvcp3t7mo42to77xajcptzlalqj7q5mivvzb7stftte4",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"main": [],
+		"artifact": [],
+		"artifacts": [],
+		"imageArtifact": [],
+		"manifestArtifact": []
+	}
+}

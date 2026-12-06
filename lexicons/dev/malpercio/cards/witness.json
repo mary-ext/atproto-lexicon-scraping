@@ -1,0 +1,97 @@
+{
+	"authority": "did:plc:kmg2eqexpdefljft34crzesc",
+	"schema": {
+		"lexicon": 1,
+		"id": "dev.malpercio.cards.witness",
+		"defs": {
+			"main": {
+				"type": "record",
+				"description": "An appview's signed observation of a card changing hands, written into the appview's own repo. Triggered by a dev.malpercio.cards.item appearing on the firehose. Accepted witnesses form a prev-linked chain per give; exactly one accepted witness exists per (give, hop). Rejected witnesses explain why a claimant's item is not recognized. The chain is durable against player-side deletions and auditable by replaying the firehose.",
+				"key": "tid",
+				"record": {
+					"type": "object",
+					"required": [
+						"give",
+						"item",
+						"holder",
+						"status",
+						"seenAt"
+					],
+					"properties": {
+						"hop": {
+							"type": "integer",
+							"description": "Accepted only. 0 = received from provider, n = nth transfer.",
+							"minimum": 0
+						},
+						"from": {
+							"type": "string",
+							"format": "did",
+							"description": "Sender of the transfer, if any."
+						},
+						"give": {
+							"type": "string",
+							"format": "at-uri",
+							"description": "Root give this observation concerns."
+						},
+						"item": {
+							"type": "ref",
+							"description": "The claimant's item as seen. Pinned so the observation stands even if the item is later deleted.",
+							"ref": "com.atproto.repo.strongRef"
+						},
+						"prev": {
+							"type": "ref",
+							"description": "Accepted only. The accepted witness for hop-1.",
+							"ref": "com.atproto.repo.strongRef"
+						},
+						"detail": {
+							"type": "string",
+							"description": "Rejected only. Human-readable specifics, e.g. the URI of the item that won.",
+							"maxLength": 512
+						},
+						"holder": {
+							"type": "string",
+							"format": "did",
+							"description": "Repo owner of item. For accepted witnesses, the recognized holder after this hop."
+						},
+						"reason": {
+							"type": "string",
+							"description": "Rejected only. superseded: another item was already accepted at this hop. not-holder: the transfer's sender was not the recognized holder. expired: transfer.expiresAt passed before the item appeared. invalid: the records fail structural verification (recipient, CID, revoked give).",
+							"knownValues": [
+								"superseded",
+								"not-holder",
+								"expired",
+								"invalid"
+							]
+						},
+						"seenAt": {
+							"type": "string",
+							"format": "datetime"
+						},
+						"status": {
+							"type": "string",
+							"knownValues": [
+								"accepted",
+								"rejected"
+							]
+						},
+						"transfer": {
+							"type": "ref",
+							"description": "The transfer as seen, absent at hop 0.",
+							"ref": "com.atproto.repo.strongRef"
+						}
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreif4azxoism3verd4lodaaztjkiwedf6774i2exosu2ldd4dq2acpe",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"main": [
+			"com.atproto.repo.strongRef"
+		]
+	}
+}

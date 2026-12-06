@@ -1,0 +1,174 @@
+{
+	"authority": "did:plc:g2iyxoulrzt2s3hmdarmrtmo",
+	"schema": {
+		"lexicon": 1,
+		"id": "fm.sidechain.commit",
+		"revision": 0,
+		"defs": {
+			"main": {
+				"type": "record",
+				"description": "One commit of a project, published. It lives in its author's own repository, keyed by the commit object's cid, and is immutable. The record carries what an indexer needs without unpacking; the objects themselves — the commit, its terms, the authorship manifest, the split sheet, the changed nodes and trie nodes — are in the CARs. A third party verifies it by hashing the objects in the CARs (the commit object's cid is the record key), checking the record against them, and running the open-source validator.",
+				"key": "any",
+				"record": {
+					"type": "object",
+					"required": [
+						"project",
+						"commit",
+						"tree",
+						"parents",
+						"objects",
+						"terms",
+						"author",
+						"message",
+						"createdAt"
+					],
+					"properties": {
+						"tree": {
+							"type": "string",
+							"format": "cid",
+							"description": "The root of the commit's tree, for indexing without unpacking."
+						},
+						"terms": {
+							"type": "ref",
+							"ref": "#terms"
+						},
+						"author": {
+							"type": "string",
+							"format": "did",
+							"description": "Who made the commit, which must be the repository's owner: a commit record anywhere else is invalid. The repository's signature on this record is the author's signature on the commit's content hash."
+						},
+						"commit": {
+							"type": "string",
+							"format": "cid",
+							"description": "The commit object's cid: the record key, repeated. The object is in the CARs, and hashing it gives this."
+						},
+						"message": {
+							"type": "string",
+							"description": "What changed and why.",
+							"maxLength": 2000
+						},
+						"objects": {
+							"type": "array",
+							"description": "The commit's new objects as CARs (application/vnd.ipld.car). Together they hold the commit object, its terms, its authorship manifest, its split sheet, the nodes this commit changed, and the trie nodes along their paths. What its parents already hold is not repeated — a reader walks the parents for it. The commit object is the first block of the first CAR and the root of every CAR. Typically one CAR of tens of kilobytes; more only when one would exceed the repository's blob limit.",
+							"items": {
+								"type": "blob"
+							},
+							"minLength": 1
+						},
+						"parents": {
+							"type": "array",
+							"description": "The parents, in the commit object's order, as references to their records. The first is the line of development; a parent that belongs to another project makes this commit a fork head; further parents are merges. History is published whole — every ancestor's record exists before this one does — so each reference resolves.",
+							"items": {
+								"type": "ref",
+								"ref": "#commitRef"
+							},
+							"maxLength": 64
+						},
+						"project": {
+							"type": "string",
+							"format": "at-uri",
+							"description": "The project this commit belongs to: at://<owner did>/fm.sidechain.project/<rkey>. The project record is mutable and a repository keeps only its latest version, so it is named by uri alone."
+						},
+						"createdAt": {
+							"type": "string",
+							"format": "datetime",
+							"description": "The commit object's creation time, to the millisecond."
+						}
+					},
+					"closed": true
+				}
+			},
+			"terms": {
+				"type": "object",
+				"description": "The license and the sheet in force at a commit, repeated from the terms object in the CAR, which is canonical. What the terms object holds as null is absent here.",
+				"required": [
+					"sheet",
+					"sheetPolicy"
+				],
+				"properties": {
+					"sheet": {
+						"type": "string",
+						"format": "cid",
+						"description": "The split sheet in force."
+					},
+					"license": {
+						"type": "ref",
+						"description": "The license this version is published under. Absent when it has none.",
+						"ref": "fm.sidechain.project#licenseRef"
+					},
+					"sheetPolicy": {
+						"type": "string",
+						"description": "How that sheet was agreed: the kernel's policy id.",
+						"enum": [
+							"node_weight",
+							"manual"
+						]
+					},
+					"forkedRelease": {
+						"type": "ref",
+						"description": "For a fork: the release forked from, which freezes the inherited floor. Absent otherwise.",
+						"ref": "#releaseRef"
+					}
+				},
+				"closed": true
+			},
+			"commitRef": {
+				"type": "object",
+				"description": "A reference to an fm.sidechain.commit record: an immutable record, so the cid stays resolvable. The uri's collection is fm.sidechain.commit; a reference to any other collection is not a commit reference.",
+				"required": [
+					"uri",
+					"cid"
+				],
+				"properties": {
+					"cid": {
+						"type": "string",
+						"format": "cid",
+						"description": "The record's cid."
+					},
+					"uri": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "at://<author did>/fm.sidechain.commit/<the commit object's cid>"
+					}
+				},
+				"closed": true
+			},
+			"releaseRef": {
+				"type": "object",
+				"description": "A reference to an immutable fm.sidechain.release record.",
+				"required": [
+					"uri",
+					"cid"
+				],
+				"properties": {
+					"cid": {
+						"type": "string",
+						"format": "cid",
+						"description": "The record's cid. Releases are immutable, so it stays resolvable."
+					},
+					"uri": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "at://<did>/fm.sidechain.release/<rkey>"
+					}
+				},
+				"closed": true
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreiaqimgkrxforatue5sbrhgqj7dxn6ygftwxnmc6eqisymxojyv5ye",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"main": [
+			"fm.sidechain.project"
+		],
+		"terms": [
+			"fm.sidechain.project"
+		],
+		"commitRef": [],
+		"releaseRef": []
+	}
+}

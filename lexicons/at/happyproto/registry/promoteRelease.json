@@ -1,0 +1,137 @@
+{
+	"authority": "did:plc:mo7vq4jbioxwafy5zkcc3eux",
+	"schema": {
+		"lexicon": 1,
+		"id": "at.happyproto.registry.promoteRelease",
+		"defs": {
+			"main": {
+				"type": "procedure",
+				"description": "Publish an existing version's artifact under a new version, such as `1.2.0-rc.1` as `1.2.0`, without uploading it again. The new software.release.version points at the existing manifest. Optionally moves a channel to it and adds a changelog.",
+				"input": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"name",
+							"fromVersion",
+							"version"
+						],
+						"properties": {
+							"name": {
+								"type": "string",
+								"description": "The project's name, which is the record key of its software.release.project: 1 to 64 lowercase letters, digits and interior hyphens.",
+								"minLength": 1,
+								"maxLength": 64
+							},
+							"track": {
+								"type": "string",
+								"description": "A channel to move to the new version. No channel moves when absent.",
+								"knownValues": [
+									"latest",
+									"beta",
+									"alpha"
+								]
+							},
+							"version": {
+								"type": "string",
+								"description": "The new version.",
+								"minLength": 1,
+								"maxLength": 64
+							},
+							"changelog": {
+								"type": "string",
+								"description": "Release notes as CommonMark. The registry writes them to the caller's repo as a site.standard.document and links it from the version.",
+								"maxLength": 200000,
+								"maxGraphemes": 20000
+							},
+							"fromVersion": {
+								"type": "string",
+								"description": "The published version whose manifest the new version reuses.",
+								"minLength": 1,
+								"maxLength": 64
+							}
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"version"
+						],
+						"properties": {
+							"channel": {
+								"type": "ref",
+								"description": "The software.release.channel, when track was given.",
+								"ref": "at.happyproto.registry.defs#ref"
+							},
+							"resumed": {
+								"type": "boolean",
+								"description": "True when the new version already existed on the same manifest, so this call only finished what an earlier one started."
+							},
+							"version": {
+								"type": "ref",
+								"description": "The new software.release.version.",
+								"ref": "at.happyproto.registry.defs#ref"
+							},
+							"changelog": {
+								"type": "ref",
+								"description": "The changelog's site.standard.document, when a changelog was given.",
+								"ref": "at.happyproto.registry.defs#ref"
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "AuthRequired",
+						"description": "The caller's identity could not be determined, so there is no repo to write to."
+					},
+					{
+						"name": "NotConfigured",
+						"description": "The registry has no identity configured. An operator problem, not a caller's."
+					},
+					{
+						"name": "InvalidRecord",
+						"description": "The input breaks a rule the registry applies, so it would refuse the records. The message names the field."
+					},
+					{
+						"name": "InvalidRequest",
+						"description": "The input breaks the method's lexicon, such as a field of the wrong format or past its length, and HappyView refused it before the registry saw it. The message names the field."
+					},
+					{
+						"name": "Upstream",
+						"description": "A record could not be written to the caller's repo. Records written before the failure stay, and the same call can be made again."
+					},
+					{
+						"name": "ProjectMissing",
+						"description": "The caller has no project of that name, or the registry has not indexed its at.happyproto.registry.project record. Call putProject first."
+					},
+					{
+						"name": "VersionNotFound",
+						"description": "fromVersion is not an indexed version of the caller's project."
+					},
+					{
+						"name": "VersionExists",
+						"description": "The new version is already published. A version never changes once published."
+					},
+					{
+						"name": "NotInstallable",
+						"description": "track was given, but the project is unavailable or retired, so a channel cannot point at the new version."
+					}
+				]
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreifhksh6ytub5peh4atmqx6w37wmcnuj4bifgfwjby32n4psprngoe",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"main": [
+			"at.happyproto.registry.defs"
+		]
+	}
+}

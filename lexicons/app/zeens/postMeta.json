@@ -1,0 +1,417 @@
+{
+	"authority": "did:plc:pwpuqwge6g7xrjmfbw73uycw",
+	"schema": {
+		"lexicon": 1,
+		"id": "app.zeens.postMeta",
+		"defs": {
+			"main": {
+				"type": "record",
+				"description": "Extended metadata for a Zeens photo post — EXIF, categories, license, and optional external link. The rkey matches the rkey of the associated app.bsky.feed.post record.",
+				"key": "tid",
+				"record": {
+					"type": "object",
+					"required": [
+						"post",
+						"createdAt"
+					],
+					"properties": {
+						"exif": {
+							"type": "ref",
+							"description": "Camera EXIF metadata extracted from the original image.",
+							"ref": "#exifData"
+						},
+						"film": {
+							"type": "ref",
+							"description": "Film/analog metadata. Present when the post is marked with app.zeens.film on the underlying app.bsky.feed.post record. EXIF and film blocks can coexist.",
+							"ref": "#filmData"
+						},
+						"gear": {
+							"type": "array",
+							"description": "Other equipment on a video post, typed by the creator (e.g. DJI RS 4, Rode NTG5). A video has no EXIF to read, so its camera and lens, also typed, are stored in `exif` where search and the gear facets already look.",
+							"items": {
+								"type": "string",
+								"maxLength": 128
+							},
+							"maxLength": 8
+						},
+						"link": {
+							"type": "ref",
+							"description": "Optional external link attached by the creator (e.g. portfolio, print shop).",
+							"ref": "#externalLink"
+						},
+						"post": {
+							"type": "string",
+							"format": "at-uri",
+							"description": "AT-URI of the app.bsky.feed.post record this metadata belongs to."
+						},
+						"tones": {
+							"type": "array",
+							"description": "A black-and-white cover image's tones: up to five contrasting neutral greys as #rrggbb, darkest first, found by clustering the image's CIE L* lightness. What `palette` is to a colour image; displayed as swatches and placed on the Zone System scale (Zone 0 black to Zone X white, 10 L* per zone). Present only when `monochrome` is true. Absent on records written before tones existed.",
+							"items": {
+								"type": "string",
+								"maxLength": 7
+							},
+							"maxLength": 5
+						},
+						"colors": {
+							"type": "array",
+							"description": "Color tags detected on the cover image at upload: up to 3 prominent hues (red/orange/yellow/green/teal/blue/purple/pink), ranked most prominent first and de-duplicated so adjacent hues do not repeat, followed by up to 2 tone tags (warm/cool/earth/pastel). Empty when monochrome. A dark or muted photo still carries its hues, and its temperature. Used by user-built feeds and search to filter posts by color.",
+							"items": {
+								"type": "string",
+								"maxLength": 32
+							},
+							"maxLength": 5
+						},
+						"images": {
+							"type": "array",
+							"description": "Per-image extended metadata, indexed by position in the post's app.bsky.embed.images.images array.",
+							"items": {
+								"type": "ref",
+								"ref": "#imageMeta"
+							},
+							"maxLength": 4
+						},
+						"license": {
+							"type": "string",
+							"description": "Creative Commons or rights license for the photo.",
+							"knownValues": [
+								"all-rights-reserved",
+								"cc-by",
+								"cc-by-sa",
+								"cc-by-nc",
+								"cc-by-nc-sa",
+								"cc-by-nd",
+								"cc-by-nc-nd",
+								"cc0"
+							]
+						},
+						"palette": {
+							"type": "array",
+							"description": "The cover image's actual colours, as #rrggbb, most prominent first. Up to five distinct colours: each separate hue family in the frame gets one first — so a small colour opposite the rest is kept, which selection by area alone never surfaces — then the most prominent of the rest. Displayed as five equal swatches and a colour wheel; `colors` remains what search filters on. Records written before five-colour palettes hold up to eight; readers pick the same five from them. Empty when monochrome, which carries `tones` instead. Absent on records written before palette extraction, which fall back to the hue buckets' stand-in colours.",
+							"items": {
+								"type": "string",
+								"maxLength": 7
+							},
+							"maxLength": 8
+						},
+						"location": {
+							"type": "string",
+							"description": "Optional free-form location name where the photo was taken.",
+							"maxLength": 256
+						},
+						"createdAt": {
+							"type": "string",
+							"format": "datetime",
+							"description": "Timestamp when this metadata record was created."
+						},
+						"crossLink": {
+							"type": "boolean",
+							"description": "True if the creator enabled 'Cross-link to Bluesky' at upload. When set, a link to the canonical Zeens post URL was appended to the app.bsky.feed.post text, and the Zeens post page shows a 'View on Bluesky' pill (and hides the appended self-link in the rendered caption)."
+						},
+						"editCount": {
+							"type": "integer",
+							"description": "Number of times the creator has edited this post via Zeens. Editing is capped (currently 3 edits) to discourage rewriting published photos; the edit button disables once this reaches the cap.",
+							"minimum": 0
+						},
+						"hasBorder": {
+							"type": "boolean",
+							"description": "Deprecated — use images[].borderCrop instead."
+						},
+						"categories": {
+							"type": "array",
+							"description": "Photography categories selected by the creator, up to 12 per post.",
+							"items": {
+								"type": "string",
+								"maxLength": 64
+							},
+							"maxLength": 12
+						},
+						"colorHexes": {
+							"type": "array",
+							"description": "Deprecated — use `palette` instead. Was intended to hold the colours behind the hue tags in `colors`, positionally aligned, but was never written by any client: every record in the wild lacks it. `palette` supersedes it and is not tag-aligned.",
+							"items": {
+								"type": "string",
+								"maxLength": 7
+							},
+							"maxLength": 3
+						},
+						"monochrome": {
+							"type": "boolean",
+							"description": "True if the cover image is black-and-white / grayscale. Detected client-side at upload by averaging HSV saturation across a downscaled bitmap (threshold 0.05). Powers the Black & White feed."
+						},
+						"toneShares": {
+							"type": "array",
+							"description": "How much of the cover image each `tones` grey stands for, in basis points, positionally aligned with `tones`. Same shape as `paletteShares`.",
+							"items": {
+								"type": "integer",
+								"minimum": 0,
+								"maximum": 10000
+							},
+							"maxLength": 5
+						},
+						"locationLat": {
+							"type": "integer",
+							"description": "Latitude in WGS84, scaled by 1e7 (AT Protocol does not support floats). Divide by 1e7 to get decimal degrees.",
+							"minimum": -900000000,
+							"maximum": 900000000
+						},
+						"locationLng": {
+							"type": "integer",
+							"description": "Longitude in WGS84, scaled by 1e7 (AT Protocol does not support floats). Divide by 1e7 to get decimal degrees.",
+							"minimum": -1800000000,
+							"maximum": 1800000000
+						},
+						"noAiTraining": {
+							"type": "boolean",
+							"description": "Deprecated — use aiDeclaration instead. True if creator chose 'no-ai'."
+						},
+						"aiDeclaration": {
+							"type": "string",
+							"description": "Creator's declaration about AI involvement in this image.",
+							"knownValues": [
+								"no-ai",
+								"ai-assisted",
+								"contains-ai"
+							]
+						},
+						"paletteShares": {
+							"type": "array",
+							"description": "How much of the cover image each `palette` colour covers, in basis points (1/100 of a percent), positionally aligned with `palette`. Integers because AT Protocol rejects floats; basis points rather than percent so a small accent does not round to 0. Lets a renderer size swatches by prominence. Absent on records written before it existed, which render every swatch at equal weight.",
+							"items": {
+								"type": "integer",
+								"minimum": 0,
+								"maximum": 10000
+							},
+							"maxLength": 8
+						}
+					}
+				}
+			},
+			"exifData": {
+				"type": "object",
+				"description": "Subset of EXIF metadata relevant to photography.",
+				"properties": {
+					"iso": {
+						"type": "integer",
+						"description": "ISO sensitivity value.",
+						"minimum": 1,
+						"maximum": 1638400
+					},
+					"lens": {
+						"type": "string",
+						"description": "Lens model (e.g. FE 85mm F1.4 GM).",
+						"maxLength": 256
+					},
+					"make": {
+						"type": "string",
+						"description": "Camera manufacturer (e.g. Sony, Canon, Nikon).",
+						"maxLength": 128
+					},
+					"model": {
+						"type": "string",
+						"description": "Camera model (e.g. A7R V, EOS R5).",
+						"maxLength": 128
+					},
+					"shutter": {
+						"type": "string",
+						"description": "Shutter speed as a human-readable string (e.g. 1/250s).",
+						"maxLength": 32
+					},
+					"takenAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "Date and time the photo was taken, from EXIF DateTimeOriginal."
+					},
+					"aperture": {
+						"type": "string",
+						"description": "Aperture as a human-readable string (e.g. f/1.8).",
+						"maxLength": 32
+					},
+					"lensMake": {
+						"type": "string",
+						"description": "Lens manufacturer from EXIF LensMake (e.g. Tamron, Sigma). Often absent — many bodies omit it for third-party lenses.",
+						"maxLength": 128
+					},
+					"software": {
+						"type": "string",
+						"description": "Software used to process the image (e.g. Lightroom, Capture One).",
+						"maxLength": 128
+					},
+					"focalLength": {
+						"type": "string",
+						"description": "Focal length as a human-readable string (e.g. 85mm).",
+						"maxLength": 32
+					}
+				}
+			},
+			"filmData": {
+				"type": "object",
+				"description": "Film/analog photography metadata supplied by the creator. EXIF cannot capture this for film photos, and scanner EXIF is unreliable, so this is captured via the upload UI when the post is marked as film.",
+				"properties": {
+					"lens": {
+						"type": "string",
+						"description": "Lens the frame was shot on, typed by the creator (e.g. 50mm f/1.8 AI-S). Free text, for the same reason as `camera`.",
+						"maxLength": 256
+					},
+					"camera": {
+						"type": "string",
+						"description": "Film body the frame was shot on, typed by the creator (e.g. Nikon FM2, Pentax 67). Deliberately NOT exif.model: a film scan's EXIF describes the scanner, so this is the only trustworthy record of the camera. Free text, since no catalog of film bodies is complete.",
+						"maxLength": 128
+					},
+					"shutter": {
+						"type": "string",
+						"description": "Shutter speed as the creator wrote it (e.g. 1/250, 1/250s, 2s, B). Kept as a string rather than a number because film shutters are named in fractions and bulb, and because the value is transcribed from a dial, not measured.",
+						"maxLength": 32
+					},
+					"aperture": {
+						"type": "string",
+						"description": "Aperture as the creator wrote it (e.g. f/8, 8, f/1.4). Stored verbatim; renderers normalise the display.",
+						"maxLength": 32
+					},
+					"stockName": {
+						"type": "string",
+						"description": "Display name of the film stock at the time the post was created. Snapshotted so renames in the catalog don't change rendered post pages.",
+						"maxLength": 128
+					},
+					"stockSlug": {
+						"type": "string",
+						"description": "Canonical slug of the film stock from the Zeens catalog (e.g. portra-400). Used for joining to film_stocks for icon + filtering.",
+						"maxLength": 64
+					}
+				}
+			},
+			"imageMeta": {
+				"type": "object",
+				"description": "Per-image extended metadata. All fields optional.",
+				"properties": {
+					"exif": {
+						"type": "ref",
+						"description": "EXIF for THIS image, by embed position. Multi-image posts can mix cameras/lenses; the post page shows the entry matching the visible carousel image. The record-level exif field holds the first image's data for backward compatibility (search indexing, older clients).",
+						"ref": "#exifData"
+					},
+					"tones": {
+						"type": "array",
+						"description": "Tones for THIS image when it is black-and-white, by embed position, same shape as the record-level `tones`.",
+						"items": {
+							"type": "string",
+							"maxLength": 7
+						},
+						"maxLength": 5
+					},
+					"palette": {
+						"type": "array",
+						"description": "Palette for THIS image, by embed position, same shape as the record-level `palette`. Photos in one post rarely share a palette, so the post page shows the entry matching the visible carousel image. The record-level field holds the COVER image's colours for backward compatibility (feed cards, search, older clients).",
+						"items": {
+							"type": "string",
+							"maxLength": 7
+						},
+						"maxLength": 8
+					},
+					"location": {
+						"type": "string",
+						"description": "Free-form location name for THIS image, by embed position, same shape as the record-level `location`. Present only when the creator placed the photos of a post separately. The record-level location fields then hold the first located image's place, so feeds, search and the map keep working for readers that know nothing of per-image locations.",
+						"maxLength": 256
+					},
+					"borderCrop": {
+						"type": "ref",
+						"description": "Confirmed-by-user border crop, applied in grid views only.",
+						"ref": "#borderCrop"
+					},
+					"monochrome": {
+						"type": "boolean",
+						"description": "True if THIS image is black-and-white. Carried per image because a post can mix a colour frame with a monochrome one, and a monochrome image's palette is deliberately ABSENT rather than a ramp of greys: on a B&W frame every histogram cell is grey and the swatches would describe sensor noise. Its tonal range is recorded in `tones` instead."
+					},
+					"toneShares": {
+						"type": "array",
+						"description": "Coverage of each grey in THIS image's `tones`, in basis points, positionally aligned with it. Same shape as the record-level `toneShares`.",
+						"items": {
+							"type": "integer",
+							"minimum": 0,
+							"maximum": 10000
+						},
+						"maxLength": 5
+					},
+					"locationLat": {
+						"type": "integer",
+						"description": "Latitude of THIS image in WGS84, scaled by 1e7, as the record-level `locationLat`.",
+						"minimum": -900000000,
+						"maximum": 900000000
+					},
+					"locationLng": {
+						"type": "integer",
+						"description": "Longitude of THIS image in WGS84, scaled by 1e7, as the record-level `locationLng`.",
+						"minimum": -1800000000,
+						"maximum": 1800000000
+					},
+					"paletteShares": {
+						"type": "array",
+						"description": "Coverage of each colour in THIS image's `palette`, in basis points, positionally aligned with it. Same shape as the record-level `paletteShares`.",
+						"items": {
+							"type": "integer",
+							"minimum": 0,
+							"maximum": 10000
+						},
+						"maxLength": 8
+					}
+				}
+			},
+			"borderCrop": {
+				"type": "object",
+				"description": "Per-edge crop fractions (0–1) to clip a decorative border or letterbox in grid views. Stored as integers scaled by 1e7 because AT Protocol does not support floats. Divide by 1e7 to get the fraction.",
+				"properties": {
+					"top": {
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 5000000
+					},
+					"left": {
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 5000000
+					},
+					"right": {
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 5000000
+					},
+					"bottom": {
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 5000000
+					}
+				}
+			},
+			"externalLink": {
+				"type": "object",
+				"description": "An external URL with an optional display label.",
+				"required": [
+					"url"
+				],
+				"properties": {
+					"url": {
+						"type": "string",
+						"format": "uri",
+						"maxLength": 2048
+					},
+					"label": {
+						"type": "string",
+						"maxLength": 64
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreih22jewgknsr2kc5oqvy36wmrnkjm45uartolr743qet3rj2hawu4",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"main": [],
+		"exifData": [],
+		"filmData": [],
+		"imageMeta": [],
+		"borderCrop": [],
+		"externalLink": []
+	}
+}

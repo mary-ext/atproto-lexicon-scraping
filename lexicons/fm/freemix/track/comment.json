@@ -1,0 +1,73 @@
+{
+	"authority": "did:plc:bt7c6cqevgefnvej5cmgke4g",
+	"schema": {
+		"lexicon": 1,
+		"id": "fm.freemix.track.comment",
+		"defs": {
+			"main": {
+				"type": "record",
+				"description": "A comment on a FreeMix track or release. Authored by the commenter's DID, stored in the commenter's PDS. Track- or release-level only — no stem targets. A track comment may be timestamped to a waveform position or apply to the whole track. Replies carry BOTH the track ref and the parent-comment ref so a reply survives parent deletion by flattening to a top-level track comment.",
+				"key": "tid",
+				"record": {
+					"type": "object",
+					"required": [
+						"track",
+						"trackCid",
+						"text",
+						"createdAt"
+					],
+					"properties": {
+						"text": {
+							"type": "string",
+							"description": "Comment body. Protocol max; API may enforce tighter without a migration.",
+							"maxLength": 3000,
+							"maxGraphemes": 1000
+						},
+						"track": {
+							"type": "string",
+							"format": "at-uri",
+							"description": "AT URI of the record this comment is on: an fm.freemix.release.track, or an fm.freemix.release (a comment on a whole release, which carries no timeOffset). Required on EVERY comment, replies included — a reply references its subject independently of its parent so it can flatten to top-level if the parent is deleted. Stem targets are out of scope for v1.",
+							"maxLength": 3000
+						},
+						"trackCid": {
+							"type": "string",
+							"format": "cid",
+							"description": "CID of the subject record (track or release) at comment time — pins which version the comment (and its timeOffset) was anchored to.",
+							"maxLength": 200
+						},
+						"createdAt": {
+							"type": "string",
+							"format": "datetime",
+							"maxLength": 100
+						},
+						"timeOffset": {
+							"type": "integer",
+							"description": "OPTIONAL. Seconds from the start of the track this comment is anchored to. ABSENT = whole-track comment. Never defaulted to 0 — absence is semantically distinct from a comment at 0:00.",
+							"minimum": 0
+						},
+						"replyParent": {
+							"type": "string",
+							"format": "at-uri",
+							"description": "OPTIONAL. AT URI of the parent comment when this is a reply. ABSENT = top-level. Depth is enforced at the API/client layer (v1 = depth-1), NOT by this lexicon — schema stays permissive so the depth cap can be raised later without a migration. On parent deletion, the write-path drops replyParent/replyParentCid and the reply flattens to a top-level comment on `track`.",
+							"maxLength": 3000
+						},
+						"replyParentCid": {
+							"type": "string",
+							"format": "cid",
+							"description": "OPTIONAL. CID of the parent comment record. Present only alongside replyParent; dropped together on flatten.",
+							"maxLength": 200
+						}
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreihu4ruwdl4orz4wocl75z56zlysmminvsqwzsmxmdojdy5qxdpfxi",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"main": []
+	}
+}

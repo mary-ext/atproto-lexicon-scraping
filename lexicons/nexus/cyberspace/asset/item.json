@@ -1,0 +1,420 @@
+{
+	"authority": "did:plc:pt2ljmqqyqktirjw5d74vikk",
+	"schema": {
+		"lexicon": 1,
+		"id": "nexus.cyberspace.asset.item",
+		"defs": {
+			"main": {
+				"type": "record",
+				"description": "An asset: a piece of art, a model, a program. The record key is the SHA-256 of its first version's file.",
+				"key": "any",
+				"record": {
+					"type": "object",
+					"required": [
+						"name",
+						"kind",
+						"versions",
+						"rating",
+						"licence",
+						"permissions",
+						"createdAt"
+					],
+					"properties": {
+						"kind": {
+							"type": "string",
+							"maxLength": 32,
+							"knownValues": [
+								"avatar",
+								"emblem",
+								"object",
+								"environment",
+								"art",
+								"theme",
+								"style",
+								"program",
+								"type"
+							]
+						},
+						"name": {
+							"type": "string",
+							"maxLength": 800,
+							"maxGraphemes": 80
+						},
+						"credit": {
+							"type": "ref",
+							"ref": "nexus.cyberspace.defs#credit"
+						},
+						"rating": {
+							"type": "string",
+							"description": "The content rating. A reader treats a word it doesn't know as the strictest rating it knows.",
+							"maxLength": 16,
+							"knownValues": [
+								"general",
+								"mature",
+								"adult"
+							]
+						},
+						"themes": {
+							"type": "array",
+							"items": {
+								"type": "string",
+								"maxLength": 320,
+								"maxGraphemes": 32
+							},
+							"maxLength": 10
+						},
+						"basedOn": {
+							"type": "ref",
+							"ref": "#basedOn"
+						},
+						"licence": {
+							"type": "ref",
+							"ref": "nexus.cyberspace.defs#licence"
+						},
+						"manifest": {
+							"type": "ref",
+							"ref": "#manifest"
+						},
+						"versions": {
+							"type": "array",
+							"description": "The forms of the asset, the main one first.",
+							"items": {
+								"type": "ref",
+								"ref": "#version"
+							},
+							"minLength": 1,
+							"maxLength": 8
+						},
+						"createdAt": {
+							"type": "string",
+							"format": "datetime"
+						},
+						"description": {
+							"type": "ref",
+							"ref": "#description"
+						},
+						"permissions": {
+							"type": "ref",
+							"ref": "#permissions"
+						}
+					}
+				}
+			},
+			"build": {
+				"type": "object",
+				"description": "How a program is built from its source, so a hub can build it and check it gives the published module.",
+				"required": [
+					"compiler",
+					"entry"
+				],
+				"properties": {
+					"entry": {
+						"type": "string",
+						"description": "The name of the source file the build starts from.",
+						"maxLength": 1000,
+						"maxGraphemes": 100
+					},
+					"options": {
+						"type": "array",
+						"description": "The compiler's options, word by word. Hubs take only the options they know for that compiler.",
+						"items": {
+							"type": "string",
+							"maxLength": 2000,
+							"maxGraphemes": 200
+						},
+						"maxLength": 32
+					},
+					"compiler": {
+						"type": "string",
+						"description": "The compiler, by its name and exact version, such as assemblyscript@0.28.20.",
+						"maxLength": 64
+					}
+				}
+			},
+			"action": {
+				"type": "object",
+				"description": "An action people may use on a program's objects.",
+				"required": [
+					"name",
+					"who"
+				],
+				"properties": {
+					"say": {
+						"type": "string",
+						"description": "A line said in the object's place once it is done, naming only {by} (who did it), {object} (its title) and the action's own arguments: \"{by} moves {move}\".",
+						"maxLength": 1200,
+						"maxGraphemes": 120
+					},
+					"who": {
+						"type": "string",
+						"description": "Who may use it: anyone in the world, anyone in the object's place, anyone near it, or its owner (who always may).",
+						"maxLength": 16,
+						"knownValues": [
+							"anyone",
+							"here",
+							"near",
+							"owner"
+						]
+					},
+					"args": {
+						"type": "unknown",
+						"description": "At most 8 arguments, by name (letters and digits): each { kind: 'number', min, max } (whole numbers), { kind: 'text', maxLength } (at most 200), { kind: 'choice', of: [words] } (at most 16), or { kind: 'boolean' }. Each is optional to send."
+					},
+					"name": {
+						"type": "string",
+						"description": "Lower case letters, digits and hyphens, starting with a letter; unique among its actions.",
+						"maxLength": 24
+					},
+					"label": {
+						"type": "string",
+						"description": "What its button says.",
+						"maxLength": 400,
+						"maxGraphemes": 40
+					},
+					"confirm": {
+						"type": "string",
+						"description": "A question a view asks before using it.",
+						"maxLength": 800,
+						"maxGraphemes": 80
+					}
+				}
+			},
+			"basedOn": {
+				"type": "object",
+				"description": "For a board's value type (kind type): the asset version it follows, by its record, with its CID when that record is in the same account.",
+				"required": [
+					"uri"
+				],
+				"properties": {
+					"cid": {
+						"type": "string",
+						"format": "cid"
+					},
+					"uri": {
+						"type": "string",
+						"format": "at-uri",
+						"maxLength": 600
+					}
+				}
+			},
+			"version": {
+				"type": "object",
+				"required": [
+					"form",
+					"file",
+					"blob"
+				],
+				"properties": {
+					"blob": {
+						"type": "blob"
+					},
+					"file": {
+						"type": "ref",
+						"ref": "nexus.cyberspace.defs#fileRef"
+					},
+					"form": {
+						"type": "string",
+						"maxLength": 32,
+						"knownValues": [
+							"ansi",
+							"image",
+							"model",
+							"program",
+							"source",
+							"type"
+						]
+					},
+					"made": {
+						"type": "string",
+						"maxLength": 32,
+						"knownValues": [
+							"hand"
+						]
+					},
+					"name": {
+						"type": "string",
+						"description": "The file's name, for a version that is one of several files, such as a program's source: a plain file name, unique among the record's versions.",
+						"maxLength": 1000,
+						"maxGraphemes": 100
+					},
+					"class": {
+						"type": "string",
+						"description": "A model's class: how much a hub must allow to show it.",
+						"maxLength": 32,
+						"knownValues": [
+							"light",
+							"standard",
+							"full"
+						]
+					}
+				}
+			},
+			"manifest": {
+				"type": "object",
+				"description": "A program's manifest: what it may reach and what it produces.",
+				"required": [
+					"fetch",
+					"values"
+				],
+				"properties": {
+					"build": {
+						"type": "ref",
+						"ref": "#build"
+					},
+					"fetch": {
+						"type": "array",
+						"description": "The host names it may fetch from.",
+						"items": {
+							"type": "string",
+							"maxLength": 253
+						},
+						"maxLength": 8
+					},
+					"credit": {
+						"type": "array",
+						"description": "Credit shown with what it makes, such as its data source.",
+						"items": {
+							"type": "ref",
+							"ref": "#creditLink"
+						},
+						"maxLength": 3
+					},
+					"values": {
+						"type": "string",
+						"description": "The value type it sets, its values at the top level: a shared value type by name, or a board's own type by the AT-URI of its asset record (at://DID/nexus.cyberspace.asset.item/SHA256).",
+						"maxLength": 640,
+						"knownValues": [
+							"weather",
+							"counter",
+							"status",
+							"gauge",
+							"price",
+							"chess"
+						]
+					},
+					"actions": {
+						"type": "array",
+						"description": "What people may do with its objects: each action a name, a label, arguments, and who may. The hub checks who may and the arguments before the program runs, and the program decides what follows.",
+						"items": {
+							"type": "ref",
+							"ref": "#action"
+						},
+						"maxLength": 16
+					},
+					"moreValues": {
+						"type": "array",
+						"description": "Other value types it sets, each type's values under its type's name: a shared value type by name, or a board's own type by the AT-URI of its asset record (at://DID/nexus.cyberspace.asset.item/SHA256). None repeated, nor the same as values.",
+						"items": {
+							"type": "string",
+							"maxLength": 640,
+							"knownValues": [
+								"weather",
+								"counter",
+								"status",
+								"gauge",
+								"price",
+								"chess"
+							]
+						},
+						"maxLength": 3
+					}
+				}
+			},
+			"creditLink": {
+				"type": "object",
+				"required": [
+					"text",
+					"url"
+				],
+				"properties": {
+					"url": {
+						"type": "string",
+						"format": "uri",
+						"maxLength": 512
+					},
+					"text": {
+						"type": "string",
+						"maxLength": 800,
+						"maxGraphemes": 80
+					}
+				}
+			},
+			"description": {
+				"type": "object",
+				"required": [
+					"short"
+				],
+				"properties": {
+					"long": {
+						"type": "string",
+						"maxLength": 20000,
+						"maxGraphemes": 2000
+					},
+					"short": {
+						"type": "string",
+						"maxLength": 3000,
+						"maxGraphemes": 300
+					}
+				}
+			},
+			"permissions": {
+				"type": "object",
+				"description": "What others may do with the asset, beyond its licence.",
+				"properties": {
+					"use": {
+						"type": "string",
+						"maxLength": 32,
+						"knownValues": [
+							"anyone",
+							"nobody"
+						]
+					},
+					"copy": {
+						"type": "string",
+						"maxLength": 32,
+						"knownValues": [
+							"anyone",
+							"nobody"
+						]
+					},
+					"remix": {
+						"type": "string",
+						"maxLength": 32,
+						"knownValues": [
+							"anyone",
+							"nobody"
+						]
+					},
+					"restyle": {
+						"type": "string",
+						"maxLength": 32,
+						"knownValues": [
+							"anyone",
+							"nobody"
+						]
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreiblfvchsgvh2kg6f4xfhl5h3ytmme5ziivogf4mwwod4zpz3fm5w4",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"main": [
+			"nexus.cyberspace.defs"
+		],
+		"build": [],
+		"action": [],
+		"basedOn": [],
+		"version": [
+			"nexus.cyberspace.defs"
+		],
+		"manifest": [],
+		"creditLink": [],
+		"description": [],
+		"permissions": []
+	}
+}

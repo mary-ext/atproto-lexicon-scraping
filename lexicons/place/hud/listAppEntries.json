@@ -1,0 +1,172 @@
+{
+	"authority": "did:plc:3tzbz4pml36u4mkresb6pdhv",
+	"schema": {
+		"lexicon": 1,
+		"id": "place.hud.listAppEntries",
+		"description": "Everyone's entries of a kind of a frame app.",
+		"defs": {
+			"main": {
+				"type": "query",
+				"description": "The place.hud.app.entry records of one kind of a frame app, anyone's, as HUD's index has them, filtered and sorted by fields of their data, each with its author, a page at a time. An app that names its writers answers theirs alone. A collection the index is still taking in answers what it has, and says it is not complete. No auth required; each address asks at most 120 times a minute, with getShared and callSharedTool. With instance, those of a private instance of the app instead, read as the person (requires auth, as one of its members), its writable members' alone, from its members' repos in the space, each checked against its MAC.",
+				"parameters": {
+					"type": "params",
+					"required": [
+						"app",
+						"kind"
+					],
+					"properties": {
+						"app": {
+							"type": "string",
+							"format": "at-uri",
+							"description": "The app's place.hud.app record."
+						},
+						"kind": {
+							"type": "string",
+							"description": "Which of its kinds of entry.",
+							"maxLength": 64
+						},
+						"sort": {
+							"type": "string",
+							"description": "A field of the entries' data to sort by (data.ms): those without it are left out. Newest first where none.",
+							"maxLength": 256
+						},
+						"limit": {
+							"type": "integer",
+							"default": 30,
+							"minimum": 1,
+							"maximum": 100
+						},
+						"order": {
+							"type": "string",
+							"description": "Which way sort sorts.",
+							"default": "desc",
+							"maxLength": 8,
+							"knownValues": [
+								"asc",
+								"desc"
+							]
+						},
+						"where": {
+							"type": "string",
+							"description": "Filters, as JSON: an array of at most 6 of {path, op: value}, each path a field of the entry's data (data.track), each op one of eq, ne, in, contains, gt, gte, lt, lte or exists.",
+							"maxLength": 2048
+						},
+						"cursor": {
+							"type": "string",
+							"description": "Where the last page ended, as its answer's cursor said.",
+							"maxLength": 512
+						},
+						"instance": {
+							"type": "string",
+							"format": "at-uri",
+							"description": "A private instance of the app (at:space/<authority DID>/place.hud.app.instance/<key>), to read its entries in place of everyone's."
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"entries",
+							"complete"
+						],
+						"properties": {
+							"cursor": {
+								"type": "string",
+								"description": "Where the next page starts, as the index says it; absent on the last. A page of an app that names its writers may hold fewer than limit and still have one.",
+								"maxLength": 512
+							},
+							"entries": {
+								"type": "array",
+								"items": {
+									"type": "ref",
+									"ref": "#entry"
+								}
+							},
+							"version": {
+								"type": "string",
+								"description": "A mark of what the index read, which changes whenever that could have changed: the same read again with the same version answers the same. Opaque; absent where the index says none.",
+								"maxLength": 128
+							},
+							"complete": {
+								"type": "boolean",
+								"description": "Whether the index has every repository holding entries in, and every field asked of indexed: else ask again in a while for more."
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "NotFound",
+						"description": "HUD has no frame app of this id, or it has no kind of entry so named."
+					},
+					{
+						"name": "NotAMember",
+						"description": "With instance: the person is not one of its members, or there is no such instance."
+					},
+					{
+						"name": "CannotRead",
+						"description": "With instance: the person's PDS gives no delegation token to read it with."
+					},
+					{
+						"name": "AuthRequired",
+						"description": "With instance: no live web session or HUD access token, or the person's sign-in at their PDS ended: sign in."
+					},
+					{
+						"name": "InvalidRequest",
+						"description": "The input is not what the method takes: a filter or sort not of the entries' data, among others."
+					},
+					{
+						"name": "RateLimitExceeded",
+						"description": "This address asked too often in the last minute: ask again in a minute."
+					},
+					{
+						"name": "IndexUnavailable",
+						"description": "This server names no index (HUD_INDEX) to read entries from."
+					},
+					{
+						"name": "UpstreamFailure",
+						"description": "The index refused, or could not be reached."
+					}
+				]
+			},
+			"entry": {
+				"type": "object",
+				"description": "An entry, as its author's repository holds it.",
+				"required": [
+					"uri",
+					"author",
+					"value"
+				],
+				"properties": {
+					"uri": {
+						"type": "string",
+						"format": "at-uri"
+					},
+					"value": {
+						"type": "unknown",
+						"description": "The place.hud.app.entry record."
+					},
+					"author": {
+						"type": "ref",
+						"ref": "place.hud.defs#actor"
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreifhdxgbq3ht6agubw7myy6cvpft3o75tvy6ahvyfdomqa3sjc5isi",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"main": [
+			"place.hud.defs"
+		],
+		"entry": [
+			"place.hud.defs"
+		]
+	}
+}

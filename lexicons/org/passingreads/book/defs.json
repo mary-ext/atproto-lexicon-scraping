@@ -1,0 +1,294 @@
+{
+	"authority": "did:plc:oeipalbxet5jghoqe6b6ctu6",
+	"schema": {
+		"lexicon": 1,
+		"id": "org.passingreads.book.defs",
+		"defs": {
+			"owned": {
+				"type": "token",
+				"description": "Someone holds the book: they registered it, found it, or were gifted it."
+			},
+			"dropped": {
+				"type": "token",
+				"description": "The book is at a location, waiting for someone to find it."
+			},
+			"noteView": {
+				"type": "object",
+				"description": "A view of a book note for API responses. Omits the `signatures` array and the underlying blob references.",
+				"required": [
+					"uri",
+					"cid",
+					"author",
+					"note",
+					"aboutPublication",
+					"createdAt"
+				],
+				"properties": {
+					"cid": {
+						"type": "string",
+						"description": "The CID of the note record"
+					},
+					"uri": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "The AT URI of the note record"
+					},
+					"note": {
+						"type": "string",
+						"description": "The text content of the note"
+					},
+					"author": {
+						"type": "ref",
+						"description": "The person who wrote the note",
+						"ref": "org.passingreads.defs#actor"
+					},
+					"images": {
+						"type": "array",
+						"description": "Images attached to the note, in display order",
+						"items": {
+							"type": "ref",
+							"ref": "#noteImageView"
+						}
+					},
+					"createdAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "When the note was created"
+					},
+					"aboutPublication": {
+						"type": "boolean",
+						"description": "If true, this note is about the publication in general and may surface on any book with the same publicationId."
+					},
+					"spoilerPageNumber": {
+						"type": "string",
+						"description": "If set, the note contains spoilers up to this page (or the special value 'end')"
+					}
+				}
+			},
+			"statefulBook": {
+				"type": "object",
+				"description": "A book with its current state, combining registration data with computed state information.",
+				"required": [
+					"uri",
+					"cid",
+					"registration",
+					"state"
+				],
+				"properties": {
+					"cid": {
+						"type": "string",
+						"description": "The CID of the book registration record"
+					},
+					"uri": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "The AT URI of the book registration record"
+					},
+					"notes": {
+						"type": "array",
+						"description": "Notes left in this book. Includes both notes scoped to this specific copy and publication-wide notes from any registration sharing the same publicationId.",
+						"items": {
+							"type": "ref",
+							"ref": "#noteView"
+						}
+					},
+					"state": {
+						"type": "string",
+						"description": "The current custody state of the book, derived from the latest event. An unaccepted gift leaves it untouched: the book stays with its holder until the recipient accepts.",
+						"knownValues": [
+							"org.passingreads.book.defs#owned",
+							"org.passingreads.book.defs#dropped"
+						]
+					},
+					"events": {
+						"type": "array",
+						"description": "List of confirmed events for this book, in chronological order",
+						"items": {
+							"type": "ref",
+							"ref": "#confirmedEvent"
+						}
+					},
+					"coverUrl": {
+						"type": "string",
+						"format": "uri",
+						"description": "Resolved URL to the cover image (from the registration blob)"
+					},
+					"aspectRatio": {
+						"type": "ref",
+						"description": "Aspect ratio of the cover image",
+						"ref": "org.passingreads.defs#aspectRatio"
+					},
+					"registration": {
+						"type": "ref",
+						"description": "The book registration data (without cryptographic fields)",
+						"ref": "#registrationView"
+					},
+					"currentHolder": {
+						"type": "string",
+						"format": "did",
+						"description": "The DID of the current holder of the book. Absent when the book is dropped and waiting to be found."
+					},
+					"currentLocation": {
+						"type": "ref",
+						"description": "The current location of the book (only present if state is 'org.passingreads.book.defs#dropped')",
+						"ref": "community.lexicon.location.hthree#main"
+					}
+				}
+			},
+			"noteImageView": {
+				"type": "object",
+				"description": "A view of a note image with its blob CID resolved to a URL.",
+				"required": [
+					"url",
+					"alt"
+				],
+				"properties": {
+					"alt": {
+						"type": "string",
+						"description": "Alt text description of the image"
+					},
+					"url": {
+						"type": "string",
+						"format": "uri",
+						"description": "Resolved URL to the note image blob"
+					},
+					"aspectRatio": {
+						"type": "ref",
+						"description": "Aspect ratio of the image",
+						"ref": "org.passingreads.defs#aspectRatio"
+					}
+				}
+			},
+			"confirmedEvent": {
+				"type": "object",
+				"description": "A confirmed book event for display purposes. Omits the `signatures` array and book reference since it's shown in context of a book.",
+				"required": [
+					"uri",
+					"actor",
+					"event",
+					"occurredAt"
+				],
+				"properties": {
+					"cid": {
+						"type": "string",
+						"description": "The CID of this event record. Together with `uri` it forms the strongRef a gift acceptance must carry, so it is present on every appview-served event."
+					},
+					"uri": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "The AT URI of this event record"
+					},
+					"actor": {
+						"type": "ref",
+						"description": "The person who performed this event",
+						"ref": "org.passingreads.defs#actor"
+					},
+					"event": {
+						"type": "string",
+						"description": "What event occurred",
+						"knownValues": [
+							"org.passingreads.book.checkin",
+							"org.passingreads.book.drop",
+							"org.passingreads.book.find",
+							"org.passingreads.book.gift",
+							"org.passingreads.book.giftAcceptance"
+						]
+					},
+					"location": {
+						"type": "ref",
+						"description": "Where this event occurred. Absent on a gift whose giver didn't record the handover place, and on every gift acceptance.",
+						"ref": "community.lexicon.location.hthree#main"
+					},
+					"occurredAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "When this event occurred"
+					}
+				}
+			},
+			"registrationView": {
+				"type": "object",
+				"description": "A view of a book registration for API responses. Omits the `signatures` array and the cover blob.",
+				"required": [
+					"registeredBy",
+					"bookId",
+					"title",
+					"authors",
+					"occurredAt"
+				],
+				"properties": {
+					"kept": {
+						"type": "boolean",
+						"description": "Whether the registrant kept the book. Absent means true."
+					},
+					"title": {
+						"type": "string",
+						"description": "The title of the book"
+					},
+					"bookId": {
+						"type": "string",
+						"description": "The book's ID (as defined on its QR Code)"
+					},
+					"authors": {
+						"type": "array",
+						"description": "Authors of this book, in order of credit",
+						"items": {
+							"type": "string"
+						}
+					},
+					"location": {
+						"type": "ref",
+						"description": "Where the book was when registered. With `kept: false` this is where its journey starts.",
+						"ref": "community.lexicon.location.hthree#main"
+					},
+					"pageCount": {
+						"type": "integer",
+						"description": "Number of pages in the book",
+						"minimum": 1
+					},
+					"occurredAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "When the book was registered"
+					},
+					"registeredBy": {
+						"type": "ref",
+						"description": "The person who registered the book",
+						"ref": "org.passingreads.defs#actor"
+					},
+					"publicationId": {
+						"type": "string",
+						"description": "The book's Open Library Edition ID"
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreicb64aalzsfqriovrudthymrsydgixw4tkfzipcsf7ngubgvtgsmm",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"owned": [],
+		"dropped": [],
+		"noteView": [
+			"org.passingreads.defs"
+		],
+		"statefulBook": [
+			"community.lexicon.location.hthree",
+			"org.passingreads.defs"
+		],
+		"noteImageView": [
+			"org.passingreads.defs"
+		],
+		"confirmedEvent": [
+			"community.lexicon.location.hthree",
+			"org.passingreads.defs"
+		],
+		"registrationView": [
+			"community.lexicon.location.hthree",
+			"org.passingreads.defs"
+		]
+	}
+}

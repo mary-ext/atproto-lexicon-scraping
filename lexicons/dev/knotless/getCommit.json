@@ -1,0 +1,87 @@
+{
+	"authority": "did:plc:yqsg7znbbhfmj3a2nrpnaerk",
+	"schema": {
+		"lexicon": 1,
+		"id": "dev.knotless.getCommit",
+		"description": "A commit and what it changed.",
+		"defs": {
+			"main": {
+				"type": "query",
+				"description": "A commit, and what it changed, file by file, as `git show` has it. No authentication needed; asked as an account, with a service token or the pages' session cookie, a private repository it is a member of is read too, and the answer is that account's alone.",
+				"parameters": {
+					"type": "params",
+					"required": [
+						"repo",
+						"sha"
+					],
+					"properties": {
+						"sha": {
+							"type": "string",
+							"description": "The commit, by object name or anything else git takes.",
+							"maxLength": 1024
+						},
+						"repo": {
+							"type": "string",
+							"format": "at-uri",
+							"description": "The repository's dev.knotless.repo record. Its authority may be a handle; a name the repository had before, or an owner it moved from with its agreement, finds it under the name it has now."
+						},
+						"paths": {
+							"type": "array",
+							"description": "Only these files, rows and all, by their paths after the change, or before it for one deleted; a renamed file is found as such only when both its paths are named.",
+							"items": {
+								"type": "string",
+								"maxLength": 4096
+							},
+							"maxLength": 50
+						},
+						"firstRows": {
+							"type": "boolean",
+							"description": "The rows of the first files only, as a page draws them at once: from the first, those whose rows would be shown, up to 10 files and 1500 changed lines, passing over any that changes more than 400. The rest come without their rows, but with how many there are, to be asked for by `paths`.",
+							"default": false
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"commit",
+							"files"
+						],
+						"properties": {
+							"files": {
+								"type": "array",
+								"description": "The files it changed, as an editor's file tree lists them, in each directory its directories before its files, each by name: of those `paths` names, if any.",
+								"items": {
+									"type": "ref",
+									"ref": "dev.knotless.defs#fileDiffView"
+								}
+							},
+							"commit": {
+								"type": "ref",
+								"ref": "dev.knotless.defs#commitView"
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "NotFound",
+						"description": "No such repository, revision, path or record."
+					}
+				]
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreigiautcc75lpwtjilqbl3jd74drabizz2xwhski4exy4vk7ll3bfq",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"main": [
+			"dev.knotless.defs"
+		]
+	}
+}

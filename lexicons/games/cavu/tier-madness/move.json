@@ -1,0 +1,167 @@
+{
+	"authority": "did:plc:dp7v5b5kejmmzzpwmqyf5wj6",
+	"schema": {
+		"lexicon": 1,
+		"id": "games.cavu.tier-madness.move",
+		"defs": {
+			"main": {
+				"type": "record",
+				"description": "One secret move by a player, written (by the game server, on the player's behalf, or by the player) to the round's secret space (skey `{game}-r{round}`). Only the game server can read it until that round's reveal, when the game's players can too (round 0, the category vote, opens at game end). Its CID is published as a games.cavu.tier-madness.commitment (same rkey) in the game's commitment space, so the move can't be changed later. The nonce stops anyone from guessing a low-entropy move (e.g. a tier) by hashing every possibility.",
+				"key": "tid",
+				"record": {
+					"type": "object",
+					"required": [
+						"game",
+						"round",
+						"nonce",
+						"action",
+						"createdAt"
+					],
+					"properties": {
+						"game": {
+							"type": "string",
+							"description": "The game's id.",
+							"maxLength": 64
+						},
+						"nonce": {
+							"type": "string",
+							"description": "Random, at least 128 bits (base64url).",
+							"minLength": 16,
+							"maxLength": 64
+						},
+						"round": {
+							"type": "integer",
+							"description": "Round number; 0 is the pre-game category vote.",
+							"minimum": 0,
+							"maximum": 20
+						},
+						"action": {
+							"type": "union",
+							"refs": [
+								"#vote",
+								"#place",
+								"#swap",
+								"#double"
+							]
+						},
+						"createdAt": {
+							"type": "string",
+							"format": "datetime"
+						}
+					}
+				}
+			},
+			"swap": {
+				"type": "object",
+				"description": "The round's one swap: two items in different tiers trade places. Empty when the player skipped it.",
+				"required": [
+					"items"
+				],
+				"properties": {
+					"items": {
+						"type": "array",
+						"items": {
+							"type": "string",
+							"maxLength": 300
+						},
+						"minLength": 0,
+						"maxLength": 2
+					}
+				}
+			},
+			"vote": {
+				"type": "object",
+				"description": "Secret pre-game vote for favourite categories. Carries the full ballot shown, so the vote can be replayed on its own.",
+				"required": [
+					"ballot",
+					"categories"
+				],
+				"properties": {
+					"ballot": {
+						"type": "array",
+						"description": "Every category offered, in the order shown.",
+						"items": {
+							"type": "string",
+							"maxLength": 300
+						},
+						"minLength": 1,
+						"maxLength": 20
+					},
+					"categories": {
+						"type": "array",
+						"description": "The ones this player picked (a subset of ballot).",
+						"items": {
+							"type": "string",
+							"maxLength": 300
+						},
+						"minLength": 1,
+						"maxLength": 3
+					}
+				}
+			},
+			"place": {
+				"type": "object",
+				"description": "Placing the index'th dealt card: a rating, embedded rather than written as a garden.lexicon.dazzling-boarfish.rating.rate record. Its scale is the game record's and its prompt is the round's. Placements are final once committed.",
+				"required": [
+					"item",
+					"subject",
+					"value",
+					"index"
+				],
+				"properties": {
+					"item": {
+						"type": "ref",
+						"description": "The full card as dealt, so a game can be replayed from moves alone.",
+						"ref": "games.cavu.tier-madness.defs#item"
+					},
+					"index": {
+						"type": "integer",
+						"description": "Deal order, from 0.",
+						"minimum": 0,
+						"maximum": 19
+					},
+					"value": {
+						"type": "ref",
+						"description": "The tier, as a value on the game's scale.",
+						"ref": "garden.lexicon.dazzling-boarfish.rating.scale#ordinalValue"
+					},
+					"subject": {
+						"type": "ref",
+						"description": "What's rated: the card's source (its Wikipedia article).",
+						"ref": "garden.lexicon.dazzling-boarfish.rating.rate#subjectUri"
+					}
+				}
+			},
+			"double": {
+				"type": "object",
+				"description": "The item the player doubles: bonus if it matches the group's tier, penalty if not. Absent when the player didn't double.",
+				"properties": {
+					"item": {
+						"type": "string",
+						"maxLength": 300
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreia73mu45ovkshu6y5upb445mi2qy65ssabere3pkhhfkdnvakkqxq",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"main": [
+			"games.cavu.tier-madness.defs",
+			"garden.lexicon.dazzling-boarfish.rating.rate",
+			"garden.lexicon.dazzling-boarfish.rating.scale"
+		],
+		"swap": [],
+		"vote": [],
+		"place": [
+			"games.cavu.tier-madness.defs",
+			"garden.lexicon.dazzling-boarfish.rating.rate",
+			"garden.lexicon.dazzling-boarfish.rating.scale"
+		],
+		"double": []
+	}
+}

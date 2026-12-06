@@ -1,0 +1,201 @@
+{
+	"authority": "did:plc:qoti4acfmc5wg6zzmtix6hse",
+	"schema": {
+		"lexicon": 1,
+		"id": "org.simocracy.ballot",
+		"defs": {
+			"main": {
+				"type": "record",
+				"description": "One sim's elicited ballot in a funding-mechanism run (S-Process, Quadratic Voting, …). Ballots are the public, replayable elicitation layer of a run: anyone can recompute the outcome by feeding a run's ballots through the mechanism's deterministic aggregator. The `payload` union carries the mechanism-specific ballot shape; new mechanisms extend the union without breaking existing readers. Written by the run initiator; the sim that cast the ballot is attributed via `simUri`. Fixed-point convention: fields ending in `Milli` store real numbers ×1000 (lexicons have no float type).",
+				"key": "tid",
+				"record": {
+					"type": "object",
+					"required": [
+						"run",
+						"mechanism",
+						"gatheringUri",
+						"simUri",
+						"payload",
+						"createdAt"
+					],
+					"properties": {
+						"run": {
+							"type": "string",
+							"description": "Run identifier this ballot belongs to. Matches the run's org.simocracy.history `hearingId` and the published decision's `runId`.",
+							"maxLength": 64
+						},
+						"round": {
+							"type": "integer",
+							"description": "Deliberation round this ballot was cast in (0-based). Omitted for single-round runs.",
+							"minimum": 0
+						},
+						"simUri": {
+							"type": "string",
+							"description": "AT-URI of the org.simocracy.sim that cast this ballot."
+						},
+						"payload": {
+							"type": "union",
+							"description": "Mechanism-specific ballot content.",
+							"refs": [
+								"#mvfBallot",
+								"#creditsBallot"
+							]
+						},
+						"simName": {
+							"type": "string",
+							"description": "Display name of the sim at cast time (denormalised for cheap rendering).",
+							"maxLength": 200
+						},
+						"createdAt": {
+							"type": "string",
+							"format": "datetime"
+						},
+						"mechanism": {
+							"type": "string",
+							"description": "Versioned mechanism id that elicited this ballot, e.g. \"s-process@1\" or \"quadratic-voting@1\".",
+							"maxLength": 64
+						},
+						"gatheringUri": {
+							"type": "string",
+							"description": "Scope identifier: usually the AT-URI of an org.simocracy.gathering record; a sentinel string for built-in scopes (e.g. \"ftc-sf:tower\")."
+						}
+					}
+				}
+			},
+			"mvfPoint": {
+				"type": "object",
+				"required": [
+					"dollars",
+					"marginalValueMilli"
+				],
+				"properties": {
+					"dollars": {
+						"type": "integer",
+						"description": "Funding level in whole USD.",
+						"minimum": 0
+					},
+					"marginalValueMilli": {
+						"type": "integer",
+						"description": "Value-per-dollar of the next dollar at this funding level, ×1000 (fixed-point: 1500 = 1.5).",
+						"minimum": 0
+					}
+				}
+			},
+			"mvfBallot": {
+				"type": "object",
+				"description": "S-Process ballot: one marginal-value function per proposal.",
+				"required": [
+					"evaluations"
+				],
+				"properties": {
+					"evaluations": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#mvfEvaluation"
+						},
+						"maxLength": 100
+					},
+					"outsideOptionMilli": {
+						"type": "integer",
+						"description": "Marginal value of keeping a dollar for future rounds, ×1000 (fixed-point: 500 = 0.5).",
+						"minimum": 0
+					}
+				}
+			},
+			"creditEntry": {
+				"type": "object",
+				"required": [
+					"proposal",
+					"credits"
+				],
+				"properties": {
+					"credits": {
+						"type": "integer",
+						"description": "Voice credits spent on this proposal (integer, whole credits).",
+						"minimum": 0,
+						"maximum": 100
+					},
+					"proposal": {
+						"type": "string",
+						"description": "AT-URI of the proposal (org.hypercerts.claim.activity), or a \"title:<title>\" fallback key."
+					},
+					"proposalTitle": {
+						"type": "string",
+						"description": "Display title at cast time.",
+						"maxLength": 500
+					}
+				}
+			},
+			"creditsBallot": {
+				"type": "object",
+				"description": "Quadratic Voting ballot: voice credits spent per proposal. Effective votes are the square root of credits; a sim spends at most 100 credits per run.",
+				"required": [
+					"credits"
+				],
+				"properties": {
+					"credits": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#creditEntry"
+						},
+						"maxLength": 100
+					},
+					"reasoning": {
+						"type": "string",
+						"description": "The sim's in-character reasoning for this spread.",
+						"maxLength": 10000,
+						"maxGraphemes": 5000
+					}
+				}
+			},
+			"mvfEvaluation": {
+				"type": "object",
+				"required": [
+					"proposal",
+					"mvf"
+				],
+				"properties": {
+					"mvf": {
+						"type": "array",
+						"description": "Piecewise-linear marginal value function, points sorted ascending by dollars.",
+						"items": {
+							"type": "ref",
+							"ref": "#mvfPoint"
+						},
+						"maxLength": 20
+					},
+					"proposal": {
+						"type": "string",
+						"description": "AT-URI of the evaluated proposal (org.hypercerts.claim.activity), or a \"title:<title>\" fallback key when the URI could not be resolved."
+					},
+					"reasoning": {
+						"type": "string",
+						"description": "The sim's in-character reasoning for this curve.",
+						"maxLength": 10000,
+						"maxGraphemes": 5000
+					},
+					"proposalTitle": {
+						"type": "string",
+						"description": "Display title at cast time.",
+						"maxLength": 500
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreigrclq4tezra6efrleixipf7q3gqjhf3pnytkjfl36edni2yzeol4",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"main": [],
+		"mvfPoint": [],
+		"mvfBallot": [],
+		"creditEntry": [],
+		"creditsBallot": [],
+		"mvfEvaluation": []
+	}
+}

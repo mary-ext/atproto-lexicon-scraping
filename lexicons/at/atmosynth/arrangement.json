@@ -1,0 +1,222 @@
+{
+	"authority": "did:plc:fzjkahpwapmoqxybwdjb6ysf",
+	"schema": {
+		"lexicon": 1,
+		"id": "at.atmosynth.arrangement",
+		"description": "An arrangement: tracks of clips over one timeline, mixed through busses into a master, with the tempo, the meter and the key it is counted in. Its instruments and effects are patches held inside it whole, and what it took from other people's records it holds as copies that remember where they came from. Parts that other people wrote for it in their own repositories are included by address.",
+		"defs": {
+			"main": {
+				"type": "record",
+				"description": "An arrangement, held in its creator's own repository.",
+				"key": "tid",
+				"record": {
+					"type": "object",
+					"required": [
+						"name",
+						"tempo",
+						"tracks",
+						"createdAt"
+					],
+					"properties": {
+						"keys": {
+							"type": "array",
+							"description": "The key map: the first point at 0, each later than the one before. Optional: absent says no key, which is an arrangement's to leave unsaid.",
+							"items": {
+								"type": "ref",
+								"ref": "at.atmosynth.defs#keyPoint"
+							},
+							"maxLength": 1024
+						},
+						"loop": {
+							"type": "ref",
+							"description": "The range its creator loops over while working on it. Optional: absent is no loop range. A reader that does not loop, such as a renderer, ignores it: an arrangement played through is played once, from start to end.",
+							"ref": "#loopRange"
+						},
+						"name": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 200
+						},
+						"tags": {
+							"type": "array",
+							"description": "Freely created tags, lower-cased on write.",
+							"items": {
+								"type": "string",
+								"maxLength": 128
+							},
+							"maxLength": 32
+						},
+						"meter": {
+							"type": "array",
+							"description": "The meter map: the first point at 0, each later one on a bar line of the meter before it. Optional: absent is 4/4 throughout.",
+							"items": {
+								"type": "ref",
+								"ref": "at.atmosynth.defs#meterPoint"
+							},
+							"maxLength": 1024
+						},
+						"parts": {
+							"type": "array",
+							"description": "Parts other people wrote for this arrangement, in their own repositories, which its creator has included. An included part is heard as it is now; a part its writer has since deleted is no longer heard.",
+							"items": {
+								"type": "ref",
+								"ref": "#includedPart"
+							},
+							"maxLength": 64
+						},
+						"tempo": {
+							"type": "array",
+							"description": "The tempo map: the first point at 0, each later than the one before. One point is an arrangement at one tempo. A player that is a host with a clock of its own, a DAW, plays at its tempo instead.",
+							"items": {
+								"type": "ref",
+								"ref": "at.atmosynth.defs#tempoPoint"
+							},
+							"minLength": 1,
+							"maxLength": 1024
+						},
+						"length": {
+							"type": "integer",
+							"description": "Where the arrangement ends, in ticks. Optional: absent ends it with its last clip.",
+							"minimum": 1
+						},
+						"tracks": {
+							"type": "array",
+							"description": "The tracks, in the order they are shown. One of them is the bus `master`, which every track reaches in the end and which alone goes to the speakers.",
+							"items": {
+								"type": "ref",
+								"ref": "at.atmosynth.defs#track"
+							},
+							"minLength": 1,
+							"maxLength": 256
+						},
+						"license": {
+							"type": "ref",
+							"ref": "at.atmosynth.defs#license"
+						},
+						"lineage": {
+							"type": "array",
+							"description": "Where the arrangement came from: the arrangement it was forked from, the patch it was made of, and every record anything in it was imported from, so its credits are complete without reading anything else.",
+							"items": {
+								"type": "ref",
+								"ref": "at.atmosynth.defs#lineage"
+							},
+							"maxLength": 64
+						},
+						"markers": {
+							"type": "array",
+							"description": "Named moments, in order of `at`.",
+							"items": {
+								"type": "ref",
+								"ref": "at.atmosynth.defs#marker"
+							},
+							"maxLength": 1024
+						},
+						"createdAt": {
+							"type": "string",
+							"format": "datetime"
+						},
+						"description": {
+							"type": "string",
+							"maxLength": 3000
+						},
+						"openToParts": {
+							"type": "boolean",
+							"description": "Whether parts offered to this arrangement and not yet included are shown to everybody, rather than to its creator alone. Anybody may write a part naming any arrangement in their own repository; this only decides what the arrangement's own page lists. Optional: absent is its creator alone, and only `true` is written."
+						}
+					}
+				}
+			},
+			"partMix": {
+				"type": "object",
+				"description": "The arrangement creator's mix of one track of an included part.",
+				"required": [
+					"track"
+				],
+				"properties": {
+					"to": {
+						"type": "string",
+						"description": "The id of the bus in this arrangement the track goes to, in place of the part's own `to`.",
+						"maxLength": 64
+					},
+					"strip": {
+						"type": "ref",
+						"ref": "at.atmosynth.defs#strip"
+					},
+					"track": {
+						"type": "string",
+						"description": "The id of the track in the part.",
+						"minLength": 1,
+						"maxLength": 64
+					}
+				}
+			},
+			"loopRange": {
+				"type": "object",
+				"description": "A range of the timeline, in ticks, played over and over while the loop is on.",
+				"required": [
+					"start",
+					"end"
+				],
+				"properties": {
+					"on": {
+						"type": "boolean",
+						"description": "Whether the loop is on. Optional: absent is off, and only `true` is written."
+					},
+					"end": {
+						"type": "integer",
+						"description": "Where the range ends, in ticks: after `start`.",
+						"minimum": 1
+					},
+					"start": {
+						"type": "integer",
+						"description": "Where the range starts, in ticks.",
+						"minimum": 0
+					}
+				}
+			},
+			"includedPart": {
+				"type": "object",
+				"description": "One part this arrangement includes, and how its creator mixes it.",
+				"required": [
+					"part"
+				],
+				"properties": {
+					"mix": {
+						"type": "array",
+						"description": "The arrangement's creator's mix of the part's tracks, which stands in place of the part's own strips and destinations wherever it names a track. A track it does not name is heard as the part writes it.",
+						"items": {
+							"type": "ref",
+							"ref": "#partMix"
+						},
+						"maxLength": 32
+					},
+					"part": {
+						"type": "ref",
+						"description": "The part, and the version of it that was included. The part is heard as it is now; the version says what the arrangement's creator agreed to, so a change since can be shown to them.",
+						"ref": "com.atproto.repo.strongRef"
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreid5qebwekkbcufxioj2v2pz25y3i3dx3zinafyne6w4j2oyofppny",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"main": [
+			"at.atmosynth.defs",
+			"at.atmosynth.patch",
+			"com.atproto.repo.strongRef"
+		],
+		"partMix": [
+			"at.atmosynth.defs"
+		],
+		"loopRange": [],
+		"includedPart": [
+			"at.atmosynth.defs",
+			"com.atproto.repo.strongRef"
+		]
+	}
+}

@@ -1,0 +1,270 @@
+{
+	"authority": "did:plc:4pt2cnpyvfgn5b7uxwn2shwv",
+	"schema": {
+		"lexicon": 1,
+		"id": "org.atgrp.mod.defs",
+		"defs": {
+			"tagEvent": {
+				"type": "object",
+				"description": "A moderator added or removed tags.",
+				"properties": {
+					"add": {
+						"type": "array",
+						"items": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 128
+						}
+					},
+					"remove": {
+						"type": "array",
+						"items": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 128
+						}
+					}
+				}
+			},
+			"eventView": {
+				"type": "object",
+				"description": "An event in a subject's moderation history.",
+				"required": [
+					"eventId",
+					"createdAt",
+					"subject",
+					"event"
+				],
+				"properties": {
+					"cid": {
+						"type": "string",
+						"format": "cid",
+						"description": "If set, a specific version of the record."
+					},
+					"event": {
+						"type": "union",
+						"refs": [
+							"#reportEvent",
+							"#appealEvent",
+							"#statusEvent",
+							"#tagEvent",
+							"#labelEvent",
+							"#ejectEvent"
+						]
+					},
+					"eventId": {
+						"type": "string",
+						"minLength": 1,
+						"maxLength": 512
+					},
+					"subject": {
+						"type": "string",
+						"format": "uri",
+						"description": "An account DID or record URI."
+					},
+					"createdAt": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"createdBy": {
+						"type": "string",
+						"format": "did",
+						"description": "May be withheld to protect reporters and moderators."
+					}
+				}
+			},
+			"ejectEvent": {
+				"type": "object",
+				"description": "The subject was ejected from the group.",
+				"properties": {}
+			},
+			"labelEvent": {
+				"type": "object",
+				"description": "A label record was written or deleted.",
+				"required": [
+					"uri",
+					"val"
+				],
+				"properties": {
+					"uri": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "The label record."
+					},
+					"val": {
+						"type": "string",
+						"minLength": 1,
+						"maxLength": 128
+					},
+					"deleted": {
+						"type": "boolean",
+						"default": false
+					}
+				}
+			},
+			"reasonNsfw": {
+				"type": "token",
+				"description": "Unwanted or unlabeled NSFW content."
+			},
+			"reasonRude": {
+				"type": "token",
+				"description": "Rude, harassing, or hateful content."
+			},
+			"reasonSpam": {
+				"type": "token",
+				"description": "Spam or unwanted promotion."
+			},
+			"reasonType": {
+				"type": "string",
+				"knownValues": [
+					"org.atgrp.mod.defs#reasonSpam",
+					"org.atgrp.mod.defs#reasonViolation",
+					"org.atgrp.mod.defs#reasonMisleading",
+					"org.atgrp.mod.defs#reasonNsfw",
+					"org.atgrp.mod.defs#reasonRude",
+					"org.atgrp.mod.defs#reasonOther"
+				]
+			},
+			"appealEvent": {
+				"type": "object",
+				"description": "An appeal was filed.",
+				"properties": {
+					"note": {
+						"type": "string",
+						"maxLength": 20000,
+						"maxGraphemes": 2000
+					}
+				}
+			},
+			"reasonOther": {
+				"type": "token",
+				"description": "Anything else."
+			},
+			"reportEvent": {
+				"type": "object",
+				"description": "A report was filed.",
+				"required": [
+					"reasonType"
+				],
+				"properties": {
+					"rule": {
+						"type": "string",
+						"format": "at-uri"
+					},
+					"reason": {
+						"type": "string",
+						"maxLength": 20000,
+						"maxGraphemes": 2000
+					},
+					"reasonType": {
+						"type": "ref",
+						"ref": "#reasonType"
+					}
+				}
+			},
+			"statusEvent": {
+				"type": "object",
+				"description": "A moderator changed the subject's status or added a note.",
+				"required": [
+					"status"
+				],
+				"properties": {
+					"note": {
+						"type": "string",
+						"description": "Only visible to moderators.",
+						"maxLength": 20000,
+						"maxGraphemes": 2000
+					},
+					"status": {
+						"type": "string",
+						"description": "The status after this event.",
+						"enum": [
+							"open",
+							"resolved"
+						]
+					}
+				}
+			},
+			"subjectView": {
+				"type": "object",
+				"description": "A subject in the moderation queue.",
+				"required": [
+					"subject",
+					"status",
+					"createdAt",
+					"updatedAt"
+				],
+				"properties": {
+					"cid": {
+						"type": "string",
+						"format": "cid",
+						"description": "If set, a specific version of the record."
+					},
+					"tags": {
+						"type": "array",
+						"description": "Free-form moderator tags in label value syntax ([a-z-]+).",
+						"items": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 128
+						}
+					},
+					"status": {
+						"type": "string",
+						"enum": [
+							"open",
+							"resolved"
+						]
+					},
+					"subject": {
+						"type": "string",
+						"format": "uri",
+						"description": "An account DID or record URI."
+					},
+					"createdAt": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"updatedAt": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"reportCount": {
+						"type": "integer",
+						"minimum": 0
+					}
+				}
+			},
+			"reasonViolation": {
+				"type": "token",
+				"description": "Breaks a group rule."
+			},
+			"reasonMisleading": {
+				"type": "token",
+				"description": "Misleading content, impersonation, or scams."
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreiehy72wf4q5kit3s7orm6nhqjzf7miq6hxcxyp47nfg5zyuhbqkf4",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"tagEvent": [],
+		"eventView": [],
+		"ejectEvent": [],
+		"labelEvent": [],
+		"reasonNsfw": [],
+		"reasonRude": [],
+		"reasonSpam": [],
+		"reasonType": [],
+		"appealEvent": [],
+		"reasonOther": [],
+		"reportEvent": [],
+		"statusEvent": [],
+		"subjectView": [],
+		"reasonViolation": [],
+		"reasonMisleading": []
+	}
+}

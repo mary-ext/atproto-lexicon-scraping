@@ -1,0 +1,81 @@
+{
+	"authority": "did:plc:uqat5a7hrbww3snbbinxgwah",
+	"schema": {
+		"lexicon": 1,
+		"id": "app.bivri.graph.getSuggestedFollows",
+		"defs": {
+			"main": {
+				"type": "query",
+				"description": "Get Actors the authenticated Member could follow next, and say where the list came from. When the Member's account is hosted somewhere other than this deployment's own PDS, their own app.bsky.graph.follow records are read from their own repository and matched to Bivri Actors by DID; every other case, including a Member who is hosted here, a follow list this service could not read, and a follow list that matched nobody, answers with the popular-Creator fallback and names the reason instead of presenting the fallback as a Bluesky match. Matching is by DID and never by handle, so a renamed account is still matched and a recycled handle is never matched to the wrong Actor. The caller is never in its own suggestions, and an Actor the caller already follows on Bivri is never suggested.",
+				"parameters": {
+					"type": "params",
+					"properties": {
+						"limit": {
+							"type": "integer",
+							"description": "How many suggestions to return at most. There is no cursor: this is one bounded list for a Member deciding who to follow, not a feed to page through.",
+							"default": 25,
+							"minimum": 1,
+							"maximum": 100
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"suggestions",
+							"source"
+						],
+						"properties": {
+							"source": {
+								"type": "string",
+								"description": "Where this list came from. 'bluesky-follows' means every entry is an Actor the caller already follows on their own Bluesky account. 'popular' means the list is the fallback, ordered by follower count among Actors that have published Artwork, and `fallbackReason` says why the Bluesky match was not used. A client must not describe a 'popular' list as a Bluesky match.",
+								"maxLength": 64,
+								"knownValues": [
+									"bluesky-follows",
+									"popular"
+								]
+							},
+							"suggestions": {
+								"type": "array",
+								"description": "The suggested Actors, one entry per Actor. Empty is a real answer and never means the read failed: read `source` and `fallbackReason` for what was actually tried.",
+								"items": {
+									"type": "ref",
+									"ref": "app.bivri.actor.defs#profileView"
+								},
+								"maxLength": 100
+							},
+							"fallbackReason": {
+								"type": "string",
+								"description": "Why the popular fallback was served, present only when `source` is 'popular'. 'not-bluesky-account' means the caller's repository is hosted on this deployment's own PDS, so there is no Bluesky follow list to read and none was requested. 'no-matched-follows' means the follow list was read and no account in it is a Bivri Actor this service can serve. 'follows-unavailable' means the caller's repository could not answer for its follow list after retries, which covers an outage, a rate limit, and an authorization no longer broad enough to read it.",
+								"maxLength": 64,
+								"knownValues": [
+									"not-bluesky-account",
+									"no-matched-follows",
+									"follows-unavailable"
+								]
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "Unauthenticated",
+						"description": "Nobody is authenticated, so there is no Member whose follows or existing Bivri follows could be read."
+					}
+				]
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreic7plcjesje2ncb2xs2ej5pff3lpzpyilt6tinvbq7r53drq7qgpi",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"main": [
+			"app.bivri.actor.defs"
+		]
+	}
+}

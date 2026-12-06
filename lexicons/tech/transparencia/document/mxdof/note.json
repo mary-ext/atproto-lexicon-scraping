@@ -1,0 +1,183 @@
+{
+	"authority": "did:plc:top57c5tklg2fjl66hpidi45",
+	"schema": {
+		"lexicon": 1,
+		"id": "tech.transparencia.document.mxdof.note",
+		"description": "DOF-specific sidecar for a Diario Oficial de la Federación (México) nota. Captures gazette-specific identifiers, edition, section, and authority hierarchy that don't fit the universal tech.transparencia.document.item record. Each nota in the DOF SIDOF feed maps to one record of this lexicon plus one underlying document.item record.",
+		"defs": {
+			"main": {
+				"type": "record",
+				"description": "Gazette-specific metadata for a single DOF nota. Strong-references the universal document.item record that carries title, retrieval, publisher, and dates. This sidecar only carries fields that wouldn't make sense outside the DOF context (SIDOF codes, matutina/vespertina edition, dependencia/organismo hierarchy, page/order within the diario PDF).",
+				"key": "any",
+				"record": {
+					"type": "object",
+					"required": [
+						"item",
+						"codNota",
+						"codDiario",
+						"edition",
+						"createdAt"
+					],
+					"properties": {
+						"item": {
+							"type": "ref",
+							"description": "Strong reference to the tech.transparencia.document.item record that holds the universal document metadata (title, retrieval URLs, publisher, dates, jurisdiction).",
+							"ref": "com.atproto.repo.strongRef"
+						},
+						"page": {
+							"type": "integer",
+							"description": "First printed page number within the parent diario PDF when available.",
+							"minimum": 1
+						},
+						"order": {
+							"type": "string",
+							"description": "Ordering value from the SIDOF feed used to preserve sequence inside the diario/section. Encoded as a decimal string because AT Protocol does not support floats.",
+							"maxLength": 32
+						},
+						"hasDoc": {
+							"type": "boolean",
+							"description": "Whether SIDOF reports an attached document artifact beyond HTML/PDF (existeDoc = 'S')."
+						},
+						"hasPdf": {
+							"type": "boolean",
+							"description": "Whether SIDOF reports PDF availability for the nota or its enclosing diario (existePdf = 'S')."
+						},
+						"codNota": {
+							"type": "integer",
+							"description": "Primary DOF nota identifier from SIDOF. UNIQUE across all DOF notas. This is the key external identifier for deduplication and for constructing public DOF URLs.",
+							"minimum": 1
+						},
+						"edition": {
+							"type": "string",
+							"description": "Edition label for the parent diario. Lowercased token form (the SIDOF API returns capitalized labels; pipelines should normalize on write).",
+							"maxLength": 32,
+							"knownValues": [
+								"matutina",
+								"vespertina",
+								"extraordinaria"
+							]
+						},
+						"hasHtml": {
+							"type": "boolean",
+							"description": "Whether SIDOF reports an HTML content page for this nota (existeHtml = 'S')."
+						},
+						"hasImage": {
+							"type": "boolean",
+							"description": "Whether SIDOF reports image attachments (existeImagen = 'S')."
+						},
+						"tipoNota": {
+							"type": "string",
+							"description": "Raw tipo_nota from the SIDOF feed when available. Common examples include 'AVISO', but many high-signal normative records arrive with null tipo_nota (the actual document class is then derived by the enrichment layer's tipoActo field).",
+							"maxLength": 128,
+							"maxGraphemes": 64
+						},
+						"codDiario": {
+							"type": "integer",
+							"description": "SIDOF identifier for the parent diario (gazette edition). Groups all notas published together in the same daily edition (matutina, vespertina, or extraordinaria).",
+							"minimum": 1
+						},
+						"createdAt": {
+							"type": "string",
+							"format": "datetime",
+							"description": "When this AT Protocol record was created."
+						},
+						"organismo": {
+							"type": "string",
+							"description": "More specific issuing body from SIDOF (codOrgaDos). Examples: 'SECRETARIA DE ENERGIA', 'INSTITUTO NACIONAL ELECTORAL', 'SUPREMA CORTE DE JUSTICIA DE LA NACION'.",
+							"maxLength": 512,
+							"maxGraphemes": 128
+						},
+						"pageUntil": {
+							"type": "integer",
+							"description": "Last printed page number when the nota spans multiple pages.",
+							"minimum": 1
+						},
+						"updatedAt": {
+							"type": "string",
+							"format": "datetime",
+							"description": "When this record was last materially updated."
+						},
+						"codSeccion": {
+							"type": "string",
+							"description": "Section code within the diario as published by SIDOF (e.g., 'PRIMERA', 'SEGUNDA', 'UNICA', 'AVISOS JUDICIALES', 'LICITACIONES'). Free-form; conventions vary by edition.",
+							"maxLength": 128,
+							"maxGraphemes": 64
+						},
+						"dependencia": {
+							"type": "string",
+							"description": "Top-level authority label from SIDOF (nombreCodOrgaUno). Examples: 'PODER EJECUTIVO', 'ORGANISMOS AUTONOMOS', 'AVISOS JUDICIALES Y GENERALES', 'PROCURACIONES'. Kept verbatim from source for provenance; the document.item.issuingBodies array carries the structured form.",
+							"maxLength": 512,
+							"maxGraphemes": 128
+						},
+						"documentClass": {
+							"type": "string",
+							"description": "Broad publication family. Optional at the raw-record level because for many notas it can only be determined from content (and is then mirrored in tech.transparencia.document.mxdof.note.enrichment.documentClass).",
+							"maxLength": 64,
+							"knownValues": [
+								"normative",
+								"judicial",
+								"procurement",
+								"intergovernmental",
+								"planning",
+								"administrative",
+								"informational",
+								"other"
+							]
+						},
+						"rawImportedAt": {
+							"type": "string",
+							"format": "datetime",
+							"description": "When the raw SIDOF payload was first ingested by the pipeline."
+						},
+						"authorityLevel": {
+							"type": "string",
+							"description": "Normalized authority tier derived from dependencia/organismo. Useful for analytics without replacing the raw text fields. Open set; pipelines should add new tiers as edge cases appear.",
+							"maxLength": 64,
+							"knownValues": [
+								"federal_executive",
+								"federal_judicial",
+								"federal_legislative",
+								"autonomous_constitutional_body",
+								"state_judicial",
+								"state_executive",
+								"state_legislative",
+								"municipal",
+								"state_owned_enterprise",
+								"decentralized_body",
+								"procurement_section",
+								"judicial_notices_section",
+								"other"
+							]
+						},
+						"pdfStoragePath": {
+							"type": "string",
+							"description": "Internal storage path for the diario PDF when retained in object storage (e.g., 'YYYY/MM/DD/diario_{codDiario}.pdf'). Not a public URL — for analytics provenance only.",
+							"maxLength": 1024,
+							"maxGraphemes": 256
+						},
+						"issuingAuthority": {
+							"type": "string",
+							"description": "Normalized human-readable issuer name when the pipeline produces one (e.g., 'Secretaría de Salud' instead of raw 'SECRETARIA DE SALUD'). Optional — many notas only expose dependencia-level information.",
+							"maxLength": 512,
+							"maxGraphemes": 128
+						},
+						"contentTextAvailable": {
+							"type": "boolean",
+							"description": "Whether normalized plain text was successfully captured by the ingestion pipeline (separate from whether the source published HTML/PDF; reflects what we actually extracted)."
+						}
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreibo6j463ns466d4darqxbc6haeejt2frfhuyjozmn5ten5f2da5la",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"main": [
+			"com.atproto.repo.strongRef"
+		]
+	}
+}

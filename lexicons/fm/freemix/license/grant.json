@@ -1,0 +1,245 @@
+{
+	"authority": "did:plc:bt7c6cqevgefnvej5cmgke4g",
+	"schema": {
+		"lexicon": 1,
+		"id": "fm.freemix.license.grant",
+		"defs": {
+			"main": {
+				"type": "record",
+				"description": "A FreeMix license grant defining permissions for a track or stem",
+				"key": "tid",
+				"record": {
+					"type": "object",
+					"required": [
+						"tier",
+						"modifiers",
+						"grants",
+						"requires",
+						"restrictions",
+						"createdAt"
+					],
+					"properties": {
+						"tier": {
+							"type": "string",
+							"description": "License tier: open (public domain), remix (full rights), noncommercial (NC use), stems (stems for creative use), dj (DJ edits/performance), samples (sample packs, 0% royalty)",
+							"maxLength": 100,
+							"knownValues": [
+								"open",
+								"remix",
+								"noncommercial",
+								"stems",
+								"dj",
+								"samples"
+							]
+						},
+						"grants": {
+							"type": "ref",
+							"description": "Machine-readable permissions granted by this license",
+							"ref": "#grants"
+						},
+						"requires": {
+							"type": "ref",
+							"description": "Obligations required when using this content",
+							"ref": "#requires"
+						},
+						"createdAt": {
+							"type": "string",
+							"format": "datetime",
+							"description": "Record creation timestamp",
+							"maxLength": 100
+						},
+						"legalText": {
+							"type": "string",
+							"format": "uri",
+							"description": "URI to the full license legal text",
+							"maxLength": 3000
+						},
+						"modifiers": {
+							"type": "ref",
+							"description": "Optional license modifiers",
+							"ref": "#modifiers"
+						},
+						"restrictions": {
+							"type": "ref",
+							"description": "Restrictions on use",
+							"ref": "#restrictions"
+						}
+					}
+				}
+			},
+			"grants": {
+				"type": "object",
+				"description": "Machine-readable permissions granted by this license",
+				"required": [
+					"remix",
+					"sample",
+					"redistribute",
+					"commercialUse",
+					"stemAccess",
+					"djPerformance",
+					"djEdit",
+					"mixInclusion",
+					"mixDistribution",
+					"aiTraining"
+				],
+				"properties": {
+					"remix": {
+						"type": "boolean",
+						"description": "Can create remixes"
+					},
+					"djEdit": {
+						"type": "boolean",
+						"description": "Can create DJ edits (extended intros/outros, instrumentals)"
+					},
+					"sample": {
+						"type": "boolean",
+						"description": "Can sample portions"
+					},
+					"aiTraining": {
+						"type": "boolean",
+						"description": "Can use for AI/ML training"
+					},
+					"stemAccess": {
+						"type": "boolean",
+						"description": "Stems available for use"
+					},
+					"mixInclusion": {
+						"type": "boolean",
+						"description": "Can include in continuous DJ mix"
+					},
+					"redistribute": {
+						"type": "boolean",
+						"description": "Can redistribute full track"
+					},
+					"commercialUse": {
+						"type": "boolean",
+						"description": "Commercial use allowed"
+					},
+					"djPerformance": {
+						"type": "boolean",
+						"description": "Public DJ performance allowed"
+					},
+					"mixDistribution": {
+						"type": "boolean",
+						"description": "Can distribute recorded mix"
+					}
+				}
+			},
+			"requires": {
+				"type": "object",
+				"description": "Obligations required when using this content",
+				"required": [
+					"attribution",
+					"attributionCascade",
+					"tracklist",
+					"royalty",
+					"shareAlike",
+					"negotiateCommercial"
+				],
+				"properties": {
+					"royalty": {
+						"type": "boolean",
+						"description": "Royalty payment required on derivative sales (rate specified in modifiers.royaltyRate)"
+					},
+					"tracklist": {
+						"type": "boolean",
+						"description": "Mixes must include timestamped tracklist"
+					},
+					"shareAlike": {
+						"type": "boolean",
+						"description": "Derivatives must carry FreeMix license"
+					},
+					"attribution": {
+						"type": "boolean",
+						"description": "Must credit original creator"
+					},
+					"attributionCascade": {
+						"type": "boolean",
+						"description": "Attribution required through full remix chain"
+					},
+					"negotiateCommercial": {
+						"type": "boolean",
+						"description": "Commercial use requires separate agreement"
+					}
+				}
+			},
+			"modifiers": {
+				"type": "object",
+				"description": "License modifiers that can be combined with tiers",
+				"properties": {
+					"mix": {
+						"type": "boolean",
+						"description": "Inclusion in DJ mixes allowed",
+						"default": false
+					},
+					"noAI": {
+						"type": "boolean",
+						"description": "Excludes from AI/ML training",
+						"default": false
+					},
+					"credit": {
+						"type": "boolean",
+						"description": "Attribution required",
+						"default": false
+					},
+					"shareAlike": {
+						"type": "boolean",
+						"description": "Derivatives must carry a FreeMix license",
+						"default": false
+					},
+					"royaltyRate": {
+						"type": "integer",
+						"description": "Royalty on derivative sales, in BASIS POINTS (x100 of percent): 250 = 2.5%, 500 = 5%, 10000 = 100%. FM-426: scaled to an integer because ATProto has no float type and creators may set fractional rates (e.g. 2.5%); matches the royalty_sales/royalty_legs bps convention. The human percent is rendered in the canonical license string (e.g. Royalty(2.5%)) and the DB licenseModifiers jsonb stays float percent — convert at this PDS-record boundary only. Not active until Phase 3 but recorded from day one.",
+						"minimum": 1,
+						"maximum": 10000
+					},
+					"shareAlikeStems": {
+						"type": "boolean",
+						"description": "FM-464: strengthens shareAlike — Remix derivatives must also include stems. Requires shareAlike to also be true. Additive; existing records omit it (defaults false).",
+						"default": false
+					}
+				}
+			},
+			"restrictions": {
+				"type": "object",
+				"description": "Restrictions on use",
+				"required": [
+					"noFullTrackRedistribution",
+					"noSourceRedistribution",
+					"nonCommercialOnly",
+					"noAiTraining"
+				],
+				"properties": {
+					"noAiTraining": {
+						"type": "boolean",
+						"description": "Cannot use for AI/ML training"
+					},
+					"nonCommercialOnly": {
+						"type": "boolean",
+						"description": "Only non-commercial use (NonCommercial)"
+					},
+					"noSourceRedistribution": {
+						"type": "boolean",
+						"description": "Cannot redistribute source files (DJ)"
+					},
+					"noFullTrackRedistribution": {
+						"type": "boolean",
+						"description": "Cannot redistribute full track (StemsOnly, DJ)"
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreieaguassv3wh5xtnxlj7mgbqksaflz5ops3a5y5qnpwhsh5qfkaqm",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"main": [],
+		"grants": [],
+		"requires": [],
+		"modifiers": [],
+		"restrictions": []
+	}
+}

@@ -1,0 +1,308 @@
+{
+	"authority": "did:plc:r5pj64joaywqnvk2obembpt7",
+	"schema": {
+		"lexicon": 1,
+		"id": "app.lovesky.actor.defs",
+		"defs": {
+			"photo": {
+				"type": "object",
+				"description": "A public card photo. Blobs are world-readable and may be cached by any relay or mirror; users should be told this before upload.",
+				"required": [
+					"image"
+				],
+				"properties": {
+					"alt": {
+						"type": "string",
+						"maxLength": 3000,
+						"maxGraphemes": 300
+					},
+					"image": {
+						"type": "blob",
+						"accept": [
+							"image/jpeg",
+							"image/png",
+							"image/webp"
+						],
+						"maxSize": 2000000
+					},
+					"aspectRatio": {
+						"type": "ref",
+						"ref": "#aspectRatio"
+					}
+				}
+			},
+			"prompt": {
+				"type": "object",
+				"description": "A short question-and-answer pair shown on the public card.",
+				"required": [
+					"question",
+					"answer"
+				],
+				"properties": {
+					"answer": {
+						"type": "string",
+						"maxLength": 3000,
+						"maxGraphemes": 300
+					},
+					"question": {
+						"type": "string",
+						"maxLength": 1200,
+						"maxGraphemes": 120
+					}
+				}
+			},
+			"photoView": {
+				"type": "object",
+				"required": [
+					"thumb",
+					"fullsize"
+				],
+				"properties": {
+					"alt": {
+						"type": "string"
+					},
+					"thumb": {
+						"type": "string",
+						"format": "uri"
+					},
+					"fullsize": {
+						"type": "string",
+						"format": "uri"
+					},
+					"aspectRatio": {
+						"type": "ref",
+						"ref": "#aspectRatio"
+					}
+				}
+			},
+			"aspectRatio": {
+				"type": "object",
+				"required": [
+					"width",
+					"height"
+				],
+				"properties": {
+					"width": {
+						"type": "integer",
+						"minimum": 1
+					},
+					"height": {
+						"type": "integer",
+						"minimum": 1
+					}
+				}
+			},
+			"preferences": {
+				"type": "object",
+				"description": "PRIVATE. Matching preferences held only by the Lovesky AppView, encrypted at rest. This object is an XRPC payload, never a repo record. It holds everything a public card must not: gender, who the user is seeking, birthdate, location.",
+				"required": [
+					"birthDate",
+					"gender",
+					"seeking"
+				],
+				"properties": {
+					"ageMax": {
+						"type": "integer",
+						"minimum": 18,
+						"maximum": 120
+					},
+					"ageMin": {
+						"type": "integer",
+						"minimum": 18,
+						"maximum": 120
+					},
+					"gender": {
+						"type": "string",
+						"maxLength": 64,
+						"knownValues": [
+							"woman",
+							"man",
+							"non-binary"
+						]
+					},
+					"geohash": {
+						"type": "string",
+						"description": "Client truncates to 6 characters (about 1.2 km cells) before sending. The AppView never stores anything finer.",
+						"maxLength": 12
+					},
+					"seeking": {
+						"type": "array",
+						"items": {
+							"type": "string",
+							"maxLength": 64,
+							"knownValues": [
+								"women",
+								"men",
+								"non-binary",
+								"everyone"
+							]
+						},
+						"maxLength": 8
+					},
+					"birthDate": {
+						"type": "string",
+						"format": "datetime",
+						"description": "Used to enforce 18+ and to compute the age shown in-app. Never published."
+					},
+					"discoverable": {
+						"type": "boolean",
+						"description": "False pauses the account: the card stays published but is hidden from discovery."
+					},
+					"maxDistanceKm": {
+						"type": "integer",
+						"minimum": 1,
+						"maximum": 20000
+					}
+				}
+			},
+			"profileView": {
+				"type": "object",
+				"description": "A card hydrated by the AppView for an authenticated viewer. Combines the public record with private, per-viewer state.",
+				"required": [
+					"did",
+					"handle",
+					"indexedAt"
+				],
+				"properties": {
+					"age": {
+						"type": "integer",
+						"description": "Computed at request time from private birthDate. Shown in-app only."
+					},
+					"bio": {
+						"type": "string",
+						"maxLength": 5000,
+						"maxGraphemes": 500
+					},
+					"did": {
+						"type": "string",
+						"format": "did"
+					},
+					"handle": {
+						"type": "string",
+						"format": "handle"
+					},
+					"intent": {
+						"type": "array",
+						"items": {
+							"type": "string",
+							"maxLength": 64
+						}
+					},
+					"labels": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "com.atproto.label.defs#label"
+						}
+					},
+					"photos": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#photoView"
+						}
+					},
+					"region": {
+						"type": "string",
+						"maxLength": 640,
+						"maxGraphemes": 64
+					},
+					"viewer": {
+						"type": "ref",
+						"ref": "#viewerState"
+					},
+					"mutuals": {
+						"type": "integer",
+						"description": "Number of accounts followed by both the viewer and this profile, from the public Bluesky graph."
+					},
+					"prompts": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#prompt"
+						}
+					},
+					"tagline": {
+						"type": "string",
+						"maxLength": 1200,
+						"maxGraphemes": 120
+					},
+					"pronouns": {
+						"type": "string",
+						"maxLength": 240,
+						"maxGraphemes": 24
+					},
+					"indexedAt": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"interests": {
+						"type": "array",
+						"items": {
+							"type": "string",
+							"maxLength": 320,
+							"maxGraphemes": 32
+						}
+					},
+					"languages": {
+						"type": "array",
+						"items": {
+							"type": "string",
+							"format": "language"
+						}
+					},
+					"displayName": {
+						"type": "string",
+						"maxLength": 640,
+						"maxGraphemes": 64
+					},
+					"sharedInterests": {
+						"type": "array",
+						"items": {
+							"type": "string"
+						}
+					}
+				}
+			},
+			"viewerState": {
+				"type": "object",
+				"description": "Per-viewer relationship state. Deliberately omits likedBy and blockedBy so one-sided likes and blocks never leak. following/followedBy come from the public Bluesky graph.",
+				"properties": {
+					"liked": {
+						"type": "boolean"
+					},
+					"matched": {
+						"type": "boolean"
+					},
+					"blocking": {
+						"type": "boolean"
+					},
+					"following": {
+						"type": "boolean",
+						"description": "The viewer follows this account on Bluesky."
+					},
+					"followedBy": {
+						"type": "boolean",
+						"description": "This account follows the viewer on Bluesky."
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreidf2ahsgktuldbr7ccquooe46kjbt2be6oiagspdwyjktr4m7nr3q",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"photo": [],
+		"prompt": [],
+		"photoView": [],
+		"aspectRatio": [],
+		"preferences": [],
+		"profileView": [
+			"com.atproto.label.defs"
+		],
+		"viewerState": []
+	}
+}

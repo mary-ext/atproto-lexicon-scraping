@@ -1,0 +1,184 @@
+{
+	"authority": "did:plc:kcwu3fqgy3wi7lamal6jtnn6",
+	"schema": {
+		"lexicon": 1,
+		"id": "ch.atvoto.taxonomy.snapshot",
+		"description": "Draft (not yet stable). An immutable, publicly traceable snapshot of a dossier's whole topic hierarchy (taxonomy); the source of truth. Written to the dossier's community account when the client publishes the taxonomy through the management API (append-only, one record per change); the indexer projects the latest record. Arguments are referenced by rkey; they live in the same community repo. Original language only (de-CH); translations are regenerable and not part of the snapshot.",
+		"defs": {
+			"main": {
+				"type": "record",
+				"description": "Snapshot of a dossier's topic tree (append-only), in the community repo.",
+				"key": "tid",
+				"record": {
+					"type": "object",
+					"required": [
+						"dossierRkey",
+						"version",
+						"contentHash",
+						"createdAt",
+						"nodes"
+					],
+					"properties": {
+						"prev": {
+							"type": "ref",
+							"description": "Strong ref (uri + cid) to the immediately preceding snapshot; chains the version history. Absent in the first snapshot.",
+							"ref": "#snapshotRef"
+						},
+						"nodes": {
+							"type": "array",
+							"description": "All topic nodes except the structural root, in DFS pre-order (parents before children). The array order is the sibling order. Parents are referenced by the stable `parent` key.",
+							"items": {
+								"type": "ref",
+								"ref": "#node"
+							}
+						},
+						"version": {
+							"type": "integer",
+							"description": "Sequential version number within this dossier (1 = first snapshot).",
+							"minimum": 1
+						},
+						"createdAt": {
+							"type": "string",
+							"format": "datetime"
+						},
+						"attribution": {
+							"type": "ref",
+							"description": "Optional provenance (generator, LLM model if any). Deliberately contains no personal data.",
+							"ref": "#attribution"
+						},
+						"contentHash": {
+							"type": "string",
+							"description": "sha256 hex over the canonical, sorted serialisation of `nodes` (without version/createdAt). Used for deduplication: an unchanged tree creates no new snapshot.",
+							"maxLength": 64
+						},
+						"dossierRkey": {
+							"type": "string",
+							"description": "rkey of the dossier this taxonomy belongs to.",
+							"maxLength": 64
+						}
+					}
+				}
+			},
+			"node": {
+				"type": "object",
+				"required": [
+					"key",
+					"name"
+				],
+				"properties": {
+					"key": {
+						"type": "string",
+						"description": "Stable slug of the node (set once; for permalinks and parent references).",
+						"maxLength": 128
+					},
+					"name": {
+						"type": "string",
+						"description": "Display name of the topic (de-CH).",
+						"maxLength": 300
+					},
+					"parent": {
+						"type": "string",
+						"description": "Key of the parent node. Absent for top-level nodes (direct children of the root).",
+						"maxLength": 128
+					},
+					"arguments": {
+						"type": "array",
+						"description": "Arguments attached to exactly this node.",
+						"items": {
+							"type": "ref",
+							"ref": "#argumentRef"
+						}
+					},
+					"importance": {
+						"type": "integer",
+						"description": "Relative importance among siblings, 1–5.",
+						"minimum": 1,
+						"maximum": 5
+					},
+					"description": {
+						"type": "string",
+						"description": "Internal one-sentence description of what the topic covers (context for the classifier).",
+						"maxLength": 2000
+					},
+					"introduction": {
+						"type": "string",
+						"description": "Voter-facing introduction: why the topic matters and to whom.",
+						"maxLength": 5000
+					}
+				}
+			},
+			"argumentRef": {
+				"type": "object",
+				"required": [
+					"rkey"
+				],
+				"properties": {
+					"rkey": {
+						"type": "string",
+						"description": "rkey of the ch.atvoto.content.argument record in the same community repo.",
+						"maxLength": 64
+					},
+					"stance": {
+						"type": "string",
+						"description": "Position of the argument (copy of ch.atvoto.content.argument#type).",
+						"maxLength": 16,
+						"enum": [
+							"PRO",
+							"CONTRA"
+						]
+					},
+					"confidence": {
+						"type": "integer",
+						"description": "Classifier confidence 1–5. Absent for manually assigned arguments.",
+						"minimum": 1,
+						"maximum": 5
+					}
+				}
+			},
+			"attribution": {
+				"type": "object",
+				"properties": {
+					"model": {
+						"type": "string",
+						"description": "Optional: the LLM model used to build it.",
+						"maxLength": 200
+					},
+					"generator": {
+						"type": "string",
+						"description": "System that produced the snapshot (e.g. the client's name).",
+						"maxLength": 100
+					}
+				}
+			},
+			"snapshotRef": {
+				"type": "object",
+				"required": [
+					"uri",
+					"cid"
+				],
+				"properties": {
+					"cid": {
+						"type": "string",
+						"format": "cid"
+					},
+					"uri": {
+						"type": "string",
+						"format": "at-uri"
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreidxjnan4xh4iusedsj6dds7dqxd3vizmcr4qaxpwmdclnnx7eb7em",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"main": [],
+		"node": [],
+		"argumentRef": [],
+		"attribution": [],
+		"snapshotRef": []
+	}
+}

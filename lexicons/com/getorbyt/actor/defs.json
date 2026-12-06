@@ -1,0 +1,316 @@
+{
+	"authority": "did:plc:2xrqztnmzlckb3xfuuukupso",
+	"schema": {
+		"lexicon": 1,
+		"id": "com.getorbyt.actor.defs",
+		"defs": {
+			"profileBox": {
+				"type": "object",
+				"description": "One box on the profile header's second page. The service composes it: what it says, its size and where it goes.",
+				"required": [
+					"id",
+					"kind",
+					"value"
+				],
+				"properties": {
+					"id": {
+						"type": "string",
+						"description": "Stable id, the one com.getorbyt.actor.profile profileBoxes lists.",
+						"maxLength": 640
+					},
+					"url": {
+						"type": "string",
+						"format": "uri"
+					},
+					"icon": {
+						"type": "string",
+						"format": "uri",
+						"description": "The destination site's icon, for a link."
+					},
+					"kind": {
+						"type": "string",
+						"description": "How the box draws. `joined` carries Orbyt's mascot; `link` opens `url`; `about` is something the account says about itself, such as its pronouns; `message` opens a direct message to the account where the viewer may send one, and is left out unless the read lists it in `boxKinds`. Unknown kinds draw as a plain label and value.",
+						"knownValues": [
+							"count",
+							"joined",
+							"link",
+							"about",
+							"message"
+						]
+					},
+					"size": {
+						"type": "string",
+						"description": "Small is one of three columns, wide two. Unknown sizes are small.",
+						"knownValues": [
+							"small",
+							"wide"
+						]
+					},
+					"label": {
+						"type": "string",
+						"maxLength": 640,
+						"maxGraphemes": 64
+					},
+					"style": {
+						"type": "ref",
+						"description": "How the account styled the box. Absent: the default look.",
+						"ref": "#profileBoxStyle"
+					},
+					"value": {
+						"type": "string",
+						"maxLength": 640,
+						"maxGraphemes": 64
+					},
+					"hidden": {
+						"type": "boolean",
+						"description": "Not shown on the profile; only present when the read asked for every box."
+					},
+					"source": {
+						"type": "string",
+						"description": "Where the box comes from: Orbyt, or the account on the connected network (its profile or link records).",
+						"knownValues": [
+							"orbyt",
+							"network"
+						]
+					},
+					"editable": {
+						"type": "boolean",
+						"description": "The account can change what the box says."
+					},
+					"platform": {
+						"type": "string",
+						"description": "For a link to a known social network, which one; its label is then the network and its value the account on it.",
+						"maxLength": 64,
+						"knownValues": [
+							"instagram",
+							"tiktok",
+							"youtube",
+							"soundcloud",
+							"tumblr",
+							"x",
+							"twitch",
+							"github",
+							"threads",
+							"spotify"
+						]
+					},
+					"removable": {
+						"type": "boolean",
+						"description": "The account can remove the box, not only hide it."
+					}
+				}
+			},
+			"profileView": {
+				"type": "object",
+				"description": "An actor as Orbyt presents them. Orbyt profile fields win; anything absent is filled from the connected network's profile, which is also all an account that has never used Orbyt has.",
+				"required": [
+					"did",
+					"isOrbytUser"
+				],
+				"properties": {
+					"did": {
+						"type": "string",
+						"format": "did"
+					},
+					"boxes": {
+						"type": "array",
+						"description": "The profile header's boxes in the order the account chose, only when the read asked for them. Clients lay them out in order and render a box of a kind they don't know as a plain label and value.",
+						"items": {
+							"type": "ref",
+							"ref": "#profileBox"
+						}
+					},
+					"avatar": {
+						"type": "string",
+						"format": "uri"
+					},
+					"banner": {
+						"type": "string",
+						"format": "uri"
+					},
+					"colors": {
+						"type": "ref",
+						"ref": "com.getorbyt.profile#colors"
+					},
+					"handle": {
+						"type": "string",
+						"format": "handle"
+					},
+					"isBeta": {
+						"type": "boolean",
+						"description": "Joined during Orbyt's beta. Both apps badge it."
+					},
+					"viewer": {
+						"type": "ref",
+						"ref": "#viewerState"
+					},
+					"joinedAt": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"avatarVideo": {
+						"type": "string",
+						"format": "uri"
+					},
+					"description": {
+						"type": "string",
+						"maxLength": 2560,
+						"maxGraphemes": 256
+					},
+					"displayName": {
+						"type": "string",
+						"maxLength": 640,
+						"maxGraphemes": 64
+					},
+					"isOrbytUser": {
+						"type": "boolean",
+						"description": "False for an account known only from the connected network, which clients badge as such."
+					},
+					"followsCount": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"followersCount": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"showNetworkLink": {
+						"type": "boolean"
+					}
+				}
+			},
+			"viewerState": {
+				"type": "object",
+				"description": "The signed-in viewer's relationship to this actor. Absent for anonymous reads. Orbyt's follow is the viewer's follow on the connected network (`networkFollow`, `followingOnNetwork`); `following` and `followedBy` are legacy com.getorbyt.graph.follow records that only older builds write.",
+				"properties": {
+					"blocking": {
+						"type": "string",
+						"format": "at-uri"
+					},
+					"following": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "Legacy: the viewer's com.getorbyt.graph.follow record for this actor. Current clients follow on the connected network and read `networkFollow`."
+					},
+					"followedBy": {
+						"type": "string",
+						"format": "at-uri"
+					},
+					"networkFollow": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "The viewer's follow record for this actor on the connected network, as of the viewer's last follow sync: what an unfollow deletes. Absent when the viewer does not follow them or it is unknown."
+					},
+					"followingOnNetwork": {
+						"type": "boolean",
+						"description": "Whether the viewer follows this actor on the connected network, as of the viewer's last follow sync. Absent when unknown."
+					}
+				}
+			},
+			"profileBoxStyle": {
+				"type": "object",
+				"properties": {
+					"fill": {
+						"type": "string",
+						"format": "uri",
+						"description": "A photo or GIF behind the words, which sit on the feed's text shade."
+					},
+					"size": {
+						"type": "string",
+						"knownValues": [
+							"fit",
+							"wide",
+							"tall"
+						]
+					},
+					"label": {
+						"type": "ref",
+						"ref": "com.getorbyt.actor.profile#textPlacement"
+					},
+					"value": {
+						"type": "ref",
+						"ref": "com.getorbyt.actor.profile#textPlacement"
+					},
+					"outline": {
+						"type": "string",
+						"description": "`#RRGGBB`, a line around the box's edge.",
+						"maxLength": 7
+					},
+					"sticker": {
+						"type": "ref",
+						"ref": "#profileBoxSticker"
+					},
+					"textColor": {
+						"type": "string",
+						"description": "`#RRGGBB`.",
+						"maxLength": 7
+					},
+					"background": {
+						"type": "string",
+						"description": "`#RRGGBB`.",
+						"maxLength": 7
+					},
+					"readableTextColor": {
+						"type": "string",
+						"description": "A shade of textColor that reads on background. Present only when textColor falls below the bar; draw it instead when the reader asked for more contrast.",
+						"maxLength": 7
+					}
+				}
+			},
+			"profileBoxSticker": {
+				"type": "object",
+				"required": [
+					"url",
+					"x",
+					"y",
+					"size"
+				],
+				"properties": {
+					"x": {
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 1000
+					},
+					"y": {
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 1000
+					},
+					"url": {
+						"type": "string",
+						"format": "uri"
+					},
+					"size": {
+						"type": "integer",
+						"minimum": 100,
+						"maximum": 2000
+					},
+					"rotation": {
+						"type": "integer",
+						"minimum": -180,
+						"maximum": 180
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreiaku2c6myjyptosutpmpp4ij6urmvrtbiirig5s65cl3rwnjcvacm",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"profileBox": [
+			"com.getorbyt.actor.profile"
+		],
+		"profileView": [
+			"com.getorbyt.actor.profile",
+			"com.getorbyt.profile"
+		],
+		"viewerState": [],
+		"profileBoxStyle": [
+			"com.getorbyt.actor.profile"
+		],
+		"profileBoxSticker": []
+	}
+}

@@ -1,0 +1,575 @@
+{
+	"authority": "did:plc:yyhpdzesw2vzyuptd54i26dj",
+	"schema": {
+		"lexicon": 1,
+		"id": "app.citylore.defs",
+		"description": "Shared definitions for CityLore tours.",
+		"defs": {
+			"clue": {
+				"type": "object",
+				"required": [
+					"riddle"
+				],
+				"properties": {
+					"hints": {
+						"type": "array",
+						"description": "Shown one at a time, the most helpful last.",
+						"items": {
+							"type": "string",
+							"maxLength": 5000,
+							"maxGraphemes": 500
+						},
+						"maxLength": 3
+					},
+					"onSite": {
+						"type": "ref",
+						"ref": "#onSiteQuestion"
+					},
+					"riddle": {
+						"type": "string",
+						"maxLength": 10000,
+						"maxGraphemes": 1000
+					}
+				}
+			},
+			"stop": {
+				"type": "object",
+				"description": "One stop of a tour: a place, its story, and what plays or happens there.",
+				"required": [
+					"id",
+					"place",
+					"story"
+				],
+				"properties": {
+					"id": {
+						"type": "string",
+						"description": "Stable within the tour, so ratings and progress can point at a stop after stops are reordered. Short and opaque, e.g. a TID.",
+						"maxLength": 32
+					},
+					"pov": {
+						"type": "string",
+						"description": "One line shown under the stop's title, taken from the story.",
+						"maxLength": 1400,
+						"maxGraphemes": 140
+					},
+					"clue": {
+						"type": "ref",
+						"description": "The riddle that leads the walker to this stop (the hunt layer). Absent on the first stop, which hunts show openly.",
+						"ref": "#clue"
+					},
+					"hours": {
+						"type": "ref",
+						"description": "The place's opening hours, when OpenStreetMap has them. Apps warn walkers before they start when it may be closed.",
+						"ref": "#openingHours"
+					},
+					"place": {
+						"type": "union",
+						"refs": [
+							"#place",
+							"#customPoint"
+						]
+					},
+					"quiet": {
+						"type": "boolean",
+						"description": "Present the stop quietly: no stickers, jokes or hunt games. Absent: decided from the place. Places of remembrance (persecution, war graves, cemeteries) are always quiet; other memorials and places of worship are quiet unless this is false."
+					},
+					"story": {
+						"type": "string",
+						"description": "What the walker reads or hears at the stop.",
+						"maxLength": 60000,
+						"maxGraphemes": 6000
+					},
+					"title": {
+						"type": "string",
+						"description": "The stop's name as walkers see it, when it differs from the place's name (e.g. a translation).",
+						"maxLength": 1280,
+						"maxGraphemes": 128
+					},
+					"images": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#image"
+						},
+						"maxLength": 4
+					},
+					"minutes": {
+						"type": "integer",
+						"description": "Planned minutes at the stop, when they differ from the default (4, or 6 in hunts).",
+						"minimum": 1,
+						"maximum": 60
+					},
+					"sources": {
+						"type": "array",
+						"description": "Where the story's facts come from.",
+						"items": {
+							"type": "ref",
+							"ref": "#source"
+						},
+						"maxLength": 10
+					},
+					"storyRecording": {
+						"type": "ref",
+						"description": "The creator reading the story aloud. Apps play it instead of a synthetic voice while it matches the story.",
+						"ref": "#recording"
+					},
+					"narrationToNext": {
+						"type": "string",
+						"description": "Narration for the walk from this stop to the next one (the narrated layer). On the last stop only in a loop, for the walk back to the first.",
+						"maxLength": 30000,
+						"maxGraphemes": 3000
+					},
+					"narrationRecording": {
+						"type": "ref",
+						"description": "The creator reading narrationToNext aloud. Apps play it instead of a synthetic voice while it matches the narration.",
+						"ref": "#recording"
+					}
+				}
+			},
+			"image": {
+				"type": "object",
+				"required": [
+					"image",
+					"alt"
+				],
+				"properties": {
+					"alt": {
+						"type": "string",
+						"maxLength": 10000,
+						"maxGraphemes": 1000
+					},
+					"image": {
+						"type": "blob",
+						"accept": [
+							"image/png",
+							"image/jpeg",
+							"image/webp"
+						],
+						"maxSize": 2000000
+					},
+					"credit": {
+						"type": "string",
+						"description": "Who made the image and under which licence, e.g. for Wikimedia Commons images.",
+						"maxLength": 3000,
+						"maxGraphemes": 300
+					},
+					"aspectRatio": {
+						"type": "ref",
+						"ref": "#aspectRatio"
+					}
+				}
+			},
+			"place": {
+				"type": "object",
+				"description": "A snapshot of a known place, with the same field names as social.eurosky.place.pin's place (a subset of org.atgeo.place), so a stop can become a pin without conversion.",
+				"required": [
+					"name",
+					"locations"
+				],
+				"properties": {
+					"kind": {
+						"type": "string",
+						"description": "The source's own category, e.g. Mural, Mosque or the OpenStreetMap tag historic=memorial. Decides quiet stops.",
+						"maxLength": 128
+					},
+					"name": {
+						"type": "string",
+						"description": "The place's name when the stop was made.",
+						"maxLength": 1280,
+						"maxGraphemes": 128
+					},
+					"origin": {
+						"type": "string",
+						"format": "uri",
+						"description": "The place's identity: an ATGeo URN, urn:atgeo:{dataset}:{collection}:{id}, from the source whose IDs last longest (foursquare.com, then openstreetmap.org, then overturemaps.org).",
+						"maxLength": 512
+					},
+					"category": {
+						"type": "string",
+						"description": "A coarse kind, for map icons and filters.",
+						"maxLength": 64,
+						"knownValues": [
+							"transit",
+							"lodging",
+							"food_drink",
+							"culture",
+							"nature",
+							"sights",
+							"shopping",
+							"services",
+							"other"
+						]
+					},
+					"locations": {
+						"type": "array",
+						"description": "Where the place is: at least one community.lexicon.location.geo point.",
+						"items": {
+							"type": "union",
+							"refs": [
+								"community.lexicon.location.geo",
+								"community.lexicon.location.address",
+								"community.lexicon.location.hthree"
+							]
+						},
+						"minLength": 1,
+						"maxLength": 3
+					},
+					"relations": {
+						"type": "ref",
+						"ref": "#relations"
+					}
+				}
+			},
+			"route": {
+				"type": "object",
+				"required": [
+					"polyline",
+					"source"
+				],
+				"properties": {
+					"source": {
+						"type": "string",
+						"description": "router: from a walking router. straight: straight lines between the stops.",
+						"maxLength": 32,
+						"knownValues": [
+							"router",
+							"straight"
+						]
+					},
+					"polyline": {
+						"type": "string",
+						"description": "The walking route as an encoded polyline (precision 5), from the first stop to the last, and back to the first in a loop.",
+						"maxLength": 100000
+					}
+				}
+			},
+			"aiNote": {
+				"type": "object",
+				"description": "A note signed by the service that wrote AI text: which texts (by fingerprint), with which model, when, for which account. How to check it: https://citylore.app/ai/",
+				"required": [
+					"model",
+					"writtenAt",
+					"account",
+					"texts",
+					"key",
+					"sig"
+				],
+				"properties": {
+					"key": {
+						"type": "string",
+						"description": "The signing key as a DID URL, e.g. did:web:app.citylore.app#ai_notes.",
+						"maxLength": 256
+					},
+					"sig": {
+						"type": "string",
+						"description": "The P-256 signature over the note's signed bytes, base64url without padding.",
+						"maxLength": 128
+					},
+					"model": {
+						"type": "string",
+						"maxLength": 128
+					},
+					"texts": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#writtenText"
+						},
+						"maxLength": 400
+					},
+					"account": {
+						"type": "string",
+						"format": "did",
+						"description": "The account the text was written for."
+					},
+					"writtenAt": {
+						"type": "string",
+						"format": "datetime"
+					}
+				}
+			},
+			"source": {
+				"type": "object",
+				"required": [
+					"uri"
+				],
+				"properties": {
+					"uri": {
+						"type": "string",
+						"format": "uri",
+						"maxLength": 2048
+					},
+					"title": {
+						"type": "string",
+						"maxLength": 3000,
+						"maxGraphemes": 300
+					}
+				}
+			},
+			"relation": {
+				"type": "object",
+				"description": "A reference to a place, as in org.atgeo.place.",
+				"required": [
+					"uri"
+				],
+				"properties": {
+					"uri": {
+						"type": "string",
+						"format": "uri",
+						"maxLength": 512
+					},
+					"name": {
+						"type": "string",
+						"maxLength": 1280,
+						"maxGraphemes": 128
+					},
+					"type": {
+						"type": "string",
+						"maxLength": 64
+					}
+				}
+			},
+			"recording": {
+				"type": "object",
+				"description": "A person reading one of a stop's texts aloud.",
+				"required": [
+					"audio",
+					"seconds",
+					"textHash"
+				],
+				"properties": {
+					"audio": {
+						"type": "blob",
+						"description": "AAC in an MP4 container (.m4a) or MP3, so every phone can play it. A PDS names the type it detects: M4A files come out as audio/x-m4a.",
+						"accept": [
+							"audio/mp4",
+							"audio/x-m4a",
+							"audio/mpeg"
+						],
+						"maxSize": 5000000
+					},
+					"seconds": {
+						"type": "integer",
+						"description": "How long it plays.",
+						"minimum": 1,
+						"maximum": 600
+					},
+					"textHash": {
+						"type": "string",
+						"description": "SHA-256, in hex, of the text that was read, with runs of whitespace as one space and the ends trimmed. When the text changes, the recording no longer matches it.",
+						"maxLength": 64
+					},
+					"recordedAt": {
+						"type": "string",
+						"format": "datetime"
+					}
+				}
+			},
+			"relations": {
+				"type": "object",
+				"description": "Related places, as in org.atgeo.place.",
+				"properties": {
+					"sameAs": {
+						"type": "array",
+						"description": "The same place's IDs in other sources.",
+						"items": {
+							"type": "ref",
+							"ref": "#relation"
+						},
+						"maxLength": 6
+					},
+					"within": {
+						"type": "array",
+						"description": "Areas that contain the place, broadest first.",
+						"items": {
+							"type": "ref",
+							"ref": "#relation"
+						},
+						"maxLength": 8
+					}
+				}
+			},
+			"provenance": {
+				"type": "object",
+				"description": "How the tour was made. Machine-readable; CityLore's tour page also tells walkers how much of the text an AI wrote.",
+				"required": [
+					"aiDrafted"
+				],
+				"properties": {
+					"model": {
+						"type": "string",
+						"description": "The drafting model, e.g. claude-sonnet-5-5.",
+						"maxLength": 128
+					},
+					"notes": {
+						"type": "array",
+						"description": "Signed notes from the service that wrote AI text in this tour, oldest first: the machine-readable marking of EU AI Act Article 50(2).",
+						"items": {
+							"type": "ref",
+							"ref": "#aiNote"
+						},
+						"maxLength": 100
+					},
+					"aiDrafted": {
+						"type": "boolean",
+						"description": "Whether an AI drafted any part of the tour. A person reviewed and published it either way."
+					},
+					"draftedAt": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"factsCheckedAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "When the creator last confirmed, as the tour went or stayed public, that they had checked its facts. AI text written later needs a new check."
+					}
+				}
+			},
+			"aspectRatio": {
+				"type": "object",
+				"required": [
+					"width",
+					"height"
+				],
+				"properties": {
+					"width": {
+						"type": "integer",
+						"minimum": 1
+					},
+					"height": {
+						"type": "integer",
+						"minimum": 1
+					}
+				}
+			},
+			"customPoint": {
+				"type": "object",
+				"description": "A point that is not a known place, e.g. a meeting point or a hiding spot.",
+				"required": [
+					"name",
+					"location"
+				],
+				"properties": {
+					"name": {
+						"type": "string",
+						"maxLength": 1280,
+						"maxGraphemes": 128
+					},
+					"location": {
+						"type": "ref",
+						"ref": "community.lexicon.location.geo"
+					}
+				}
+			},
+			"writtenText": {
+				"type": "object",
+				"description": "One text the AI wrote, by fingerprint.",
+				"required": [
+					"field",
+					"sha256"
+				],
+				"properties": {
+					"stop": {
+						"type": "string",
+						"description": "The stop's id; absent for the tour's title and summary.",
+						"maxLength": 64
+					},
+					"field": {
+						"type": "string",
+						"description": "Which text: title, summary, story, pov, narrationToNext, clue.riddle, clue.hints.N, clue.onSite.question or clue.onSite.answer.",
+						"maxLength": 64
+					},
+					"sha256": {
+						"type": "string",
+						"description": "The SHA-256 of the text as written (UTF-8), base64url without padding.",
+						"maxLength": 64
+					}
+				}
+			},
+			"openingHours": {
+				"type": "object",
+				"description": "A place's opening hours from OpenStreetMap, as the places service gave them when the tour was last saved. Hours change, so apps say a place may be closed, never that it is open.",
+				"required": [
+					"osm",
+					"fetchedAt"
+				],
+				"properties": {
+					"osm": {
+						"type": "string",
+						"description": "OpenStreetMap's opening_hours tag as mapped, in its own syntax (wiki.openstreetmap.org/wiki/Key:opening_hours), in the place's local time.",
+						"maxLength": 255
+					},
+					"source": {
+						"type": "string",
+						"format": "uri",
+						"description": "The OpenStreetMap object the hours are from, as an ATGeo URN: the stop's own place, or its twin there.",
+						"maxLength": 512
+					},
+					"fetchedAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "When they were read."
+					}
+				}
+			},
+			"onSiteQuestion": {
+				"type": "object",
+				"description": "A question only someone standing at the stop can answer.",
+				"required": [
+					"question",
+					"answer"
+				],
+				"properties": {
+					"answer": {
+						"type": "string",
+						"maxLength": 5000,
+						"maxGraphemes": 500
+					},
+					"question": {
+						"type": "string",
+						"maxLength": 5000,
+						"maxGraphemes": 500
+					},
+					"verifiedAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "When the creator checked the answer on site. Apps don't ask unchecked questions."
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreicb5udvuo53zntz23u3jt4ycxtbfdhusjkond4ua4dy42te47uf5u",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"clue": [],
+		"stop": [
+			"community.lexicon.location.address",
+			"community.lexicon.location.geo",
+			"community.lexicon.location.hthree"
+		],
+		"image": [],
+		"place": [
+			"community.lexicon.location.address",
+			"community.lexicon.location.geo",
+			"community.lexicon.location.hthree"
+		],
+		"route": [],
+		"aiNote": [],
+		"source": [],
+		"relation": [],
+		"recording": [],
+		"relations": [],
+		"provenance": [],
+		"aspectRatio": [],
+		"customPoint": [
+			"community.lexicon.location.geo"
+		],
+		"writtenText": [],
+		"openingHours": [],
+		"onSiteQuestion": []
+	}
+}

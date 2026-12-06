@@ -1,0 +1,192 @@
+{
+	"authority": "did:plc:pwpuqwge6g7xrjmfbw73uycw",
+	"schema": {
+		"lexicon": 1,
+		"id": "app.zeens.c2pa",
+		"defs": {
+			"main": {
+				"type": "record",
+				"description": "Content Credentials (C2PA) read from a post's original photos at upload, for the photos the creator chose to show them on. The rkey matches the rkey of the associated post record, as with app.zeens.postMeta. This is a summary of what the C2PA manifest said, not the manifest itself: the manifest can carry an uncropped ingredient thumbnail and the photographer's GPS, so it is deliberately not republished. The summary is the creator's statement, signed by their repo; `status` records what the validator found, and a labeler may attest it independently.",
+				"key": "any",
+				"record": {
+					"type": "object",
+					"required": [
+						"subject",
+						"images",
+						"createdAt"
+					],
+					"properties": {
+						"images": {
+							"type": "array",
+							"description": "One entry per photo with a credential the creator chose to show. Sparse: a photo without one, or with the toggle off, has no entry. `index` and `blob` say which photo an entry is for.",
+							"items": {
+								"type": "ref",
+								"ref": "#credential"
+							},
+							"minLength": 1,
+							"maxLength": 4
+						},
+						"subject": {
+							"type": "string",
+							"format": "at-uri",
+							"description": "AT-URI of the post these credentials belong to."
+						},
+						"createdAt": {
+							"type": "string",
+							"format": "datetime"
+						}
+					}
+				}
+			},
+			"action": {
+				"type": "object",
+				"required": [
+					"action"
+				],
+				"properties": {
+					"action": {
+						"type": "string",
+						"description": "The C2PA action identifier, e.g. c2pa.color_adjustments, c2pa.cropped, or a vendor's own such as com.adobe.*. Stored raw so a reader maps it to words at render time.",
+						"maxLength": 128
+					},
+					"description": {
+						"type": "string",
+						"description": "The producer's own description of the action, when it gave one. The only words a reader has for a vendor action it does not know.",
+						"maxLength": 300
+					},
+					"softwareAgent": {
+						"type": "string",
+						"description": "The software that performed this action, when it differs from the manifest's generator.",
+						"maxLength": 256
+					}
+				}
+			},
+			"capture": {
+				"type": "object",
+				"properties": {
+					"device": {
+						"type": "string",
+						"description": "The capture device that signed, e.g. \"Leica M11-P\".",
+						"maxLength": 256
+					},
+					"signer": {
+						"type": "string",
+						"description": "Organisation on the capture manifest's signing certificate.",
+						"maxLength": 256
+					},
+					"signedAt": {
+						"type": "string",
+						"format": "datetime"
+					}
+				}
+			},
+			"credential": {
+				"type": "object",
+				"required": [
+					"index",
+					"blob",
+					"status",
+					"signer"
+				],
+				"properties": {
+					"blob": {
+						"type": "string",
+						"format": "cid",
+						"description": "CID of the blob as stored on the PDS. Binds the entry to one exact image, so a reordered or replaced photo cannot inherit another photo's credential. The stored blob is usually a re-encode of the original, which is what `embedded` reports."
+					},
+					"index": {
+						"type": "integer",
+						"description": "Position of the photo in the post's embed.",
+						"minimum": 0,
+						"maximum": 3
+					},
+					"signer": {
+						"type": "string",
+						"description": "Organisation on the signing certificate, e.g. \"Adobe Inc.\" or \"Leica Camera AG\".",
+						"maxLength": 256
+					},
+					"status": {
+						"type": "string",
+						"description": "What validation found. trusted: the signer chains to the official C2PA Trust List. legacy: the signer chains only to the frozen Interim Trust List. unrecognised: the manifest is intact but its signer is on neither list. A manifest that failed validation is never written.",
+						"knownValues": [
+							"trusted",
+							"legacy",
+							"unrecognised"
+						]
+					},
+					"actions": {
+						"type": "array",
+						"description": "Actions from the active manifest, in the order recorded.",
+						"items": {
+							"type": "ref",
+							"ref": "#action"
+						},
+						"maxLength": 32
+					},
+					"capture": {
+						"type": "ref",
+						"description": "Present when the photo's provenance reaches back to a camera that signed the capture, either because the active manifest is the camera's own or because an ingredient's is.",
+						"ref": "#capture"
+					},
+					"embedded": {
+						"type": "boolean",
+						"description": "True when the stored blob is the original file, byte for byte, so anyone can re-verify its credential from the PDS: from the manifest inside it, or for a cloud manifest by following the file's pointer. False when the upload was re-encoded, which strips both."
+					},
+					"signedAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "Time of the manifest's signature, from its trusted timestamp when it has one."
+					},
+					"generator": {
+						"type": "string",
+						"description": "The app or device that produced the active manifest, with its version, e.g. \"Adobe Lightroom Classic 14.3\".",
+						"maxLength": 256
+					},
+					"ingredients": {
+						"type": "array",
+						"description": "Source files the active manifest names, e.g. the raw file a Lightroom export was made from. Titles and whether each carries a credential of its own, never thumbnails: an ingredient's thumbnail is often the uncropped original.",
+						"items": {
+							"type": "ref",
+							"ref": "#ingredient"
+						},
+						"maxLength": 16
+					},
+					"digitalSourceType": {
+						"type": "string",
+						"description": "IPTC digital source type of the asset, as a URI, e.g. http://cv.iptc.org/newscodes/digitalsourcetype/digitalCapture or .../trainedAlgorithmicMedia. The strongest signal of generative AI involvement.",
+						"maxLength": 256
+					}
+				}
+			},
+			"ingredient": {
+				"type": "object",
+				"required": [
+					"credential"
+				],
+				"properties": {
+					"title": {
+						"type": "string",
+						"description": "The ingredient's title as its manifest records it, usually a file name.",
+						"maxLength": 256
+					},
+					"credential": {
+						"type": "boolean",
+						"description": "True when the ingredient carries a Content Credential of its own."
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreigpb2j37kvjwvi56revbwvfhk6ukexyjrgamq7zvtdwh5efavz4ea",
+		"indexedAt": 1796553371232
+	},
+	"references": {
+		"main": [],
+		"action": [],
+		"capture": [],
+		"credential": [],
+		"ingredient": []
+	}
+}
