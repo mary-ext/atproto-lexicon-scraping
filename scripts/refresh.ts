@@ -111,6 +111,7 @@ for (const relname of sortedEntries) {
 			doc.meta.indexedAt = startedAt;
 		}
 
+		delete doc.meta.errorAt;
 		status = 'ok';
 	}
 
