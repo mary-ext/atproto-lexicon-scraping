@@ -1,7 +1,4 @@
-import { glob } from 'node:fs/promises';
-
-import { differenceInDays } from 'date-fns/differenceInDays';
-import { dequal } from 'dequal';
+import { glob, readFile, rm, writeFile } from 'node:fs/promises';
 
 import { refineLexiconDoc } from '@atcute/lexicon-doc';
 import {
@@ -10,9 +7,11 @@ import {
 	type ResolvedSchema,
 } from '@atcute/lexicon-resolver';
 import { type AtprotoDid, isNsid, type Nsid } from '@atcute/lexicons/syntax';
+import { differenceInDays } from 'date-fns/differenceInDays';
+import { dequal } from 'dequal';
 
 import { didDocumentResolver } from '../doc.ts';
-import { BareDocument, type ScrapedEntry, scrapedEntrySchema } from '../types.ts';
+import { type ScrapedEntry, scrapedEntrySchema } from '../types.ts';
 
 const authorityResolver = new DohJsonLexiconAuthorityResolver({
 	dohUrl: 'https://mozilla.cloudflare-dns.com/dns-query',
@@ -39,7 +38,7 @@ const startedAt = Date.now();
 
 console.log(`starting refresh at ${startedAt}`);
 
-for await (const relname of sortedEntries) {
+for (const relname of sortedEntries) {
 	const absname = `lexicons/${relname}`;
 
 	let originalDoc: ScrapedEntry;
@@ -57,7 +56,8 @@ for await (const relname of sortedEntries) {
 	console.log(`processing ${nsid}`);
 
 	{
-		const raw = await Deno.readTextFile(absname);
+		// oxlint-disable-next-line no-await-in-loop -- process entries sequentially to avoid rate limits
+		const raw = await readFile(absname, 'utf-8');
 		const json = JSON.parse(raw);
 
 		originalDoc = scrapedEntrySchema.parse(json, { mode: 'passthrough' });
@@ -67,6 +67,7 @@ for await (const relname of sortedEntries) {
 	main: {
 		let authority: AtprotoDid;
 		try {
+			// oxlint-disable-next-line no-await-in-loop -- process entries sequentially to avoid rate limits
 			authority = await authorityResolver.resolve(nsid, {
 				signal: AbortSignal.timeout(5_000),
 			});
@@ -82,6 +83,7 @@ for await (const relname of sortedEntries) {
 
 		let resolved: ResolvedSchema;
 		try {
+			// oxlint-disable-next-line no-await-in-loop -- process entries sequentially to avoid rate limits
 			resolved = await schemaResolver.resolve(authority, nsid, {
 				signal: AbortSignal.timeout(5_000),
 			});
@@ -104,7 +106,7 @@ for await (const relname of sortedEntries) {
 		}
 
 		if (!dequal(resolved.schema, doc.schema)) {
-			doc.schema = resolved.schema as BareDocument;
+			doc.schema = resolved.schema;
 			doc.meta.indexedAt = startedAt;
 		}
 
@@ -126,18 +128,12 @@ for await (const relname of sortedEntries) {
 	}
 
 	if (status === 'fail') {
-		try {
-			await Deno.remove(absname);
-		} catch (err) {
-			if (err instanceof Deno.errors.NotFound) {
-				continue;
-			}
-
-			throw err;
-		}
+		// oxlint-disable-next-line no-await-in-loop -- process entries sequentially to avoid rate limits
+		await rm(absname, { force: true });
 	} else if (!dequal(originalDoc, doc)) {
 		const json = JSON.stringify(doc, null, '\t');
 
-		await Deno.writeTextFile(absname, json);
+		// oxlint-disable-next-line no-await-in-loop -- process entries sequentially to avoid rate limits
+		await writeFile(absname, json);
 	}
 }

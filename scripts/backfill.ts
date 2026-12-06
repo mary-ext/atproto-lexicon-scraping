@@ -1,12 +1,13 @@
-import '@atcute/atproto';
+import { mkdir, writeFile } from 'node:fs/promises';
 
+import '@atcute/atproto';
 import { Client, ClientResponseError, ok, simpleFetchHandler } from '@atcute/client';
-import { type DidDocument, getAtprotoHandle, getPdsEndpoint } from '@atcute/identity';
+import { type DidDocument, getAtprotoHandle, getPdsEndpoint, isAtprotoDid } from '@atcute/identity';
 import { type Nsid, parseCanonicalResourceUri, type ParsedCanonicalResourceUri } from '@atcute/lexicons';
-import { type AtprotoDid, isNsid } from '@atcute/lexicons/syntax';
+import { isNsid } from '@atcute/lexicons/syntax';
 
 import { didDocumentResolver } from '../doc.ts';
-import { ScrapedEntry } from '../types.ts';
+import type { ScrapedEntry } from '../types.ts';
 
 const relayClient = new Client({
 	handler: simpleFetchHandler({ service: 'https://relay1.us-west.bsky.network' }),
@@ -36,25 +37,34 @@ console.log(`starting backfill at ${startedAt}`);
 
 let repoCursor: string | undefined;
 do {
-	const backfills = await ok(relayClient.get('com.atproto.sync.listReposByCollection', {
-		headers: {
-			'user-agent': 'github:mary-ext/atproto-lexicon-scraping',
-		},
-		params: {
-			collection: 'com.atproto.lexicon.schema',
-			cursor: repoCursor,
-			limit: 2_000,
-		},
-	}));
+	// oxlint-disable-next-line no-await-in-loop -- cursor pagination is sequential
+	const backfills = await ok(
+		relayClient.get('com.atproto.sync.listReposByCollection', {
+			headers: {
+				'user-agent': 'github:mary-ext/atproto-lexicon-scraping',
+			},
+			params: {
+				collection: 'com.atproto.lexicon.schema',
+				cursor: repoCursor,
+				limit: 2_000,
+			},
+		}),
+	);
 
 	repoCursor = backfills.cursor;
 
 	for (const { did } of backfills.repos) {
 		console.log(`processing ${did}`);
 
+		if (!isAtprotoDid(did)) {
+			console.log(`  skipping unsupported did method`);
+			continue;
+		}
+
 		let didDocument: DidDocument;
 		try {
-			didDocument = await didDocumentResolver.resolve(did as AtprotoDid, {
+			// oxlint-disable-next-line no-await-in-loop -- process repos sequentially to avoid overwhelming endpoints
+			didDocument = await didDocumentResolver.resolve(did, {
 				signal: AbortSignal.timeout(5_000),
 			});
 		} catch (err) {
@@ -81,6 +91,7 @@ do {
 		try {
 			let cursor: string | undefined;
 			do {
+				// oxlint-disable-next-line no-await-in-loop -- cursor pagination is sequential
 				const data = await ok(
 					pdsClient.get('com.atproto.repo.listRecords', {
 						signal: AbortSignal.timeout(5_000),
@@ -123,13 +134,15 @@ do {
 
 					const json = JSON.stringify(doc, null, '\t');
 
-					await Deno.mkdir(dirname, { recursive: true });
+					// oxlint-disable-next-line no-await-in-loop -- write discovered entries sequentially
+					await mkdir(dirname, { recursive: true });
 
 					try {
-						await Deno.writeTextFile(filename, json, { createNew: true });
+						// oxlint-disable-next-line no-await-in-loop -- write discovered entries sequentially
+						await writeFile(filename, json, { flag: 'wx' });
 						console.log(`  found ${nsid} [new]`);
 					} catch (err) {
-						if (err instanceof Deno.errors.AlreadyExists) {
+						if (err instanceof Error && 'code' in err && err.code === 'EEXIST') {
 							console.log(`  found ${nsid}`);
 							continue;
 						}

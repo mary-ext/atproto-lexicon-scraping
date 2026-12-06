@@ -25,6 +25,7 @@ class CachedDidDocumentResolver<TMethod extends string = string> implements DidD
 		let promise: Promise<DidDocument> | undefined;
 		while ((promise = this.cache.get(did))) {
 			try {
+				// oxlint-disable-next-line no-await-in-loop -- wait for in-flight cache entry before retrying
 				const doc = await promise;
 				return doc;
 			} catch {

@@ -1,4 +1,4 @@
-import { glob } from 'node:fs/promises';
+import { glob, mkdir, readFile, writeFile } from 'node:fs/promises';
 
 import { findExternalReferences, lexiconDoc, parseLexiconRef } from '@atcute/lexicon-doc';
 import type { Nsid } from '@atcute/lexicons';
@@ -12,7 +12,7 @@ const foundNsids = new Set<Nsid>();
 
 console.log(`processing ${sortedEntries.length} entries`);
 
-for await (const relname of sortedEntries) {
+for (const relname of sortedEntries) {
 	const absname = `lexicons/${relname}`;
 	console.log(`processing ${relname}`);
 
@@ -20,7 +20,8 @@ for await (const relname of sortedEntries) {
 	let doc: ScrapedEntry;
 
 	{
-		const raw = await Deno.readTextFile(absname);
+		// oxlint-disable-next-line no-await-in-loop -- process files sequentially for ordered logging
+		const raw = await readFile(absname, 'utf-8');
 		const json = JSON.parse(raw);
 
 		originalDoc = scrapedEntrySchema.parse(json, { mode: 'passthrough' });
@@ -45,7 +46,7 @@ for await (const relname of sortedEntries) {
 
 		foundNsids.add(nsid);
 
-		const doc: ScrapedEntry = {
+		const entry: ScrapedEntry = {
 			authority: null,
 			schema: null,
 			meta: {},
@@ -56,15 +57,17 @@ for await (const relname of sortedEntries) {
 		const dirname = `lexicons/${segments.slice(0, -1).join('/')}`;
 		const filename = `${dirname}/${segments.at(-1)!}.json`;
 
-		const json = JSON.stringify(doc, null, '\t');
+		const json = JSON.stringify(entry, null, '\t');
 
-		await Deno.mkdir(dirname, { recursive: true });
+		// oxlint-disable-next-line no-await-in-loop -- write discovered entries sequentially
+		await mkdir(dirname, { recursive: true });
 
 		try {
-			await Deno.writeTextFile(filename, json, { createNew: true });
+			// oxlint-disable-next-line no-await-in-loop -- write discovered entries sequentially
+			await writeFile(filename, json, { flag: 'wx' });
 			console.log(`  found ${nsid} [new]`);
 		} catch (err) {
-			if (err instanceof Deno.errors.AlreadyExists) {
+			if (err instanceof Error && 'code' in err && err.code === 'EEXIST') {
 				console.log(`  found ${nsid}`);
 				continue;
 			}

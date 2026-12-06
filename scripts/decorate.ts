@@ -1,8 +1,7 @@
-import { glob } from 'node:fs/promises';
-
-import { dequal } from 'dequal';
+import { glob, readFile, writeFile } from 'node:fs/promises';
 
 import { findExternalReferences, lexiconDoc, parseLexiconRef } from '@atcute/lexicon-doc';
+import { dequal } from 'dequal';
 
 import { type ScrapedEntry, scrapedEntrySchema } from '../types.ts';
 
@@ -12,10 +11,7 @@ const nsidToPath = (nsid: string): string => {
 };
 
 /** Recursively crawl all transitive dependencies for a given reference */
-async function* crawlReferences(
-	ref: string,
-	visited: Set<string>,
-): AsyncGenerator<string> {
+async function* crawlReferences(ref: string, visited: Set<string>): AsyncGenerator<string> {
 	// Normalize ref to include #defId
 	if (!ref.includes('#')) {
 		ref = `${ref}#main`;
@@ -35,12 +31,12 @@ async function* crawlReferences(
 	// Try to load the referenced schema
 	let entry: ScrapedEntry;
 	try {
-		const raw = await Deno.readTextFile(path);
+		const raw = await readFile(path, 'utf-8');
 		const json = JSON.parse(raw);
 		entry = scrapedEntrySchema.parse(json, { mode: 'passthrough' });
 	} catch (err) {
 		// Only stop if the file doesn't exist, otherwise rethrow
-		if (err instanceof Deno.errors.NotFound) {
+		if (err instanceof Error && 'code' in err && err.code === 'ENOENT') {
 			return;
 		}
 
@@ -70,7 +66,7 @@ const sortedEntries = entries.toSorted();
 
 console.log(`processing ${sortedEntries.length} entries`);
 
-for await (const relname of sortedEntries) {
+for (const relname of sortedEntries) {
 	const absname = `lexicons/${relname}`;
 	console.log(`processing ${relname}`);
 
@@ -78,7 +74,8 @@ for await (const relname of sortedEntries) {
 	let doc: ScrapedEntry;
 
 	{
-		const raw = await Deno.readTextFile(absname);
+		// oxlint-disable-next-line no-await-in-loop -- process files sequentially for ordered logging
+		const raw = await readFile(absname, 'utf-8');
 		const json = JSON.parse(raw);
 
 		originalDoc = scrapedEntrySchema.parse(json, { mode: 'passthrough' });
@@ -105,6 +102,7 @@ for await (const relname of sortedEntries) {
 		const allRefs = new Set<string>();
 
 		for (const directRef of directRefs) {
+			// oxlint-disable-next-line no-await-in-loop -- share visited set across reference crawls
 			for await (const ref of crawlReferences(directRef, visited)) {
 				// Filter out internal references (same document)
 				const { nsid } = parseLexiconRef(ref);
@@ -114,7 +112,7 @@ for await (const relname of sortedEntries) {
 			}
 		}
 
-		references[defId] = Array.from(allRefs).sort();
+		references[defId] = Array.from(allRefs).toSorted();
 		console.log(`  ${defId}: ${allRefs.size} references`);
 	}
 
@@ -124,7 +122,8 @@ for await (const relname of sortedEntries) {
 	// Only write if changed
 	if (!dequal(originalDoc, doc)) {
 		const json = JSON.stringify(doc, null, '\t');
-		await Deno.writeTextFile(absname, json);
+		// oxlint-disable-next-line no-await-in-loop -- process files sequentially for ordered logging
+		await writeFile(absname, json);
 		console.log(`  updated`);
 	} else {
 		console.log(`  no changes`);
