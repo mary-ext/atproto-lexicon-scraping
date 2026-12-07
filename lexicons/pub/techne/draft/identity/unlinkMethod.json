@@ -1,0 +1,80 @@
+{
+	"authority": "did:plc:cbtfheqpi4g6vlrha4tpoh53",
+	"schema": {
+		"lexicon": 1,
+		"id": "pub.techne.draft.identity.unlinkMethod",
+		"defs": {
+			"main": {
+				"type": "procedure",
+				"description": "Remove a sign-in method from the caller's account, by the sign-in method rules (identity.manageMethods): this method carries no step-up, so the removal always waits 7 days, with an email notice to each of the account's email methods, and any of its methods can cancel it (`status: pending`, `pending`); a recovery method is not removed this way (`RecoveryProtected`), and the last way to sign in never is. When it completes: its credential is revoked (`unlinked`), the channel stops signing in to this account, and its attested pub.techne.draft.contactChannel is deleted. Its next sign-in is treated as new. A removed phone number is marked released: identity.resolve answers `unbound` with `released` and `releasedFrom` (this account) until someone binds it, so a PDS never signs it in to this account again through a placeholder it kept, and identity.attest refuses binding it back here (`ChannelReleased`); only adding it again (identity.finishAddMethod) does. Refused for the account's last method.",
+				"input": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"bid"
+						],
+						"properties": {
+							"bid": {
+								"type": "string",
+								"maxLength": 64
+							}
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"ok"
+						],
+						"properties": {
+							"ok": {
+								"type": "boolean"
+							},
+							"status": {
+								"type": "string",
+								"knownValues": [
+									"pending"
+								]
+							},
+							"pending": {
+								"type": "ref",
+								"ref": "pub.techne.draft.identity.defs#pendingChange"
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "AuthenticationRequired",
+						"description": "No signed-in caller."
+					},
+					{
+						"name": "NotFound",
+						"description": "No such method on the caller's account."
+					},
+					{
+						"name": "LastMethod",
+						"description": "It is the account's only sign-in method (counting those already waiting to be removed)."
+					},
+					{
+						"name": "RecoveryProtected",
+						"description": "It is a recovery method; only a recovery method removes it (identity.manageMethods)."
+					}
+				]
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreicykj5lzp2ftpvyz6ny2r3jb4d5znzkkjvbogensqo3t4vmd43ake",
+		"indexedAt": 1796622703957
+	},
+	"references": {
+		"main": [
+			"pub.techne.draft.identity.defs"
+		]
+	}
+}

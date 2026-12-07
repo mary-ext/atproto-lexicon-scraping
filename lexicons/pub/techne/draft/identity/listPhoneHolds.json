@@ -1,0 +1,121 @@
+{
+	"authority": "did:plc:cbtfheqpi4g6vlrha4tpoh53",
+	"schema": {
+		"lexicon": 1,
+		"id": "pub.techne.draft.identity.listPhoneHolds",
+		"defs": {
+			"main": {
+				"type": "query",
+				"description": "The live holds (identity.holdForPhone) that would write as `actAs`, oldest first, for anyone who may write as it, and of those only the holds for a space the caller may read. With `alsoActAs`, the holds of each of those accounts too, in the order first asked (an account asked twice is listed once) (so a client lists every circle's pending members in one call): an account among them the caller may not write as is passed over, and writing as none of them is 403. A hold shows the account it writes as, who asked and the template as written, never the number or its hash (Beacon's circle template carries `addedBy`, so a circle shows \"1 pending, added by <member>\"). A hold the caller asked for also carries `name`, the name the caller saved for the number in their own contacts, when they did. Holds are identity state, not records, so they are listed here and not through the generic query.",
+				"parameters": {
+					"type": "params",
+					"required": [
+						"actAs"
+					],
+					"properties": {
+						"actAs": {
+							"type": "string",
+							"format": "did"
+						},
+						"alsoActAs": {
+							"type": "array",
+							"description": "More accounts whose holds to list in the same call, after `actAs` (repeat the parameter).",
+							"items": {
+								"type": "string",
+								"format": "did"
+							},
+							"maxLength": 99
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"holds"
+						],
+						"properties": {
+							"holds": {
+								"type": "array",
+								"items": {
+									"type": "ref",
+									"ref": "#holdView"
+								}
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "InvalidRequest",
+						"description": "HTTP 400: `actAs` or one of `alsoActAs` is not a DID, or more than 99 `alsoActAs`."
+					},
+					{
+						"name": "Forbidden",
+						"description": "HTTP 403: the caller may not write as `actAs` (with `alsoActAs`: as any of them)."
+					}
+				]
+			},
+			"holdView": {
+				"type": "object",
+				"required": [
+					"id",
+					"askedBy",
+					"collection",
+					"record",
+					"createdAt"
+				],
+				"properties": {
+					"id": {
+						"type": "string"
+					},
+					"app": {
+						"type": "string"
+					},
+					"name": {
+						"type": "string",
+						"description": "On a hold the caller asked for, the name the caller saved for its number: the `name` of the caller's own active `contact` on that number (the newest, when there are several), read when the listing is made. Never on a hold someone else asked for, and nothing of it is stored on the hold."
+					},
+					"rkey": {
+						"type": "string",
+						"description": "The record key template."
+					},
+					"actAs": {
+						"type": "string",
+						"format": "did",
+						"description": "The account the hold would write as."
+					},
+					"space": {
+						"type": "string"
+					},
+					"record": {
+						"type": "unknown",
+						"description": "The record template, slots unfilled."
+					},
+					"askedBy": {
+						"type": "string",
+						"format": "did"
+					},
+					"createdAt": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"collection": {
+						"type": "string",
+						"format": "nsid"
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreignbothe7f3d43vhvm6ypfmfsa4xk5sux7ec7ufjdl533icgmxxvi",
+		"indexedAt": 1796622703957
+	},
+	"references": {
+		"main": [],
+		"holdView": []
+	}
+}

@@ -1,0 +1,99 @@
+{
+	"authority": "did:plc:cbtfheqpi4g6vlrha4tpoh53",
+	"schema": {
+		"lexicon": 1,
+		"id": "pub.techne.draft.identity.attachLinkGrant",
+		"defs": {
+			"main": {
+				"type": "procedure",
+				"description": "Attach a grant to a link token the caller made on their own identity PDS (an app holding its own session calls createLinkToken or resetLinkToken there, then this through its PDS). The platform asks the identity PDS (checkLinkToken) whether `token` is live and the caller's; it then keeps `grant` for that link as createLinkToken with `grant` does. `grant.actAs` must be a collective (`ActAsPerson` otherwise): a person's records are written by their own app, never by the platform for someone else's tap, so a link to a person's thing carries no grant and its owner's app acts on the redemptions it lists. The same rules hold: the grant writes as the account the link's target names, the caller must be able to write as `grant.actAs` now and when the link is redeemed, and the record must be one permissioned.putRecord would take with the caller's DID in the slot. Such a grant is released only in the redeemer's own request: their app redeems the link at its identity PDS, then calls claimLinkGrant; it is never released in the background. Releasing a grant that writes as a circle relies on the platform holding the circle's key, a named exception that goes when collectives can grant the platform like any account. One grant per link: attaching the same grant again answers as the first time; a different one is `AlreadyGranted`. A redemption reported before the grant was attached releases nothing, so attach before sharing the link. Only an account hosted on the platform's identity PDS can attach a grant. One call spends one of the caller's writes.",
+				"input": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"token",
+							"grant"
+						],
+						"properties": {
+							"grant": {
+								"type": "ref",
+								"ref": "pub.techne.draft.identity.defs#linkGrant"
+							},
+							"token": {
+								"type": "string",
+								"description": "The link's token, as the identity PDS answered it to the caller.",
+								"minLength": 1,
+								"maxLength": 512
+							}
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"id"
+						],
+						"properties": {
+							"id": {
+								"type": "string",
+								"description": "The link's id on the identity PDS."
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "InvalidRequest",
+						"description": "HTTP 400: a field out of bounds, the grant does not write as the account the link's target names, or a body that is not JSON; 413: the body, or `grant.write`, over its size cap; 415: not application/json; 422: not the input's shape."
+					},
+					{
+						"name": "LinkNotUsable",
+						"description": "HTTP 400: the token names no live link of the caller's."
+					},
+					{
+						"name": "ActAsPerson",
+						"description": "HTTP 400: `grant.actAs` is not a collective the platform knows (a person, or an unknown account); only a collective's grant can be attached."
+					},
+					{
+						"name": "AlreadyGranted",
+						"description": "HTTP 409: the link already carries another grant."
+					},
+					{
+						"name": "Forbidden",
+						"description": "HTTP 403: `grant.actAs` is not an account the caller may write as."
+					},
+					{
+						"name": "ProgramRefused",
+						"description": "HTTP 403: an agent's or program's token may not attach a grant that writes an approval record."
+					},
+					{
+						"name": "NotSupported",
+						"description": "HTTP 400: the caller's account is not hosted on the platform's identity PDS, or link tokens are not configured there."
+					},
+					{
+						"name": "RateLimitExceeded",
+						"description": "HTTP 429: too many writes from this DID, or the identity PDS is limiting the platform's checks; try again later."
+					},
+					{
+						"name": "UpstreamFailure",
+						"description": "HTTP 502: the identity PDS could not be reached or answered with a failure; try again."
+					}
+				]
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreiftpfsk4k6fcdykjxhmzy6qbaxn42m5qi7z7jy5ii423qp2kadrq4",
+		"indexedAt": 1796622703957
+	},
+	"references": {
+		"main": [
+			"pub.techne.draft.identity.defs",
+			"pub.techne.draft.identity.holdForPhone"
+		]
+	}
+}

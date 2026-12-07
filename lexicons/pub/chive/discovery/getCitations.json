@@ -1,0 +1,209 @@
+{
+	"authority": "did:plc:egjghlwgts2hlcer2txilxeh",
+	"schema": {
+		"lexicon": 1,
+		"id": "pub.chive.discovery.getCitations",
+		"revision": 1,
+		"defs": {
+			"main": {
+				"type": "query",
+				"description": "Get citation network data for an eprint, including papers that cite it and papers it references (within the Chive index)",
+				"parameters": {
+					"type": "params",
+					"required": [
+						"uri"
+					],
+					"properties": {
+						"uri": {
+							"type": "string",
+							"format": "at-uri",
+							"description": "AT-URI of the eprint"
+						},
+						"limit": {
+							"type": "integer",
+							"description": "Maximum number of citations to return",
+							"default": 20,
+							"minimum": 1,
+							"maximum": 100
+						},
+						"cursor": {
+							"type": "string",
+							"description": "Pagination cursor"
+						},
+						"direction": {
+							"type": "string",
+							"description": "Citation direction: citing (papers this cites), cited-by (papers citing this), or both",
+							"default": "both",
+							"knownValues": [
+								"citing",
+								"cited-by",
+								"both"
+							]
+						},
+						"onlyInfluential": {
+							"type": "boolean",
+							"description": "Only return influential citations",
+							"default": false
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"eprint",
+							"counts",
+							"citations",
+							"hasMore"
+						],
+						"properties": {
+							"counts": {
+								"type": "ref",
+								"ref": "#citationCounts"
+							},
+							"cursor": {
+								"type": "string",
+								"description": "Pagination cursor for next page"
+							},
+							"eprint": {
+								"type": "ref",
+								"ref": "#eprintRef"
+							},
+							"papers": {
+								"type": "array",
+								"description": "Every eprint appearing at either end of the returned citations, once each. A lookup rather than metadata repeated on each edge: a densely connected paper would otherwise carry the same author list dozens of times in one response.",
+								"items": {
+									"type": "ref",
+									"ref": "#eprintRef"
+								}
+							},
+							"hasMore": {
+								"type": "boolean",
+								"description": "Whether more results are available"
+							},
+							"citations": {
+								"type": "array",
+								"items": {
+									"type": "ref",
+									"ref": "#citation"
+								}
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "NotFound"
+					},
+					{
+						"name": "ServiceUnavailable"
+					}
+				]
+			},
+			"citation": {
+				"type": "object",
+				"required": [
+					"citingUri",
+					"citedUri",
+					"source"
+				],
+				"properties": {
+					"source": {
+						"type": "string",
+						"description": "Source of citation data (e.g., semantic-scholar, openalex)"
+					},
+					"citedUri": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "AT-URI of the cited paper"
+					},
+					"citingUri": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "AT-URI of the citing paper"
+					},
+					"discoveredAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "When this citation was discovered"
+					},
+					"isInfluential": {
+						"type": "boolean",
+						"description": "Whether this is an influential citation"
+					}
+				}
+			},
+			"eprintRef": {
+				"type": "object",
+				"description": "An eprint named well enough to identify it on sight. The citation graph stores only URIs on its nodes, so an edge read back from it carries nothing a reader could recognise.",
+				"required": [
+					"uri",
+					"title"
+				],
+				"properties": {
+					"uri": {
+						"type": "string",
+						"format": "at-uri"
+					},
+					"year": {
+						"type": "integer",
+						"description": "Publication year, when the eprint records a published version."
+					},
+					"title": {
+						"type": "string"
+					},
+					"venue": {
+						"type": "string",
+						"description": "Journal or proceedings the eprint appeared in, when known.",
+						"maxLength": 512
+					},
+					"authors": {
+						"type": "array",
+						"description": "Author names in record order. A citation is identified by who wrote it as much as by its title.",
+						"items": {
+							"type": "string",
+							"maxLength": 256
+						}
+					}
+				}
+			},
+			"citationCounts": {
+				"type": "object",
+				"required": [
+					"citedByCount",
+					"referencesCount",
+					"influentialCitedByCount"
+				],
+				"properties": {
+					"citedByCount": {
+						"type": "integer",
+						"description": "Number of papers citing this eprint",
+						"minimum": 0
+					},
+					"referencesCount": {
+						"type": "integer",
+						"description": "Number of papers this eprint references",
+						"minimum": 0
+					},
+					"influentialCitedByCount": {
+						"type": "integer",
+						"description": "Number of influential citations",
+						"minimum": 0
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreierk4ua2rmwrbetveyngz627fzhdmngawbx4qqjwmgoblzaqqjgbu",
+		"indexedAt": 1796622703957
+	},
+	"references": {
+		"main": [],
+		"citation": [],
+		"eprintRef": [],
+		"citationCounts": []
+	}
+}

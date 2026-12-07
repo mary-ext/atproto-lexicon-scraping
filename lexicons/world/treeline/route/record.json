@@ -1,0 +1,463 @@
+{
+	"authority": "did:plc:sjejpugpajgvxweilujzjcmq",
+	"schema": {
+		"lexicon": 1,
+		"id": "world.treeline.route.record",
+		"defs": {
+			"main": {
+				"type": "record",
+				"description": "A curated trail guide, course, or route record published on Treeline.",
+				"key": "tid",
+				"record": {
+					"type": "object",
+					"required": [
+						"title",
+						"createdAt"
+					],
+					"properties": {
+						"langs": {
+							"type": "array",
+							"description": "Optional. The human languages of this record's text (the title, description and cue or point-of-interest text), as BCP-47 tags, so consumers can filter or translate.",
+							"items": {
+								"type": "string",
+								"format": "language"
+							},
+							"maxLength": 3
+						},
+						"sport": {
+							"type": "array",
+							"description": "Applicable sports or disciplines for this route (e.g., hike, trail_run, gravel_ride).",
+							"items": {
+								"type": "string"
+							}
+						},
+						"stats": {
+							"type": "ref",
+							"description": "Route distance and elevation profile metrics.",
+							"ref": "#routeStats"
+						},
+						"title": {
+							"type": "string",
+							"description": "Title or route name (e.g., Mount Rainier Wonderland Trail).",
+							"maxLength": 3000,
+							"maxGraphemes": 300
+						},
+						"labels": {
+							"type": "union",
+							"description": "Optional self-label values the author applies to this record, effectively content warnings (e.g. graphic-media for an injury photo).",
+							"refs": [
+								"com.atproto.label.defs#selfLabels"
+							]
+						},
+						"source": {
+							"type": "string",
+							"description": "Data provenance source.",
+							"default": "user",
+							"knownValues": [
+								"user",
+								"osm",
+								"cotrex",
+								"usfs",
+								"opentrails",
+								"community"
+							]
+						},
+						"privacy": {
+							"type": "string",
+							"description": "Privacy visibility setting for this route or segment.",
+							"default": "public",
+							"knownValues": [
+								"public",
+								"unlisted",
+								"followers",
+								"private"
+							]
+						},
+						"rawBlob": {
+							"type": "blob",
+							"description": "High-resolution GPX/FIT course file blob.",
+							"accept": [
+								"application/gpx+xml",
+								"application/vnd.ant.fit",
+								"application/vnd.garmin.tcx+xml",
+								"application/octet-stream",
+								"application/xml",
+								"text/xml"
+							],
+							"maxSize": 52428800
+						},
+						"surface": {
+							"type": "array",
+							"description": "Surface composition types (e.g. singletrack, dirt_road, paved, rock_scramble, snow).",
+							"items": {
+								"type": "string"
+							}
+						},
+						"geometry": {
+							"type": "ref",
+							"description": "Simplified GeoJSON LineString geometry of the route path.",
+							"ref": "#routeGeometry"
+						},
+						"location": {
+							"type": "string",
+							"description": "Geographical region or park name (e.g. White Mountains, NH).",
+							"maxLength": 2000,
+							"maxGraphemes": 200
+						},
+						"segments": {
+							"type": "array",
+							"description": "Ordered sub-segments or constituent trails that make up this composite route or loop.",
+							"items": {
+								"type": "ref",
+								"ref": "#routeSegmentItem"
+							}
+						},
+						"createdAt": {
+							"type": "string",
+							"format": "datetime",
+							"description": "Creation timestamp."
+						},
+						"cuePoints": {
+							"type": "array",
+							"description": "Turn-by-turn navigational cues along the course.",
+							"items": {
+								"type": "ref",
+								"ref": "#routeCuePoint"
+							}
+						},
+						"routeType": {
+							"type": "string",
+							"description": "Topological structure of the route.",
+							"knownValues": [
+								"loop",
+								"out_and_back",
+								"point_to_point"
+							]
+						},
+						"updatedAt": {
+							"type": "string",
+							"format": "datetime",
+							"description": "Last updated timestamp."
+						},
+						"waypoints": {
+							"type": "array",
+							"description": "References to waypoint records along this route.",
+							"items": {
+								"type": "ref",
+								"ref": "com.atproto.repo.strongRef"
+							}
+						},
+						"clonedFrom": {
+							"type": "ref",
+							"description": "Optional reference to the activity or route this record was saved from (Save as Route). The AppView checks the source's reuse rules and hides this route when they are not met.",
+							"ref": "com.atproto.repo.strongRef"
+						},
+						"courseBlob": {
+							"type": "blob",
+							"description": "Downloadable GPX/FIT course file with turn-by-turn cue sheets.",
+							"accept": [
+								"application/gpx+xml",
+								"application/vnd.ant.fit",
+								"application/vnd.garmin.tcx+xml",
+								"application/octet-stream",
+								"application/xml",
+								"text/xml"
+							],
+							"maxSize": 52428800
+						},
+						"difficulty": {
+							"type": "string",
+							"description": "Technical and physical difficulty assessment.",
+							"knownValues": [
+								"easy",
+								"moderate",
+								"hard",
+								"expert",
+								"extreme"
+							]
+						},
+						"gradeStats": {
+							"type": "ref",
+							"description": "Gradient profile and climb categorization for climbs or descents.",
+							"ref": "#gradeStats"
+						},
+						"description": {
+							"type": "string",
+							"description": "Detailed guide, route directions, access notes, seasonal conditions, and water availability.",
+							"maxLength": 50000,
+							"maxGraphemes": 5000
+						},
+						"externalIds": {
+							"type": "ref",
+							"description": "External open mapping identifiers (OSM, COTREX, USFS, OpenTrails, Wikidata).",
+							"ref": "#externalIds"
+						},
+						"parentRoute": {
+							"type": "ref",
+							"description": "StrongRef (uri and cid) to the parent world.treeline.route.record when this route is a section or loop of another route record. Only for real records: a parent from an open-data source (OSM, COTREX, ...) is not a record and goes in externalIds instead.",
+							"ref": "com.atproto.repo.strongRef"
+						},
+						"segmentType": {
+							"type": "string",
+							"description": "[Deprecated in v0.10: Competitive segments use world.treeline.segment.record. Retained for backward compatibility.] Functional classification of the route or segment.",
+							"knownValues": [
+								"trail",
+								"loop",
+								"climb",
+								"descent",
+								"sprint",
+								"traverse"
+							]
+						},
+						"relatedRecords": {
+							"type": "array",
+							"description": "Generic strongRefs to related network content (e.g. Bluesky trip report posts, photo records, gear lists).",
+							"items": {
+								"type": "ref",
+								"ref": "com.atproto.repo.strongRef"
+							}
+						},
+						"sourceActivity": {
+							"type": "ref",
+							"description": "StrongRef to the activity record from which this segment was extracted or initiated.",
+							"ref": "com.atproto.repo.strongRef"
+						},
+						"pointsOfInterest": {
+							"type": "array",
+							"description": "Generic strongRefs to any location-based pins, check-ins, summits, water sources, or hazard records across the ATmosphere.",
+							"items": {
+								"type": "ref",
+								"ref": "com.atproto.repo.strongRef"
+							}
+						},
+						"constituentTrails": {
+							"type": "array",
+							"description": "Ordered physical trails comprising this route guide.",
+							"items": {
+								"type": "ref",
+								"ref": "#routeTrailSegment"
+							}
+						}
+					}
+				}
+			},
+			"gradeStats": {
+				"type": "object",
+				"description": "Gradient statistics for climbs, descents, or trail segments.",
+				"properties": {
+					"maxGradePct": {
+						"type": "string",
+						"description": "Maximum slope gradient percentage."
+					},
+					"climbCategory": {
+						"type": "string",
+						"description": "[Deprecated in v0.10: Use world.treeline.segment.record for competitive climb categorization.] Standard cycling/running climb category.",
+						"knownValues": [
+							"HC",
+							"1",
+							"2",
+							"3",
+							"4",
+							"uncategorized"
+						]
+					},
+					"averageGradePct": {
+						"type": "string",
+						"description": "Average slope gradient percentage (e.g. '7.5' for 7.5% climb, '-6.2' for descent)."
+					}
+				}
+			},
+			"routeStats": {
+				"type": "object",
+				"description": "Distance and elevation stats for the route.",
+				"properties": {
+					"distanceMeters": {
+						"type": "integer",
+						"description": "Total route distance in meters.",
+						"minimum": 0
+					},
+					"lowestPointMeters": {
+						"type": "integer",
+						"description": "Minimum elevation on the route in meters."
+					},
+					"highestPointMeters": {
+						"type": "integer",
+						"description": "Maximum elevation on the route in meters."
+					},
+					"elevationGainMeters": {
+						"type": "integer",
+						"description": "Total cumulative ascent in meters.",
+						"minimum": 0
+					},
+					"elevationLossMeters": {
+						"type": "integer",
+						"description": "Total cumulative descent in meters.",
+						"minimum": 0
+					},
+					"estimatedDurationSeconds": {
+						"type": "integer",
+						"description": "Estimated moving duration in seconds for an average pace.",
+						"minimum": 0
+					}
+				}
+			},
+			"externalIds": {
+				"type": "object",
+				"description": "Cross-references to public open mapping registries.",
+				"properties": {
+					"cotrexId": {
+						"type": "string",
+						"description": "Colorado Trail Explorer (COTREX) feature ID."
+					},
+					"osmWayId": {
+						"type": "string",
+						"description": "OpenStreetMap Way ID."
+					},
+					"wikidataId": {
+						"type": "string",
+						"description": "Wikidata entity identifier."
+					},
+					"openTrailsId": {
+						"type": "string",
+						"description": "OpenTrails standard dataset feature identifier."
+					},
+					"osmRelationId": {
+						"type": "string",
+						"description": "OpenStreetMap Relation ID."
+					},
+					"usfsTrailNumber": {
+						"type": "string",
+						"description": "US Forest Service official trail designation number (e.g., '514' for Hermosa Creek)."
+					}
+				}
+			},
+			"routeCuePoint": {
+				"type": "object",
+				"required": [
+					"distanceMeters",
+					"instruction"
+				],
+				"properties": {
+					"coordinate": {
+						"type": "array",
+						"description": "Optional coordinate tuple [lon, lat, ele?] of the cue point.",
+						"items": {
+							"type": "string"
+						}
+					},
+					"instruction": {
+						"type": "string",
+						"description": "Navigation instruction (e.g. Turn left at junction onto Colorado Trail)."
+					},
+					"distanceMeters": {
+						"type": "integer",
+						"description": "Chainage offset along the route in meters."
+					}
+				}
+			},
+			"routeGeometry": {
+				"type": "object",
+				"description": "GeoJSON LineString representing the route path.",
+				"required": [
+					"type",
+					"coordinates"
+				],
+				"properties": {
+					"type": {
+						"type": "string",
+						"description": "GeoJSON geometry type.",
+						"const": "LineString"
+					},
+					"coordinates": {
+						"type": "array",
+						"description": "Simplified coordinate tuples array.",
+						"items": {
+							"type": "array",
+							"items": {
+								"type": "string"
+							}
+						},
+						"maxLength": 500
+					}
+				}
+			},
+			"routeSegmentItem": {
+				"type": "object",
+				"description": "A constituent sub-segment or trail section in a composite route.",
+				"required": [
+					"order"
+				],
+				"properties": {
+					"name": {
+						"type": "string",
+						"description": "Name or title of the constituent segment.",
+						"maxGraphemes": 300
+					},
+					"endKm": {
+						"type": "string",
+						"description": "Ending kilometer offset on the referenced route."
+					},
+					"order": {
+						"type": "integer",
+						"description": "1-based sequence order in the route traversal.",
+						"minimum": 1
+					},
+					"route": {
+						"type": "ref",
+						"description": "StrongRef to the route record representing this segment.",
+						"ref": "com.atproto.repo.strongRef"
+					},
+					"startKm": {
+						"type": "string",
+						"description": "Starting kilometer offset on the referenced route."
+					},
+					"reverseDirection": {
+						"type": "boolean",
+						"description": "True if the constituent segment is traversed in reverse direction."
+					}
+				}
+			},
+			"routeTrailSegment": {
+				"type": "object",
+				"required": [
+					"trailId"
+				],
+				"properties": {
+					"trailId": {
+						"type": "string",
+						"description": "Identifier of underlying physical trail."
+					},
+					"sequenceOrder": {
+						"type": "integer",
+						"description": "1-based order in traversal sequence."
+					},
+					"reverseDirection": {
+						"type": "boolean",
+						"description": "Whether the trail is traversed in reverse direction.",
+						"default": false
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreicbsphgrlrubimwzcjz4rnqb4juvmj6echenzblbyfohisuvteus4",
+		"indexedAt": 1796622703957
+	},
+	"references": {
+		"main": [
+			"com.atproto.label.defs",
+			"com.atproto.repo.strongRef"
+		],
+		"gradeStats": [],
+		"routeStats": [],
+		"externalIds": [],
+		"routeCuePoint": [],
+		"routeGeometry": [],
+		"routeSegmentItem": [
+			"com.atproto.repo.strongRef"
+		],
+		"routeTrailSegment": []
+	}
+}

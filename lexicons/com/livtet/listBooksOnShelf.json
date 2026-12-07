@@ -1,0 +1,105 @@
+{
+	"authority": "did:plc:e2x3ihw2ntxt7pcgzmtu3abi",
+	"schema": {
+		"lexicon": 1,
+		"id": "com.livtet.listBooksOnShelf",
+		"description": "List the books on a given shelf: its bookStatus rows and its shelfItem memberships. `sort=recent` (the default) orders by when the index first ingested each record; `sort=shelved` orders by the record's own `createdAt`, the date the book was placed on the shelf. `since`/`until` filter on that same shelved date. Ties break on `uri`.",
+		"defs": {
+			"main": {
+				"type": "query",
+				"parameters": {
+					"type": "params",
+					"required": [
+						"shelf"
+					],
+					"properties": {
+						"sort": {
+							"type": "string",
+							"description": "`recent` orders by index ingest time (the historical default); `shelved` by the record's own `createdAt`, i.e. when the book was placed on the shelf. Omitting it preserves the pre-existing order.",
+							"default": "recent",
+							"knownValues": [
+								"shelved",
+								"recent"
+							]
+						},
+						"limit": {
+							"type": "integer",
+							"description": "Maximum number of shelf entries to return.",
+							"default": 50,
+							"minimum": 1,
+							"maximum": 100
+						},
+						"order": {
+							"type": "string",
+							"description": "Direction of `sort`: `desc` (newest first) or `asc` (oldest first).",
+							"default": "desc",
+							"knownValues": [
+								"asc",
+								"desc"
+							]
+						},
+						"shelf": {
+							"type": "string",
+							"format": "at-uri",
+							"description": "AT-URI of the shelf to list books for."
+						},
+						"since": {
+							"type": "string",
+							"format": "datetime",
+							"description": "Only entries whose record `createdAt` is at or after this instant (inclusive). Compared as text, so pass a canonical ISO-8601 UTC instant such as `2026-01-01T00:00:00.000Z`."
+						},
+						"until": {
+							"type": "string",
+							"format": "datetime",
+							"description": "Only entries whose record `createdAt` is before this instant (exclusive). Compared as text, so pass a canonical ISO-8601 UTC instant."
+						},
+						"cursor": {
+							"type": "string",
+							"description": "Opaque pagination cursor. The shape depends on `sort`: `{t,u}` over index ingest time for `recent`, `{c,u}` over the record `createdAt` for `shelved`. A cursor from the other order restarts at the first page."
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"bookShelves"
+						],
+						"properties": {
+							"cursor": {
+								"type": "string"
+							},
+							"bookShelves": {
+								"type": "array",
+								"items": {
+									"type": "union",
+									"refs": [
+										"com.livtet.defs#bookShelfView",
+										"com.livtet.defs#shelfItemView"
+									]
+								}
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "NotFound",
+						"description": "No shelf record exists at the given AT-URI."
+					}
+				]
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreicnvzvltl53usmcrkvccchfiko52ivmxyjlutsqufoa7o6zhjqpdm",
+		"indexedAt": 1796622703957
+	},
+	"references": {
+		"main": [
+			"com.livtet.defs"
+		]
+	}
+}

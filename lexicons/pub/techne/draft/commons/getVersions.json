@@ -1,0 +1,198 @@
+{
+	"authority": "did:plc:cbtfheqpi4g6vlrha4tpoh53",
+	"schema": {
+		"lexicon": 1,
+		"id": "pub.techne.draft.commons.getVersions",
+		"defs": {
+			"main": {
+				"type": "query",
+				"description": "One public event or place as its versions: the record `uri` resolves to (the curated record of its cluster when there is one, else the record itself), how the curator composed it (its provenance `composition`, read only when the record is a live curated record by a curator an admin writer vouches for), and each version (each source of the curated record; a source by a retired identity is not a version and gets no rank) with its body, its rank, and the verdict and verification records about it. Versions carrying a verdict with a value in `leaveOut` from a verdict writer an admin writer (the commons root, or an operator the root names) vouches for with that value are left out (counted in `leftOut`). Anyone may call it, signed in or not.",
+				"parameters": {
+					"type": "params",
+					"required": [
+						"uri"
+					],
+					"properties": {
+						"uri": {
+							"type": "string",
+							"format": "at-uri",
+							"description": "Any copy of the record: the curated record, a source, an old URI."
+						},
+						"leaveOut": {
+							"type": "array",
+							"description": "Verdict values whose versions to leave out. Default `spam` and `obscene`; pass an empty value to keep every version.",
+							"items": {
+								"type": "string",
+								"maxLength": 64
+							},
+							"maxLength": 8
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"uri",
+							"cid",
+							"record",
+							"versions",
+							"leftOut"
+						],
+						"properties": {
+							"cid": {
+								"type": "string",
+								"format": "cid"
+							},
+							"uri": {
+								"type": "string",
+								"format": "at-uri",
+								"description": "The record answered: the curated record, or the asked record when nothing curates it."
+							},
+							"record": {
+								"type": "unknown",
+								"description": "Its body: the default composition."
+							},
+							"leftOut": {
+								"type": "integer",
+								"description": "Versions left out for a verdict in `leaveOut`.",
+								"minimum": 0,
+								"maximum": 500
+							},
+							"versions": {
+								"type": "array",
+								"items": {
+									"type": "ref",
+									"ref": "#version"
+								}
+							},
+							"composition": {
+								"type": "ref",
+								"ref": "pub.techne.draft.provenance#composition"
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "NotFound",
+						"description": "No public record at that URI."
+					}
+				]
+			},
+			"version": {
+				"type": "object",
+				"required": [
+					"uri",
+					"cid",
+					"record",
+					"did",
+					"mirror",
+					"verdicts"
+				],
+				"properties": {
+					"cid": {
+						"type": "string",
+						"format": "cid"
+					},
+					"did": {
+						"type": "string",
+						"format": "did",
+						"description": "Its author."
+					},
+					"uri": {
+						"type": "string",
+						"format": "at-uri"
+					},
+					"name": {
+						"type": "string",
+						"description": "Who to show it as: a mirror's source credit (only for `mirror`), else the author's collective name, else its profile display name. Absent when none of those is known: show `handle`.",
+						"maxLength": 640
+					},
+					"rank": {
+						"type": "integer",
+						"description": "Its rank in the composition. Absent: the curator left it out (a verdict) or nothing curates it. A retired identity's record is never a version, so it is not returned at all.",
+						"minimum": 1,
+						"maximum": 3
+					},
+					"handle": {
+						"type": "string",
+						"format": "handle",
+						"description": "The author's handle, when the AppView knows it."
+					},
+					"mirror": {
+						"type": "boolean",
+						"description": "A mirror's copy of an upstream listing: its author wrote a pub.techne.draft.source or pub.techne.draft.sourceRef sidecar about it, and an admin writer vouches for that author as a writer of the record's collection (a sidecar alone is the author's own claim and tags nothing)."
+					},
+					"record": {
+						"type": "unknown"
+					},
+					"verdicts": {
+						"type": "array",
+						"description": "Verdict records about this version (its CID), from verdict writers an admin writer vouches for with their values.",
+						"items": {
+							"type": "ref",
+							"ref": "#verdictView"
+						}
+					},
+					"indexedAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "When this version was indexed (its last edit)."
+					},
+					"verification": {
+						"type": "ref",
+						"ref": "#verificationView"
+					}
+				}
+			},
+			"verdictView": {
+				"type": "object",
+				"required": [
+					"uri",
+					"values"
+				],
+				"properties": {
+					"uri": {
+						"type": "string",
+						"format": "at-uri"
+					},
+					"values": {
+						"type": "array",
+						"items": {
+							"type": "string",
+							"maxLength": 64
+						}
+					}
+				}
+			},
+			"verificationView": {
+				"type": "object",
+				"required": [
+					"uri"
+				],
+				"properties": {
+					"uri": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "The pub.techne.draft.verification record about the author, by an author an admin writer vouches for as a writer of pub.techne.draft.verification."
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreifxaafcjlxbaw4eblwpkxtlnuijns4ursvt4u4ugomcxgscdfttcq",
+		"indexedAt": 1796622703957
+	},
+	"references": {
+		"main": [
+			"pub.techne.draft.provenance"
+		],
+		"version": [],
+		"verdictView": [],
+		"verificationView": []
+	}
+}

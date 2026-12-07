@@ -1,0 +1,141 @@
+{
+	"authority": "did:plc:3tzbz4pml36u4mkresb6pdhv",
+	"schema": {
+		"lexicon": 1,
+		"id": "place.hud.getFlags",
+		"description": "The feature flags the operator's apps declare, and who each is on for.",
+		"defs": {
+			"flag": {
+				"type": "object",
+				"description": "One flag of an app.",
+				"required": [
+					"app",
+					"flag",
+					"description",
+					"state"
+				],
+				"properties": {
+					"app": {
+						"type": "string",
+						"description": "The app's domain.",
+						"maxLength": 253
+					},
+					"flag": {
+						"type": "string",
+						"description": "The flag's name, as the app file declares it.",
+						"maxLength": 64
+					},
+					"state": {
+						"type": "ref",
+						"ref": "#state"
+					},
+					"description": {
+						"type": "string",
+						"description": "What the flag gates, as the app file says.",
+						"maxLength": 3000,
+						"maxGraphemes": 300
+					}
+				}
+			},
+			"main": {
+				"type": "query",
+				"description": "Each flag each of the operator's apps declares in its app file, or one app's, with its description and its state. Requires auth as one of the accounts the server names as its operators (HUD_OPERATOR_DIDS): the workspace's web session (its cookie) or a HUD access token as Bearer. An app's own service reads that app's flags alone with a service token as Bearer: its iss a service the app's views call, its aud the server's own DID (did:web of its public host), its lxm place.hud.getFlags. A service is answered each flag's all and its dids, the operators among them where operators holds, and no operators.",
+				"parameters": {
+					"type": "params",
+					"properties": {
+						"app": {
+							"type": "string",
+							"description": "One app's flags alone, by its domain, as its app file is named. A service names its own.",
+							"maxLength": 253
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"flags"
+						],
+						"properties": {
+							"flags": {
+								"type": "array",
+								"description": "Each app's flags, in its app file's order.",
+								"items": {
+									"type": "ref",
+									"ref": "#flag"
+								},
+								"maxLength": 10000
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "AuthRequired",
+						"description": "No live web session or HUD access token, or a service token this server can't take: expired, for another audience or method, or not signed by its issuer."
+					},
+					{
+						"name": "Forbidden",
+						"description": "The account is not one of this server's operators, or the service is none the app's views call."
+					},
+					{
+						"name": "InvalidRequest",
+						"description": "The app declares no flags, or a service named no app."
+					}
+				]
+			},
+			"state": {
+				"type": "object",
+				"description": "Who a flag is on for: everyone where all holds, else HUD's operators where operators holds, and the accounts dids names. Off for everyone else, and for no one signed in unless all holds.",
+				"required": [
+					"all",
+					"dids"
+				],
+				"properties": {
+					"all": {
+						"type": "boolean",
+						"description": "On for everyone, signed out too."
+					},
+					"dids": {
+						"type": "array",
+						"description": "The accounts it is on for by name, at most 1000, and in a service's answer HUD's operators beside them.",
+						"items": {
+							"type": "ref",
+							"ref": "#account"
+						},
+						"maxLength": 2000
+					},
+					"operators": {
+						"type": "boolean",
+						"description": "On for HUD's operators (HUD_OPERATOR_DIDS). Left out of a service's answer, whose dids hold them instead."
+					}
+				}
+			},
+			"account": {
+				"type": "object",
+				"description": "An account a flag is on for.",
+				"required": [
+					"did"
+				],
+				"properties": {
+					"did": {
+						"type": "string",
+						"format": "did"
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreiagxvkbcm5kt4iwuxug32uexicoofnnhl27brh4zvo2wkx3fma7zu",
+		"indexedAt": 1796622703957
+	},
+	"references": {
+		"flag": [],
+		"main": [],
+		"state": [],
+		"account": []
+	}
+}

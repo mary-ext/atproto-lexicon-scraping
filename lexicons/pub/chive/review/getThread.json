@@ -1,0 +1,300 @@
+{
+	"authority": "did:plc:egjghlwgts2hlcer2txilxeh",
+	"schema": {
+		"lexicon": 1,
+		"id": "pub.chive.review.getThread",
+		"revision": 1,
+		"defs": {
+			"main": {
+				"type": "query",
+				"description": "Get a review thread including the root review and all replies",
+				"parameters": {
+					"type": "params",
+					"required": [
+						"uri"
+					],
+					"properties": {
+						"uri": {
+							"type": "string",
+							"format": "at-uri",
+							"description": "AT-URI of the root review"
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"parent",
+							"replies",
+							"totalReplies"
+						],
+						"properties": {
+							"parent": {
+								"type": "ref",
+								"description": "Root review of the thread",
+								"ref": "#reviewView"
+							},
+							"replies": {
+								"type": "array",
+								"description": "Direct replies to the root review",
+								"items": {
+									"type": "ref",
+									"ref": "#reviewView"
+								}
+							},
+							"totalReplies": {
+								"type": "integer",
+								"description": "Total number of replies in the thread",
+								"minimum": 0
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "NotFound",
+						"description": "Review not found"
+					}
+				]
+			},
+			"authorRef": {
+				"type": "object",
+				"required": [
+					"did"
+				],
+				"properties": {
+					"did": {
+						"type": "string",
+						"format": "did"
+					},
+					"avatar": {
+						"type": "string",
+						"format": "uri"
+					},
+					"handle": {
+						"type": "string"
+					},
+					"displayName": {
+						"type": "string"
+					}
+				}
+			},
+			"reviewView": {
+				"type": "object",
+				"description": "View of a review/comment",
+				"required": [
+					"uri",
+					"cid",
+					"author",
+					"eprintUri",
+					"content",
+					"motivation",
+					"replyCount",
+					"createdAt",
+					"indexedAt"
+				],
+				"properties": {
+					"cid": {
+						"type": "string",
+						"description": "Content identifier"
+					},
+					"uri": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "Review AT-URI"
+					},
+					"body": {
+						"type": "array",
+						"description": "Rich text body items",
+						"items": {
+							"type": "union",
+							"refs": [
+								"pub.chive.richtext.defs#textItem",
+								"pub.chive.richtext.defs#nodeRefItem",
+								"pub.chive.richtext.defs#wikidataRefItem",
+								"pub.chive.richtext.defs#fieldRefItem",
+								"pub.chive.richtext.defs#facetRefItem",
+								"pub.chive.richtext.defs#eprintRefItem",
+								"pub.chive.richtext.defs#annotationRefItem",
+								"pub.chive.richtext.defs#authorRefItem",
+								"pub.chive.richtext.defs#mentionItem",
+								"pub.chive.richtext.defs#linkItem",
+								"pub.chive.richtext.defs#tagItem",
+								"pub.chive.richtext.defs#latexItem",
+								"pub.chive.richtext.defs#codeBlockItem",
+								"pub.chive.richtext.defs#headingItem",
+								"pub.chive.richtext.defs#listItem",
+								"pub.chive.richtext.defs#blockquoteItem"
+							]
+						},
+						"maxLength": 500
+					},
+					"author": {
+						"type": "ref",
+						"ref": "#authorRef"
+					},
+					"target": {
+						"type": "ref",
+						"description": "Target text span for inline annotations",
+						"ref": "#textSpanTarget"
+					},
+					"content": {
+						"type": "string",
+						"description": "Plain text content of the review"
+					},
+					"createdAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "When the review was created"
+					},
+					"eprintUri": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "AT-URI of the eprint being reviewed"
+					},
+					"indexedAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "When the review was indexed"
+					},
+					"motivation": {
+						"type": "string",
+						"description": "W3C Web Annotation motivation",
+						"knownValues": [
+							"commenting",
+							"highlighting",
+							"questioning",
+							"replying",
+							"assessing",
+							"bookmarking",
+							"classifying",
+							"describing",
+							"editing",
+							"linking",
+							"moderating",
+							"tagging"
+						]
+					},
+					"replyCount": {
+						"type": "integer",
+						"description": "Number of direct replies",
+						"minimum": 0
+					},
+					"bodyPlainText": {
+						"type": "string",
+						"description": "Plain text body for search/preview"
+					},
+					"parentReviewUri": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "Parent review URI for threaded replies"
+					}
+				}
+			},
+			"textSpanTarget": {
+				"type": "object",
+				"description": "Target text span for inline annotations (W3C Web Annotation compatible)",
+				"required": [
+					"source"
+				],
+				"properties": {
+					"page": {
+						"type": "integer",
+						"description": "Page number (deprecated, use refinedBy.pageNumber)",
+						"minimum": 1
+					},
+					"source": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "Eprint AT-URI"
+					},
+					"selector": {
+						"type": "ref",
+						"description": "Text quote selector",
+						"ref": "#textQuoteSelector"
+					},
+					"refinedBy": {
+						"type": "ref",
+						"description": "Position refinement with page info",
+						"ref": "#textPositionSelector"
+					}
+				}
+			},
+			"textQuoteSelector": {
+				"type": "object",
+				"description": "W3C Text Quote Selector",
+				"required": [
+					"type",
+					"exact"
+				],
+				"properties": {
+					"type": {
+						"type": "string",
+						"const": "TextQuoteSelector"
+					},
+					"exact": {
+						"type": "string",
+						"maxLength": 1000
+					},
+					"prefix": {
+						"type": "string",
+						"maxLength": 100
+					},
+					"suffix": {
+						"type": "string",
+						"maxLength": 100
+					}
+				}
+			},
+			"textPositionSelector": {
+				"type": "object",
+				"description": "W3C Text Position Selector with optional page info",
+				"required": [
+					"type",
+					"start",
+					"end"
+				],
+				"properties": {
+					"end": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"type": {
+						"type": "string",
+						"const": "TextPositionSelector"
+					},
+					"start": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"pageNumber": {
+						"type": "integer",
+						"description": "Page number in PDF",
+						"minimum": 1
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreig27se4rdhqfqyl7z7yg7txeb2g7ssqn5k44ji5va7oxticvk6foq",
+		"indexedAt": 1796622703957
+	},
+	"references": {
+		"main": [
+			"pub.chive.richtext.defs",
+			"pub.chive.richtext.facets"
+		],
+		"authorRef": [],
+		"reviewView": [
+			"pub.chive.richtext.defs",
+			"pub.chive.richtext.facets"
+		],
+		"textSpanTarget": [],
+		"textQuoteSelector": [],
+		"textPositionSelector": []
+	}
+}

@@ -1,0 +1,550 @@
+{
+	"authority": "did:plc:fd7yovynbzbli5i7m6tu76cl",
+	"schema": {
+		"lexicon": 1,
+		"id": "ing.opn.booking.eventType",
+		"defs": {
+			"link": {
+				"type": "object",
+				"description": "A fixed link the host chooses to publish.",
+				"required": [
+					"uri"
+				],
+				"properties": {
+					"uri": {
+						"type": "string",
+						"format": "uri"
+					},
+					"label": {
+						"type": "string",
+						"maxLength": 640,
+						"maxGraphemes": 64
+					}
+				}
+			},
+			"main": {
+				"type": "record",
+				"description": "Something someone can book: a meeting, an appointment, a consultation. The record key is the slug in its booking link, such as intro in /alice.example.com/intro, so any valid record key works. Changing the link means a new record.",
+				"key": "any",
+				"record": {
+					"type": "object",
+					"required": [
+						"title",
+						"durations",
+						"createdAt"
+					],
+					"properties": {
+						"order": {
+							"type": "array",
+							"description": "Field names (name, email, notes, guests, rescheduleReason) and question keys in the order the booking page asks them. Any left out follow in the usual order.",
+							"items": {
+								"type": "string",
+								"maxLength": 64
+							},
+							"maxLength": 25
+						},
+						"title": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 1000,
+							"maxGraphemes": 100
+						},
+						"fields": {
+							"type": "ref",
+							"description": "How the questions every booking asks are shown. Without them, as Opning words them.",
+							"ref": "#fields"
+						},
+						"listed": {
+							"type": "boolean",
+							"description": "Shown on the booking page. An unlisted event type is still a public record."
+						},
+						"schedule": {
+							"type": "string",
+							"format": "at-uri",
+							"description": "The ing.opn.availability.schedule to book against. Without one, the profile's default."
+						},
+						"createdAt": {
+							"type": "string",
+							"format": "datetime"
+						},
+						"durations": {
+							"type": "array",
+							"description": "Minutes. One value means the guest has no choice.",
+							"items": {
+								"type": "integer",
+								"minimum": 1,
+								"maximum": 1440
+							},
+							"minLength": 1,
+							"maxLength": 12
+						},
+						"eventName": {
+							"type": "string",
+							"description": "The title of each booking, with variables such as {scheduler} filled in. Without one, '{link_title}: {organiser} and {scheduler}'.",
+							"maxLength": 2000,
+							"maxGraphemes": 200
+						},
+						"locations": {
+							"type": "array",
+							"description": "Where it happens. With more than one, the guest chooses.",
+							"items": {
+								"type": "union",
+								"refs": [
+									"#videoCall",
+									"#phone",
+									"#inPerson",
+									"#guestPlace",
+									"#link"
+								]
+							},
+							"maxLength": 10
+						},
+						"questions": {
+							"type": "array",
+							"description": "Asked in the order of `order`. Without one, after name, email, notes and guests, in this order.",
+							"items": {
+								"type": "ref",
+								"ref": "#question"
+							},
+							"maxLength": 20
+						},
+						"weekStart": {
+							"type": "string",
+							"description": "The first day of the week in the booking page's calendar. Without one, the profile's.",
+							"maxLength": 16,
+							"knownValues": [
+								"monday",
+								"tuesday",
+								"wednesday",
+								"thursday",
+								"friday",
+								"saturday",
+								"sunday"
+							]
+						},
+						"bufferAfter": {
+							"type": "integer",
+							"description": "Minutes kept free after.",
+							"minimum": 0,
+							"maximum": 1440
+						},
+						"description": {
+							"type": "string",
+							"maxLength": 20000,
+							"maxGraphemes": 2000
+						},
+						"bufferBefore": {
+							"type": "integer",
+							"description": "Minutes kept free before.",
+							"minimum": 0,
+							"maximum": 1440
+						},
+						"slotInterval": {
+							"type": "integer",
+							"description": "Minutes between possible start times. Without one, the duration.",
+							"minimum": 5,
+							"maximum": 1440
+						},
+						"bookingLimits": {
+							"type": "ref",
+							"description": "The most bookings of this event type in a day, week, month or year.",
+							"ref": "#periodLimits"
+						},
+						"bookingWindow": {
+							"type": "union",
+							"description": "How far ahead it can be booked. Without one, 60 days.",
+							"refs": [
+								"#rolling",
+								"#dateRange",
+								"#unlimited"
+							]
+						},
+						"firstSlotOnly": {
+							"type": "boolean",
+							"description": "Offer only the earliest open time of each day."
+						},
+						"minimumNotice": {
+							"type": "integer",
+							"description": "Minutes between now and the earliest bookable time.",
+							"minimum": 0
+						},
+						"durationLimits": {
+							"type": "ref",
+							"description": "The most minutes of this event type booked in a day, week, month or year.",
+							"ref": "#periodLimits"
+						},
+						"defaultDuration": {
+							"type": "integer",
+							"description": "Minutes. One of durations.",
+							"minimum": 1,
+							"maximum": 1440
+						},
+						"descriptionFacets": {
+							"type": "array",
+							"description": "Bold, italic and links in the description.",
+							"items": {
+								"type": "ref",
+								"ref": "ing.opn.richtext.facet"
+							},
+							"maxLength": 200
+						},
+						"disableCancelling": {
+							"type": "string",
+							"description": "Who cannot cancel bookings: the host and guests, or guests only. Without one, everyone can.",
+							"maxLength": 16,
+							"knownValues": [
+								"everyone",
+								"guest"
+							]
+						},
+						"cancellationReason": {
+							"type": "string",
+							"description": "Who must give a reason to cancel a booking. Without one, a reason is optional for everyone.",
+							"maxLength": 16,
+							"knownValues": [
+								"host",
+								"guest",
+								"both"
+							]
+						},
+						"allowPastReschedule": {
+							"type": "boolean",
+							"description": "Bookings that are over can still be rescheduled."
+						},
+						"disableRescheduling": {
+							"type": "ref",
+							"description": "Who cannot reschedule bookings, and when. Without one, everyone can.",
+							"ref": "#reschedulingLock"
+						},
+						"maxBookingsPerBooker": {
+							"type": "integer",
+							"description": "The most upcoming bookings one guest email can hold through this event type.",
+							"minimum": 1,
+							"maximum": 1000
+						},
+						"requiresConfirmation": {
+							"type": "boolean",
+							"description": "Bookings wait for the host to accept them."
+						},
+						"allowRescheduleCancelled": {
+							"type": "boolean",
+							"description": "A cancelled booking's reschedule link books a new time. Without it, the link shows the cancelled booking."
+						}
+					}
+				}
+			},
+			"field": {
+				"type": "object",
+				"properties": {
+					"label": {
+						"type": "string",
+						"maxLength": 2000,
+						"maxGraphemes": 200
+					},
+					"hidden": {
+						"type": "boolean"
+					},
+					"required": {
+						"type": "boolean"
+					},
+					"placeholder": {
+						"type": "string",
+						"maxLength": 2000,
+						"maxGraphemes": 200
+					},
+					"disableOnPrefill": {
+						"type": "boolean"
+					}
+				}
+			},
+			"phone": {
+				"type": "object",
+				"description": "A phone call.",
+				"required": [
+					"caller"
+				],
+				"properties": {
+					"caller": {
+						"type": "string",
+						"description": "Who calls. The host's number is kept by the app, the guest's is asked when booking.",
+						"maxLength": 16,
+						"knownValues": [
+							"host",
+							"guest"
+						]
+					}
+				}
+			},
+			"fields": {
+				"type": "object",
+				"description": "The questions every booking asks. Name and email are always asked and required.",
+				"properties": {
+					"name": {
+						"type": "ref",
+						"ref": "#field"
+					},
+					"email": {
+						"type": "ref",
+						"ref": "#field"
+					},
+					"notes": {
+						"type": "ref",
+						"ref": "#field"
+					},
+					"guests": {
+						"type": "ref",
+						"ref": "#field"
+					},
+					"rescheduleReason": {
+						"type": "ref",
+						"ref": "#field"
+					}
+				}
+			},
+			"rolling": {
+				"type": "object",
+				"description": "Up to a number of days from today.",
+				"required": [
+					"days"
+				],
+				"properties": {
+					"days": {
+						"type": "integer",
+						"minimum": 1,
+						"maximum": 3650
+					},
+					"businessDays": {
+						"type": "boolean",
+						"description": "Count only Monday to Friday."
+					},
+					"excludeUnavailable": {
+						"type": "boolean",
+						"description": "Count only days with open hours, so that many days can always be booked."
+					}
+				}
+			},
+			"inPerson": {
+				"type": "object",
+				"description": "In person, at a public address.",
+				"required": [
+					"address"
+				],
+				"properties": {
+					"address": {
+						"type": "ref",
+						"ref": "community.lexicon.location.address"
+					}
+				}
+			},
+			"question": {
+				"type": "object",
+				"required": [
+					"key",
+					"label",
+					"kind"
+				],
+				"properties": {
+					"key": {
+						"type": "string",
+						"description": "Stable within the event type, so answers survive a relabel.",
+						"minLength": 1,
+						"maxLength": 64
+					},
+					"kind": {
+						"type": "string",
+						"description": "multiselect is a group of checkboxes, radio a group of radio buttons, and checkbox a single yes or no.",
+						"maxLength": 16,
+						"knownValues": [
+							"text",
+							"longText",
+							"number",
+							"email",
+							"phone",
+							"url",
+							"select",
+							"multiselect",
+							"radio",
+							"checkbox"
+						]
+					},
+					"label": {
+						"type": "string",
+						"minLength": 1,
+						"maxLength": 2000,
+						"maxGraphemes": 200
+					},
+					"hidden": {
+						"type": "boolean",
+						"description": "Left off the booking page, keeping its settings."
+					},
+					"options": {
+						"type": "array",
+						"description": "The choices, for select, multiselect and radio.",
+						"items": {
+							"type": "string",
+							"maxLength": 1000,
+							"maxGraphemes": 100
+						},
+						"maxLength": 50
+					},
+					"required": {
+						"type": "boolean"
+					},
+					"placeholder": {
+						"type": "string",
+						"maxLength": 2000,
+						"maxGraphemes": 200
+					},
+					"excludeEmails": {
+						"type": "array",
+						"description": "For email: the answer must contain none of these.",
+						"items": {
+							"type": "string",
+							"maxLength": 253
+						},
+						"maxLength": 50
+					},
+					"requireEmails": {
+						"type": "array",
+						"description": "For email: the answer must contain one of these, such as a domain.",
+						"items": {
+							"type": "string",
+							"maxLength": 253
+						},
+						"maxLength": 50
+					},
+					"disableOnPrefill": {
+						"type": "boolean",
+						"description": "The answer cannot be changed when the booking link fills it in, as ?key=value."
+					}
+				}
+			},
+			"dateRange": {
+				"type": "object",
+				"description": "Only between two dates, inclusive.",
+				"required": [
+					"start",
+					"end"
+				],
+				"properties": {
+					"end": {
+						"type": "string",
+						"description": "A calendar date, YYYY-MM-DD.",
+						"minLength": 10,
+						"maxLength": 10
+					},
+					"start": {
+						"type": "string",
+						"description": "A calendar date, YYYY-MM-DD.",
+						"minLength": 10,
+						"maxLength": 10
+					}
+				}
+			},
+			"unlimited": {
+				"type": "object",
+				"description": "Any time in the future.",
+				"properties": {}
+			},
+			"videoCall": {
+				"type": "object",
+				"description": "A video call.",
+				"required": [
+					"provider"
+				],
+				"properties": {
+					"provider": {
+						"type": "string",
+						"description": "Where the call happens. A fixed meeting link is kept by the app, not on the record.",
+						"maxLength": 64,
+						"knownValues": [
+							"googleMeet",
+							"zoom",
+							"link"
+						]
+					}
+				}
+			},
+			"guestPlace": {
+				"type": "object",
+				"description": "In person, at a place the guest gives when booking. The place is kept by the app, not on the record.",
+				"properties": {}
+			},
+			"periodLimits": {
+				"type": "object",
+				"description": "A limit for each period it names.",
+				"properties": {
+					"day": {
+						"type": "integer",
+						"minimum": 1,
+						"maximum": 100000
+					},
+					"week": {
+						"type": "integer",
+						"minimum": 1,
+						"maximum": 100000
+					},
+					"year": {
+						"type": "integer",
+						"minimum": 1,
+						"maximum": 100000
+					},
+					"month": {
+						"type": "integer",
+						"minimum": 1,
+						"maximum": 100000
+					}
+				}
+			},
+			"reschedulingLock": {
+				"type": "object",
+				"description": "Who cannot reschedule bookings, and when.",
+				"required": [
+					"appliesTo"
+				],
+				"properties": {
+					"appliesTo": {
+						"type": "string",
+						"maxLength": 16,
+						"knownValues": [
+							"everyone",
+							"guest"
+						]
+					},
+					"minutesBefore": {
+						"type": "integer",
+						"description": "Rescheduling stops this many minutes before the start. Without it, always.",
+						"minimum": 1,
+						"maximum": 100000
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreibfknrv2ishf6f65dxzytgjitdgi4ms6fkgrimtbubwpneek6t24i",
+		"indexedAt": 1796622703957
+	},
+	"references": {
+		"link": [],
+		"main": [
+			"community.lexicon.location.address",
+			"ing.opn.richtext.facet"
+		],
+		"field": [],
+		"phone": [],
+		"fields": [],
+		"rolling": [],
+		"inPerson": [
+			"community.lexicon.location.address"
+		],
+		"question": [],
+		"dateRange": [],
+		"unlimited": [],
+		"videoCall": [],
+		"guestPlace": [],
+		"periodLimits": [],
+		"reschedulingLock": []
+	}
+}

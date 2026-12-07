@@ -1,0 +1,482 @@
+{
+	"authority": "did:plc:egjghlwgts2hlcer2txilxeh",
+	"schema": {
+		"lexicon": 1,
+		"id": "pub.chive.richtext.defs",
+		"revision": 1,
+		"description": "Shared definitions for unified rich text in Chive. All rich text content (abstracts, review bodies, annotation bodies, titles) references these types.",
+		"defs": {
+			"facet": {
+				"type": "object",
+				"description": "ATProto-compatible facet for rich text formatting within a text item",
+				"required": [
+					"index",
+					"features"
+				],
+				"properties": {
+					"index": {
+						"type": "ref",
+						"ref": "#byteSlice"
+					},
+					"features": {
+						"type": "array",
+						"items": {
+							"type": "union",
+							"refs": [
+								"pub.chive.richtext.facets#bold",
+								"pub.chive.richtext.facets#italic",
+								"pub.chive.richtext.facets#strikethrough",
+								"pub.chive.richtext.facets#code",
+								"pub.chive.richtext.facets#latex",
+								"#linkFacet"
+							]
+						}
+					}
+				}
+			},
+			"tagItem": {
+				"type": "object",
+				"description": "Hashtag reference",
+				"required": [
+					"type",
+					"tag"
+				],
+				"properties": {
+					"tag": {
+						"type": "string",
+						"description": "Tag without # prefix",
+						"maxLength": 100
+					},
+					"type": {
+						"type": "string",
+						"const": "tag"
+					}
+				}
+			},
+			"linkItem": {
+				"type": "object",
+				"description": "Inline hyperlink",
+				"required": [
+					"type",
+					"url"
+				],
+				"properties": {
+					"url": {
+						"type": "string",
+						"format": "uri"
+					},
+					"type": {
+						"type": "string",
+						"const": "link"
+					},
+					"label": {
+						"type": "string",
+						"maxLength": 500
+					}
+				}
+			},
+			"listItem": {
+				"type": "object",
+				"description": "List item",
+				"required": [
+					"type",
+					"content",
+					"listType"
+				],
+				"properties": {
+					"type": {
+						"type": "string",
+						"const": "listItem"
+					},
+					"depth": {
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 5
+					},
+					"content": {
+						"type": "string",
+						"maxLength": 2000
+					},
+					"ordinal": {
+						"type": "integer",
+						"minimum": 1
+					},
+					"listType": {
+						"type": "string",
+						"knownValues": [
+							"bullet",
+							"ordered"
+						]
+					}
+				}
+			},
+			"textItem": {
+				"type": "object",
+				"description": "Plain text content item with optional formatting facets",
+				"required": [
+					"type",
+					"content"
+				],
+				"properties": {
+					"type": {
+						"type": "string",
+						"const": "text"
+					},
+					"facets": {
+						"type": "array",
+						"description": "ATProto-style facets for rich text formatting",
+						"items": {
+							"type": "ref",
+							"ref": "#facet"
+						},
+						"maxLength": 500
+					},
+					"content": {
+						"type": "string",
+						"description": "Text content",
+						"maxLength": 100000,
+						"maxGraphemes": 50000
+					}
+				}
+			},
+			"byteSlice": {
+				"type": "object",
+				"description": "Byte range for facet positioning",
+				"required": [
+					"byteStart",
+					"byteEnd"
+				],
+				"properties": {
+					"byteEnd": {
+						"type": "integer",
+						"description": "End byte position (exclusive)",
+						"minimum": 0
+					},
+					"byteStart": {
+						"type": "integer",
+						"description": "Start byte position (inclusive)",
+						"minimum": 0
+					}
+				}
+			},
+			"latexItem": {
+				"type": "object",
+				"description": "Standalone LaTeX math expression",
+				"required": [
+					"type",
+					"content"
+				],
+				"properties": {
+					"type": {
+						"type": "string",
+						"const": "latex"
+					},
+					"content": {
+						"type": "string",
+						"maxLength": 5000
+					},
+					"displayMode": {
+						"type": "boolean",
+						"description": "True for block display ($$...$$), false for inline ($...$)"
+					}
+				}
+			},
+			"linkFacet": {
+				"type": "object",
+				"description": "Hyperlink facet",
+				"required": [
+					"uri"
+				],
+				"properties": {
+					"uri": {
+						"type": "string",
+						"format": "uri",
+						"description": "Link target URL"
+					}
+				}
+			},
+			"headingItem": {
+				"type": "object",
+				"description": "Heading (for abstracts and reviews, not titles)",
+				"required": [
+					"type",
+					"content",
+					"level"
+				],
+				"properties": {
+					"type": {
+						"type": "string",
+						"const": "heading"
+					},
+					"level": {
+						"type": "integer",
+						"minimum": 1,
+						"maximum": 6
+					},
+					"content": {
+						"type": "string",
+						"maxLength": 500
+					}
+				}
+			},
+			"mentionItem": {
+				"type": "object",
+				"description": "ATProto-style mention (@handle)",
+				"required": [
+					"type",
+					"did"
+				],
+				"properties": {
+					"did": {
+						"type": "string",
+						"format": "did"
+					},
+					"type": {
+						"type": "string",
+						"const": "mention"
+					},
+					"handle": {
+						"type": "string",
+						"description": "Handle at time of mention"
+					}
+				}
+			},
+			"nodeRefItem": {
+				"type": "object",
+				"description": "Knowledge graph node reference",
+				"required": [
+					"type",
+					"uri"
+				],
+				"properties": {
+					"uri": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "AT-URI of the referenced node"
+					},
+					"type": {
+						"type": "string",
+						"const": "nodeRef"
+					},
+					"label": {
+						"type": "string",
+						"description": "Display label (cached from node)",
+						"maxLength": 500
+					},
+					"subkind": {
+						"type": "string",
+						"description": "Node subkind slug for styling (field, institution, person, etc.)",
+						"maxLength": 50
+					}
+				}
+			},
+			"facetRefItem": {
+				"type": "object",
+				"description": "Facet classification node reference",
+				"required": [
+					"type",
+					"uri"
+				],
+				"properties": {
+					"uri": {
+						"type": "string",
+						"format": "at-uri"
+					},
+					"type": {
+						"type": "string",
+						"const": "facetRef"
+					},
+					"label": {
+						"type": "string",
+						"maxLength": 500
+					}
+				}
+			},
+			"fieldRefItem": {
+				"type": "object",
+				"description": "Academic field node reference",
+				"required": [
+					"type",
+					"uri"
+				],
+				"properties": {
+					"uri": {
+						"type": "string",
+						"format": "at-uri"
+					},
+					"type": {
+						"type": "string",
+						"const": "fieldRef"
+					},
+					"label": {
+						"type": "string",
+						"maxLength": 500
+					}
+				}
+			},
+			"authorRefItem": {
+				"type": "object",
+				"description": "Reference to an author by DID",
+				"required": [
+					"type",
+					"did"
+				],
+				"properties": {
+					"did": {
+						"type": "string",
+						"format": "did"
+					},
+					"type": {
+						"type": "string",
+						"const": "authorRef"
+					},
+					"label": {
+						"type": "string",
+						"description": "Display name",
+						"maxLength": 200
+					}
+				}
+			},
+			"codeBlockItem": {
+				"type": "object",
+				"description": "Code block",
+				"required": [
+					"type",
+					"content"
+				],
+				"properties": {
+					"type": {
+						"type": "string",
+						"const": "codeBlock"
+					},
+					"content": {
+						"type": "string",
+						"maxLength": 50000
+					},
+					"language": {
+						"type": "string",
+						"maxLength": 50
+					}
+				}
+			},
+			"eprintRefItem": {
+				"type": "object",
+				"description": "Reference to another eprint",
+				"required": [
+					"type",
+					"uri"
+				],
+				"properties": {
+					"uri": {
+						"type": "string",
+						"format": "at-uri"
+					},
+					"type": {
+						"type": "string",
+						"const": "eprintRef"
+					},
+					"label": {
+						"type": "string",
+						"description": "Eprint title for display",
+						"maxLength": 500
+					}
+				}
+			},
+			"blockquoteItem": {
+				"type": "object",
+				"description": "Blockquote",
+				"required": [
+					"type",
+					"content"
+				],
+				"properties": {
+					"type": {
+						"type": "string",
+						"const": "blockquote"
+					},
+					"content": {
+						"type": "string",
+						"maxLength": 5000
+					}
+				}
+			},
+			"wikidataRefItem": {
+				"type": "object",
+				"description": "Wikidata entity reference",
+				"required": [
+					"type",
+					"qid"
+				],
+				"properties": {
+					"qid": {
+						"type": "string",
+						"description": "Wikidata QID (e.g., Q12345)",
+						"maxLength": 20
+					},
+					"type": {
+						"type": "string",
+						"const": "wikidataRef"
+					},
+					"label": {
+						"type": "string",
+						"description": "Display label",
+						"maxLength": 500
+					}
+				}
+			},
+			"annotationRefItem": {
+				"type": "object",
+				"description": "Reference to an annotation or review",
+				"required": [
+					"type",
+					"uri"
+				],
+				"properties": {
+					"uri": {
+						"type": "string",
+						"format": "at-uri"
+					},
+					"type": {
+						"type": "string",
+						"const": "annotationRef"
+					},
+					"label": {
+						"type": "string",
+						"description": "Text excerpt for preview",
+						"maxLength": 500
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreifzrs2jsagfmd77vqete5iyhvrqecgqycmov23u6lsfn4klyluobm",
+		"indexedAt": 1796622703957
+	},
+	"references": {
+		"facet": [
+			"pub.chive.richtext.facets"
+		],
+		"tagItem": [],
+		"linkItem": [],
+		"listItem": [],
+		"textItem": [
+			"pub.chive.richtext.facets"
+		],
+		"byteSlice": [],
+		"latexItem": [],
+		"linkFacet": [],
+		"headingItem": [],
+		"mentionItem": [],
+		"nodeRefItem": [],
+		"facetRefItem": [],
+		"fieldRefItem": [],
+		"authorRefItem": [],
+		"codeBlockItem": [],
+		"eprintRefItem": [],
+		"blockquoteItem": [],
+		"wikidataRefItem": [],
+		"annotationRefItem": []
+	}
+}

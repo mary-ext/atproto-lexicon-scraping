@@ -1,0 +1,376 @@
+{
+	"authority": "did:plc:egjghlwgts2hlcer2txilxeh",
+	"schema": {
+		"lexicon": 1,
+		"id": "pub.chive.governance.listProposals",
+		"revision": 1,
+		"defs": {
+			"main": {
+				"type": "query",
+				"description": "List governance proposals with optional filtering by status, type, and other criteria",
+				"parameters": {
+					"type": "params",
+					"properties": {
+						"kind": {
+							"type": "string",
+							"description": "Filter by node kind",
+							"knownValues": [
+								"type",
+								"object"
+							]
+						},
+						"type": {
+							"type": "string",
+							"description": "Filter by proposal type",
+							"knownValues": [
+								"create",
+								"update",
+								"merge",
+								"deprecate"
+							]
+						},
+						"limit": {
+							"type": "integer",
+							"description": "Maximum number of results to return",
+							"default": 50,
+							"minimum": 1,
+							"maximum": 100
+						},
+						"cursor": {
+							"type": "string",
+							"description": "Pagination cursor for next page"
+						},
+						"status": {
+							"type": "string",
+							"description": "Filter by proposal status",
+							"knownValues": [
+								"pending",
+								"approved",
+								"rejected",
+								"expired"
+							]
+						},
+						"nodeUri": {
+							"type": "string",
+							"format": "at-uri",
+							"description": "Filter by target node URI"
+						},
+						"subkind": {
+							"type": "string",
+							"description": "Filter by subkind (field, institution, etc.)"
+						},
+						"proposedBy": {
+							"type": "string",
+							"format": "did",
+							"description": "Filter by proposer DID"
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"proposals",
+							"total"
+						],
+						"properties": {
+							"total": {
+								"type": "integer",
+								"description": "Total number of proposals matching filters"
+							},
+							"cursor": {
+								"type": "string",
+								"description": "Cursor for next page"
+							},
+							"proposals": {
+								"type": "array",
+								"description": "List of proposals",
+								"items": {
+									"type": "ref",
+									"ref": "#proposalView"
+								}
+							}
+						}
+					}
+				},
+				"errors": []
+			},
+			"externalId": {
+				"type": "object",
+				"required": [
+					"system",
+					"identifier"
+				],
+				"properties": {
+					"uri": {
+						"type": "string",
+						"format": "uri",
+						"description": "URI in external system"
+					},
+					"system": {
+						"type": "string",
+						"description": "External system name"
+					},
+					"matchType": {
+						"type": "string",
+						"description": "Match type",
+						"knownValues": [
+							"exact",
+							"close",
+							"broader",
+							"narrower",
+							"related"
+						]
+					},
+					"identifier": {
+						"type": "string",
+						"description": "Identifier in external system"
+					}
+				}
+			},
+			"voteCounts": {
+				"type": "object",
+				"required": [
+					"approve",
+					"reject",
+					"abstain"
+				],
+				"properties": {
+					"reject": {
+						"type": "integer",
+						"description": "Number of reject votes",
+						"minimum": 0
+					},
+					"abstain": {
+						"type": "integer",
+						"description": "Number of abstain votes",
+						"minimum": 0
+					},
+					"approve": {
+						"type": "integer",
+						"description": "Number of approve votes",
+						"minimum": 0
+					}
+				}
+			},
+			"proposalView": {
+				"type": "object",
+				"description": "View of a governance proposal",
+				"required": [
+					"id",
+					"uri",
+					"cid",
+					"type",
+					"changes",
+					"status",
+					"proposedBy",
+					"votes",
+					"consensus",
+					"createdAt"
+				],
+				"properties": {
+					"id": {
+						"type": "string",
+						"description": "Proposal identifier"
+					},
+					"cid": {
+						"type": "string",
+						"description": "Content identifier"
+					},
+					"uri": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "Proposal AT-URI"
+					},
+					"type": {
+						"type": "string",
+						"description": "Proposal type",
+						"knownValues": [
+							"create",
+							"update",
+							"merge",
+							"deprecate"
+						]
+					},
+					"label": {
+						"type": "string",
+						"description": "Node label (from target node or proposed changes)"
+					},
+					"votes": {
+						"type": "ref",
+						"ref": "#voteCounts"
+					},
+					"status": {
+						"type": "string",
+						"description": "Current proposal status",
+						"knownValues": [
+							"pending",
+							"approved",
+							"rejected",
+							"expired"
+						]
+					},
+					"changes": {
+						"type": "ref",
+						"description": "Proposed changes",
+						"ref": "#proposalChanges"
+					},
+					"nodeUri": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "Target node URI (for update/merge/deprecate)"
+					},
+					"consensus": {
+						"type": "ref",
+						"ref": "#consensusProgress"
+					},
+					"createdAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "Creation timestamp"
+					},
+					"expiresAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "Expiration timestamp"
+					},
+					"rationale": {
+						"type": "string",
+						"description": "Rationale for the proposal"
+					},
+					"updatedAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "Last update timestamp"
+					},
+					"proposedBy": {
+						"type": "string",
+						"format": "did",
+						"description": "DID of the proposer"
+					},
+					"proposerName": {
+						"type": "string",
+						"description": "Display name of the proposer"
+					}
+				}
+			},
+			"proposalChanges": {
+				"type": "object",
+				"description": "Proposed changes to a node",
+				"properties": {
+					"kind": {
+						"type": "string",
+						"description": "Node kind",
+						"knownValues": [
+							"type",
+							"object"
+						]
+					},
+					"label": {
+						"type": "string",
+						"description": "Node label"
+					},
+					"subkind": {
+						"type": "string",
+						"description": "Node subkind"
+					},
+					"metadata": {
+						"type": "unknown",
+						"description": "Additional metadata"
+					},
+					"targetUri": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "Target URI for update/deprecate"
+					},
+					"description": {
+						"type": "string",
+						"description": "Node description"
+					},
+					"externalIds": {
+						"type": "array",
+						"description": "External identifiers",
+						"items": {
+							"type": "ref",
+							"ref": "#externalId"
+						}
+					},
+					"mergeIntoUri": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "Merge target URI"
+					},
+					"alternateLabels": {
+						"type": "array",
+						"description": "Alternate labels",
+						"items": {
+							"type": "string"
+						}
+					}
+				}
+			},
+			"consensusProgress": {
+				"type": "object",
+				"required": [
+					"approvalPercentage",
+					"threshold",
+					"voterCount",
+					"minimumVotes",
+					"consensusReached",
+					"recommendedStatus"
+				],
+				"properties": {
+					"threshold": {
+						"type": "integer",
+						"description": "Required threshold for approval (0-100)",
+						"minimum": 0,
+						"maximum": 100
+					},
+					"voterCount": {
+						"type": "integer",
+						"description": "Number of voters",
+						"minimum": 0
+					},
+					"minimumVotes": {
+						"type": "integer",
+						"description": "Minimum votes required",
+						"minimum": 0
+					},
+					"consensusReached": {
+						"type": "boolean",
+						"description": "Whether consensus has been reached"
+					},
+					"recommendedStatus": {
+						"type": "string",
+						"description": "Recommended status based on votes",
+						"knownValues": [
+							"approved",
+							"rejected",
+							"pending"
+						]
+					},
+					"approvalPercentage": {
+						"type": "integer",
+						"description": "Current approval percentage (0-100)",
+						"minimum": 0,
+						"maximum": 100
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreidkbwm2miua7son67njn6ise4vghfoge5ilh62fbtnk3vdcyp467u",
+		"indexedAt": 1796622703957
+	},
+	"references": {
+		"main": [],
+		"externalId": [],
+		"voteCounts": [],
+		"proposalView": [],
+		"proposalChanges": [],
+		"consensusProgress": []
+	}
+}

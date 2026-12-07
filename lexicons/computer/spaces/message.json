@@ -1,0 +1,190 @@
+{
+	"authority": "did:plc:fcup7ltuhyvyayda32fru55z",
+	"schema": {
+		"lexicon": 1,
+		"id": "computer.spaces.message",
+		"defs": {
+			"tag": {
+				"type": "object",
+				"description": "The span is a tag, written without its leading hash.",
+				"required": [
+					"tag"
+				],
+				"properties": {
+					"tag": {
+						"type": "string",
+						"maxLength": 640,
+						"maxGraphemes": 64
+					}
+				}
+			},
+			"link": {
+				"type": "object",
+				"description": "The span is a link.",
+				"required": [
+					"uri"
+				],
+				"properties": {
+					"uri": {
+						"type": "string",
+						"format": "uri",
+						"maxLength": 2048
+					}
+				}
+			},
+			"main": {
+				"type": "record",
+				"description": "One message in a chat at spaces.computer. Stored in the sender's own repo inside the chat space. Shown in the order of createdAt, then the record key. Deleting it removes it for everyone in the chat. Editing rewrites the record in place and sets editedAt.",
+				"key": "tid",
+				"record": {
+					"type": "object",
+					"required": [
+						"text",
+						"createdAt"
+					],
+					"properties": {
+						"text": {
+							"type": "string",
+							"description": "The message.",
+							"maxLength": 10000,
+							"maxGraphemes": 3000
+						},
+						"facets": {
+							"type": "array",
+							"description": "Links, mentions and tags in the text, each marked by where it starts and ends.",
+							"items": {
+								"type": "ref",
+								"ref": "#facet"
+							},
+							"maxLength": 100
+						},
+						"replyTo": {
+							"type": "string",
+							"description": "The message this one answers: its record URI inside the chat space, at:space/{authority}/computer.spaces.chat/{key}/{writer}/computer.spaces.message/{rkey}.",
+							"maxLength": 2048
+						},
+						"editedAt": {
+							"type": "string",
+							"format": "datetime",
+							"description": "When the text was last changed. Absent when never edited."
+						},
+						"createdAt": {
+							"type": "string",
+							"format": "datetime",
+							"description": "When it was sent."
+						},
+						"attachments": {
+							"type": "array",
+							"description": "Files sent with the message.",
+							"items": {
+								"type": "ref",
+								"ref": "#attachment"
+							},
+							"maxLength": 10
+						}
+					}
+				}
+			},
+			"facet": {
+				"type": "object",
+				"description": "A span of the text and what it is.",
+				"required": [
+					"index",
+					"features"
+				],
+				"properties": {
+					"index": {
+						"type": "ref",
+						"ref": "#byteSlice"
+					},
+					"features": {
+						"type": "array",
+						"items": {
+							"type": "union",
+							"refs": [
+								"#link",
+								"#mention",
+								"#tag"
+							]
+						},
+						"maxLength": 4
+					}
+				}
+			},
+			"mention": {
+				"type": "object",
+				"description": "The span names an account.",
+				"required": [
+					"did"
+				],
+				"properties": {
+					"did": {
+						"type": "string",
+						"format": "did"
+					}
+				}
+			},
+			"byteSlice": {
+				"type": "object",
+				"description": "Where a span starts and ends, in UTF-8 bytes of the text: start inclusive, end exclusive.",
+				"required": [
+					"byteStart",
+					"byteEnd"
+				],
+				"properties": {
+					"byteEnd": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"byteStart": {
+						"type": "integer",
+						"minimum": 0
+					}
+				}
+			},
+			"attachment": {
+				"type": "object",
+				"description": "A file sent with a message.",
+				"required": [
+					"file"
+				],
+				"properties": {
+					"alt": {
+						"type": "string",
+						"description": "A description of the file for people who cannot see it.",
+						"maxLength": 5000,
+						"maxGraphemes": 1000
+					},
+					"file": {
+						"type": "blob",
+						"description": "The file, up to 10 MB.",
+						"accept": [
+							"*/*"
+						],
+						"maxSize": 10485760
+					},
+					"name": {
+						"type": "string",
+						"description": "The filename.",
+						"maxLength": 512,
+						"maxGraphemes": 128
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreid2ru5u5nb4zo4kdfsjagodmvcy4p55rvbt5c2ymt3aicmvcadgce",
+		"indexedAt": 1796622703957
+	},
+	"references": {
+		"tag": [],
+		"link": [],
+		"main": [],
+		"facet": [],
+		"mention": [],
+		"byteSlice": [],
+		"attachment": []
+	}
+}

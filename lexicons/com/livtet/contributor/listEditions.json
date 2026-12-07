@@ -1,0 +1,109 @@
+{
+	"authority": "did:plc:e2x3ihw2ntxt7pcgzmtu3abi",
+	"schema": {
+		"lexicon": 1,
+		"id": "com.livtet.contributor.listEditions",
+		"description": "List every catalog edition credited to one contributor, across all credited roles. Anonymous and read-only; served by the bibliograph edge from the catalog tables.",
+		"defs": {
+			"main": {
+				"type": "query",
+				"parameters": {
+					"type": "params",
+					"required": [
+						"contributor"
+					],
+					"properties": {
+						"sort": {
+							"type": "string",
+							"description": "Ordering of the page. `title` is alphabetical by edition title; `publishedYear` orders by the edition's published date, and an edition with no usable year sorts last. `relevance` keeps this method's own order: newest catalog creation first.",
+							"default": "relevance",
+							"knownValues": [
+								"relevance",
+								"title",
+								"publishedYear"
+							]
+						},
+						"limit": {
+							"type": "integer",
+							"description": "Maximum number of editions to return.",
+							"default": 25,
+							"minimum": 1,
+							"maximum": 100
+						},
+						"order": {
+							"type": "string",
+							"description": "Direction for a `title` or `publishedYear` sort. Ignored when `sort` is `relevance`, whose order is newest-first.",
+							"default": "asc",
+							"knownValues": [
+								"asc",
+								"desc"
+							]
+						},
+						"cursor": {
+							"type": "string",
+							"description": "Opaque pagination cursor from a previous response. A malformed cursor restarts at the beginning rather than erroring.",
+							"maxLength": 512
+						},
+						"language": {
+							"type": "string",
+							"description": "Only editions whose published shape claims this language. Matched on the primary subtag, case-insensitively, so `en` matches `en` and `en-US`.",
+							"maxLength": 35
+						},
+						"contributor": {
+							"type": "string",
+							"format": "at-uri",
+							"description": "AT-URI of a com.livtet.contributor record. A URI from another collection is rejected rather than looked up."
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"items"
+						],
+						"properties": {
+							"items": {
+								"type": "array",
+								"description": "Editions credited to the contributor, newest catalog creation first unless `sort` says otherwise. An edition in which the contributor holds several roles appears once.",
+								"items": {
+									"type": "ref",
+									"ref": "com.livtet.defs#bookView"
+								}
+							},
+							"total": {
+								"type": "integer",
+								"description": "Total credited editions matching the request's filters. Present on the first page only."
+							},
+							"cursor": {
+								"type": "string",
+								"description": "Opaque cursor for the next page; absent when no more editions are credited."
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "InvalidRequest",
+						"description": "contributor is missing, malformed, or not a contributor record URI; or sort, order, limit or language is outside the accepted range."
+					},
+					{
+						"name": "RecordNotFound",
+						"description": "No catalog contributor has that URI."
+					}
+				]
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreiehi4hkre5rxkkypnoqlacawlan266iccznrukmaeijctm7lfjuvu",
+		"indexedAt": 1796622703957
+	},
+	"references": {
+		"main": [
+			"com.livtet.defs"
+		]
+	}
+}

@@ -1,0 +1,158 @@
+{
+	"authority": "did:plc:cbtfheqpi4g6vlrha4tpoh53",
+	"schema": {
+		"lexicon": 1,
+		"id": "pub.techne.draft.provenance",
+		"description": "What a curated record was made from. It lists the source records a curator merged into it, the assertions it used to decide the group (the sameAs that joined it, the distinctFrom walls touching it), and whether the curated record is ready. It is the curator's merge receipt. Readiness lives here, not on the curated record, so flipping it never changes the curated record's CID (RSVPs strongRef it). `superseded` means another curated record now covers these sources; a reader holding the superseded record's URI resolves it through `sources` to the record whose provenance lists them now. Written by a curator next to every curated record it publishes, in the curator's own repo. PUBLIC, like the curated record.",
+		"defs": {
+			"main": {
+				"type": "record",
+				"description": "Publishers use sidecar_rkey(curated record AT-URI), so each curated record has one provenance per curator. Readers do not depend on the key: the AppView finds a curated record's provenance by `subject` in the curator's repo.",
+				"key": "any",
+				"record": {
+					"type": "object",
+					"required": [
+						"subject",
+						"sources",
+						"readiness",
+						"createdAt"
+					],
+					"properties": {
+						"sources": {
+							"type": "array",
+							"description": "The source records merged into the curated record, earliest first, at the revisions used.",
+							"items": {
+								"type": "ref",
+								"ref": "com.atproto.repo.strongRef"
+							},
+							"minLength": 1,
+							"maxLength": 500
+						},
+						"subject": {
+							"type": "ref",
+							"description": "The curated record this describes.",
+							"ref": "com.atproto.repo.strongRef"
+						},
+						"createdAt": {
+							"type": "string",
+							"format": "datetime"
+						},
+						"readiness": {
+							"type": "string",
+							"description": "`complete`: every source-stage rule the group depends on has finished on the current inputs. `partial`: published at the readiness cap before that, updated later. `superseded`: merged into another curated record.",
+							"maxLength": 32,
+							"knownValues": [
+								"complete",
+								"partial",
+								"superseded"
+							]
+						},
+						"assertions": {
+							"type": "array",
+							"description": "The trusted sameAs and distinctFrom records that decided the group.",
+							"items": {
+								"type": "ref",
+								"ref": "com.atproto.repo.strongRef"
+							},
+							"maxLength": 1000
+						},
+						"composition": {
+							"type": "ref",
+							"ref": "#composition"
+						}
+					}
+				}
+			},
+			"composition": {
+				"type": "object",
+				"description": "How the curated record was composed from its sources. Each source is a version, ranked: 1 a source an admin writer vouches for in the collection (a mirror, a rule, a collective: its pub.techne.draft.publisher `writes` holds the collection and a live pub.techne.draft.credential from the commons root, or from an operator the root names, pins that declaration), 2 a verified account (a pub.techne.draft.verification by an issuer whose vouched declaration writes pub.techne.draft.verification) or a member of a collective vouched for to write membership claims (its vouched declaration's `writes` holds pub.techne.draft.membership), 3 everyone else. Per field the best rank wins, ties going to the newest edit; a rank 3 version only fills blanks or stands alone. A version with a moderation verdict the curator honours is left out (it has no rank here and gives no field), and so is a source by a retired identity: it is not a version. Readers show the composition as the default and may let a person pick another version.",
+				"required": [
+					"byline",
+					"ranks"
+				],
+				"properties": {
+					"ranks": {
+						"type": "array",
+						"description": "Each composed source's rank, in precedence order.",
+						"items": {
+							"type": "ref",
+							"ref": "#rankedSource"
+						},
+						"maxLength": 500
+					},
+					"byline": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "The version that speaks first: always the first entry of `ranks` (best rank, newest edit), so it duplicates `ranks[0].uri`; a reader that finds them differ trusts `ranks`. Kept so readers need not re-derive the order to show who the record is from."
+					},
+					"fields": {
+						"type": "array",
+						"description": "For each top-level field the curated record carries: which version gave it, and how many distinct values the ranked (1 and 2) versions give for it when that is two or more.",
+						"items": {
+							"type": "ref",
+							"ref": "#fieldChoice"
+						},
+						"maxLength": 128
+					}
+				}
+			},
+			"fieldChoice": {
+				"type": "object",
+				"required": [
+					"field",
+					"from"
+				],
+				"properties": {
+					"from": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "The version whose value the curated record carries."
+					},
+					"field": {
+						"type": "string",
+						"description": "The top-level field name (e.g. `startsAt`, `locations`, `uris`).",
+						"maxLength": 64
+					},
+					"conflicts": {
+						"type": "integer",
+						"description": "Distinct values among the ranked (rank 1 and 2) versions that set this field. Absent when fewer than two: a rank 3 version never raises a conflict.",
+						"minimum": 2,
+						"maximum": 500
+					}
+				}
+			},
+			"rankedSource": {
+				"type": "object",
+				"required": [
+					"uri",
+					"rank"
+				],
+				"properties": {
+					"uri": {
+						"type": "string",
+						"format": "at-uri"
+					},
+					"rank": {
+						"type": "integer",
+						"description": "1 vouched source, 2 verified account or member of a collective vouched for its membership claims, 3 everyone else.",
+						"minimum": 1,
+						"maximum": 3
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreib54ana4qbtmbunc27twoc4xl3kcejlknugehprthif23wi6fz37i",
+		"indexedAt": 1796622703957
+	},
+	"references": {
+		"main": [
+			"com.atproto.repo.strongRef"
+		],
+		"composition": [],
+		"fieldChoice": [],
+		"rankedSource": []
+	}
+}

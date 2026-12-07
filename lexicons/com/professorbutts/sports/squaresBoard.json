@@ -1,0 +1,283 @@
+{
+	"authority": "did:plc:x6njyeyi47bqs2kueuv3mrg5",
+	"schema": {
+		"lexicon": 1,
+		"id": "com.professorbutts.sports.squaresBoard",
+		"description": "A football squares pool: a 10x10 grid where one team's last score digit runs across the top and the other's down the side. Lives in the organizer's repo and is the final word on who holds each square. No money fields: prizes are the organizer's business.",
+		"defs": {
+			"axis": {
+				"type": "object",
+				"required": [
+					"team"
+				],
+				"properties": {
+					"name": {
+						"type": "string",
+						"description": "Display name, e.g. 'Chiefs' or 'AFC champion'.",
+						"maxLength": 640,
+						"maxGraphemes": 64
+					},
+					"team": {
+						"type": "string",
+						"description": "Team slug (e.g. nfl-kc), or a conference (AFC, NFC) when the board is made before the matchup is known.",
+						"maxLength": 64
+					}
+				}
+			},
+			"draw": {
+				"type": "object",
+				"description": "How the digits were drawn. drand-quicknet: the round is the first drand quicknet round at or after lockAt + 5 minutes. For each axis, let h = sha256 of the UTF-8 string '<randomness hex>|<board at-uri>|top' (or '|side'); the 64-byte seed is h followed by sha256(h). Shuffle [0..9] with Fisher-Yates from i = 9 down to 1, swapping i with j = (32-bit big-endian integer at byte offset 4*(9-i) of the seed) mod (i + 1). Viewers should re-run this and warn if it disagrees.",
+				"required": [
+					"method",
+					"top",
+					"side"
+				],
+				"properties": {
+					"top": {
+						"type": "array",
+						"description": "Digit shown over each column, left to right.",
+						"items": {
+							"type": "integer",
+							"minimum": 0,
+							"maximum": 9
+						},
+						"minLength": 10,
+						"maxLength": 10
+					},
+					"side": {
+						"type": "array",
+						"description": "Digit shown beside each row, top to bottom.",
+						"items": {
+							"type": "integer",
+							"minimum": 0,
+							"maximum": 9
+						},
+						"minLength": 10,
+						"maxLength": 10
+					},
+					"round": {
+						"type": "integer",
+						"description": "drand round used.",
+						"minimum": 1
+					},
+					"commit": {
+						"type": "string",
+						"description": "commitReveal: hex sha256 of the secret, set at creation.",
+						"maxLength": 128
+					},
+					"method": {
+						"type": "string",
+						"maxLength": 64,
+						"knownValues": [
+							"drand-quicknet",
+							"commitReveal",
+							"manual"
+						]
+					},
+					"secret": {
+						"type": "string",
+						"description": "commitReveal: the secret, revealed at lock; used in place of randomness.",
+						"maxLength": 128
+					},
+					"drawnAt": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"randomness": {
+						"type": "string",
+						"description": "Hex randomness of that round, copied for convenience. Verify against drand.",
+						"maxLength": 128
+					}
+				}
+			},
+			"main": {
+				"type": "record",
+				"key": "tid",
+				"record": {
+					"type": "object",
+					"required": [
+						"name",
+						"top",
+						"side",
+						"status",
+						"squares",
+						"createdAt"
+					],
+					"properties": {
+						"top": {
+							"type": "ref",
+							"description": "Team whose last score digit runs across the top (columns).",
+							"ref": "#axis"
+						},
+						"draw": {
+							"type": "ref",
+							"ref": "#draw"
+						},
+						"game": {
+							"type": "string",
+							"format": "at-uri",
+							"description": "The com.professorbutts.sports.game record this board is played on. May be left out until the matchup is known; then event says which game is meant."
+						},
+						"name": {
+							"type": "string",
+							"maxLength": 1280,
+							"maxGraphemes": 128
+						},
+						"note": {
+							"type": "string",
+							"description": "Free text from the organizer, e.g. 'bragging rights, loser buys wings'.",
+							"maxLength": 3000,
+							"maxGraphemes": 300
+						},
+						"side": {
+							"type": "ref",
+							"description": "Team whose last score digit runs down the side (rows).",
+							"ref": "#axis"
+						},
+						"event": {
+							"type": "ref",
+							"ref": "#event"
+						},
+						"lockAt": {
+							"type": "string",
+							"format": "datetime",
+							"description": "When squares stop changing. Also fixes the draw round (see #draw), whose digits anyone can compute once it is out, about 5 minutes later. Must be at least 10 minutes before the game starts so everyone knows their digits before kickoff."
+						},
+						"status": {
+							"type": "string",
+							"maxLength": 32,
+							"knownValues": [
+								"open",
+								"locked",
+								"drawn",
+								"final",
+								"canceled"
+							]
+						},
+						"periods": {
+							"type": "array",
+							"description": "Periods that pay. Default q1, half, q3, final. final includes overtime.",
+							"items": {
+								"type": "string",
+								"maxLength": 16,
+								"knownValues": [
+									"q1",
+									"half",
+									"q3",
+									"final"
+								]
+							},
+							"maxLength": 8
+						},
+						"squares": {
+							"type": "array",
+							"items": {
+								"type": "ref",
+								"ref": "#square"
+							},
+							"maxLength": 100
+						},
+						"createdAt": {
+							"type": "string",
+							"format": "datetime"
+						},
+						"claimPolicy": {
+							"type": "string",
+							"description": "organizer (default): only the organizer fills squares. firstCome: squaresClaim records count in the order an indexer first saw them. approve: claims count once the organizer copies them onto squares.",
+							"maxLength": 32,
+							"knownValues": [
+								"organizer",
+								"firstCome",
+								"approve"
+							]
+						},
+						"maxPerPerson": {
+							"type": "integer",
+							"minimum": 1,
+							"maximum": 100
+						}
+					}
+				}
+			},
+			"event": {
+				"type": "object",
+				"description": "Which game the board is for when no game record exists yet, e.g. a Super Bowl board made before the conference championships.",
+				"required": [
+					"league",
+					"season"
+				],
+				"properties": {
+					"name": {
+						"type": "string",
+						"description": "e.g. 'Super Bowl LXI'.",
+						"maxLength": 640,
+						"maxGraphemes": 64
+					},
+					"round": {
+						"type": "string",
+						"maxLength": 32,
+						"knownValues": [
+							"regular",
+							"wildcard",
+							"divisional",
+							"conference",
+							"superbowl",
+							"bowl",
+							"playoff"
+						]
+					},
+					"league": {
+						"type": "string",
+						"description": "League code exactly as written on game records (com.professorbutts.sports.game league), e.g. NFL, NCAAF.",
+						"maxLength": 32
+					},
+					"season": {
+						"type": "string",
+						"maxLength": 32
+					}
+				}
+			},
+			"square": {
+				"type": "object",
+				"description": "One held square. Cell = row * 10 + column, counted from 0 at the top left, before digits are drawn. Give did, name, or both.",
+				"required": [
+					"cell"
+				],
+				"properties": {
+					"did": {
+						"type": "string",
+						"format": "did"
+					},
+					"cell": {
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 99
+					},
+					"name": {
+						"type": "string",
+						"description": "For people without an atproto account: whatever the organizer types.",
+						"maxLength": 320,
+						"maxGraphemes": 32
+					},
+					"claim": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "The squaresClaim this square came from, if any."
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreigbsl24bdxhzib46xifscfo2sj6hu3ewh66auuttjiqn5b6anmrle",
+		"indexedAt": 1796622703957
+	},
+	"references": {
+		"axis": [],
+		"draw": [],
+		"main": [],
+		"event": [],
+		"square": []
+	}
+}

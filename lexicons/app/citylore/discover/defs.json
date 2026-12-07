@@ -66,6 +66,19 @@
 					"loop": {
 						"type": "boolean"
 					},
+					"audio": {
+						"type": "array",
+						"description": "Who reads the tour's audio: its creator (recordings), the studio voice (an AI voice), or both. Absent or empty: no audio, walkers read.",
+						"items": {
+							"type": "string",
+							"maxLength": 32,
+							"knownValues": [
+								"creator",
+								"studio"
+							]
+						},
+						"maxLength": 2
+					},
 					"start": {
 						"type": "ref",
 						"description": "Where the tour starts. For a hunt this is the only place the list shows.",
@@ -127,6 +140,11 @@
 						"description": "An encoded polyline (precision 5) through the stops, for a small map in lists. Absent for hunts, whose stops stay hidden until found.",
 						"maxLength": 4000
 					},
+					"audioStopCount": {
+						"type": "integer",
+						"description": "Stops whose story has audio.",
+						"minimum": 0
+					},
 					"distanceMeters": {
 						"type": "integer",
 						"minimum": 0
@@ -140,9 +158,20 @@
 						"type": "integer",
 						"minimum": 1
 					},
+					"audioRatingCount": {
+						"type": "integer",
+						"description": "Walkers who rated how the tour's audio sounded. Absent without such ratings.",
+						"minimum": 0
+					},
 					"ratingAverageTenths": {
 						"type": "integer",
 						"description": "Average stars times ten (43 = 4.3), weighted towards people who walked the tour. Absent without ratings.",
+						"minimum": 10,
+						"maximum": 50
+					},
+					"audioRatingAverageTenths": {
+						"type": "integer",
+						"description": "Their average stars for the audio times ten, weighted like ratingAverageTenths. Absent without audio ratings.",
 						"minimum": 10,
 						"maximum": 50
 					}
@@ -167,9 +196,92 @@
 					}
 				}
 			},
+			"stopNotice": {
+				"type": "object",
+				"description": "A stop walkers reported (#42), as other walkers are told until its creator answers.",
+				"required": [
+					"stop",
+					"problem",
+					"since",
+					"walkers"
+				],
+				"properties": {
+					"stop": {
+						"type": "string",
+						"maxLength": 64
+					},
+					"since": {
+						"type": "string",
+						"format": "datetime",
+						"description": "When it counted as reported."
+					},
+					"problem": {
+						"type": "string",
+						"description": "What most of them said.",
+						"maxLength": 16,
+						"knownValues": [
+							"missing",
+							"closed",
+							"changed"
+						]
+					},
+					"walkers": {
+						"type": "integer",
+						"minimum": 1
+					}
+				}
+			},
+			"stopUpkeep": {
+				"type": "object",
+				"description": "What walkers told a public tour's creator about one stop, not yet answered (#42): how many couldn't find it, found it closed or found it changed. Never who.",
+				"required": [
+					"stop",
+					"missing",
+					"closed",
+					"changed",
+					"firstAt",
+					"lastAt"
+				],
+				"properties": {
+					"stop": {
+						"type": "string",
+						"maxLength": 64
+					},
+					"closed": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"lastAt": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"changed": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"firstAt": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"missing": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"reportedAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "When the stop counted as reported: one report from a walker who had started the tour, or two from anyone."
+					},
+					"leavesSearchAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "When the tour leaves search (21 days after reportedAt) unless the creator fixes the stop or says it's still there; in the past once it has."
+					}
+				}
+			},
 			"hiddenNotice": {
 				"type": "object",
-				"description": "Why a public tour is out of discovery (#46): a person's decision on a content rule, or a site's operator who asked for their site to be left out. What the creator is told (EU Digital Services Act, Article 17).",
+				"description": "Why a public tour is out of discovery (#46): a person's decision on a content rule, a site's operator who asked for their site to be left out, or a stop walkers reported that its creator didn't answer within 21 days (#42). What the creator is told (EU Digital Services Act, Article 17).",
 				"required": [
 					"kind",
 					"reason",
@@ -181,7 +293,8 @@
 						"maxLength": 16,
 						"knownValues": [
 							"rule",
-							"site"
+							"site",
+							"upkeep"
 						]
 					},
 					"rule": {
@@ -191,7 +304,7 @@
 					},
 					"stops": {
 						"type": "array",
-						"description": "For kind site: the tour's stops at that site.",
+						"description": "For kind site: the tour's stops at that site; for kind upkeep: the stops walkers reported.",
 						"items": {
 							"type": "string",
 							"maxLength": 64
@@ -200,7 +313,7 @@
 					},
 					"reason": {
 						"type": "string",
-						"description": "Why, in a person's words; for kind site, the site's name.",
+						"description": "Why, in a person's words; for kind site, the site's name; for kind upkeep, what walkers said.",
 						"maxLength": 2000
 					},
 					"decidedAt": {
@@ -208,13 +321,46 @@
 						"format": "datetime"
 					}
 				}
+			},
+			"audioAverages": {
+				"type": "object",
+				"description": "How walkers rate the audio of all public tours (#56): tours with their creator's recordings, and tours with the studio voice (an AI voice). A tour with both counts for both. Absent where too few walkers rated it.",
+				"properties": {
+					"recordings": {
+						"type": "ref",
+						"ref": "#ratingSummary"
+					},
+					"studioVoice": {
+						"type": "ref",
+						"ref": "#ratingSummary"
+					}
+				}
+			},
+			"ratingSummary": {
+				"type": "object",
+				"description": "How walkers rated something (#56): how many, and their average stars times ten, weighted towards people who walked the tour.",
+				"required": [
+					"count",
+					"averageTenths"
+				],
+				"properties": {
+					"count": {
+						"type": "integer",
+						"minimum": 1
+					},
+					"averageTenths": {
+						"type": "integer",
+						"minimum": 10,
+						"maximum": 50
+					}
+				}
 			}
 		},
 		"$type": "com.atproto.lexicon.schema"
 	},
 	"meta": {
-		"cid": "bafyreidcfseqrnylygwfg5hdf2pse3jjsmkfflwz35d5q3bztemdwomxsu",
-		"indexedAt": 1796553371232
+		"cid": "bafyreiaijcbvjbtvmzxeftgia7ahndtgb37yefdjhw2jr7eq7ojwmzae3a",
+		"indexedAt": 1796622703957
 	},
 	"references": {
 		"author": [],
@@ -222,6 +368,10 @@
 			"community.lexicon.location.geo"
 		],
 		"quietStop": [],
-		"hiddenNotice": []
+		"stopNotice": [],
+		"stopUpkeep": [],
+		"hiddenNotice": [],
+		"audioAverages": [],
+		"ratingSummary": []
 	}
 }

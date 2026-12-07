@@ -1,0 +1,108 @@
+{
+	"authority": "did:plc:cbtfheqpi4g6vlrha4tpoh53",
+	"schema": {
+		"lexicon": 1,
+		"id": "pub.techne.draft.commons.rerunRule",
+		"defs": {
+			"main": {
+				"type": "procedure",
+				"description": "Rerun a whole rule now: its failed jobs (`which: failed`), or every done and failed one (`which: all`, after a code or input change). Forwarded to the rules runner's POST /v1/rules/rerun with the commons' runner operator token. Jobs already pending stay queued; a job whose record is gone is not rerun. Recorded under the caller (its operator DID). Operator only. The credential is `Authorization: Bearer <credential>`: an atproto service-auth JWT signed by a DID the commons root names as an operator (a pub.techne.draft.operator record; `aud` = the Commons API's service-account DID, not the commons root's, `lxm` = this method), or the Commons API's APICOOP_OPERATOR_TOKEN. Without one the call is refused with AuthRequired; with one that is not an operator's, Forbidden; when the Commons API can check neither, NotConfigured. Typed to confirm: the call needs `confirm` = the rule's name (see `confirm`; waived for `which: failed` on at most one failed job), or it is refused with ConfirmationRequired.",
+				"input": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"rule",
+							"which"
+						],
+						"properties": {
+							"rule": {
+								"type": "string",
+								"description": "The rule's DID, as listRules shows it; a rule name is accepted too."
+							},
+							"which": {
+								"type": "string",
+								"description": "`failed`: only failed jobs. `all`: every done and failed job.",
+								"knownValues": [
+									"failed",
+									"all"
+								]
+							},
+							"confirm": {
+								"type": "string",
+								"description": "The rule's name, as listRules shows it for `rule` (the DID itself when no rule is known for it; `rule` itself when it is a name). Byte for byte: same case, no added spaces. The call is refused with ConfirmationRequired before it does anything when this is missing or does not match, except for `which: failed` while the rules runner's progress shows the rule with at most one failed job.",
+								"maxLength": 1000
+							}
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"rule",
+							"which",
+							"rerun"
+						],
+						"properties": {
+							"by": {
+								"type": "string",
+								"description": "Who asked: the operator's DID, or `operator-token` for the shared token."
+							},
+							"rule": {
+								"type": "string",
+								"description": "The rule's name on the runner."
+							},
+							"rerun": {
+								"type": "integer",
+								"description": "How many jobs were pended.",
+								"minimum": 0
+							},
+							"which": {
+								"type": "string",
+								"knownValues": [
+									"failed",
+									"all"
+								]
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "InvalidRequest"
+					},
+					{
+						"name": "ConfirmationRequired",
+						"description": "`confirm` is missing or is not exactly what this action is confirmed with (see `confirm`). Nothing was done."
+					},
+					{
+						"name": "UpstreamFailed"
+					},
+					{
+						"name": "UnknownRule",
+						"description": "The rules runner hosts no such rule."
+					},
+					{
+						"name": "AuthRequired"
+					},
+					{
+						"name": "Forbidden"
+					},
+					{
+						"name": "NotConfigured"
+					}
+				]
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreiht6xfqu4kde4zhxbbgo6hfhn3ntgc4pr3errag5bhdnfg4mtjaqm",
+		"indexedAt": 1796622703957
+	},
+	"references": {
+		"main": []
+	}
+}

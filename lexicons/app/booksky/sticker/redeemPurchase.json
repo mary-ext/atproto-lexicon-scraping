@@ -1,0 +1,100 @@
+{
+	"authority": "did:plc:hl6uv6va42ujczfske46wvjy",
+	"schema": {
+		"lexicon": 1,
+		"id": "app.booksky.sticker.redeemPurchase",
+		"defs": {
+			"main": {
+				"type": "procedure",
+				"description": "Served by booksky.app, called with the buyer's service auth. Takes an App Store purchase (the signed transaction StoreKit returns), checks Apple's signature, the bundle, and that its appAccountToken is the caller's (`appAccountToken` = a UUID derived from the caller's DID), then issues what it bought: a sticker pack's grants to the caller, or gift copies to the caller's balance. Safe to call again for the same transaction (restore): it issues only what's missing. The free trial issues nothing, but tells booksky.app when the caller's trial began (for `checkIn`). The unlock issues book club member and the whole trial pack: every day's sticker the caller hasn't already earned, so joining early doesn't lose the days to come.",
+				"input": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"signedTransaction"
+						],
+						"properties": {
+							"design": {
+								"type": "ref",
+								"description": "For gift copies (consumables bought by quantity): which giftable design they're copies of.",
+								"ref": "com.atproto.repo.strongRef"
+							},
+							"signedTransaction": {
+								"type": "string",
+								"maxLength": 20000
+							}
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"grants",
+							"giftCopies"
+						],
+						"properties": {
+							"grants": {
+								"type": "array",
+								"description": "Grants issued (or already issued) for it.",
+								"items": {
+									"type": "ref",
+									"ref": "com.atproto.repo.strongRef"
+								}
+							},
+							"giftCopies": {
+								"type": "array",
+								"items": {
+									"type": "ref",
+									"ref": "#giftBalance"
+								}
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "InvalidTransaction",
+						"description": "Not signed by Apple, not for this app, or refunded."
+					},
+					{
+						"name": "WrongAccount",
+						"description": "Bought on another booksky account."
+					}
+				]
+			},
+			"giftBalance": {
+				"type": "object",
+				"required": [
+					"design",
+					"remaining"
+				],
+				"properties": {
+					"design": {
+						"type": "ref",
+						"ref": "com.atproto.repo.strongRef"
+					},
+					"remaining": {
+						"type": "integer",
+						"minimum": 0
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreiepm7pdftcp33baxtsckaelfe3belrzpg4gg2fkbbnr462kiavdym",
+		"indexedAt": 1796622703957
+	},
+	"references": {
+		"main": [
+			"com.atproto.repo.strongRef"
+		],
+		"giftBalance": [
+			"com.atproto.repo.strongRef"
+		]
+	}
+}

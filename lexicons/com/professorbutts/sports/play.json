@@ -1,0 +1,206 @@
+{
+	"authority": "did:plc:x6njyeyi47bqs2kueuv3mrg5",
+	"schema": {
+		"lexicon": 1,
+		"id": "com.professorbutts.sports.play",
+		"description": "One scoring play in a game, as its own record linked to the game. Game records are updated in place; plays are kept, so together they are the game's scoring history (for scoring-play cards or game-thread replies). Basketball baskets are not written as plays.",
+		"defs": {
+			"main": {
+				"type": "record",
+				"description": "Record key is '<game rkey>-<source play id>', e.g. 'nfl-401772936-401772936101', so a game's plays sit together in key order. Created once per source play and updated only to correct it or set status. A play the source drops keeps its record with a status, so posts that link to it keep resolving.",
+				"key": "any",
+				"record": {
+					"type": "object",
+					"required": [
+						"game",
+						"kind",
+						"createdAt"
+					],
+					"properties": {
+						"game": {
+							"type": "string",
+							"format": "at-uri",
+							"description": "The com.professorbutts.sports.game record."
+						},
+						"kind": {
+							"type": "string",
+							"description": "What happened. Only scoring plays ('score') for now.",
+							"maxLength": 32,
+							"knownValues": [
+								"score"
+							]
+						},
+						"team": {
+							"type": "string",
+							"format": "at-uri",
+							"description": "com.professorbutts.sports.team record of the side the points count for (for an own goal, the team that benefits)."
+						},
+						"text": {
+							"type": "string",
+							"description": "The play as the source describes it.",
+							"maxLength": 3000,
+							"maxGraphemes": 300
+						},
+						"clock": {
+							"type": "string",
+							"description": "Game clock or match minute as shown, e.g. '4:12' or \"67'\".",
+							"maxLength": 16
+						},
+						"period": {
+							"type": "ref",
+							"description": "Period of the play, as on the game record, e.g. {number: 5, label: 'OT'}, {number: 7, label: 'Top 7th'}.",
+							"ref": "com.professorbutts.sports.defs#period"
+						},
+						"points": {
+							"type": "integer",
+							"description": "Points this play added, including a kick or conversion the source reports with it (7 for a touchdown plus kick).",
+							"minimum": 0
+						},
+						"source": {
+							"type": "string",
+							"description": "Where the data came from, e.g. 'espn'.",
+							"maxLength": 64
+						},
+						"status": {
+							"type": "string",
+							"description": "Leave out for a play that stands. 'overturned': reversed by the officials. 'removed': the source dropped or replaced it for another or unknown reason (see replacedBy). Readers treat any value, including ones they don't know, as a play that doesn't count.",
+							"maxLength": 32,
+							"knownValues": [
+								"overturned",
+								"removed"
+							]
+						},
+						"sequence": {
+							"type": "integer",
+							"description": "Sort order among this game's plays. Gaps are fine; not renumbered when a play is removed.",
+							"minimum": 0
+						},
+						"awayScore": {
+							"type": "integer",
+							"description": "Away score after the play.",
+							"minimum": 0
+						},
+						"createdAt": {
+							"type": "string",
+							"format": "datetime"
+						},
+						"homeScore": {
+							"type": "integer",
+							"description": "Home score after the play.",
+							"minimum": 0
+						},
+						"scoreType": {
+							"type": "string",
+							"description": "Kind of score, e.g. 'touchdown', 'goal', 'home-run'. 'penalty-goal' covers soccer penalties and rugby penalty kicks.",
+							"maxLength": 64,
+							"knownValues": [
+								"touchdown",
+								"field-goal",
+								"safety",
+								"extra-point",
+								"two-point",
+								"defensive-two-point",
+								"goal",
+								"own-goal",
+								"penalty-goal",
+								"try",
+								"penalty-try",
+								"conversion",
+								"drop-goal",
+								"run",
+								"home-run"
+							]
+						},
+						"updatedAt": {
+							"type": "string",
+							"format": "datetime"
+						},
+						"occurredAt": {
+							"type": "string",
+							"format": "datetime",
+							"description": "Wall-clock time of the play, when the source gives it."
+						},
+						"replacedBy": {
+							"type": "string",
+							"format": "at-uri",
+							"description": "The play record that replaces this one, when the source re-entered the play under a new ID."
+						},
+						"externalIds": {
+							"type": "array",
+							"description": "The play's ID at the source, e.g. {scheme: 'espn', value: '401772936101'}.",
+							"items": {
+								"type": "ref",
+								"ref": "com.professorbutts.sports.defs#externalId"
+							},
+							"maxLength": 4
+						},
+						"scoringSide": {
+							"type": "string",
+							"description": "Which side the points count for. Set it even when there's no team record.",
+							"maxLength": 8,
+							"knownValues": [
+								"home",
+								"away"
+							]
+						},
+						"abbreviation": {
+							"type": "string",
+							"description": "Scoring side's abbreviation, e.g. 'CIN'.",
+							"maxLength": 8
+						},
+						"participants": {
+							"type": "array",
+							"description": "Players credited, scorer first.",
+							"items": {
+								"type": "ref",
+								"ref": "#participant"
+							},
+							"maxLength": 6
+						}
+					}
+				}
+			},
+			"participant": {
+				"type": "object",
+				"required": [
+					"name"
+				],
+				"properties": {
+					"name": {
+						"type": "string",
+						"maxLength": 128
+					},
+					"role": {
+						"type": "string",
+						"description": "How the player is credited. 'kicker': kicked the extra point or conversion; 'two-point': scored a two-point conversion; 'two-point-passer': threw it.",
+						"maxLength": 32,
+						"knownValues": [
+							"scorer",
+							"assist",
+							"passer",
+							"kicker",
+							"two-point",
+							"two-point-passer"
+						]
+					},
+					"personRef": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "com.professorbutts.sports.person record."
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreiddr2rkeiqgqqzrq7how67gk2dmfcn7kk4v6ejrbjgijrq4thqq7a",
+		"indexedAt": 1796622703957
+	},
+	"references": {
+		"main": [
+			"com.professorbutts.sports.defs"
+		],
+		"participant": []
+	}
+}

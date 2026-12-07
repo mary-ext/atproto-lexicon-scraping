@@ -1,0 +1,120 @@
+{
+	"authority": "did:plc:cbtfheqpi4g6vlrha4tpoh53",
+	"schema": {
+		"lexicon": 1,
+		"id": "pub.techne.draft.identity.attest",
+		"defs": {
+			"main": {
+				"type": "procedure",
+				"description": "A PDS's issuer hook: the PDS verified a one-time code for `channel` and signed `did` in (or created it). The issuer binds an unbound channel to the account and issues a pub.techne.draft.credential, or re-issues when it is already bound to that account. A phone it binds or re-binds releases the invitations and holds waiting on that number to the account (as a sign-in on the platform does). It never moves a bound channel, never signs in a frozen method (`MethodFrozen`), never binds a phone number back to the account that removed it (`ChannelReleased`), and binds only accounts whose DID document names the calling PDS (`#atproto_pds`). Authenticated and signed exactly as identity.resolve. Delivered at least once; idempotent per (channel, did).",
+				"input": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"v",
+							"channel",
+							"did",
+							"verifiedAt",
+							"newAccount"
+						],
+						"properties": {
+							"v": {
+								"type": "integer",
+								"description": "Hook protocol version.",
+								"minimum": 1,
+								"maximum": 1
+							},
+							"did": {
+								"type": "string",
+								"format": "did"
+							},
+							"channel": {
+								"type": "ref",
+								"ref": "pub.techne.draft.identity.defs#channel"
+							},
+							"newAccount": {
+								"type": "boolean",
+								"description": "The PDS created the account in this sign-in."
+							},
+							"termsShown": {
+								"type": "boolean",
+								"description": "Optional; sent only as true, and only with `newAccount`. The PDS's sign-in page named its Terms of Use and Privacy Policy when this account was made there, so the issuer records the person's assent. Absent: nothing to record (a returning sign-in, a page without the line, an older PDS, or a first-party app that shows its own terms)."
+							},
+							"verifiedAt": {
+								"type": "string",
+								"format": "datetime",
+								"description": "When the PDS verified the code."
+							}
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"v",
+							"status"
+						],
+						"properties": {
+							"v": {
+								"type": "integer",
+								"description": "Hook protocol version.",
+								"minimum": 1,
+								"maximum": 1
+							},
+							"status": {
+								"type": "string",
+								"knownValues": [
+									"issued",
+									"reissued"
+								]
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "InvalidChannel",
+						"description": "The channel is not a normalized email or E.164 phone, or `did` is not a DID (HTTP 400)."
+					},
+					{
+						"name": "BadSignature",
+						"description": "As identity.resolve (HTTP 401)."
+					},
+					{
+						"name": "UnknownAccount",
+						"description": "The account is not hosted on the calling PDS (HTTP 404). Not retried."
+					},
+					{
+						"name": "ChannelBound",
+						"description": "The channel is bound to another account (HTTP 409). Never retried."
+					},
+					{
+						"name": "ChannelReleased",
+						"description": "The account named by `did` removed this phone number (identity.unlinkMethod) and nobody has bound it since (HTTP 409). Never retried: the account gets the number back only by adding it again (identity.finishAddMethod)."
+					},
+					{
+						"name": "MethodFrozen",
+						"description": "This channel is a frozen method of the account (identity.manageMethods `freeze`; HTTP 403): it does not sign in until the freeze ends. Not retried."
+					},
+					{
+						"name": "RateLimitExceeded",
+						"description": "As identity.resolve (HTTP 429)."
+					}
+				]
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreiehv75lt3uuswbdhhhgvznvx7ck6yxbgvxf4ehmgou3xcvlirshku",
+		"indexedAt": 1796622703957
+	},
+	"references": {
+		"main": [
+			"pub.techne.draft.identity.defs"
+		]
+	}
+}

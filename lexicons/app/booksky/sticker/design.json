@@ -1,0 +1,186 @@
+{
+	"authority": "did:plc:hl6uv6va42ujczfske46wvjy",
+	"schema": {
+		"lexicon": 1,
+		"id": "app.booksky.sticker.design",
+		"defs": {
+			"main": {
+				"type": "record",
+				"description": "A sticker design: the recipe a sticker is drawn from, not any one copy of it. Booksky's own designs live in its issuer's repo; a creator's live in theirs. Copying a design's fields into another record makes a different design, by a different author: a sticker's authenticity is its issuer, never its look.",
+				"key": "any",
+				"record": {
+					"type": "object",
+					"required": [
+						"name",
+						"art",
+						"finish",
+						"renderer",
+						"edition",
+						"image",
+						"preview",
+						"createdAt"
+					],
+					"properties": {
+						"alt": {
+							"type": "string",
+							"description": "What the sticker looks like, for anyone who can't see it (read by screen readers): its picture, colors and finish, as plain words.",
+							"maxLength": 10000,
+							"maxGraphemes": 1000
+						},
+						"art": {
+							"type": "union",
+							"refs": [
+								"app.booksky.sticker.defs#builtinArt",
+								"app.booksky.sticker.defs#imageArt",
+								"app.booksky.sticker.defs#emojiArt"
+							]
+						},
+						"cut": {
+							"type": "string",
+							"description": "Die-cut to the picture's own shape, or the picture printed on a round dot. Absent: the default.",
+							"knownValues": [
+								"shape",
+								"dot"
+							]
+						},
+						"edge": {
+							"type": "string",
+							"description": "A white die-cut edge round it, or cut flush at the picture. Absent: the default for its art and finish.",
+							"knownValues": [
+								"white",
+								"none"
+							]
+						},
+						"name": {
+							"type": "string",
+							"maxLength": 640,
+							"maxGraphemes": 64
+						},
+						"color": {
+							"type": "string",
+							"description": "The picture's main color, as #rrggbb, where the art takes one (a star, a heart, a dot glitter star).",
+							"maxLength": 7
+						},
+						"image": {
+							"type": "blob",
+							"description": "The picture itself, before any finish or edge: a transparent PNG, about 1024 pixels across. For apps that draw a finish their own way.",
+							"accept": [
+								"image/png"
+							],
+							"maxSize": 1000000
+						},
+						"scale": {
+							"type": "integer",
+							"description": "How big it's placed on a page, in percent of a sticker's usual size: for a wide or long one (a wordmark) that looks small in a sticker's square. Its pictures aren't changed, only the room it's given. Absent: 100.",
+							"minimum": 100,
+							"maximum": 200
+						},
+						"artist": {
+							"type": "ref",
+							"description": "Who drew it, when that's someone other than its issuer: credited wherever it's shown. Absent: the issuer's own.",
+							"ref": "#artist"
+						},
+						"finish": {
+							"type": "string",
+							"description": "What it mainly is, as one word: its whole look when it has no `layers`, and otherwise the name for it (for apps that don't read layers, and for its alt text).",
+							"knownValues": [
+								"vinyl",
+								"foil",
+								"holo",
+								"glitter",
+								"coloredGlitter",
+								"dotGlitter",
+								"washi"
+							]
+						},
+						"layers": {
+							"type": "ref",
+							"description": "What it's made of, when it's more than its finish: glitter over foil, say. Absent: its finish's own stack.",
+							"ref": "app.booksky.sticker.defs#layers"
+						},
+						"edition": {
+							"type": "ref",
+							"ref": "app.booksky.sticker.defs#edition"
+						},
+						"outline": {
+							"type": "boolean",
+							"description": "An ink outline round the picture. Absent: the default."
+						},
+						"preview": {
+							"type": "blob",
+							"description": "The sticker as it looks, finished, edged and lit as at rest: a transparent PNG, about 1024 pixels across. What any app can show, so every design can be seen everywhere; booksky draws `art` itself when it knows it.",
+							"accept": [
+								"image/png"
+							],
+							"maxSize": 1000000
+						},
+						"rounded": {
+							"type": "boolean",
+							"description": "A star's points rounded (a sticker sheet's) or sharp. Absent: the default."
+						},
+						"giftable": {
+							"type": "boolean",
+							"description": "Whether copies can be bought to give away. Defaults to false."
+						},
+						"renderer": {
+							"type": "integer",
+							"description": "The oldest version of booksky's sticker renderer that can draw this design: 1, the first; 2, for a design with an `edgeWidth`. A booksky with an older renderer shows `preview` instead. Other apps can ignore it and show `preview`.",
+							"minimum": 1
+						},
+						"createdAt": {
+							"type": "string",
+							"format": "datetime"
+						},
+						"edgeWidth": {
+							"type": "integer",
+							"description": "How wide its white edge is, in thousandths of the sticker's width (its picture and edge, across): booksky's own are 66, pckt's thinner 28. Only with a white `edge`, from renderer 2. Absent: the default for its art.",
+							"minimum": 1,
+							"maximum": 150
+						},
+						"description": {
+							"type": "string",
+							"maxLength": 3000,
+							"maxGraphemes": 300
+						},
+						"transferable": {
+							"type": "boolean",
+							"description": "Whether a copy can be passed on to someone else after it's been received (`app.booksky.sticker.transfer`). Defaults to false."
+						}
+					}
+				}
+			},
+			"artist": {
+				"type": "object",
+				"description": "Who drew a design: their account, or, for an artist without one, their name. Give `did` where there is one (it follows them through a change of handle, and opens their profile); otherwise `name`. `url` is where else to find them: their site or shop.",
+				"properties": {
+					"did": {
+						"type": "string",
+						"format": "did"
+					},
+					"url": {
+						"type": "string",
+						"format": "uri",
+						"maxLength": 2000
+					},
+					"name": {
+						"type": "string",
+						"description": "Their name as they'd like it shown, for an artist without an account (or alongside one, to show instead of their profile's).",
+						"maxLength": 640,
+						"maxGraphemes": 64
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreifmtu5oi2vlwl4ipj7xy5gqqxcw67ljnhsfjocpxpydj5ropydaze",
+		"indexedAt": 1796622703957
+	},
+	"references": {
+		"main": [
+			"app.booksky.sticker.defs"
+		],
+		"artist": []
+	}
+}

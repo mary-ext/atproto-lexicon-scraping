@@ -1,0 +1,95 @@
+{
+	"authority": "did:plc:cbtfheqpi4g6vlrha4tpoh53",
+	"schema": {
+		"lexicon": 1,
+		"id": "pub.techne.draft.identity.claimLinkGrant",
+		"defs": {
+			"main": {
+				"type": "procedure",
+				"description": "Release, now, the grant of a link the caller redeemed on their own identity PDS (an app holding its own session calls redeemLinkToken there, then this through its PDS, in the same user action). The platform needs the redemption the identity PDS reported for the caller; it writes the grant's record as the grant's `actAs` in this request, under the grant's rules (the link's owner may still write as `actAs`, no block between owner and redeemer). The platform never releases such a grant in the background. Claiming a link again releases its grant again only for a reusable link still live under `token` (someone removed from a circle who opens its link again is a member again); otherwise it answers `written: false`. One call spends one of the caller's writes.",
+				"input": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"id",
+							"token"
+						],
+						"properties": {
+							"id": {
+								"type": "string",
+								"description": "The link's id, as redeemLinkToken answered it.",
+								"minLength": 1,
+								"maxLength": 512
+							},
+							"token": {
+								"type": "string",
+								"description": "The link's token, as redeemed.",
+								"minLength": 1,
+								"maxLength": 512
+							}
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"id",
+							"written"
+						],
+						"properties": {
+							"id": {
+								"type": "string",
+								"description": "The link's id."
+							},
+							"reason": {
+								"type": "string",
+								"description": "When nothing was written: why (the record is already there, the link carries no grant, it was revoked, the grant was released before, ...). Free text, for logs."
+							},
+							"written": {
+								"type": "boolean",
+								"description": "Whether the grant's record was written by this call."
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "InvalidRequest",
+						"description": "HTTP 400: a field out of bounds, or a body that is not JSON; 413: the body over its size cap; 415: not application/json; 422: not the input's shape."
+					},
+					{
+						"name": "NotRedeemed",
+						"description": "HTTP 409: no redemption of this link by the caller has been reported by the identity PDS (yet); redeem it there first."
+					},
+					{
+						"name": "TryAgain",
+						"description": "HTTP 503: the release could not finish now; claim it again."
+					},
+					{
+						"name": "NotSupported",
+						"description": "HTTP 400: the caller's account is not hosted on the platform's identity PDS, or link tokens are not configured there."
+					},
+					{
+						"name": "RateLimitExceeded",
+						"description": "HTTP 429: too many writes from this DID, or the identity PDS is limiting the platform's checks; try again later."
+					},
+					{
+						"name": "UpstreamFailure",
+						"description": "HTTP 502: the identity PDS could not be reached or answered with a failure; try again."
+					}
+				]
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreigcfs3ynqavmitihdy2bfq5jn3icg2o57mr3b7pqd7fq6gtsbwxam",
+		"indexedAt": 1796622703957
+	},
+	"references": {
+		"main": []
+	}
+}

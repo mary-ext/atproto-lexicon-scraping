@@ -1,0 +1,158 @@
+{
+	"authority": "did:plc:e2x3ihw2ntxt7pcgzmtu3abi",
+	"schema": {
+		"lexicon": 1,
+		"id": "com.livtet.book.getNotes",
+		"description": "List the notes readers published on one catalog edition, newest first. A note is a `readingProgress` record whose `annotation.text` is non-empty; an annotation that marks a passage with no words yet (a highlight) is listed too, with an empty `text` and `kind` `highlight`. A position record carries no note, and a blank annotation with no passage marks nothing, so neither is listed. With `following` set and a `viewer` supplied, only notes by accounts the viewer follows are returned. With `tag` set, only notes carrying that exact label are returned.",
+		"defs": {
+			"main": {
+				"type": "query",
+				"parameters": {
+					"type": "params",
+					"required": [
+						"book"
+					],
+					"properties": {
+						"tag": {
+							"type": "string",
+							"description": "Filter to notes carrying this exact tag. Tags are free-form, so the match is verbatim: `Travel` and `travel` are different labels. Absent or empty lists every note, tagged or not.",
+							"maxGraphemes": 64
+						},
+						"book": {
+							"type": "string",
+							"format": "at-uri",
+							"description": "AT-URI of the catalog edition whose notes to list."
+						},
+						"limit": {
+							"type": "integer",
+							"description": "Maximum number of notes to return.",
+							"default": 25,
+							"minimum": 1,
+							"maximum": 100
+						},
+						"cursor": {
+							"type": "string",
+							"description": "Opaque pagination cursor."
+						},
+						"viewer": {
+							"type": "string",
+							"format": "did",
+							"description": "The account whose follow graph `following` filters against. Ignored when `following` is false or absent."
+						},
+						"following": {
+							"type": "boolean",
+							"description": "When true, only notes by accounts `viewer` follows are returned. With no `viewer` the answer is an empty page: a follow graph cannot be evaluated for nobody.",
+							"default": false
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"notes"
+						],
+						"properties": {
+							"notes": {
+								"type": "array",
+								"items": {
+									"type": "ref",
+									"ref": "#note"
+								}
+							},
+							"cursor": {
+								"type": "string",
+								"description": "Opaque pagination cursor; absent when no further notes are known."
+							}
+						}
+					}
+				}
+			},
+			"note": {
+				"type": "object",
+				"description": "One published note. `text` is the note's body and is always present; the quotation, anchor, colour and tags are the annotation's own optional fields and are dropped when the record left them out.",
+				"required": [
+					"uri",
+					"did",
+					"text",
+					"createdAt"
+				],
+				"properties": {
+					"did": {
+						"type": "string",
+						"format": "did",
+						"description": "The reader whose repo holds the note."
+					},
+					"uri": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "AT-URI of the `readingProgress` record the note lives in; a share link and a reports queue both name it."
+					},
+					"kind": {
+						"type": "string",
+						"description": "`note` when the annotation carries words; `highlight` when it marks a passage with no words yet.",
+						"knownValues": [
+							"note",
+							"highlight"
+						]
+					},
+					"tags": {
+						"type": "array",
+						"description": "The labels the reader put on this note, in their own spelling. Absent when the record carried none.",
+						"items": {
+							"type": "string",
+							"minLength": 1,
+							"maxGraphemes": 64
+						},
+						"maxLength": 20
+					},
+					"text": {
+						"type": "string",
+						"description": "The note's body. Empty on a highlight, whose `quote` names the passage it marks."
+					},
+					"color": {
+						"type": "string",
+						"description": "The highlight colour the reader chose, as their app spells it."
+					},
+					"quote": {
+						"type": "string",
+						"description": "The passage the note was taken on."
+					},
+					"handle": {
+						"type": "string",
+						"format": "handle",
+						"description": "The reader's current handle, from the deployment's public handle view. Absent when the index has not seen the account's handle."
+					},
+					"locator": {
+						"type": "string",
+						"description": "The reader's own anchor: a page, a clock time, a chapter, a CFI. Formats differ between readers, so a consumer may not be able to open it locally."
+					},
+					"createdAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "When the note's record was first published."
+					},
+					"pageNumber": {
+						"type": "integer",
+						"description": "The printed page the note was taken on, when the reader's format has one.",
+						"minimum": 1
+					},
+					"displayName": {
+						"type": "string",
+						"description": "The name on the reader's own Livtet profile record. Absent when no profile has been indexed."
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreihqto3hey37op475tlgq3iwkuewxf3ctug25o2om7vwgt5scgs2te",
+		"indexedAt": 1796622703957
+	},
+	"references": {
+		"main": [],
+		"note": []
+	}
+}

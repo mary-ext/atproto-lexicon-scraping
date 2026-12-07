@@ -1,0 +1,114 @@
+{
+	"authority": "did:plc:cbtfheqpi4g6vlrha4tpoh53",
+	"schema": {
+		"lexicon": 1,
+		"id": "pub.techne.draft.identity.linkRedeemed",
+		"defs": {
+			"main": {
+				"type": "procedure",
+				"description": "The identity PDS reports a redemption (its signed hook outbox). Authenticated only by the epds-signature MAC with the identity hook secret; no session, OAuth or service-JWT caller reaches it, and every answer is signed. The platform writes the redeemer's pub.techne.draft.identity.linkRedemption record and releases the link's grant, once per link and redeemer: a repeat answers `recorded` and writes nothing new. 404 UnknownAccount (final) only when the owner or the redeemer is not an account hosted on the calling PDS. One hosted there that the platform does not know yet (accounts are adopted at their first platform sign-in) answers 503 Unavailable with Retry-After, and the PDS reports the redemption again later.",
+				"input": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"v",
+							"id",
+							"owner",
+							"app",
+							"target",
+							"reusable",
+							"redeemer",
+							"redeemedAt"
+						],
+						"properties": {
+							"v": {
+								"type": "integer",
+								"const": 1
+							},
+							"id": {
+								"type": "string",
+								"maxLength": 128
+							},
+							"app": {
+								"type": "string",
+								"maxLength": 256
+							},
+							"owner": {
+								"type": "string",
+								"format": "did"
+							},
+							"target": {
+								"type": "string",
+								"maxLength": 2048
+							},
+							"redeemer": {
+								"type": "string",
+								"format": "did"
+							},
+							"reusable": {
+								"type": "boolean"
+							},
+							"redeemedAt": {
+								"type": "string",
+								"format": "datetime"
+							}
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"v",
+							"status"
+						],
+						"properties": {
+							"v": {
+								"type": "integer",
+								"const": 1
+							},
+							"status": {
+								"type": "string",
+								"knownValues": [
+									"recorded"
+								]
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "BadSignature",
+						"description": "HTTP 401: a missing, stale, invalid or replayed epds-signature."
+					},
+					{
+						"name": "InvalidRequest",
+						"description": "HTTP 400: not the input's shape, a field out of bounds, or `v` other than 1."
+					},
+					{
+						"name": "UnknownAccount",
+						"description": "HTTP 404: the owner or the redeemer is not an account hosted on the calling PDS. Final."
+					},
+					{
+						"name": "RateLimitExceeded",
+						"description": "HTTP 429 with Retry-After: too many reports; report again after it."
+					},
+					{
+						"name": "Unavailable",
+						"description": "HTTP 503: try again. With Retry-After when the owner or the redeemer is hosted on the calling PDS but not known to the platform yet; report again after it."
+					}
+				]
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreicuu6w4vcj56nyncsgasejzhnzsme7yasc6e6jiqzevkbklh5ze6u",
+		"indexedAt": 1796622703957
+	},
+	"references": {
+		"main": []
+	}
+}

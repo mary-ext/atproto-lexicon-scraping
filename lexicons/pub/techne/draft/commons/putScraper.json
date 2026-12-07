@@ -1,0 +1,111 @@
+{
+	"authority": "did:plc:cbtfheqpi4g6vlrha4tpoh53",
+	"schema": {
+		"lexicon": 1,
+		"id": "pub.techne.draft.commons.putScraper",
+		"defs": {
+			"main": {
+				"type": "procedure",
+				"description": "Register a scraper, or replace an existing one's account, schedule, config and code. The scraper runner asks the commons which scrapers are due and runs each one's code at the pinned `codeRef`; this decides what code runs and under which source account it publishes. A new scraper is enabled unless `enabled` is false; an update keeps the current `enabled` unless it is given. Recorded under the operator who acted. Operator only. The credential is `Authorization: Bearer <credential>`: an atproto service-auth JWT signed by a DID the commons root names as an operator (a pub.techne.draft.operator record; `aud` = the Commons API's service-account DID, not the commons root's, `lxm` = this method), or the Commons API's APICOOP_OPERATOR_TOKEN. Without one the call is refused with AuthRequired; with one that is not an operator's, Forbidden; when the Commons API can check neither, NotConfigured. Typed to confirm: the call needs `confirm` = the scraper's name (see `confirm`), or it is refused with ConfirmationRequired.",
+				"input": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"name",
+							"account",
+							"cadenceSecs",
+							"codeRef"
+						],
+						"properties": {
+							"name": {
+								"type": "string",
+								"description": "The scraper's name: lowercase letters, digits and `-`, starting with a letter or digit. The runner runs `scrapers/<name>/run.py`.",
+								"minLength": 1,
+								"maxLength": 63
+							},
+							"config": {
+								"type": "unknown",
+								"description": "A JSON object handed to the scraper as its config (at most 64 KiB). Default `{}`; an update without it keeps the current config."
+							},
+							"account": {
+								"type": "string",
+								"format": "did",
+								"description": "The source account the scraper publishes as. One scraper per account: an account another scraper already has is refused with AccountTaken."
+							},
+							"codeRef": {
+								"type": "string",
+								"description": "The code it runs: a git commit SHA of the scrapers repository (7 to 40 hex digits), or a container image pinned by digest, `<registry>/<name>@sha256:<64 hex>`, under a registry the commons allows (APICOOP_SCRAPER_IMAGE_REGISTRIES; by default only the deployment's own build registry). A tag is refused: it is not a pin.",
+								"minLength": 1,
+								"maxLength": 300
+							},
+							"confirm": {
+								"type": "string",
+								"description": "The scraper's name, exactly as `name`. Byte for byte: same case, no added spaces. The call is refused with ConfirmationRequired before it does anything when this is missing or does not match.",
+								"maxLength": 1000
+							},
+							"enabled": {
+								"type": "boolean",
+								"description": "Whether its schedule runs it. Default true for a new scraper; an update without it keeps the current value."
+							},
+							"cadenceSecs": {
+								"type": "integer",
+								"description": "How often it runs: due again this many seconds after its last run started.",
+								"minimum": 60,
+								"maximum": 31536000
+							}
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"scraper"
+						],
+						"properties": {
+							"scraper": {
+								"type": "ref",
+								"ref": "pub.techne.draft.commons.defs#scraperView"
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "InvalidRequest",
+						"description": "A field is malformed: the name, an account that is not a DID, a cadence out of range, a codeRef that is neither a commit nor a pinned image from an allowed registry, a config that is not a JSON object of at most 64 KiB, or a NUL character in the account or config."
+					},
+					{
+						"name": "AccountTaken",
+						"description": "Another scraper already publishes as `account`. Nothing was done."
+					},
+					{
+						"name": "ConfirmationRequired",
+						"description": "`confirm` is missing or is not exactly what this action is confirmed with (see `confirm`). Nothing was done."
+					},
+					{
+						"name": "AuthRequired"
+					},
+					{
+						"name": "Forbidden"
+					},
+					{
+						"name": "NotConfigured"
+					}
+				]
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreia7pulkbzrmt52ltqrnhcft64lzmfyuaop3gdphi4r7qw3zo2s7h4",
+		"indexedAt": 1796622703957
+	},
+	"references": {
+		"main": [
+			"pub.techne.draft.commons.defs"
+		]
+	}
+}

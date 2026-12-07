@@ -1,0 +1,76 @@
+{
+	"authority": "did:plc:e2x3ihw2ntxt7pcgzmtu3abi",
+	"schema": {
+		"lexicon": 1,
+		"id": "com.livtet.feed.signal",
+		"description": "Record the caller's verdict on one recommendation card: `more` for a positive signal, `less` to stop being served that book, `hide` to never see it again. Authenticated with an atproto service JWT minted by the caller's own PDS (`aud` this AppView's `did:web`, `lxm` this NSID); the issuer is the only viewer whose signals the call can touch. Idempotent per item: a later signal replaces the earlier one, and `less`/`hide` remove the book from that reader's recommended feed.",
+		"defs": {
+			"main": {
+				"type": "procedure",
+				"input": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"item",
+							"signal"
+						],
+						"properties": {
+							"item": {
+								"type": "string",
+								"format": "at-uri",
+								"description": "The recommended card's edition, an at-uri in `community.lexicon.media.book.edition`."
+							},
+							"signal": {
+								"type": "string",
+								"description": "`more` feeds the recommender a positive signal; `less` and `hide` both exclude the edition from this reader's feed, and `hide` is the stronger of the two.",
+								"knownValues": [
+									"more",
+									"less",
+									"hide"
+								]
+							}
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"ok"
+						],
+						"properties": {
+							"ok": {
+								"type": "boolean",
+								"description": "The signal was stored. Always `true` on a 200; a recommender that could not be reached is reconciled by the hourly sync."
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "AuthRequired",
+						"description": "No service JWT, or one that does not verify."
+					},
+					{
+						"name": "InvalidRequest",
+						"description": "The body is not `{ item, signal }`, the item is not an edition at-uri, or the signal is not one of the three."
+					},
+					{
+						"name": "ServiceUnavailable",
+						"description": "The feed store could not be reached."
+					}
+				]
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreidw2olq7wsrkuklje6ztpcdgv76fadxac2s66kxtzzbmz4y2vzrfa",
+		"indexedAt": 1796622703957
+	},
+	"references": {
+		"main": []
+	}
+}

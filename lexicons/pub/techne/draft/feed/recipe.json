@@ -1,0 +1,139 @@
+{
+	"authority": "did:plc:cbtfheqpi4g6vlrha4tpoh53",
+	"schema": {
+		"lexicon": 1,
+		"id": "pub.techne.draft.feed.recipe",
+		"description": "A feed recipe: a declarative, shareable manifest of weighted signals over the viewer's own claims and the public commons. A CONTENT record — it names no subject and confers NO status and NO access, ever. The record's at-uri IS the manifest's client-side id (assigned at save), so the body carries no id field. Provenance: RepoOwner (the author's own manifest). Default placement: PUBLIC (the author's repo) — publishing is the 'run your own version' promise; evidence only ever materializes at evaluation time, scoped to the evaluating viewer's own claims. `forkedFrom` carries fork provenance for a variant.",
+		"defs": {
+			"main": {
+				"type": "record",
+				"key": "tid",
+				"record": {
+					"type": "object",
+					"required": [
+						"name",
+						"promise",
+						"signals",
+						"combinator",
+						"version",
+						"createdAt"
+					],
+					"properties": {
+						"name": {
+							"type": "string",
+							"description": "The recipe's display name (e.g. 'Your orbit').",
+							"maxLength": 640,
+							"maxGraphemes": 64
+						},
+						"kinds": {
+							"type": "array",
+							"description": "OPTIONAL — the record collection NSIDs this mixed-kind recipe ranks over (an OPEN set, e.g. 'community.lexicon.calendar.event', 'pub.techne.draft.market.ask'). Absent ⇒ ALL kinds (the pre-union default; every existing recipe stays events-and-everything). Enforced INSIDE the evaluator so the manifest ⇔ the ranked behaviour; a per-surface viewer kind filter narrows further AFTER ranking (ranking never gates on kind).",
+							"items": {
+								"type": "string",
+								"maxLength": 256
+							}
+						},
+						"seeds": {
+							"type": "array",
+							"description": "OPTIONAL — the SEED SET: collectives the viewer's graph distance starts from, at a declared distance, alongside the viewer at 0. How a commons (and community stewards) enter a newcomer's otherwise-empty graph WITHOUT a subscription record and without a hidden per-account toggle: the seed list is DATA in the recipe, so it is forkable, publishable and disagreeable-with. Seeds are COLLECTIVES (a collective is already a DID and a graph node; its public membership roster is how stewards arrive). Enforced INSIDE the evaluator so the manifest ⇔ the ranked behaviour. Absent ⇒ no seeds.",
+							"items": {
+								"type": "ref",
+								"ref": "pub.techne.draft.feed.recipe#seed"
+							}
+						},
+						"promise": {
+							"type": "string",
+							"description": "A one-line, plain-language statement of what this recipe ranks by.",
+							"maxLength": 1280,
+							"maxGraphemes": 128
+						},
+						"signals": {
+							"type": "array",
+							"description": "The weighted signals. MAY be empty — the identity recipe (no signals) renders the raw candidate list chronologically. A signal id the evaluator does not know is legal: it simply under-ranks (never a rejection).",
+							"items": {
+								"type": "ref",
+								"ref": "pub.techne.draft.feed.recipe#signalWeight"
+							}
+						},
+						"version": {
+							"type": "integer",
+							"description": "The manifest version, bumped on each edit to the same record.",
+							"minimum": 1
+						},
+						"createdAt": {
+							"type": "string",
+							"format": "datetime"
+						},
+						"combinator": {
+							"type": "string",
+							"description": "How the signal contributions combine. Closed set; v1 has one member ('weighted-sum').",
+							"knownValues": [
+								"weighted-sum"
+							]
+						},
+						"forkedFrom": {
+							"type": "ref",
+							"description": "The parent recipe record this variant was forked from (fork provenance).",
+							"ref": "com.atproto.repo.strongRef"
+						}
+					}
+				}
+			},
+			"seed": {
+				"type": "object",
+				"description": "One seed: a collective and the graph distance the viewer's Dijkstra starts it at. The distance is on the recipe kit's weighted-graph scale (packages/ui/src/rank: an accepted intro ≈ 0.25, entering a collective costs 1–8 by its size), and the closeness tiers it maps to are the calibrated band cut-points (< 7.59 close · < 12.27 orbit · < 15.18 further · else beyond); '0' puts the seed's own events in the closest tier. A distance PROPAGATES to the collective's members and their events, which a per-seed coefficient cannot — recalibrating the kit re-tiers every published seed, so the cut-points are versioned with it. `distance` is a decimal STRING for the same float-free DAG-CBOR reason as a signal weight.",
+				"required": [
+					"scene",
+					"distance"
+				],
+				"properties": {
+					"scene": {
+						"type": "string",
+						"format": "did",
+						"description": "The seeded DID under its name before 2026-10-09, when it became `collective`. Still required (a draft never drops a required field), so writers set it to the same DID as `collective`; readers take `collective` when it is set and fall back to this."
+					},
+					"distance": {
+						"type": "string",
+						"description": "The starting distance as a decimal string (e.g. '0', '8.5'). Parsed as a finite non-negative number by the evaluator; a malformed value seeds nothing."
+					},
+					"collective": {
+						"type": "string",
+						"format": "did",
+						"description": "The seeded DID — a collective, today (the evaluator seeds any graph node; the design seeds collectives because graph-distance roots events at the curating collective and a collective's public roster is how stewards arrive). Readers take this when it is set, else `scene`. Seeds written before 2026-10-09 carry only `scene`."
+					}
+				}
+			},
+			"signalWeight": {
+				"type": "object",
+				"description": "One signal's contribution to the weighted sum. The evaluator NORMALIZES the weights, so only their ratios matter — the absolute scale is free. `weight` is a decimal STRING (not a JSON number): DAG-CBOR is float-free (see regenos-lexicons dag_cbor), so a fractional weight rides as a string exactly like a geo lat/lng, keeping the CID byte-exact.",
+				"required": [
+					"id",
+					"weight"
+				],
+				"properties": {
+					"id": {
+						"type": "string",
+						"description": "The signal registry id (kebab-case, e.g. 'collective-history', 'connection-pull'). 'scene-history' is the old id of 'collective-history' and still names it.",
+						"maxLength": 128
+					},
+					"weight": {
+						"type": "string",
+						"description": "The signal's relative weight as a decimal string (e.g. '0.35'). Parsed as a finite number by the evaluator; the absolute scale is free (weights are normalized)."
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreiax7zyyrrs5zdivu5omi6umuyqtbvxcxs25njowk3xr74e3xxkn5y",
+		"indexedAt": 1796622703957
+	},
+	"references": {
+		"main": [
+			"com.atproto.repo.strongRef"
+		],
+		"seed": [],
+		"signalWeight": []
+	}
+}

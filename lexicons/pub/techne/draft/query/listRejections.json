@@ -1,0 +1,128 @@
+{
+	"authority": "did:plc:cbtfheqpi4g6vlrha4tpoh53",
+	"schema": {
+		"lexicon": 1,
+		"id": "pub.techne.draft.query.listRejections",
+		"defs": {
+			"main": {
+				"type": "query",
+				"description": "The public records this AppView refused when it indexed them, by the shared check (lexicons/check) or its own lexicon validation: they are not stored and no read answers them. Each is a public fact about a public record: which version, the check's reason, and when this AppView first saw that version refused. A record fixed by a later version, or deleted, drops out. Open to anyone. A record whose author's account is not active, or that a trusted takedown names, is not listed. Oldest first-seen first, so a reader pages forward with `cursor` or resumes with `since`. Draft tier.",
+				"parameters": {
+					"type": "params",
+					"properties": {
+						"limit": {
+							"type": "integer",
+							"default": 50,
+							"minimum": 1,
+							"maximum": 100
+						},
+						"since": {
+							"type": "string",
+							"format": "datetime",
+							"description": "Only versions first seen refused at or after this time."
+						},
+						"author": {
+							"type": "string",
+							"format": "did",
+							"description": "Only this repo's records."
+						},
+						"cursor": {
+							"type": "string"
+						},
+						"collection": {
+							"type": "string",
+							"format": "nsid",
+							"description": "Only this collection's records."
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"rejections"
+						],
+						"properties": {
+							"cursor": {
+								"type": "string",
+								"description": "Present when the page is full: pass it back for the next page."
+							},
+							"rejections": {
+								"type": "array",
+								"items": {
+									"type": "ref",
+									"ref": "#rejection"
+								}
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "InvalidRequest",
+						"description": "HTTP 400. `limit` outside 1..100, `author` not a DID, `since` not a datetime, or a malformed `cursor`."
+					}
+				]
+			},
+			"rejection": {
+				"type": "object",
+				"required": [
+					"uri",
+					"cid",
+					"author",
+					"collection",
+					"reason",
+					"message",
+					"firstSeenAt"
+				],
+				"properties": {
+					"cid": {
+						"type": "string",
+						"format": "cid",
+						"description": "The version refused (its CID verified against the signed bytes)."
+					},
+					"uri": {
+						"type": "string",
+						"format": "at-uri"
+					},
+					"author": {
+						"type": "string",
+						"format": "did"
+					},
+					"reason": {
+						"type": "string",
+						"description": "`invalid`: the body does not satisfy its lexicon. `placement`: the record has no public home (its collection is private-only, or a credential that is not its issuer's own unsigned one). `budget`: a record of a runtime (community or requested) type skipped because its author, or the type, had used the day's indexing budget; a later version may be indexed on another day.",
+						"knownValues": [
+							"invalid",
+							"placement",
+							"budget"
+						]
+					},
+					"message": {
+						"type": "string",
+						"description": "The refusal's own words, for people; not a stable value."
+					},
+					"collection": {
+						"type": "string",
+						"format": "nsid"
+					},
+					"firstSeenAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "When this AppView first saw this version refused."
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreid3gushnj4dyme63y5kxqhpkggpey2h5yx3rehbmlelebaj57o73a",
+		"indexedAt": 1796622703957
+	},
+	"references": {
+		"main": [],
+		"rejection": []
+	}
+}

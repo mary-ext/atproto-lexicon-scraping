@@ -1,0 +1,194 @@
+{
+	"authority": "did:plc:nstib2qjcu3tyun7cxz4dxcm",
+	"schema": {
+		"lexicon": 1,
+		"id": "app.studynext.cards",
+		"defs": {
+			"main": {
+				"type": "record",
+				"description": "A single flashcard (front/back) with spaced-repetition scheduling state. rkey is the client's card id (see the `id` property below), written via putRecord — this makes a retried push idempotent (a network-timeout retry overwrites the same rkey instead of creating a duplicate) rather than requiring the client to track which pushes already succeeded. Note: unlike most other app.studynext.* records this property is named `id`, not `localId`.",
+				"key": "any",
+				"record": {
+					"type": "object",
+					"required": [
+						"id",
+						"deckId",
+						"front",
+						"back",
+						"tags",
+						"state",
+						"interval",
+						"easeFactor",
+						"repetitions",
+						"stepIndex",
+						"dueDate"
+					],
+					"properties": {
+						"id": {
+							"type": "string",
+							"description": "Matches local FlashCard.id and equals this record's own rkey (see the record-level description above).",
+							"maxLength": 300
+						},
+						"back": {
+							"type": "string",
+							"maxLength": 15000
+						},
+						"flag": {
+							"type": "integer",
+							"description": "Anki cards.flags low 3 bits (0=none, 1-7 colors). Old clients ignore this field.",
+							"minimum": 0,
+							"maximum": 7
+						},
+						"tags": {
+							"type": "array",
+							"items": {
+								"type": "string",
+								"maxLength": 150
+							},
+							"maxLength": 20
+						},
+						"front": {
+							"type": "string",
+							"maxLength": 15000
+						},
+						"media": {
+							"type": "array",
+							"description": "Attached media manifest. File bytes live in PDS blobs; front/back reference them by name (<img src>/[sound:]). Old clients ignore this field.",
+							"items": {
+								"type": "ref",
+								"ref": "#mediaEntry"
+							}
+						},
+						"state": {
+							"type": "string",
+							"knownValues": [
+								"new",
+								"learning",
+								"review",
+								"relearning"
+							]
+						},
+						"deckId": {
+							"type": "string",
+							"maxLength": 512
+						},
+						"lapses": {
+							"type": "integer",
+							"description": "Review failure count. Old clients ignore this field.",
+							"minimum": 0
+						},
+						"dueDate": {
+							"type": "string",
+							"description": "Calendar date in YYYY-MM-DD format; not a timestamp."
+						},
+						"pdsRkey": {
+							"type": "string",
+							"format": "tid",
+							"description": "Canonical migrated TID rkey. It points to a create-only copy while the legacy source record remains readable."
+						},
+						"interval": {
+							"type": "string",
+							"description": "Spaced-repetition interval in days, stringified — AT Protocol's data model has no float type."
+						},
+						"syncedAt": {
+							"type": "string",
+							"format": "datetime",
+							"description": "ISO timestamp of the last successful push. Used by the pushing client for its own last-write-wins pull-merge decisions."
+						},
+						"createdAt": {
+							"type": "string",
+							"format": "datetime"
+						},
+						"lastGrade": {
+							"type": "string",
+							"description": "Most recent grading result (drives the problem-number chip color in 'problem-by-problem' plans). Absent for ungraded cards; old clients ignore this field. Also duplicated in app.studynext.cardMetadata so an old client's whole-record rewrite cannot erase it.",
+							"knownValues": [
+								"again",
+								"hard",
+								"good",
+								"easy"
+							]
+						},
+						"stability": {
+							"type": "string",
+							"description": "FSRS stability in days, stringified — AT Protocol's data model has no float type. Old clients ignore this field."
+						},
+						"stepIndex": {
+							"type": "integer",
+							"minimum": 0
+						},
+						"suspended": {
+							"type": "boolean",
+							"description": "Anki queue=-1 (suspended). Excluded from the study queue. Old clients ignore this field."
+						},
+						"difficulty": {
+							"type": "string",
+							"description": "FSRS difficulty 1-10, stringified — AT Protocol's data model has no float type. Old clients ignore this field."
+						},
+						"easeFactor": {
+							"type": "string",
+							"description": "Spaced-repetition ease factor, stringified — AT Protocol's data model has no float type."
+						},
+						"repetitions": {
+							"type": "integer",
+							"minimum": 0
+						},
+						"problemRounds": {
+							"type": "integer",
+							"description": "For cards owned by a 'problem-by-problem' plan: how many times this item was graded good or better while in review state (round progress toward the plan's targetRounds). Absent for standard cards; old clients ignore this field.",
+							"minimum": 0
+						},
+						"lastReviewDate": {
+							"type": "string",
+							"description": "Calendar date in YYYY-MM-DD format; not a timestamp."
+						},
+						"firstReviewDate": {
+							"type": "string",
+							"description": "Calendar date in YYYY-MM-DD format; not a timestamp."
+						}
+					}
+				}
+			},
+			"mediaEntry": {
+				"type": "object",
+				"required": [
+					"name",
+					"mimeType",
+					"size",
+					"blob"
+				],
+				"properties": {
+					"blob": {
+						"type": "blob",
+						"accept": [
+							"image/*",
+							"audio/*"
+						],
+						"maxSize": 26214400
+					},
+					"name": {
+						"type": "string",
+						"maxLength": 200
+					},
+					"size": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"mimeType": {
+						"type": "string",
+						"maxLength": 100
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreibknjqiic2m6d6otfygnufsv3mqoquanhsmznel6hrdaazkwp4w2q",
+		"indexedAt": 1796622703957
+	},
+	"references": {
+		"main": [],
+		"mediaEntry": []
+	}
+}

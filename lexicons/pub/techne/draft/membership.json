@@ -1,0 +1,62 @@
+{
+	"authority": "did:plc:cbtfheqpi4g6vlrha4tpoh53",
+	"schema": {
+		"lexicon": 1,
+		"id": "pub.techne.draft.membership",
+		"description": "A statement by a collective that someone holds a role in it. It is a collective-authored membership claim: `subject` holds `role` in the authoring collective. The role index LIVES HERE (roles are data, never an access-layer field). Authored ONLY by the collective (authority) — provenance rule AuthoredByAuthority; a subject may hold MULTIPLE membership claims per collective (no uniqueness; `atLeast` = ∃ claim ≥ n). Placement: PUBLIC by default; may be placed in the collective's space when the collective's membership is itself private (in-space claims surface only to viewers who can read that space). A pending collective INVITE is this claim with an opaque placeholderId subject — it grants nothing until bind. End a membership with validUntil; delete only to erase a mistake: a deleted claim leaves no end, so the records it backed by role (a check-in) go back to pending.",
+		"defs": {
+			"main": {
+				"type": "record",
+				"key": "any",
+				"record": {
+					"type": "object",
+					"required": [
+						"subject",
+						"role",
+						"createdAt"
+					],
+					"properties": {
+						"role": {
+							"type": "integer",
+							"description": "The role index (open registry; today 10=member, 20=builder, 30=facilitator, 40=steward). Policies interpret `atLeast: n` as ∃ a claim with role ≥ n.",
+							"minimum": 0,
+							"maximum": 32767
+						},
+						"addedBy": {
+							"type": "string",
+							"format": "did",
+							"description": "The member on whose initiative the authority authored this claim. Attribution DATA carried in the claim body, read by NO policy predicate (the boundedness invariant is untouched: nothing evaluates access from this field). Who sets it: whoever writes the claim with the authority's pen. A writer holding only the write leg of a circle's member space (role 20-29, who may write adds and their own claim, nothing else) must name themselves or nobody on an add, and a re-put of their own claim keeps the stored value. A writer holding manage may put any DID here (the platform checks only that it is a DID); `proposeInvite` (`xrpc/invite.rs`) stamps the caller who passed `manage` and carries it forward from the pending claim at bind. A circle founder's own claim names themself (\"Started by\"); a collective made with identity.createCollective writes its founder's claim without addedBy. Meant for in-space (permissioned) rosters only; a firehose membership claim's `addedBy` would publish \"who recruited whom\" as a new world-readable social edge with no surface asking anyone's consent for that, so no PUBLIC-collective writer stamps it. CAVEAT: deriving meaning from this field's ABSENCE would be fragile (any legacy or imported claim satisfies \"absent addedBy\" without having founded anything), so a reader must not lean on absence; the intended fix, the day one is needed, is a positive `founder` marker."
+						},
+						"subject": {
+							"type": "string",
+							"description": "The member: a DID, or an OPAQUE placeholderId for a pending (pre-bind) invite. What a placeholder maps to (email, phone, handle) is AppView operational state, never in this record.",
+							"maxLength": 256
+						},
+						"createdAt": {
+							"type": "string",
+							"format": "datetime"
+						},
+						"validFrom": {
+							"type": "string",
+							"format": "datetime",
+							"description": "Optional validity start; honored at policy evaluation."
+						},
+						"validUntil": {
+							"type": "string",
+							"format": "datetime",
+							"description": "Optional expiry; an expired claim grants nothing at policy evaluation. Our remove and leave set it to now: the membership ends, and what the member wrote while it held still counts."
+						}
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreibt332jmrjenskkmv4sqkhrafw3tkmpzwti3fyevy35orwabvldpu",
+		"indexedAt": 1796622703957
+	},
+	"references": {
+		"main": []
+	}
+}

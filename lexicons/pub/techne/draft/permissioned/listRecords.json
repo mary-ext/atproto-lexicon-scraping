@@ -1,0 +1,121 @@
+{
+	"authority": "did:plc:cbtfheqpi4g6vlrha4tpoh53",
+	"schema": {
+		"lexicon": 1,
+		"id": "pub.techne.draft.permissioned.listRecords",
+		"description": "List one repo's current permissioned records in one collection that the caller may read, in ascending record key order (there is no reverse): the caller's own records, and those counting in a space whose read policy admits the caller now (for a source space: the owner and every DID a `share` the owner placed there names; see getGrants), not taken down. A record the caller may not read is left out, exactly like one that does not exist, so a repo with nothing the caller may read returns an empty page and an unshared space is not revealed. Deleted records are not listed (their tombstones are in listChanges). Use it to learn what a repo holds now without replaying its receipts; use listChanges to follow what changes. A caller reading another owner's records should pass space, the space it reads them in: at atproto's permissioned data (proposal 0016) a permissioned listing is per space, under that space's credential, and a record's address there names its space, so a listing across spaces has no counterpart to move to. The caller authenticates with its own credential: a session from any sign-in lane (OAuth included), or an atproto service-auth JWT (iss = the caller, aud = the AppView's service DID, lxm = this method). Read access is use access. When the call's token carries space scopes from Techne's ePDS, only records in spaces the scopes cover are returned. Draft tier.",
+		"defs": {
+			"main": {
+				"type": "query",
+				"parameters": {
+					"type": "params",
+					"required": [
+						"repo",
+						"collection"
+					],
+					"properties": {
+						"repo": {
+							"type": "string",
+							"format": "did",
+							"description": "The owner whose records to list."
+						},
+						"limit": {
+							"type": "integer",
+							"default": 100,
+							"minimum": 1,
+							"maximum": 1000
+						},
+						"space": {
+							"type": "string",
+							"format": "at-uri",
+							"description": "Only the records counting in this space (a source space is named as a write names it). Omitted: every record the caller may read, in whatever space, and the caller's own in none."
+						},
+						"cursor": {
+							"type": "string",
+							"description": "The cursor of the previous page, opaque: pass it back as it came. Omitted means from the start."
+						},
+						"collection": {
+							"type": "string",
+							"format": "nsid"
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"records"
+						],
+						"properties": {
+							"cursor": {
+								"type": "string",
+								"description": "Opaque: pass it back as cursor for the next page. Absent on the last page. A page carries at most limit records, and stops early (it always has at least one) before the record that would take its bodies past 4 MiB; page on with the cursor until it is absent."
+							},
+							"records": {
+								"type": "array",
+								"description": "In ascending record key order.",
+								"items": {
+									"type": "ref",
+									"ref": "#record"
+								}
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "InvalidRequest",
+						"description": "HTTP 400. Malformed parameters."
+					},
+					{
+						"name": "AuthenticationRequired",
+						"description": "HTTP 401. No credential, or one that fails verification (for a service-auth JWT: wrong aud or lxm, expired, replayed, or an issuer whose key does not resolve right now; retry later in that case)."
+					}
+				]
+			},
+			"record": {
+				"type": "object",
+				"description": "One current record, as getRecord answers it, and the space it counts in.",
+				"required": [
+					"uri",
+					"cid",
+					"rev",
+					"value"
+				],
+				"properties": {
+					"cid": {
+						"type": "string",
+						"format": "cid"
+					},
+					"rev": {
+						"type": "string",
+						"format": "tid",
+						"description": "The repo revision of the version now current."
+					},
+					"uri": {
+						"type": "string",
+						"format": "at-uri"
+					},
+					"space": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "The space the record counts in now. Absent when it counts in none (only its owner reads it)."
+					},
+					"value": {
+						"type": "unknown"
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreigvmw3ubji7xo7v4rreum2f3lbnaw4cpxiqjaa5tofyzvcexcvpn4",
+		"indexedAt": 1796622703957
+	},
+	"references": {
+		"main": [],
+		"record": []
+	}
+}

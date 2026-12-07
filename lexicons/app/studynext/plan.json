@@ -1,0 +1,347 @@
+{
+	"authority": "did:plc:nstib2qjcu3tyun7cxz4dxcm",
+	"schema": {
+		"lexicon": 1,
+		"id": "app.studynext.plan",
+		"defs": {
+			"main": {
+				"type": "record",
+				"description": "A study plan with goals, scheduling, and progress tracking. rkey is the client's localId (see the `localId` property below), written via putRecord — this makes a retried push idempotent (a network-timeout retry overwrites the same rkey instead of creating a duplicate) rather than requiring the client to track which pushes already succeeded.",
+				"key": "any",
+				"record": {
+					"type": "object",
+					"required": [
+						"localId",
+						"title",
+						"short",
+						"unit",
+						"totalUnits",
+						"doneUnits",
+						"createdAt",
+						"targetRounds",
+						"currentRound",
+						"dailyQuota",
+						"expectedMinPerUnit",
+						"difficulty",
+						"studyDays",
+						"status",
+						"accent",
+						"updatedAt"
+					],
+					"properties": {
+						"isbn": {
+							"type": "string",
+							"description": "ISBN of the tracked book. The cover image itself is never stored here; it is resolved on-device from this ISBN.",
+							"maxLength": 20
+						},
+						"unit": {
+							"type": "string",
+							"description": "Unit name (e.g., '章', 'pages')",
+							"maxLength": 60
+						},
+						"short": {
+							"type": "string",
+							"description": "Short title or abbreviation",
+							"maxLength": 150
+						},
+						"title": {
+							"type": "string",
+							"description": "Plan title",
+							"maxLength": 600
+						},
+						"accent": {
+							"type": "string",
+							"description": "Accent color (hex code)",
+							"maxLength": 7
+						},
+						"status": {
+							"type": "string",
+							"description": "Current plan status",
+							"knownValues": [
+								"active",
+								"paused",
+								"completed"
+							]
+						},
+						"localId": {
+							"type": "string",
+							"description": "Matches local StudyPlan.id and equals this record's own rkey (see the record-level description above).",
+							"maxLength": 100
+						},
+						"pdsRkey": {
+							"type": "string",
+							"format": "tid",
+							"description": "Canonical migrated TID rkey. It points to a create-only copy while the legacy source record remains readable."
+						},
+						"deadline": {
+							"type": "string",
+							"description": "Target completion date (YYYY-MM-DD)"
+						},
+						"itemSpec": {
+							"type": "ref",
+							"description": "Problem specification for a 'problem-by-problem' plan (generation source of truth). Absent for standard plans.",
+							"ref": "#itemSpec"
+						},
+						"createdAt": {
+							"type": "string",
+							"description": "Plan creation date (YYYY-MM-DD)"
+						},
+						"doneUnits": {
+							"type": "integer",
+							"description": "Units already completed",
+							"minimum": 0
+						},
+						"sortOrder": {
+							"type": "integer"
+						},
+						"startUnit": {
+							"type": "integer",
+							"description": "Starting unit number; zero is allowed for a not-yet-started plan",
+							"minimum": 0
+						},
+						"studyDays": {
+							"type": "array",
+							"description": "Days of week to study (0=Sunday, 6=Saturday)",
+							"items": {
+								"type": "integer",
+								"minimum": 0,
+								"maximum": 6
+							},
+							"maxLength": 7
+						},
+						"subjectId": {
+							"type": "string",
+							"description": "Associated subject ID if any",
+							"maxLength": 100
+						},
+						"thumbnail": {
+							"type": "blob",
+							"accept": [
+								"image/*"
+							],
+							"maxSize": 1000000
+						},
+						"updatedAt": {
+							"type": "string",
+							"format": "datetime",
+							"description": "Last update timestamp"
+						},
+						"ankiDeckId": {
+							"type": "string",
+							"description": "Dedicated flashcard deck id for a 'problem-by-problem' plan. Absent for standard plans; legacy clients drop it on rewrite and current clients restore it from the local copy.",
+							"maxLength": 100
+						},
+						"dailyQuota": {
+							"type": "integer",
+							"description": "Daily study quota (units per day)",
+							"minimum": 1
+						},
+						"difficulty": {
+							"type": "string",
+							"description": "Difficulty level",
+							"knownValues": [
+								"easy",
+								"normal",
+								"hard"
+							]
+						},
+						"materialId": {
+							"type": "string",
+							"description": "Associated material ID if any",
+							"maxLength": 100
+						},
+						"recordOnly": {
+							"type": "boolean",
+							"description": "Whether this plan is a pure logging material without generated tasks"
+						},
+						"totalUnits": {
+							"type": "integer",
+							"description": "Total number of units to complete",
+							"minimum": 1
+						},
+						"isbnRemoved": {
+							"type": "boolean"
+						},
+						"reviewCount": {
+							"type": "integer",
+							"minimum": 1,
+							"maximum": 5
+						},
+						"subjectName": {
+							"type": "string",
+							"description": "Subject name snapshot",
+							"maxLength": 300
+						},
+						"currentRound": {
+							"type": "integer",
+							"description": "Current round number",
+							"minimum": 1
+						},
+						"targetRounds": {
+							"type": "integer",
+							"description": "Target number of review rounds",
+							"minimum": 1
+						},
+						"baselineRanges": {
+							"type": "array",
+							"items": {
+								"type": "ref",
+								"ref": "#baselineRange"
+							},
+							"maxLength": 1000
+						},
+						"dynamicDeadline": {
+							"type": "string",
+							"description": "Auto-calculated deadline date (YYYY-MM-DD), based on pace"
+						},
+						"studyDayWeights": {
+							"type": "array",
+							"items": {
+								"type": "integer",
+								"minimum": 0
+							},
+							"minLength": 7,
+							"maxLength": 7
+						},
+						"subjectIdRemoved": {
+							"type": "boolean",
+							"description": "科目の明示的な解除印。フィールド欠落の旧版レコードと区別する。"
+						},
+						"baselineDoneUnits": {
+							"type": "integer",
+							"minimum": 0
+						},
+						"studyIntervalDays": {
+							"type": "integer",
+							"minimum": 1
+						},
+						"expectedMinPerUnit": {
+							"type": "integer",
+							"description": "Expected minutes required per unit"
+						},
+						"expectedSecPerUnit": {
+							"type": "integer",
+							"description": "Expected seconds per unit; optional for legacy records. expectedMinPerUnit remains the rounded minutes projection (minimum 1).",
+							"minimum": 1
+						},
+						"reviewIntervalDays": {
+							"type": "integer",
+							"minimum": 1
+						},
+						"generateReviewTasks": {
+							"type": "boolean",
+							"description": "Whether review tasks are auto-generated for this plan (default: true). Only written when explicitly false."
+						},
+						"maxDailyReviewUnits": {
+							"type": "integer",
+							"minimum": 1
+						},
+						"reviewLoadBalancing": {
+							"type": "boolean",
+							"description": "Use review-aware daily study allocation. Absent for legacy plans."
+						},
+						"problemTaskSkipDates": {
+							"type": "array",
+							"description": "Dates (YYYY-MM-DD) on which the synthesized daily task of a 'problem-by-problem' plan was skipped. Absent for standard plans; legacy clients drop it on rewrite and current clients restore it from the local copy.",
+							"items": {
+								"type": "string"
+							},
+							"maxLength": 400
+						},
+						"maxDailyReviewUnitsRemoved": {
+							"type": "boolean",
+							"description": "復習上限を明示的に解除した印。旧版端末のフィールド省略と区別する。"
+						}
+					}
+				}
+			},
+			"itemSpec": {
+				"type": "object",
+				"description": "Problem specification of a 'problem-by-problem' plan: unit label plus chapter segments.",
+				"required": [
+					"unit",
+					"segments"
+				],
+				"properties": {
+					"unit": {
+						"type": "string",
+						"description": "Item unit label, e.g. '問' or 'ページ'",
+						"maxLength": 60
+					},
+					"segments": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#itemSegment"
+						},
+						"minLength": 1,
+						"maxLength": 200
+					}
+				}
+			},
+			"itemSegment": {
+				"type": "object",
+				"description": "One chapter segment of a 'problem-by-problem' plan's item spec. Item identity is the (segment, number) pair, so numbering may restart per segment.",
+				"required": [
+					"label",
+					"start",
+					"end"
+				],
+				"properties": {
+					"end": {
+						"type": "integer",
+						"description": "Last item number in this segment (inclusive)",
+						"minimum": 0
+					},
+					"label": {
+						"type": "string",
+						"description": "Segment label, e.g. a chapter name. May be empty.",
+						"maxLength": 300
+					},
+					"start": {
+						"type": "integer",
+						"description": "First item number in this segment",
+						"minimum": 0
+					},
+					"excluded": {
+						"type": "array",
+						"description": "Item numbers excluded from generation",
+						"items": {
+							"type": "integer",
+							"minimum": 0
+						},
+						"maxLength": 100000
+					}
+				}
+			},
+			"baselineRange": {
+				"type": "object",
+				"required": [
+					"from",
+					"to"
+				],
+				"properties": {
+					"to": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"from": {
+						"type": "integer",
+						"minimum": 0
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreihcfza2s7wkb46n3hxnfg6mucvdl5cxwfuqecaskvhwgdxex4w7fi",
+		"indexedAt": 1796622703957
+	},
+	"references": {
+		"main": [],
+		"itemSpec": [],
+		"itemSegment": [],
+		"baselineRange": []
+	}
+}

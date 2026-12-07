@@ -1,0 +1,93 @@
+{
+	"authority": "did:plc:cbtfheqpi4g6vlrha4tpoh53",
+	"schema": {
+		"lexicon": 1,
+		"id": "pub.techne.draft.identity.accountsForPhones",
+		"defs": {
+			"main": {
+				"type": "procedure",
+				"description": "Which of these phone numbers belong to an account, and whose: for each asked E.164 number held by an account, `{phone, did}`; a number no account holds is absent. A client asks it of the numbers its person already has (their phone contacts, a contact's number) to show who is already here; faces are read separately, as public profiles. At most 200 numbers a call, and 10 lookups a minute per caller: each call spends one, as does each pub.techne.draft.contact bind a putRecord or putRecords call has refused as IdentityConflict. A POST so the numbers stay out of URLs and logs.",
+				"input": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"phones"
+						],
+						"properties": {
+							"phones": {
+								"type": "array",
+								"description": "E.164 numbers (+, then 7 to 15 digits).",
+								"items": {
+									"type": "string",
+									"maxLength": 16
+								},
+								"maxLength": 200
+							}
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"accounts"
+						],
+						"properties": {
+							"accounts": {
+								"type": "array",
+								"items": {
+									"type": "ref",
+									"ref": "#account"
+								}
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "InvalidRequest",
+						"description": "HTTP 400: more than 200 numbers, or one that is not E.164; 415: not application/json; 422: not the input's shape."
+					},
+					{
+						"name": "AuthenticationRequired",
+						"description": "HTTP 401: no signed-in caller."
+					},
+					{
+						"name": "RateLimitExceeded",
+						"description": "HTTP 429: more than 10 lookups in a minute by this caller (calls, and contact binds refused as IdentityConflict). Retry later."
+					}
+				]
+			},
+			"account": {
+				"type": "object",
+				"required": [
+					"phone",
+					"did"
+				],
+				"properties": {
+					"did": {
+						"type": "string",
+						"format": "did",
+						"description": "The account that holds it."
+					},
+					"phone": {
+						"type": "string",
+						"description": "The number as asked.",
+						"maxLength": 16
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreig62atkevkpu7fxatwjhpyit444uhiairucepnr7voaqaymkfmvlm",
+		"indexedAt": 1796622703957
+	},
+	"references": {
+		"main": [],
+		"account": []
+	}
+}

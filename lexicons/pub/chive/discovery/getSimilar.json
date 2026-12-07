@@ -1,0 +1,251 @@
+{
+	"authority": "did:plc:egjghlwgts2hlcer2txilxeh",
+	"schema": {
+		"lexicon": 1,
+		"id": "pub.chive.discovery.getSimilar",
+		"revision": 1,
+		"defs": {
+			"main": {
+				"type": "query",
+				"description": "Get related papers for an eprint based on citation patterns, semantic similarity, and topic overlap. Supports graph-based analysis including co-citation and bibliographic coupling.",
+				"parameters": {
+					"type": "params",
+					"required": [
+						"uri"
+					],
+					"properties": {
+						"uri": {
+							"type": "string",
+							"format": "at-uri",
+							"description": "AT-URI of the eprint"
+						},
+						"limit": {
+							"type": "integer",
+							"description": "Maximum number of similar papers",
+							"default": 5,
+							"minimum": 1,
+							"maximum": 20
+						},
+						"includeTypes": {
+							"type": "array",
+							"description": "Types of relationships to include. 'co-citation' and 'bibliographic-coupling' use graph analysis. 'collaborative' uses collaborative filtering.",
+							"items": {
+								"type": "string",
+								"knownValues": [
+									"semantic",
+									"citation",
+									"topic",
+									"author",
+									"co-citation",
+									"bibliographic-coupling",
+									"collaborative"
+								]
+							}
+						},
+						"weightSemantic": {
+							"type": "integer",
+							"description": "Weight for semantic similarity signal (0-100)",
+							"minimum": 0,
+							"maximum": 100
+						},
+						"weightCoCitation": {
+							"type": "integer",
+							"description": "Weight for co-citation signal (0-100)",
+							"minimum": 0,
+							"maximum": 100
+						},
+						"weightAuthorNetwork": {
+							"type": "integer",
+							"description": "Weight for author network signal (0-100)",
+							"minimum": 0,
+							"maximum": 100
+						},
+						"weightCollaborative": {
+							"type": "integer",
+							"description": "Weight for collaborative filtering signal (0-100)",
+							"minimum": 0,
+							"maximum": 100
+						},
+						"weightConceptOverlap": {
+							"type": "integer",
+							"description": "Weight for concept overlap signal (0-100)",
+							"minimum": 0,
+							"maximum": 100
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"eprint",
+							"related"
+						],
+						"properties": {
+							"eprint": {
+								"type": "ref",
+								"ref": "#eprintRef"
+							},
+							"related": {
+								"type": "array",
+								"items": {
+									"type": "ref",
+									"ref": "#relatedEprint"
+								}
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "NotFound"
+					},
+					{
+						"name": "ServiceUnavailable"
+					}
+				]
+			},
+			"author": {
+				"type": "object",
+				"required": [
+					"name"
+				],
+				"properties": {
+					"name": {
+						"type": "string"
+					}
+				}
+			},
+			"eprintRef": {
+				"type": "object",
+				"required": [
+					"uri",
+					"title"
+				],
+				"properties": {
+					"uri": {
+						"type": "string",
+						"format": "at-uri"
+					},
+					"title": {
+						"type": "string"
+					}
+				}
+			},
+			"relatedEprint": {
+				"type": "object",
+				"required": [
+					"uri",
+					"title",
+					"score",
+					"relationshipType",
+					"explanation"
+				],
+				"properties": {
+					"uri": {
+						"type": "string",
+						"format": "at-uri"
+					},
+					"score": {
+						"type": "integer",
+						"description": "Similarity score (scaled by 1000 for 0.0-1.0 range)",
+						"minimum": 0,
+						"maximum": 1000
+					},
+					"title": {
+						"type": "string"
+					},
+					"authors": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#author"
+						}
+					},
+					"abstract": {
+						"type": "array",
+						"description": "Rich abstract with text, formatting, and entity references",
+						"items": {
+							"type": "union",
+							"refs": [
+								"pub.chive.richtext.defs#textItem",
+								"pub.chive.richtext.defs#nodeRefItem",
+								"pub.chive.richtext.defs#wikidataRefItem",
+								"pub.chive.richtext.defs#fieldRefItem",
+								"pub.chive.richtext.defs#facetRefItem",
+								"pub.chive.richtext.defs#eprintRefItem",
+								"pub.chive.richtext.defs#annotationRefItem",
+								"pub.chive.richtext.defs#authorRefItem",
+								"pub.chive.richtext.defs#mentionItem",
+								"pub.chive.richtext.defs#linkItem",
+								"pub.chive.richtext.defs#tagItem",
+								"pub.chive.richtext.defs#latexItem",
+								"pub.chive.richtext.defs#codeBlockItem",
+								"pub.chive.richtext.defs#headingItem",
+								"pub.chive.richtext.defs#listItem",
+								"pub.chive.richtext.defs#blockquoteItem"
+							]
+						},
+						"maxLength": 500
+					},
+					"categories": {
+						"type": "array",
+						"items": {
+							"type": "string"
+						}
+					},
+					"explanation": {
+						"type": "string",
+						"description": "Human-readable explanation of the relationship"
+					},
+					"sharedCiters": {
+						"type": "integer",
+						"description": "Number of papers that cite both (for co-citation)",
+						"minimum": 0
+					},
+					"publicationDate": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"relationshipType": {
+						"type": "string",
+						"description": "Type of relationship to the source eprint",
+						"knownValues": [
+							"cites",
+							"cited-by",
+							"co-cited",
+							"semantically-similar",
+							"same-author",
+							"same-topic",
+							"bibliographic-coupling",
+							"collaborative-filtering"
+						]
+					},
+					"sharedReferences": {
+						"type": "integer",
+						"description": "Number of shared references (for bibliographic coupling)",
+						"minimum": 0
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreibdoox5k7jlhylcwvdtlzt7lrnrbk36uh6drqjh4k2c4idhxtxrz4",
+		"indexedAt": 1796622703957
+	},
+	"references": {
+		"main": [
+			"pub.chive.richtext.defs",
+			"pub.chive.richtext.facets"
+		],
+		"author": [],
+		"eprintRef": [],
+		"relatedEprint": [
+			"pub.chive.richtext.defs",
+			"pub.chive.richtext.facets"
+		]
+	}
+}

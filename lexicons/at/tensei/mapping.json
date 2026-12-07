@@ -1,0 +1,470 @@
+{
+	"authority": "did:plc:7fk7ea7vlnlpzgy225x66vro",
+	"schema": {
+		"lexicon": 1,
+		"id": "at.tensei.mapping",
+		"description": "A Tensei mapping, version 1 (spec §4): records of one source collection mapped into output fields the user authors. Built-in presets are starting points, never a contract: any field name is allowed, and a field is mandatory only when the user marks it `required`. The atproto data model has integers only, so a number in the record is an integer written as it is, or any other number in fixed point, the value times 10⁶ (spec §1.5): a bare integer where this lexicon declares it — a #mappingField's `confidence` and a #scale's `min` and `max` — and a #fixedPoint everywhere else. Where the lexicon language cannot state a rule the version-1 validator enforces, the property is left permissive here and the rule is named in its description.",
+		"defs": {
+			"main": {
+				"type": "record",
+				"description": "One source collection → user-shaped output (§4.1). Also defines the field, expression and presentation types that at.tensei.pipeline refers to.",
+				"key": "tid",
+				"record": {
+					"type": "object",
+					"required": [
+						"version",
+						"source",
+						"slots"
+					],
+					"properties": {
+						"slots": {
+							"type": "unknown",
+							"description": "The output fields: an object keyed by field names the user chooses, any non-empty name and not limited to a preset's, each value a #mappingField. The lexicon language has no map type, so the names and values are stated here rather than declared."
+						},
+						"guards": {
+							"type": "array",
+							"description": "§5 predicate leaves over source paths (§4.1); no all/any/not groups.",
+							"items": {
+								"type": "ref",
+								"ref": "#guard"
+							}
+						},
+						"origin": {
+							"type": "ref",
+							"description": "Present on an adopted copy: the exact version copied (§1.3). Attribution and update-check input; execution never reads it.",
+							"ref": "#origin"
+						},
+						"schema": {
+							"type": "ref",
+							"ref": "#schemaPin"
+						},
+						"source": {
+							"type": "string",
+							"format": "nsid",
+							"description": "The NSID of the collection this mapping reads, and the only place its field names appear."
+						},
+						"version": {
+							"type": "integer",
+							"description": "The document version. A document without one is the Phase-2 fixed-preset form, which is migrated explicitly to version 1 (§8.3) and never published as it is.",
+							"const": 1
+						},
+						"viewType": {
+							"type": "string",
+							"description": "The built-in preset this mapping started from, as attribution only. It never adds, limits or requires a field (§3.8).",
+							"enum": [
+								"review",
+								"bookmark"
+							]
+						},
+						"createdAt": {
+							"type": "string",
+							"description": "When the mapping was created: a datetime as §3.1 reads one, which accepts forms atproto's `datetime` format does not, so the format is not declared."
+						},
+						"presentation": {
+							"type": "ref",
+							"description": "For a standalone preview and to keep a migrated draft's choices; a pipeline's own presentation is authoritative after downstream edits (§3.8). Its entries must name fields in slots.",
+							"ref": "#presentation"
+						}
+					}
+				}
+			},
+			"guard": {
+				"type": "object",
+				"description": "A §5 leaf. `field` is a §4.2 source path. `value` is a scalar (a string, an integer, a #fixedPoint for any other number, or a boolean; never null or an object), or for in/notIn an array of scalars, and is absent for exists/notExists; the lexicon language has no type for a scalar of any kind, so `value` is not declared.",
+				"required": [
+					"field",
+					"op"
+				],
+				"properties": {
+					"op": {
+						"type": "ref",
+						"ref": "#predicateOp"
+					},
+					"field": {
+						"type": "string",
+						"minLength": 1
+					}
+				}
+			},
+			"scale": {
+				"type": "object",
+				"description": "A source's score scale (§3.4), each bound in fixed point, the value times 10⁶ (§1.5), as a bare integer: a scale of 1 to 10 is 1000000 to 10000000. Not stated by the lexicon, and enforced by the validator: min < max.",
+				"required": [
+					"min",
+					"max"
+				],
+				"properties": {
+					"max": {
+						"type": "integer",
+						"minimum": -999999999999999,
+						"maximum": 999999999999999
+					},
+					"min": {
+						"type": "integer",
+						"minimum": -999999999999999,
+						"maximum": 999999999999999
+					}
+				}
+			},
+			"origin": {
+				"type": "object",
+				"description": "The original record an independent copy was made from (§1.3, §8.3).",
+				"required": [
+					"uri",
+					"cid"
+				],
+				"properties": {
+					"cid": {
+						"type": "string",
+						"format": "cid",
+						"description": "The CID of the exact version copied. The `cid` format accepts any spelling of a CID; the validator accepts only the form atproto writes: version 1, in base32, over a SHA-256 digest."
+					},
+					"uri": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "The record copied. Not stated by the lexicon, and enforced by the validator: exactly at://<DID>/<collection NSID>/<record key>, with a DID rather than a handle for its authority."
+					}
+				}
+			},
+			"fieldType": {
+				"type": "object",
+				"description": "A declared output type (§3.1). `namespace` is required when `kind` is key and names the key namespace (§3.6).",
+				"required": [
+					"kind"
+				],
+				"properties": {
+					"kind": {
+						"type": "string",
+						"enum": [
+							"text",
+							"text[]",
+							"number",
+							"bool",
+							"datetime",
+							"uri",
+							"did",
+							"ref",
+							"media",
+							"score",
+							"key",
+							"json"
+						]
+					},
+					"namespace": {
+						"type": "ref",
+						"ref": "#keyNamespace"
+					}
+				}
+			},
+			"schemaPin": {
+				"type": "object",
+				"description": "The schema version the mapping was written against (§4.1, §11). Not stated by the lexicon, and enforced by the validator: `nsid` is the mapping's `source`; a published pin has `cid` and no `hash`, an inferred one `hash` and no `cid`.",
+				"required": [
+					"nsid",
+					"provenance"
+				],
+				"properties": {
+					"cid": {
+						"type": "string",
+						"format": "cid",
+						"description": "A published pin's version: the CID of the lexicon record. The `cid` format accepts any spelling of a CID; the validator accepts only the form atproto writes: version 1, in base32, over a SHA-256 digest."
+					},
+					"hash": {
+						"type": "string",
+						"description": "An inferred pin's version: `sha256:` and 64 lowercase hex digits, a form the lexicon language cannot state.",
+						"minLength": 1
+					},
+					"nsid": {
+						"type": "string",
+						"format": "nsid"
+					},
+					"provenance": {
+						"type": "string",
+						"enum": [
+							"published",
+							"inferred"
+						]
+					},
+					"resolvedAt": {
+						"type": "string",
+						"description": "When the version was resolved: a datetime as §3.1 reads one, which accepts forms atproto's `datetime` format does not, so the format is not declared."
+					}
+				}
+			},
+			"fixedPoint": {
+				"type": "object",
+				"description": "A number that is not an integer, where no type is declared for it (§1.5): `value` is the number times 10⁶, rounded to six decimal places, so 0.4 is {value: 400000}. An integer is never written this way; it is written as it is. Wherever `$type` names this def, the object is that number. Not stated by the lexicon, and enforced by the reader: it holds no property but `$type` and `value`.",
+				"required": [
+					"value"
+				],
+				"properties": {
+					"value": {
+						"type": "integer",
+						"minimum": -999999999999999,
+						"maximum": 999999999999999
+					}
+				}
+			},
+			"predicateOp": {
+				"type": "string",
+				"description": "§5's closed list of operators.",
+				"enum": [
+					"eq",
+					"ne",
+					"lt",
+					"lte",
+					"gt",
+					"gte",
+					"contains",
+					"notContains",
+					"startsWith",
+					"matches",
+					"exists",
+					"notExists",
+					"in",
+					"notIn"
+				]
+			},
+			"keyNamespace": {
+				"type": "string",
+				"enum": [
+					"isbn",
+					"olwork",
+					"goodreads",
+					"hive",
+					"tmdb",
+					"url"
+				]
+			},
+			"mappingField": {
+				"type": "object",
+				"description": "One output field of a mapping (§4.1): a #fieldDefinition plus how this source fills it. An unmapped field has no `expr`.",
+				"required": [
+					"type",
+					"required"
+				],
+				"properties": {
+					"by": {
+						"type": "string",
+						"enum": [
+							"constraint",
+							"name",
+							"stats",
+							"model",
+							"human"
+						]
+					},
+					"expr": {
+						"type": "ref",
+						"ref": "#mappingExpression"
+					},
+					"type": {
+						"type": "ref",
+						"ref": "#fieldType"
+					},
+					"required": {
+						"type": "boolean"
+					},
+					"confidence": {
+						"type": "integer",
+						"description": "Proposal metadata: a number from 0 to 1, in fixed point, the value times 10⁶ (§1.5), as a bare integer: 0.4 is 400000.",
+						"minimum": 0,
+						"maximum": 1000000
+					},
+					"normalization": {
+						"type": "ref",
+						"ref": "#normalization"
+					}
+				}
+			},
+			"presentation": {
+				"type": "object",
+				"description": "How the output is shown (§3.8); it never changes data or requiredness. Entries are unique by `field`, each names a field of the shape it presents, and `display` is allowed on a score field only.",
+				"required": [
+					"layout",
+					"fields"
+				],
+				"properties": {
+					"fields": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#presentationField"
+						}
+					},
+					"layout": {
+						"type": "string",
+						"enum": [
+							"list",
+							"table",
+							"review",
+							"bookmark"
+						]
+					}
+				}
+			},
+			"normalization": {
+				"type": "object",
+				"description": "Source-specific input normalization (§4.1), not part of the shared field type. A mapped score field needs {kind: score, scale}, a mapped media field {kind: media, mediaKind}, and canonical {namespace} belongs on a uri field only.",
+				"required": [
+					"kind"
+				],
+				"properties": {
+					"kind": {
+						"type": "string",
+						"enum": [
+							"score",
+							"media",
+							"canonical"
+						]
+					},
+					"scale": {
+						"type": "ref",
+						"ref": "#scale"
+					},
+					"mediaKind": {
+						"type": "string",
+						"enum": [
+							"blob",
+							"url"
+						]
+					},
+					"namespace": {
+						"type": "ref",
+						"ref": "#keyNamespace"
+					}
+				}
+			},
+			"operationName": {
+				"type": "string",
+				"description": "§4.3's closed list of operations. A new operation is a spec change, not an extension point.",
+				"enum": [
+					"split",
+					"join",
+					"wrap",
+					"first",
+					"trim",
+					"lower",
+					"replace",
+					"divide",
+					"parseDate",
+					"coalesce",
+					"concat"
+				]
+			},
+			"fieldDefinition": {
+				"type": "object",
+				"description": "A field's declared type and authored requiredness (§3.1). `required` is always written; validation supplies no default.",
+				"required": [
+					"type",
+					"required"
+				],
+				"properties": {
+					"type": {
+						"type": "ref",
+						"ref": "#fieldType"
+					},
+					"required": {
+						"type": "boolean"
+					}
+				}
+			},
+			"mappingExpression": {
+				"type": "object",
+				"description": "A source-mapping expression (§4.3): path {path}, constant {value}, operation {op, inputs, args?} or lookup {input, from, to}. Not stated by the lexicon: which properties each kind requires; `value`, any JSON value, in which a number that is not an integer is a #fixedPoint; `args`, whose count and types each operation fixes (a string separator for split, join and concat, a string find and replacement for replace, an optional string format for parseDate, a non-zero divisor for divide, none otherwise; a number that is not an integer is a #fixedPoint); the input count (one, or one or more for coalesce and concat); §4.2 path syntax; and a nesting depth of at most 64 levels.",
+				"required": [
+					"kind"
+				],
+				"properties": {
+					"op": {
+						"type": "ref",
+						"ref": "#operationName"
+					},
+					"to": {
+						"type": "ref",
+						"ref": "#keyNamespace"
+					},
+					"from": {
+						"type": "ref",
+						"ref": "#keyNamespace"
+					},
+					"kind": {
+						"type": "string",
+						"enum": [
+							"path",
+							"constant",
+							"operation",
+							"lookup"
+						]
+					},
+					"path": {
+						"type": "string",
+						"minLength": 1
+					},
+					"input": {
+						"type": "ref",
+						"ref": "#mappingExpression"
+					},
+					"inputs": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#mappingExpression"
+						}
+					}
+				}
+			},
+			"presentationField": {
+				"type": "object",
+				"required": [
+					"field",
+					"visible"
+				],
+				"properties": {
+					"field": {
+						"type": "string",
+						"minLength": 1
+					},
+					"label": {
+						"type": "string"
+					},
+					"display": {
+						"type": "string",
+						"enum": [
+							"stars5",
+							"stars10",
+							"percent",
+							"raw"
+						]
+					},
+					"visible": {
+						"type": "boolean"
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreig4pmoxl4oqrypl3oicthhd5zs537kge76dut7warmwf3a63mt6vy",
+		"indexedAt": 1796622703957
+	},
+	"references": {
+		"main": [],
+		"guard": [],
+		"scale": [],
+		"origin": [],
+		"fieldType": [],
+		"schemaPin": [],
+		"fixedPoint": [],
+		"predicateOp": [],
+		"keyNamespace": [],
+		"mappingField": [],
+		"presentation": [],
+		"normalization": [],
+		"operationName": [],
+		"fieldDefinition": [],
+		"mappingExpression": [],
+		"presentationField": []
+	}
+}

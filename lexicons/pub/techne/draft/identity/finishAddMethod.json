@@ -1,0 +1,141 @@
+{
+	"authority": "did:plc:cbtfheqpi4g6vlrha4tpoh53",
+	"schema": {
+		"lexicon": 1,
+		"id": "pub.techne.draft.identity.finishAddMethod",
+		"defs": {
+			"main": {
+				"type": "procedure",
+				"description": "Finish adding a sign-in method with the code identity.beginAddMethod sent. `added`: the method is now bound to the caller's account. `alreadyYours`: it already was (re-issued). `boundElsewhere`: it signs in to another account. When one of the two accounts is empty and new, `offer` (`fold`) says it can be folded into the other with identity.fold; when both hold something, `other` names that account and no offer is made: the two are linked by moving the method (identity.manageMethods moveMethod, on the identity PDS's account page). The `link` offer is retired. The offer's token is single-use, bound to both accounts, the channel and this session, and lasts 10 minutes. `unavailable`: the method cannot be added right now.",
+				"input": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"challenge",
+							"code"
+						],
+						"properties": {
+							"code": {
+								"type": "string",
+								"maxLength": 16
+							},
+							"challenge": {
+								"type": "string",
+								"maxLength": 128
+							}
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"status"
+						],
+						"properties": {
+							"offer": {
+								"type": "ref",
+								"ref": "#offer"
+							},
+							"other": {
+								"type": "string",
+								"format": "did",
+								"description": "`boundElsewhere` when both accounts hold something: the account the method signs in to (no `offer`)."
+							},
+							"method": {
+								"type": "ref",
+								"description": "`added` / `alreadyYours`: the method. Absent on `boundElsewhere`: the other account's method is named only to the identity PDS (identity.manageMethods addChannel).",
+								"ref": "pub.techne.draft.identity.defs#methodView"
+							},
+							"status": {
+								"type": "string",
+								"knownValues": [
+									"added",
+									"alreadyYours",
+									"boundElsewhere",
+									"unavailable"
+								]
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "AuthenticationRequired",
+						"description": "No signed-in caller."
+					},
+					{
+						"name": "InvalidCode",
+						"description": "The code is wrong, expired or used up, or the challenge is not the caller's."
+					},
+					{
+						"name": "RateLimitExceeded",
+						"description": "A phone code: the provider that sent it is refusing more checks for this number for now (HTTP 429). Wait a few minutes."
+					},
+					{
+						"name": "MethodFrozen",
+						"description": "The channel was frozen on its account since the code was sent, or it would be new to the caller's account while one of its methods is frozen (HTTP 403)."
+					},
+					{
+						"name": "ProtectedAccount",
+						"description": "The channel signs in to another account, and one of the two has a recovery mark, a live freeze, a pending change, or a passkey, Nostr key or recovery codes (HTTP 409): no fold or link is offered, and the other account is not named (no `boundElsewhere`)."
+					},
+					{
+						"name": "UpstreamFailure",
+						"description": "A phone code: the provider that sent it could not be asked whether it matches (HTTP 502). The code is not spent; try again."
+					}
+				]
+			},
+			"offer": {
+				"type": "object",
+				"required": [
+					"action",
+					"token",
+					"other",
+					"expiresAt"
+				],
+				"properties": {
+					"keep": {
+						"type": "string",
+						"format": "did",
+						"description": "With `fold`: the account that is kept (the other one is emptied into it and deleted)."
+					},
+					"other": {
+						"type": "string",
+						"format": "did",
+						"description": "The account the method is bound to."
+					},
+					"token": {
+						"type": "string",
+						"maxLength": 128
+					},
+					"action": {
+						"type": "string",
+						"description": "`fold`. (`link` is retired and no longer offered.)",
+						"knownValues": [
+							"fold",
+							"link"
+						]
+					},
+					"expiresAt": {
+						"type": "string",
+						"format": "datetime"
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreieiewgo3qhism7p3gcur63kxi3sgtmohafxb3cdqxqtefau6hps3u",
+		"indexedAt": 1796622703957
+	},
+	"references": {
+		"main": [
+			"pub.techne.draft.identity.defs"
+		],
+		"offer": []
+	}
+}

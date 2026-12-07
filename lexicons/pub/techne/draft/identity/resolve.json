@@ -1,0 +1,114 @@
+{
+	"authority": "did:plc:cbtfheqpi4g6vlrha4tpoh53",
+	"schema": {
+		"lexicon": 1,
+		"id": "pub.techne.draft.identity.resolve",
+		"defs": {
+			"main": {
+				"type": "procedure",
+				"description": "A PDS's identity-resolver hook: which account, if any, a verified channel is bound to. Asked after the PDS has verified a one-time code for the channel and before it creates any account. Authenticated only by the `epds-signature` header (HMAC-SHA256 over `<t>\\n req\\n <path>\\n <body>` with the PDS's hook secret); no session, OAuth or service token is accepted. The response carries its own `epds-signature` (direction `res`), and a caller treats an unsigned or badly signed response as a failure. `bound` carries `did` only when the calling PDS hosts that account; otherwise the PDS must not create an account. `unavailable` (the account is deleted or taken down, or the issuer is not endorsed) never leads to creation. `unbound` with `released` names a phone number its account removed: see `released`.",
+				"input": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"v",
+							"channel"
+						],
+						"properties": {
+							"v": {
+								"type": "integer",
+								"description": "Hook protocol version.",
+								"minimum": 1,
+								"maximum": 1
+							},
+							"channel": {
+								"type": "ref",
+								"ref": "pub.techne.draft.identity.defs#channel"
+							}
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"v",
+							"status"
+						],
+						"properties": {
+							"v": {
+								"type": "integer",
+								"description": "Hook protocol version.",
+								"minimum": 1,
+								"maximum": 1
+							},
+							"did": {
+								"type": "string",
+								"format": "did",
+								"description": "Present only with `bound`, and only when the calling PDS hosts the account."
+							},
+							"frozen": {
+								"type": "boolean",
+								"description": "Present (true) only with `did`: this method of the account is frozen (identity.manageMethods `freeze`). The PDS refuses the sign-in and creates nothing; the account's other methods still sign in."
+							},
+							"status": {
+								"type": "string",
+								"knownValues": [
+									"bound",
+									"unbound",
+									"unavailable"
+								]
+							},
+							"released": {
+								"type": "boolean",
+								"description": "Present (true) only with `unbound`: the phone number was removed from an account (identity.unlinkMethod) and nobody has bound it since. The PDS must not sign the number in to an account it kept for it before (a placeholder from an earlier sign-in); it starts a new account instead. Email channels never carry it."
+							},
+							"releaseId": {
+								"type": "string",
+								"description": "Present only with `releasedFrom`: the platform's id for that removal, fresh each time the number is removed. A PDS keys the number's next holder's account on `releasedFrom` and `releaseId` together, so an account that later removed the number itself is never handed on to the holder after it.",
+								"minLength": 1,
+								"maxLength": 64
+							},
+							"frozenUntil": {
+								"type": "string",
+								"format": "datetime",
+								"description": "Present only with `frozen`: when the freeze ends, unless a recovery method lifts it sooner."
+							},
+							"releasedFrom": {
+								"type": "string",
+								"format": "did",
+								"description": "Present only with `released`, and only when the calling PDS hosts the account that removed the number: that account's DID. A PDS that keeps an account per phone number (a placeholder) uses it to tell two placeholders apart: the old account's, which must not sign in with this number again, and the one it started for the number's new holder after the removal, which it finds by this DID and `releaseId` and signs in until the number is bound to it. Binding the number back to this account through identity.attest is refused (`ChannelReleased`)."
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "InvalidChannel",
+						"description": "The channel is not a normalized email or E.164 phone (HTTP 400)."
+					},
+					{
+						"name": "BadSignature",
+						"description": "The request's epds-signature is missing, stale (more than 300 s off), replayed, or does not verify (HTTP 401)."
+					},
+					{
+						"name": "RateLimitExceeded",
+						"description": "Too many calls for this hook secret or this channel (HTTP 429, with Retry-After)."
+					}
+				]
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreicszjkrt5lrsw334agn3vhcxj4h35fahvdooeiyu53zikss7cxqza",
+		"indexedAt": 1796622703957
+	},
+	"references": {
+		"main": [
+			"pub.techne.draft.identity.defs"
+		]
+	}
+}

@@ -1,0 +1,109 @@
+{
+	"authority": "did:plc:cbtfheqpi4g6vlrha4tpoh53",
+	"schema": {
+		"lexicon": 1,
+		"id": "pub.techne.draft.identity.holdForPhone",
+		"defs": {
+			"main": {
+				"type": "procedure",
+				"description": "Hold a write until someone proves a phone number: when an account proves `phone`, the platform fills every string value exactly \"$subject\" in `write.record` (and \"$subject\" in `write.rkey`) with that account's DID, every value exactly \"$now\" in the record with the time and every value exactly \"$name\" with that account's name (its public pub.techne.draft.actor.profile displayName, trimmed, at most 64 graphemes, else its handle; a write waits until one is known), and writes the record as `actAs` in `write.space` with what it holds for that account. Only the number's keyed hash is kept; the template may not contain the number. Every hold is answered alike, whether or not the number already has an account: one that has is released the next time it is proved (each phone sign-in proves it), never at once, so nothing here says whether a number has an account or whose it is. The caller must be able to write as `actAs` (its own DID, a collective or circle whose own member space (`space.collective.member/self`) it manages), now and again when the number is proved; a hold whose caller no longer may, or with a block either way between the new account and the caller or `actAs`, is dropped unwritten, as is one whose record the space does not admit. The record must be one permissioned.putRecord would take with the caller's DID in the slot, and must carry the slot. The nightly sweep deletes a hold 180 days after it was made. Holding again with the same number, `actAs`, `collection`, `space`, `rkey` and record `space` answers the existing hold unchanged (the first template wins; withdraw it with releasePhoneHold and hold again to change it). The template is shown to everyone who may write as `actAs` and read `space` (listPhoneHolds). Identity knows nothing about what the record means. Any signed-in DID; one call spends one of the caller's writes.",
+				"input": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"phone",
+							"actAs",
+							"write"
+						],
+						"properties": {
+							"app": {
+								"type": "string",
+								"description": "A label the caller gives itself, unverified, echoed in listPhoneHolds.",
+								"minLength": 1,
+								"maxLength": 64
+							},
+							"actAs": {
+								"type": "string",
+								"format": "did",
+								"description": "The account the record is written as."
+							},
+							"phone": {
+								"type": "string",
+								"description": "The number, E.164 (+15551234567)."
+							},
+							"write": {
+								"type": "ref",
+								"ref": "#heldWrite"
+							}
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"id"
+						],
+						"properties": {
+							"id": {
+								"type": "string",
+								"description": "The hold."
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "InvalidRequest",
+						"description": "HTTP 400: a number that is not E.164, a record without the \"$subject\" slot or carrying the number, a record or key permissioned.putRecord would refuse, or a body that is not JSON; 415: not application/json; 422: not the input's shape; 413: a record over 64 KiB."
+					},
+					{
+						"name": "Forbidden",
+						"description": "HTTP 403: the caller may not write as `actAs`."
+					},
+					{
+						"name": "RateLimitExceeded",
+						"description": "Too many writes from this DID (HTTP 429)."
+					}
+				]
+			},
+			"heldWrite": {
+				"type": "object",
+				"required": [
+					"collection",
+					"space",
+					"record"
+				],
+				"properties": {
+					"rkey": {
+						"type": "string",
+						"description": "The record key, which may carry \"$subject\". Absent: an accessRule takes its deterministic key, any other record a TID."
+					},
+					"space": {
+						"type": "string",
+						"description": "The space the record is for, as permissioned.putRecord's `space`. Required: a public record is not held."
+					},
+					"record": {
+						"type": "unknown",
+						"description": "The record, with the \"$subject\" (and optionally \"$now\" and \"$name\") slots as string values."
+					},
+					"collection": {
+						"type": "string",
+						"format": "nsid"
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreifojhptdbxygcvrjvpxn5apm3vpja7xyrxm52wgfm4o6u6cz247iu",
+		"indexedAt": 1796622703957
+	},
+	"references": {
+		"main": [],
+		"heldWrite": []
+	}
+}

@@ -1,0 +1,272 @@
+{
+	"authority": "did:plc:egjghlwgts2hlcer2txilxeh",
+	"schema": {
+		"lexicon": 1,
+		"id": "pub.chive.graph.node",
+		"revision": 1,
+		"defs": {
+			"main": {
+				"type": "record",
+				"description": "Unified knowledge graph node combining concepts, organizations, authorities, fields, and facets. All relationships are via edges.",
+				"key": "any",
+				"record": {
+					"type": "object",
+					"required": [
+						"id",
+						"kind",
+						"label",
+						"status",
+						"createdAt"
+					],
+					"properties": {
+						"id": {
+							"type": "string",
+							"description": "UUID identifier (also used as rkey)"
+						},
+						"kind": {
+							"type": "string",
+							"description": "Node kind: 'type' for classifications/categories, 'object' for instances",
+							"knownValues": [
+								"type",
+								"object"
+							]
+						},
+						"slug": {
+							"type": "string",
+							"description": "Human-readable URL-safe identifier (e.g., 'pdf', 'computer-science')",
+							"maxLength": 100
+						},
+						"label": {
+							"type": "string",
+							"description": "Primary display label",
+							"maxLength": 500
+						},
+						"status": {
+							"type": "string",
+							"description": "Lifecycle status",
+							"knownValues": [
+								"proposed",
+								"provisional",
+								"established",
+								"deprecated"
+							]
+						},
+						"subkind": {
+							"type": "string",
+							"description": "Slug identifying the subkind (e.g., 'field', 'facet', 'institution')",
+							"maxLength": 50
+						},
+						"metadata": {
+							"type": "ref",
+							"description": "Subkind-specific metadata",
+							"ref": "#nodeMetadata"
+						},
+						"createdAt": {
+							"type": "string",
+							"format": "datetime"
+						},
+						"createdBy": {
+							"type": "string",
+							"format": "did",
+							"description": "DID of creator or governance"
+						},
+						"updatedAt": {
+							"type": "string",
+							"format": "datetime"
+						},
+						"subkindUri": {
+							"type": "string",
+							"format": "at-uri",
+							"description": "AT-URI of the subkind type node"
+						},
+						"description": {
+							"type": "string",
+							"description": "Detailed description or scope note",
+							"maxLength": 2000
+						},
+						"externalIds": {
+							"type": "array",
+							"description": "External identifier mappings",
+							"items": {
+								"type": "ref",
+								"ref": "#externalId"
+							},
+							"maxLength": 20
+						},
+						"proposalUri": {
+							"type": "string",
+							"format": "at-uri",
+							"description": "AT-URI of the proposal that created this node (null for seeded)"
+						},
+						"deprecatedBy": {
+							"type": "string",
+							"format": "at-uri",
+							"description": "AT-URI of the node that supersedes this one"
+						},
+						"schemaRevision": {
+							"type": "integer",
+							"description": "Schema revision this record was created with. Absent means revision 1.",
+							"minimum": 1
+						},
+						"alternateLabels": {
+							"type": "array",
+							"description": "Alternate labels, synonyms, translations",
+							"items": {
+								"type": "string",
+								"maxLength": 500
+							},
+							"maxLength": 50
+						}
+					}
+				}
+			},
+			"externalId": {
+				"type": "object",
+				"description": "External identifier mapping",
+				"required": [
+					"system",
+					"identifier"
+				],
+				"properties": {
+					"uri": {
+						"type": "string",
+						"format": "uri",
+						"description": "Full URI for the identifier"
+					},
+					"system": {
+						"type": "string",
+						"description": "Identifier system",
+						"knownValues": [
+							"wikidata",
+							"ror",
+							"orcid",
+							"isni",
+							"viaf",
+							"lcsh",
+							"fast",
+							"credit",
+							"spdx",
+							"fundref",
+							"mesh",
+							"aat",
+							"gnd",
+							"anzsrc",
+							"skos",
+							"cosmik",
+							"schema-org",
+							"dublin-core"
+						]
+					},
+					"matchType": {
+						"type": "string",
+						"description": "SKOS match type",
+						"knownValues": [
+							"exact",
+							"close",
+							"broader",
+							"narrower",
+							"related"
+						]
+					},
+					"identifier": {
+						"type": "string",
+						"description": "Identifier value",
+						"maxLength": 200
+					}
+				}
+			},
+			"nodeMetadata": {
+				"type": "object",
+				"description": "Subkind-specific metadata fields",
+				"properties": {
+					"city": {
+						"type": "string",
+						"description": "City name (for institutions)",
+						"maxLength": 200
+					},
+					"spdxId": {
+						"type": "string",
+						"description": "SPDX license identifier (for licenses)",
+						"maxLength": 100
+					},
+					"country": {
+						"type": "string",
+						"description": "ISO 3166-1 alpha-2 country code (for institutions)",
+						"maxLength": 2
+					},
+					"website": {
+						"type": "string",
+						"format": "uri",
+						"description": "Official website URL"
+					},
+					"mimeTypes": {
+						"type": "array",
+						"description": "MIME types (for document-format)",
+						"items": {
+							"type": "string"
+						},
+						"maxLength": 10
+					},
+					"reflexive": {
+						"type": "boolean",
+						"description": "Whether this relation is reflexive (A rel A is always valid)"
+					},
+					"symmetric": {
+						"type": "boolean",
+						"description": "Whether this relation is symmetric (A rel B implies B rel A)"
+					},
+					"functional": {
+						"type": "boolean",
+						"description": "Whether this relation is functional (each source has at most one target)"
+					},
+					"transitive": {
+						"type": "boolean",
+						"description": "Whether this relation is transitive (A rel B and B rel C implies A rel C)"
+					},
+					"inverseSlug": {
+						"type": "string",
+						"description": "Slug of inverse relation (for relation types)",
+						"maxLength": 50
+					},
+					"displayOrder": {
+						"type": "integer",
+						"description": "Display order for UI sorting"
+					},
+					"activityTypes": {
+						"type": "array",
+						"description": "Feed event types this collection surfaces. Absent means all types.",
+						"items": {
+							"type": "string"
+						},
+						"maxLength": 20
+					},
+					"subscriptionDid": {
+						"type": "string",
+						"format": "did",
+						"description": "For a collection that tracks one person, the DID of that person. Set when the collection was created by subscribing to an author."
+					},
+					"organizationStatus": {
+						"type": "string",
+						"description": "Organization operational status (for institutions)",
+						"knownValues": [
+							"active",
+							"merged",
+							"inactive",
+							"defunct"
+						]
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreiduhoi24c5ybsijx3mxvmov3nibaiisfbyd6ceaccdrbvmkvu3jlu",
+		"indexedAt": 1796622703957
+	},
+	"references": {
+		"main": [],
+		"externalId": [],
+		"nodeMetadata": []
+	}
+}

@@ -1,0 +1,318 @@
+{
+	"authority": "did:plc:7fk7ea7vlnlpzgy225x66vro",
+	"schema": {
+		"lexicon": 1,
+		"id": "at.tensei.pipeline",
+		"description": "A Tensei pipeline, version 1 (spec §6, §7): source nodes reading through mappings, downstream nodes over the fields the user authored, and one output. Shapes on wires are derived from the graph, never stored. The atproto data model has integers only, so a number in the record is an integer written as it is, or any other number as an at.tensei.mapping#fixedPoint, the value times 10⁶ (spec §1.5). Where the lexicon language cannot state a rule the version-1 validator enforces, the property is left permissive here and the rule is named in its description.",
+		"defs": {
+			"main": {
+				"type": "record",
+				"description": "Nodes and wires (§6). `wires` is required and is not declared: an array of [from, to] pairs of node ids, and the lexicon language has no array of arrays. Also not stated by the lexicon, and enforced by the validator (§6.1): node ids are unique; the graph is acyclic, has exactly one output reachable from every source, a source has no inbound wire and every other node exactly one, except a union, which has two or more; an output has no outbound wire; every source's mapping declares exactly the initial `slots`; every field a node names is in the shape of its incoming wire; and `presentation` names fields of the output's shape.",
+				"key": "tid",
+				"record": {
+					"type": "object",
+					"required": [
+						"version",
+						"slots",
+						"presentation",
+						"nodes"
+					],
+					"properties": {
+						"name": {
+							"type": "string",
+							"description": "What the pipeline is called (§6.1): at most 640 bytes as UTF-8, and not only whitespace, which the lexicon language cannot state.",
+							"minLength": 1,
+							"maxLength": 640
+						},
+						"nodes": {
+							"type": "array",
+							"items": {
+								"type": "ref",
+								"ref": "#node"
+							},
+							"minLength": 1
+						},
+						"slots": {
+							"type": "unknown",
+							"description": "The initial shared source-output shape (§3.8, §6.1): an object keyed by field names the user chooses, each value an at.tensei.mapping#fieldDefinition. The lexicon language has no map type, so the names and values are stated here rather than declared."
+						},
+						"origin": {
+							"type": "ref",
+							"description": "Present on an adopted copy: the exact version copied (§1.3).",
+							"ref": "at.tensei.mapping#origin"
+						},
+						"version": {
+							"type": "integer",
+							"description": "The document version. A document without one is the Phase-2 form, which is migrated explicitly to version 1 (§8.3) and never published as it is.",
+							"const": 1
+						},
+						"viewType": {
+							"type": "string",
+							"description": "The built-in preset this pipeline started from, as attribution only; it constrains no shape (§3.8).",
+							"enum": [
+								"review",
+								"bookmark"
+							]
+						},
+						"createdAt": {
+							"type": "string",
+							"description": "When the pipeline was created: a datetime as §3.1 reads one, which accepts forms atproto's `datetime` format does not, so the format is not declared."
+						},
+						"presentation": {
+							"type": "ref",
+							"description": "The authoritative presentation of the output (§3.8).",
+							"ref": "at.tensei.mapping#presentation"
+						}
+					}
+				}
+			},
+			"node": {
+				"type": "object",
+				"description": "One node of §7's closed catalogue. Not stated by the lexicon: the properties each kind requires — source {collection, mapping}, filter {predicate}, transform {operations}, unique {by, keep}, sort {by, dir}, limit {count}; and that `keepBy` names a datetime field and is required by keep newest or oldest and refused with most_complete (§7.1).",
+				"required": [
+					"id",
+					"kind"
+				],
+				"properties": {
+					"by": {
+						"type": "string",
+						"description": "The field a unique node groups by or a sort node orders by.",
+						"minLength": 1
+					},
+					"id": {
+						"type": "string",
+						"minLength": 1
+					},
+					"dir": {
+						"type": "string",
+						"enum": [
+							"asc",
+							"desc"
+						]
+					},
+					"keep": {
+						"type": "string",
+						"enum": [
+							"newest",
+							"oldest",
+							"most_complete"
+						]
+					},
+					"kind": {
+						"type": "string",
+						"enum": [
+							"source",
+							"filter",
+							"union",
+							"transform",
+							"unique",
+							"sort",
+							"limit",
+							"output"
+						]
+					},
+					"count": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"scope": {
+						"type": "ref",
+						"ref": "#scope"
+					},
+					"keepBy": {
+						"type": "string",
+						"minLength": 1
+					},
+					"mapping": {
+						"type": "string",
+						"description": "A source's mapping: at://<authority>/at.tensei.mapping/<rkey>, or owned:<id> for an appview-owned draft, which publication replaces with the published mapping's at-uri (§6.1). An inline mapping is accepted for unsaved preview only and is never a record.",
+						"minLength": 1
+					},
+					"predicate": {
+						"type": "ref",
+						"ref": "#predicate"
+					},
+					"collection": {
+						"type": "string",
+						"format": "nsid",
+						"description": "A source's collection NSID; its mapping's `source` must equal it."
+					},
+					"operations": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#operation"
+						}
+					}
+				}
+			},
+			"scope": {
+				"type": "object",
+				"description": "§6.2. `dids` is required when `kind` is actors.",
+				"required": [
+					"kind"
+				],
+				"properties": {
+					"dids": {
+						"type": "array",
+						"items": {
+							"type": "string",
+							"format": "did"
+						},
+						"maxLength": 1000
+					},
+					"kind": {
+						"type": "string",
+						"enum": [
+							"network",
+							"actors",
+							"self"
+						]
+					}
+				}
+			},
+			"operation": {
+				"type": "object",
+				"description": "One structural operation of a transform node, applied in order (§7.2): set {destination, definition, expr, collision, removeInputs?}, rename {from, to, collision} or remove {field}. Not stated by the lexicon: which properties each kind requires, and that every name is checked against the shape at that exact operation.",
+				"required": [
+					"kind"
+				],
+				"properties": {
+					"to": {
+						"type": "string",
+						"minLength": 1
+					},
+					"expr": {
+						"type": "ref",
+						"ref": "#fieldExpression"
+					},
+					"from": {
+						"type": "string",
+						"minLength": 1
+					},
+					"kind": {
+						"type": "string",
+						"enum": [
+							"set",
+							"rename",
+							"remove"
+						]
+					},
+					"field": {
+						"type": "string",
+						"minLength": 1
+					},
+					"collision": {
+						"type": "string",
+						"enum": [
+							"reject",
+							"replace"
+						]
+					},
+					"definition": {
+						"type": "ref",
+						"ref": "at.tensei.mapping#fieldDefinition"
+					},
+					"destination": {
+						"type": "string",
+						"minLength": 1
+					},
+					"removeInputs": {
+						"type": "array",
+						"items": {
+							"type": "string",
+							"minLength": 1
+						}
+					}
+				}
+			},
+			"predicate": {
+				"type": "object",
+				"description": "§5: a leaf {field, op, value?} over output field names, or exactly one of all, any or not. `value` is a scalar (a string, an integer, an at.tensei.mapping#fixedPoint for any other number, or a boolean; never null or an object), or for in/notIn an array of scalars, and is absent for exists/notExists; the lexicon language has no type for a scalar of any kind, so it is not declared. Which form a predicate takes is not stated by the lexicon.",
+				"properties": {
+					"op": {
+						"type": "ref",
+						"ref": "at.tensei.mapping#predicateOp"
+					},
+					"all": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#predicate"
+						}
+					},
+					"any": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#predicate"
+						}
+					},
+					"not": {
+						"type": "ref",
+						"ref": "#predicate"
+					},
+					"field": {
+						"type": "string",
+						"minLength": 1
+					}
+				}
+			},
+			"fieldExpression": {
+				"type": "object",
+				"description": "A downstream expression (§4.3, §7.2): field {field}, constant {value} or operation {op, inputs, args?}. It reads output fields only, never a source path or the key table. Not stated by the lexicon, as for at.tensei.mapping#mappingExpression: which properties each kind requires, `value` and `args`, in which a number that is not an integer is an at.tensei.mapping#fixedPoint, the input count and a nesting depth of at most 64 levels.",
+				"required": [
+					"kind"
+				],
+				"properties": {
+					"op": {
+						"type": "ref",
+						"ref": "at.tensei.mapping#operationName"
+					},
+					"kind": {
+						"type": "string",
+						"enum": [
+							"field",
+							"constant",
+							"operation"
+						]
+					},
+					"field": {
+						"type": "string",
+						"minLength": 1
+					},
+					"inputs": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#fieldExpression"
+						}
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreiaddqmg4nqcgybt2r5pqe7x45x7r5c3m6xnr5pztsbzazxvocba7m",
+		"indexedAt": 1796622703957
+	},
+	"references": {
+		"main": [
+			"at.tensei.mapping"
+		],
+		"node": [
+			"at.tensei.mapping"
+		],
+		"scope": [],
+		"operation": [
+			"at.tensei.mapping"
+		],
+		"predicate": [
+			"at.tensei.mapping"
+		],
+		"fieldExpression": [
+			"at.tensei.mapping"
+		]
+	}
+}

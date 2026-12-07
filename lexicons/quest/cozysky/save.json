@@ -1,0 +1,1024 @@
+{
+	"authority": "did:plc:r3t343mn4ksrkgzustdwj5iv",
+	"schema": {
+		"lexicon": 1,
+		"id": "quest.cozysky.save",
+		"defs": {
+			"tag": {
+				"type": "object",
+				"required": [
+					"t"
+				],
+				"properties": {
+					"t": {
+						"type": "string",
+						"description": "The hashtag, lower case, without the '#'.",
+						"maxLength": 640,
+						"maxGraphemes": 64
+					},
+					"pos": {
+						"type": "ref",
+						"description": "Where its portal stands, when set down.",
+						"ref": "#point"
+					},
+					"area": {
+						"type": "integer",
+						"description": "The area its portal stands in; absent while held.",
+						"minimum": 1
+					}
+				}
+			},
+			"exit": {
+				"type": "object",
+				"required": [
+					"area",
+					"side"
+				],
+				"properties": {
+					"area": {
+						"type": "integer",
+						"minimum": 1
+					},
+					"side": {
+						"type": "string",
+						"description": "The map edge the bridge runs out to.",
+						"maxLength": 8,
+						"knownValues": [
+							"n",
+							"e",
+							"s",
+							"w"
+						]
+					}
+				}
+			},
+			"flag": {
+				"type": "object",
+				"required": [
+					"area",
+					"pos"
+				],
+				"properties": {
+					"pos": {
+						"type": "ref",
+						"ref": "#point"
+					},
+					"area": {
+						"type": "integer",
+						"description": "The island the flag stands on.",
+						"minimum": 1
+					}
+				}
+			},
+			"gate": {
+				"type": "object",
+				"required": [
+					"i",
+					"rev"
+				],
+				"properties": {
+					"i": {
+						"type": "integer",
+						"description": "Gate index: slot index of its island * 10 + the spot.",
+						"minimum": 0
+					},
+					"rev": {
+						"type": "boolean",
+						"description": "Revealed (found)."
+					},
+					"tok": {
+						"type": "string",
+						"description": "The token it was opened with: 'tag:<t>', 'feed:<uri>', 'game:<uri>' or 'fren:<did>'. Absent = inactive.",
+						"maxLength": 600
+					}
+				}
+			},
+			"gift": {
+				"type": "object",
+				"required": [
+					"k",
+					"item",
+					"kind"
+				],
+				"properties": {
+					"k": {
+						"type": "string",
+						"description": "Unique per gift, never reused (a gift taken back returns under a new key).",
+						"maxLength": 32
+					},
+					"fk": {
+						"type": "string",
+						"description": "With from: the gift's key in the giver's save, so sending it back finds this copy.",
+						"maxLength": 32
+					},
+					"to": {
+						"type": "string",
+						"format": "did",
+						"description": "A given gift: the fren it is for. With area, it stands in their grove; without, it was sent straight to them (a notional item)."
+					},
+					"msg": {
+						"type": "string",
+						"description": "A note left with it.",
+						"maxLength": 1400,
+						"maxGraphemes": 140
+					},
+					"off": {
+						"type": "ref",
+						"description": "A set-down gift: where it stands relative to the fren's cairn. The fren's game sets it down at the same offset from their own home cairn.",
+						"ref": "#point"
+					},
+					"pos": {
+						"type": "ref",
+						"description": "Where it stands, when set down.",
+						"ref": "#point"
+					},
+					"area": {
+						"type": "integer",
+						"description": "The area it is set down in. Absent = held.",
+						"minimum": 1
+					},
+					"from": {
+						"type": "string",
+						"format": "did",
+						"description": "A held reward collected from someone else's notional gift: who gave it."
+					},
+					"item": {
+						"type": "string",
+						"description": "What it is. An open set: new items may appear. Some are notional (a hat for the character creator): never set down, only sent and collected.",
+						"maxLength": 64,
+						"knownValues": [
+							"cactus_tall",
+							"cactus_paddle",
+							"cactus_bloom",
+							"stone_lantern",
+							"hat_antlers",
+							"hat_ears"
+						]
+					},
+					"kind": {
+						"type": "string",
+						"description": "'reward' is for the player: set down on their own ground, or kept if notional (it unlocks something). 'gift' is for someone else: set down in that fren's grove, or sent straight to them if notional (see to).",
+						"maxLength": 32,
+						"knownValues": [
+							"reward",
+							"gift"
+						]
+					},
+					"accepted": {
+						"type": "boolean",
+						"description": "A given gift: its fren accepted it (they list it in giftsAccepted). A set-down reward: claimed. Absent = waiting."
+					}
+				}
+			},
+			"main": {
+				"type": "record",
+				"description": "A Cozysky player's save: setup progress, avatar, which fren is linked to which map slot, gifts held or set down, and how far through the areas they are. One record per account, rkey 'self'. Fields are only ever added, never changed or removed.",
+				"key": "literal:self",
+				"record": {
+					"type": "object",
+					"required": [
+						"v",
+						"rev",
+						"setup",
+						"day"
+					],
+					"properties": {
+						"v": {
+							"type": "integer",
+							"description": "Save format version.",
+							"minimum": 1
+						},
+						"at": {
+							"type": "ref",
+							"description": "Where the player last stood, within progress.area.",
+							"ref": "#point"
+						},
+						"day": {
+							"type": "integer",
+							"description": "The in-game day.",
+							"minimum": 1
+						},
+						"fog": {
+							"type": "array",
+							"description": "How much of each map the player has explored: the rest is still under the fog of war.",
+							"items": {
+								"type": "ref",
+								"ref": "#fogMap"
+							},
+							"maxLength": 256
+						},
+						"gen": {
+							"type": "string",
+							"description": "Map generator signature the slot positions were saved against.",
+							"maxLength": 256
+						},
+						"rev": {
+							"type": "integer",
+							"description": "Increases with every local change; the higher rev wins a sync conflict.",
+							"minimum": 0
+						},
+						"tags": {
+							"type": "array",
+							"description": "Cast hashtag portals standing on the map: single-use portals to a trail of that tag's posts (held tags are in tokens).",
+							"items": {
+								"type": "ref",
+								"ref": "#tag"
+							},
+							"maxLength": 256
+						},
+						"time": {
+							"type": "ref",
+							"ref": "#time"
+						},
+						"flags": {
+							"type": "array",
+							"description": "The waypoint flag set on each island.",
+							"items": {
+								"type": "ref",
+								"ref": "#flag"
+							},
+							"maxLength": 64
+						},
+						"gates": {
+							"type": "array",
+							"description": "Hidden gates on the player's islands.",
+							"items": {
+								"type": "ref",
+								"ref": "#gate"
+							},
+							"maxLength": 256
+						},
+						"gifts": {
+							"type": "array",
+							"description": "Gifts and rewards the player holds, has set down on the map, or has sent to a fren.",
+							"items": {
+								"type": "ref",
+								"ref": "#gift"
+							},
+							"maxLength": 1024
+						},
+						"place": {
+							"type": "string",
+							"description": "Where the player is: on one of their own islands, or in a commons. Absent in saves from before there were commons (an island).",
+							"knownValues": [
+								"island",
+								"commons"
+							]
+						},
+						"posts": {
+							"type": "ref",
+							"ref": "#posts"
+						},
+						"setup": {
+							"type": "string",
+							"description": "First-run setup stage.",
+							"maxLength": 32,
+							"knownValues": [
+								"new",
+								"talked",
+								"done"
+							]
+						},
+						"slots": {
+							"type": "array",
+							"description": "The map's indexed cairn spots, with the fren linked to each.",
+							"items": {
+								"type": "ref",
+								"ref": "#slot"
+							},
+							"maxLength": 256
+						},
+						"stats": {
+							"type": "ref",
+							"ref": "#stats"
+						},
+						"today": {
+							"type": "ref",
+							"description": "The same counters as stats, for the current day only (see day). Emptied when the day ends.",
+							"ref": "#stats"
+						},
+						"avatar": {
+							"type": "ref",
+							"ref": "#avatar"
+						},
+						"quests": {
+							"type": "ref",
+							"description": "Quest progress.",
+							"ref": "#quests"
+						},
+						"tokens": {
+							"type": "array",
+							"description": "Collected tokens: tags, feeds and games.",
+							"items": {
+								"type": "ref",
+								"ref": "#token"
+							},
+							"maxLength": 256
+						},
+						"bestDay": {
+							"type": "ref",
+							"description": "Each counter's best single finished day.",
+							"ref": "#stats"
+						},
+						"commons": {
+							"type": "ref",
+							"description": "Progress through the commons: islands everyone shares, between the player's own.",
+							"ref": "#commons"
+						},
+						"pebbles": {
+							"type": "ref",
+							"description": "Pebbles toward raising cairns. Held = 6 (the start) + every device's earned - every slot's paid.",
+							"ref": "#pebbles"
+						},
+						"forgotAt": {
+							"type": "string",
+							"format": "datetime",
+							"description": "When the save was last wiped from outside the game (a throwaway account that starts over daily). A client whose own copy has a different forgotAt drops it for this record instead of merging."
+						},
+						"progress": {
+							"type": "ref",
+							"ref": "#progress"
+						},
+						"unplaced": {
+							"type": "array",
+							"description": "Deprecated: fren chips drawn but not yet in a slot, from before frens were picked straight from a cairn. No longer written; ignored on read.",
+							"items": {
+								"type": "string",
+								"format": "did"
+							},
+							"maxLength": 4096
+						},
+						"giftsGone": {
+							"type": "array",
+							"description": "Keys of gifts that are gone for good, so a merge doesn't bring them back.",
+							"items": {
+								"type": "string",
+								"maxLength": 32
+							},
+							"maxLength": 4096
+						},
+						"updatedAt": {
+							"type": "string",
+							"format": "datetime"
+						},
+						"townPortals": {
+							"type": "integer",
+							"description": "Town portals held: dropped on a feed trail, one takes the player back to their island.",
+							"minimum": 0
+						},
+						"memoryBanner": {
+							"type": "ref",
+							"description": "The quest.cozysky.memory the player pinned as their banner: shown atop their profile card, in the game and in Cozysky clients (over their Bluesky banner).",
+							"ref": "com.atproto.repo.strongRef"
+						},
+						"cairnPictures": {
+							"type": "array",
+							"description": "Each raised cairn's stones as they came to rest, as a tiny PNG.",
+							"items": {
+								"type": "ref",
+								"ref": "#cairnPicture"
+							},
+							"maxLength": 256
+						},
+						"giftsAccepted": {
+							"type": "array",
+							"description": "Gifts others left or sent this player that the player accepted. The giver's client reads this to show the gift as accepted.",
+							"items": {
+								"type": "ref",
+								"ref": "#giftRef"
+							},
+							"maxLength": 4096
+						},
+						"giftsReturned": {
+							"type": "array",
+							"description": "Gifts others left or sent this player that the player sent back, accepted or not. The giver's client reads this and takes the gift back into hand (under a new key).",
+							"items": {
+								"type": "ref",
+								"ref": "#giftRef"
+							},
+							"maxLength": 4096
+						},
+						"unlockedPosts": {
+							"type": "array",
+							"description": "Posts whose picture, video or link was unlocked (at:// uris): their tags can be collected.",
+							"items": {
+								"type": "string",
+								"maxLength": 512
+							},
+							"maxLength": 512
+						},
+						"wentIncognito": {
+							"type": "boolean",
+							"description": "The player has gone incognito at least once (never when, or how often). The cozysky.quest account gives such players the incognito mask as an equipment.rpg.give."
+						}
+					}
+				}
+			},
+			"slot": {
+				"type": "object",
+				"required": [
+					"i",
+					"kind",
+					"area",
+					"pos"
+				],
+				"properties": {
+					"i": {
+						"type": "integer",
+						"description": "Slot index, stable for the account's map: (area - 1) * 100 + the spot on that area's island (0 = its home cairn).",
+						"minimum": 0
+					},
+					"did": {
+						"type": "string",
+						"format": "did",
+						"description": "The fren linked to this slot; a fren is on one slot at most. Only fren cairns (kind 'fren') take one. Absent = empty."
+					},
+					"pos": {
+						"type": "ref",
+						"ref": "#point"
+					},
+					"area": {
+						"type": "integer",
+						"minimum": 1
+					},
+					"kind": {
+						"type": "string",
+						"description": "An open set: new kinds may appear.",
+						"maxLength": 32,
+						"knownValues": [
+							"home",
+							"middle",
+							"end",
+							"fren"
+						]
+					},
+					"paid": {
+						"type": "integer",
+						"description": "Pebbles raising this cairn took. Absent = none (raised before pebbles, or free).",
+						"minimum": 0,
+						"maximum": 6
+					}
+				}
+			},
+			"time": {
+				"type": "object",
+				"description": "How much of the current day is used. A day is 15 in-game hours from the wake time; actions (walking, reading posts, pictures, raising cairns, portal travel) each take in-game minutes, and using it all up starts the next day.",
+				"properties": {
+					"used": {
+						"type": "integer",
+						"description": "In-game minutes used on the current day.",
+						"minimum": 0,
+						"maximum": 899
+					},
+					"wake": {
+						"type": "integer",
+						"description": "Wake time, minutes after midnight.",
+						"minimum": 0,
+						"maximum": 1439
+					}
+				}
+			},
+			"point": {
+				"type": "object",
+				"required": [
+					"x",
+					"y"
+				],
+				"properties": {
+					"x": {
+						"type": "integer",
+						"description": "Whole pixels: records cannot hold floats."
+					},
+					"y": {
+						"type": "integer"
+					}
+				}
+			},
+			"posts": {
+				"type": "object",
+				"description": "Which of the player's posts grow round their home cairn, and in every fren's grove of them (the home cairn's Relink). Always written. Absent (a save from before picks) = oldest, which is what every island grew then.",
+				"required": [
+					"pick"
+				],
+				"properties": {
+					"pick": {
+						"type": "string",
+						"description": "An open set: unknown values are read as newest.",
+						"maxLength": 32,
+						"knownValues": [
+							"newest",
+							"oldest",
+							"random"
+						]
+					},
+					"seed": {
+						"type": "integer",
+						"description": "With pick 'random': seeds which posts are drawn. Rerolled each time random is picked.",
+						"minimum": 0
+					}
+				}
+			},
+			"stats": {
+				"type": "object",
+				"description": "Counters (lifetime under stats; they only ever go up). An open set: new counters may appear, and clients keep ones they don't know. Absent = 0.",
+				"properties": {
+					"distance": {
+						"type": "integer",
+						"description": "Distance walked, in world pixels.",
+						"minimum": 0
+					},
+					"pictures": {
+						"type": "integer",
+						"description": "Picture puzzles solved.",
+						"minimum": 0
+					},
+					"bskyLikes": {
+						"type": "integer",
+						"description": "Likes given anywhere on Bluesky, as the relay saw them.",
+						"minimum": 0
+					},
+					"bskyPosts": {
+						"type": "integer",
+						"description": "Posts and quotes made anywhere on Bluesky, as the relay saw them.",
+						"minimum": 0
+					},
+					"feedsHeld": {
+						"type": "integer",
+						"description": "Hashtags collected.",
+						"minimum": 0
+					},
+					"giftsGiven": {
+						"type": "integer",
+						"description": "Gifts set down for or sent to a fren.",
+						"minimum": 0
+					},
+					"likesGiven": {
+						"type": "integer",
+						"description": "Posts liked in Cozysky.",
+						"minimum": 0
+					},
+					"mapsOpened": {
+						"type": "integer",
+						"description": "Areas unlocked.",
+						"minimum": 0
+					},
+					"bskyReplies": {
+						"type": "integer",
+						"description": "Replies made anywhere on Bluesky, as the relay saw them.",
+						"minimum": 0
+					},
+					"bskyReposts": {
+						"type": "integer",
+						"description": "Reposts made anywhere on Bluesky, as the relay saw them.",
+						"minimum": 0
+					},
+					"catPictures": {
+						"type": "integer",
+						"description": "Cat pictures unlocked.",
+						"minimum": 0
+					},
+					"chipsPlaced": {
+						"type": "integer",
+						"description": "Frens linked to a cairn (key kept from when frens were chips).",
+						"minimum": 0
+					},
+					"postsOpened": {
+						"type": "integer",
+						"description": "Posts (trees) opened.",
+						"minimum": 0
+					},
+					"cairnsRaised": {
+						"type": "integer",
+						"description": "Ruined cairns stacked back up.",
+						"minimum": 0
+					},
+					"charmsChosen": {
+						"type": "integer",
+						"description": "Hashtag tokens kept from Platymoose's gift for the first cairn (three of five offered).",
+						"minimum": 0
+					},
+					"feedsVisited": {
+						"type": "integer",
+						"description": "Feed trails walked into.",
+						"minimum": 0
+					},
+					"followsGiven": {
+						"type": "integer",
+						"description": "Accounts followed in Cozysky.",
+						"minimum": 0
+					},
+					"looksChanged": {
+						"type": "integer",
+						"description": "Characters saved in the creator.",
+						"minimum": 0
+					},
+					"memoriesKept": {
+						"type": "integer",
+						"description": "Photos kept as memories.",
+						"minimum": 0
+					},
+					"quotesOpened": {
+						"type": "integer",
+						"description": "Quote posts opened.",
+						"minimum": 0
+					},
+					"repostsGiven": {
+						"type": "integer",
+						"description": "Posts reposted in Cozysky.",
+						"minimum": 0
+					},
+					"bannersPinned": {
+						"type": "integer",
+						"description": "Memories pinned as the profile banner.",
+						"minimum": 0
+					},
+					"giftsReceived": {
+						"type": "integer",
+						"description": "Gifts from others accepted.",
+						"minimum": 0
+					},
+					"repliesOpened": {
+						"type": "integer",
+						"description": "Replies (flowers) opened.",
+						"minimum": 0
+					},
+					"repostsOpened": {
+						"type": "integer",
+						"description": "Reposts opened.",
+						"minimum": 0
+					},
+					"tagsCollected": {
+						"type": "integer",
+						"description": "Hashtag tokens collected from unlocked posts.",
+						"minimum": 0
+					},
+					"feedsCompleted": {
+						"type": "integer",
+						"description": "Feed trails left by the far exit.",
+						"minimum": 0
+					},
+					"frenActsOpened": {
+						"type": "integer",
+						"description": "Saplings, flowers and shrooms from a fren's live act, opened.",
+						"minimum": 0
+					},
+					"tagPortalsCast": {
+						"type": "integer",
+						"description": "Hashtag tokens cast as single-use portals.",
+						"minimum": 0
+					},
+					"postsBookmarked": {
+						"type": "integer",
+						"description": "Posts saved to Bluesky bookmarks in Cozysky.",
+						"minimum": 0
+					},
+					"townPortalsUsed": {
+						"type": "integer",
+						"description": "Town portals dropped.",
+						"minimum": 0
+					}
+				}
+			},
+			"token": {
+				"type": "object",
+				"required": [
+					"k",
+					"n"
+				],
+				"properties": {
+					"k": {
+						"type": "string",
+						"description": "'tag:<tag>', 'feed:<at-uri>' or 'game:<at-uri>'. An open set: new kinds may appear.",
+						"maxLength": 600
+					},
+					"n": {
+						"type": "integer",
+						"description": "Copies held. A tag needs three, each from a different post, to open a gate.",
+						"minimum": 0
+					},
+					"p": {
+						"type": "array",
+						"description": "For a tag: the posts its copies came from.",
+						"items": {
+							"type": "string",
+							"maxLength": 512
+						},
+						"maxLength": 8
+					}
+				}
+			},
+			"avatar": {
+				"type": "object",
+				"properties": {
+					"kind": {
+						"type": "string",
+						"description": "'cozysky' uses options; 'rpg_actor' wears the actor.rpg.sprite of the account in handle.",
+						"maxLength": 32,
+						"knownValues": [
+							"cozysky",
+							"rpg_actor"
+						]
+					},
+					"handle": {
+						"type": "string",
+						"maxLength": 253
+					},
+					"sprite": {
+						"type": "string",
+						"description": "Where the character's sheet is published: 'default' = the account's actor.rpg.sprite/self; 'cozysky' = quest.cozysky.sprite/self (shown in Cozysky only). Absent = not published yet.",
+						"maxLength": 32,
+						"knownValues": [
+							"default",
+							"cozysky"
+						]
+					},
+					"options": {
+						"type": "unknown",
+						"description": "Character creator choices (styles, colours), for kind 'cozysky'. Opaque to other clients."
+					}
+				}
+			},
+			"fogMap": {
+				"type": "object",
+				"required": [
+					"k",
+					"gen",
+					"seen"
+				],
+				"properties": {
+					"k": {
+						"type": "string",
+						"description": "Which map: a<n> for the player's island n, c<n> for commons n, or a place's name (playtopia).",
+						"maxLength": 64
+					},
+					"gen": {
+						"type": "integer",
+						"description": "Hash of the map generator signature the bits were saved against; a different map starts covered again."
+					},
+					"seen": {
+						"type": "bytes",
+						"description": "One bit per tile, row-major, set where explored; DEFLATE-compressed.",
+						"maxLength": 8192
+					}
+				}
+			},
+			"quests": {
+				"type": "object",
+				"properties": {
+					"base": {
+						"type": "integer",
+						"description": "Lifetime count of the active quest's stat when it began (-1 = not noted).",
+						"minimum": -1
+					},
+					"done": {
+						"type": "array",
+						"description": "Quest ids finished.",
+						"items": {
+							"type": "string",
+							"maxLength": 64
+						},
+						"maxLength": 64
+					},
+					"loot": {
+						"type": "string",
+						"description": "A finished quest whose loot hasn't been picked yet.",
+						"maxLength": 64
+					}
+				}
+			},
+			"commons": {
+				"type": "object",
+				"properties": {
+					"at": {
+						"type": "integer",
+						"description": "The commons the player is in, or was last in.",
+						"minimum": 1
+					},
+					"pos": {
+						"type": "ref",
+						"description": "Last known spot in commons `at`.",
+						"ref": "#point"
+					},
+					"open": {
+						"type": "integer",
+						"description": "The furthest commons the way has opened to.",
+						"minimum": 1
+					},
+					"wishes": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#commonsWishes"
+						},
+						"maxLength": 256
+					},
+					"cleared": {
+						"type": "array",
+						"description": "Commons whose wishes are all done: the island beyond is open.",
+						"items": {
+							"type": "integer",
+							"minimum": 1
+						},
+						"maxLength": 256
+					}
+				}
+			},
+			"giftRef": {
+				"type": "object",
+				"required": [
+					"from",
+					"k"
+				],
+				"properties": {
+					"k": {
+						"type": "string",
+						"description": "The gift's key in the giver's save.",
+						"maxLength": 32
+					},
+					"from": {
+						"type": "string",
+						"format": "did",
+						"description": "Who left or sent the gift."
+					}
+				}
+			},
+			"pebbles": {
+				"type": "object",
+				"properties": {
+					"day": {
+						"type": "string",
+						"description": "The calendar day (YYYY-MM-DD) `social` counts.",
+						"maxLength": 10
+					},
+					"seen": {
+						"type": "array",
+						"description": "Keys already paid for ('picture:<at-uri>', 'like:<at-uri>', 'wish:<id>', ...), newest last, so nothing pays twice. An open set.",
+						"items": {
+							"type": "string",
+							"maxLength": 600
+						},
+						"maxLength": 512
+					},
+					"earned": {
+						"type": "array",
+						"description": "Pebbles earned, per device: summed for the total, merged per device by the larger, so two devices never lose or double any.",
+						"items": {
+							"type": "ref",
+							"ref": "#pebbleCount"
+						},
+						"maxLength": 64
+					},
+					"social": {
+						"type": "integer",
+						"description": "Pebbles from Bluesky likes, replies and posts on `day` (capped a day).",
+						"minimum": 0
+					}
+				}
+			},
+			"progress": {
+				"type": "object",
+				"properties": {
+					"area": {
+						"type": "integer",
+						"description": "The area the player is in.",
+						"minimum": 1
+					},
+					"exits": {
+						"type": "array",
+						"description": "Which shore each opened area's bridge to the next area leaves from. The next area's bridge back is on the opposite side.",
+						"items": {
+							"type": "ref",
+							"ref": "#exit"
+						},
+						"maxLength": 256
+					},
+					"names": {
+						"type": "array",
+						"description": "What the player calls each island they have named. Absent = not named yet.",
+						"items": {
+							"type": "ref",
+							"ref": "#islandName"
+						},
+						"maxLength": 256
+					},
+					"unlockedArea": {
+						"type": "integer",
+						"description": "Highest area opened so far (1-based). Filling an area's slots opens the next.",
+						"minimum": 1
+					}
+				}
+			},
+			"islandName": {
+				"type": "object",
+				"required": [
+					"area",
+					"name"
+				],
+				"properties": {
+					"area": {
+						"type": "integer",
+						"minimum": 1
+					},
+					"name": {
+						"type": "string",
+						"description": "Short: letters, digits, and the monochrome emote glyphs.",
+						"maxLength": 64,
+						"maxGraphemes": 12
+					}
+				}
+			},
+			"pebbleCount": {
+				"type": "object",
+				"required": [
+					"device",
+					"n"
+				],
+				"properties": {
+					"n": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"device": {
+						"type": "string",
+						"description": "A random id for one device's copy of the game.",
+						"maxLength": 32
+					}
+				}
+			},
+			"cairnPicture": {
+				"type": "object",
+				"required": [
+					"i",
+					"png"
+				],
+				"properties": {
+					"i": {
+						"type": "integer",
+						"description": "Slot index of the cairn.",
+						"minimum": 0
+					},
+					"png": {
+						"type": "bytes",
+						"description": "The stack, as a small PNG (pixel art, about 96 px tall).",
+						"maxLength": 8192
+					}
+				}
+			},
+			"commonsWishes": {
+				"type": "object",
+				"required": [
+					"k",
+					"done"
+				],
+				"properties": {
+					"k": {
+						"type": "integer",
+						"description": "Which commons.",
+						"minimum": 1
+					},
+					"done": {
+						"type": "array",
+						"description": "Ids of the wishes done there.",
+						"items": {
+							"type": "string",
+							"maxLength": 32
+						},
+						"maxLength": 16
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreigc3yujweayl3s7srcdtzaul522idwjljdlb2ytbyrdusa47ubidy",
+		"indexedAt": 1796622703957
+	},
+	"references": {
+		"tag": [],
+		"exit": [],
+		"flag": [],
+		"gate": [],
+		"gift": [],
+		"main": [
+			"com.atproto.repo.strongRef"
+		],
+		"slot": [],
+		"time": [],
+		"point": [],
+		"posts": [],
+		"stats": [],
+		"token": [],
+		"avatar": [],
+		"fogMap": [],
+		"quests": [],
+		"commons": [],
+		"giftRef": [],
+		"pebbles": [],
+		"progress": [],
+		"islandName": [],
+		"pebbleCount": [],
+		"cairnPicture": [],
+		"commonsWishes": []
+	}
+}

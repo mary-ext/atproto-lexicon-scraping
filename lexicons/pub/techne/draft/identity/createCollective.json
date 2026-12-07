@@ -1,0 +1,74 @@
+{
+	"authority": "did:plc:cbtfheqpi4g6vlrha4tpoh53",
+	"schema": {
+		"lexicon": 1,
+		"id": "pub.techne.draft.identity.createCollective",
+		"defs": {
+			"main": {
+				"type": "procedure",
+				"description": "Make a collective account: a new DID whose credential the platform holds, with a random handle, and its founding membership, which the platform writes as the collective: the caller at role 40 (Steward), placed in the collective's own member space (`pub.techne.draft.space.collective.member/self`) with `addedBy` the caller (`founderMembershipVisibility: \"members\"`, the default), or public with no `addedBy` (`\"public\"`); a collective that will keep its roster private (a circle) keeps the default, since a public membership cannot be taken back. Whoever manages that member space, by its memberships public or placed, writes as the collective (pub.techne.draft.identity.writeAsCollective, permissioned.putRecords or com.atproto.repo.applyWrites, repo = the new DID), the caller among them at once; managing another of its spaces (an event's invite space, say) gives no pen. The founding membership is at rkey `mb-self-<caller DID>`, so a write of the caller's membership at that key updates it. If it cannot be written the call fails and the account is deleted. Any signed-in DID; one call spends one of the caller's writes. A retried call makes another collective.",
+				"input": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"properties": {
+							"founderMembershipVisibility": {
+								"type": "string",
+								"description": "Who sees the founding membership: `members` (placed in the collective's member space, `pub.techne.draft.space.collective.member/self`, seen by its members) or `public` (a public record).",
+								"default": "members",
+								"enum": [
+									"public",
+									"members"
+								]
+							}
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"did",
+							"handle"
+						],
+						"properties": {
+							"did": {
+								"type": "string",
+								"format": "did",
+								"description": "The new collective."
+							},
+							"handle": {
+								"type": "string",
+								"format": "handle",
+								"description": "Its random handle, which names nothing about it."
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "InvalidRequest",
+						"description": "HTTP 400, and nothing is made. The input does not parse: it is not JSON, it has a field this input does not name (a `roster` from an older shape, say), or `founderMembershipVisibility` is neither `public` nor `members`. An empty body is the defaults."
+					},
+					{
+						"name": "PublicWriteFailed",
+						"description": "HTTP 502. The account was made but its founding membership could not be written, so the platform starts deleting the account again before it answers. The caller may retry."
+					},
+					{
+						"name": "RateLimitExceeded",
+						"description": "Too many writes from this DID (HTTP 429)."
+					}
+				]
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreigjtg2ypqdczmuhndp37coc7btw5jvhdnaa56646nkhca5n6vsxpm",
+		"indexedAt": 1796622703957
+	},
+	"references": {
+		"main": []
+	}
+}

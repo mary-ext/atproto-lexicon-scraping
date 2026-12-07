@@ -1,0 +1,179 @@
+{
+	"authority": "did:plc:e2x3ihw2ntxt7pcgzmtu3abi",
+	"schema": {
+		"lexicon": 1,
+		"id": "com.livtet.reading.progress",
+		"defs": {
+			"main": {
+				"type": "record",
+				"description": "A reader's relation to one catalog edition, published from the copy they are holding. Two shapes share this collection: a position record (one per edition and format, its rkey the edition's rkey and the format's slug, rewritten as the reader moves) and an annotation record (one per note, under a TID, rewritten when the note is edited). `createdAt` is when the record was first published — the position's first save, the note's own creation — and `updatedAt` when it last changed. Written by Livtet in the reader's own repo and indexed by the catalog.",
+				"key": "any",
+				"record": {
+					"type": "object",
+					"required": [
+						"book",
+						"format",
+						"createdAt",
+						"updatedAt"
+					],
+					"properties": {
+						"book": {
+							"type": "string",
+							"format": "at-uri",
+							"description": "The catalog edition being read."
+						},
+						"format": {
+							"type": "string",
+							"description": "The reader's format name as the app's seeded formats table spells it (`Hardcover`, `ePub`, `Audiobook`). It is the reader's own copy, not the edition's merged medium: two readers of one edition can report a print and an audio position against it.",
+							"minLength": 1,
+							"maxGraphemes": 40
+						},
+						"position": {
+							"type": "ref",
+							"description": "The reading position. Present on a position record, absent on an annotation record.",
+							"ref": "#position"
+						},
+						"createdAt": {
+							"type": "string",
+							"format": "datetime",
+							"description": "When this record was first published."
+						},
+						"updatedAt": {
+							"type": "string",
+							"format": "datetime",
+							"description": "When the reader last moved to this position, or last edited this note."
+						},
+						"annotation": {
+							"type": "ref",
+							"description": "The note this record mirrors. A record carries either a `position` or an `annotation`; the rkey is a TID, so a note's record is found through the reader's own database rather than derived.",
+							"ref": "#annotation"
+						},
+						"identifier": {
+							"type": "ref",
+							"description": "The product identifier this position's `total` came from; absent when the total came from the edition record.",
+							"ref": "#identifier"
+						}
+					}
+				}
+			},
+			"position": {
+				"type": "object",
+				"description": "The position, on the unit's own scale. `per_mille` is tenths of a percent (0–1000); `page` and `virtual_page` are counts; `timestamp` is seconds; `chapter` is the whole chapter number, with any fraction in `locator`; `cfi` is not a scale, so the CFI rides in `locator` and `value` is 0.",
+				"required": [
+					"unit",
+					"value"
+				],
+				"properties": {
+					"unit": {
+						"type": "string",
+						"knownValues": [
+							"per_mille",
+							"page",
+							"virtual_page",
+							"timestamp",
+							"chapter",
+							"cfi"
+						]
+					},
+					"total": {
+						"type": "integer",
+						"description": "The whole in the same unit: a page count (`identifier`'s claim), a chapter count (the edition's), or a duration in seconds (the audio claim's). Absent when no extent is known.",
+						"minimum": 1
+					},
+					"value": {
+						"type": "integer",
+						"description": "The position in `unit`. Only `per_mille` has a fixed range (0–1000).",
+						"minimum": 0
+					},
+					"locator": {
+						"type": "string",
+						"description": "The precise position the integer rounds off: an EPUB CFI, a printed page label, or a clock time.",
+						"maxLength": 512
+					}
+				}
+			},
+			"annotation": {
+				"type": "object",
+				"description": "One note taken while reading, mirrored from the reader's own database. `id` is the note's id there, so an edit rewrites the same record instead of appending one.",
+				"required": [
+					"id",
+					"text"
+				],
+				"properties": {
+					"id": {
+						"type": "string",
+						"description": "The note's id in the reader's database.",
+						"maxLength": 128
+					},
+					"tags": {
+						"type": "array",
+						"description": "Free-form labels the reader put on this note. Absent on an untagged note and on every record written before tags existed.",
+						"items": {
+							"type": "string",
+							"minLength": 1,
+							"maxGraphemes": 64
+						},
+						"maxLength": 20
+					},
+					"text": {
+						"type": "string",
+						"maxGraphemes": 10000
+					},
+					"color": {
+						"type": "string",
+						"description": "The highlight colour, as the reader's app spells it.",
+						"maxLength": 32
+					},
+					"quote": {
+						"type": "string",
+						"description": "The passage the note is attached to.",
+						"maxGraphemes": 2000
+					},
+					"source": {
+						"type": "string",
+						"description": "Where the note was taken or imported from (`livtet`, `koreader`, `kindle`). Absent when the writer did not say.",
+						"maxGraphemes": 32
+					},
+					"locator": {
+						"type": "string",
+						"description": "Where in the copy the note sits: a printed page, a chapter, a CFI.",
+						"maxLength": 512
+					},
+					"pageNumber": {
+						"type": "integer",
+						"minimum": 1
+					}
+				}
+			},
+			"identifier": {
+				"type": "object",
+				"description": "The catalog identifier a total belongs to, such as the print ISBN-13 whose page count `position.total` holds. The edition record's own page count and duration are separate rank winners over these claims, so without this a consumer cannot tell which product a total describes.",
+				"required": [
+					"issuer",
+					"value"
+				],
+				"properties": {
+					"value": {
+						"type": "string",
+						"description": "The identifier value as issued."
+					},
+					"issuer": {
+						"type": "string",
+						"description": "The identifier's issuing scheme, as the catalog spells it (`isbn13`, `isbn10`, `asin`)."
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreie3lfc7ugeblvxgwadsvd7dgfbrhimmr6e7azml75injjdmylaj5m",
+		"indexedAt": 1796622703957
+	},
+	"references": {
+		"main": [],
+		"position": [],
+		"annotation": [],
+		"identifier": []
+	}
+}

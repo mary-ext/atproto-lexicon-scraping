@@ -1,0 +1,78 @@
+{
+	"authority": "did:plc:cbtfheqpi4g6vlrha4tpoh53",
+	"schema": {
+		"lexicon": 1,
+		"id": "pub.techne.draft.permissioned.getRecord",
+		"description": "Read one permissioned record. The caller authenticates with its own credential: a session from any sign-in lane (OAuth included), or an atproto service-auth JWT (iss = the caller, aud = the AppView's service DID, lxm = this method). The caller reads its own records, and a record that counts in a space whose read policy admits the caller (for a source space: the owner and every DID a `share` the owner placed there names; see getGrants). Anything else is RecordNotFound, exactly like a record that does not exist, so an unshared space is not revealed. Read access is use access. When the call's token carries space scopes from Techne's ePDS, only records in spaces the scopes cover are returned. Draft tier.",
+		"defs": {
+			"main": {
+				"type": "query",
+				"parameters": {
+					"type": "params",
+					"required": [
+						"uri"
+					],
+					"properties": {
+						"uri": {
+							"type": "string",
+							"format": "at-uri",
+							"description": "The record's address, with DID authorities: the 0016 space record address at://{spaceAuthority}/space/{spaceType}/{skey}/{did}/{collection}/{rkey} names the record written for that space; the 3-part at://{did}/{collection}/{rkey} names none, and answers only when exactly one record at that key may be read by the caller (one key may hold one record per space)."
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"uri",
+							"cid",
+							"rev",
+							"value"
+						],
+						"properties": {
+							"cid": {
+								"type": "string",
+								"format": "cid"
+							},
+							"rev": {
+								"type": "string",
+								"format": "tid"
+							},
+							"uri": {
+								"type": "string",
+								"format": "at-uri",
+								"description": "The address the record was asked for by: a 0016 read is answered under its 0016 address."
+							},
+							"value": {
+								"type": "unknown"
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "InvalidRequest",
+						"description": "HTTP 400. Malformed parameters."
+					},
+					{
+						"name": "RecordNotFound",
+						"description": "HTTP 404. No such record, it was deleted, or it counts in no space the caller may read (these are not told apart)."
+					},
+					{
+						"name": "AuthenticationRequired",
+						"description": "HTTP 401. No credential, or one that fails verification (for a service-auth JWT: wrong aud or lxm, expired, replayed, or an issuer whose key does not resolve right now; retry later in that case)."
+					}
+				]
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreibutqzhxquyy3rllmyrhuieltzpibbyx7wzgxcfewfpvgmw44paxa",
+		"indexedAt": 1796622703957
+	},
+	"references": {
+		"main": []
+	}
+}

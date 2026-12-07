@@ -1,0 +1,321 @@
+{
+	"authority": "did:plc:egjghlwgts2hlcer2txilxeh",
+	"schema": {
+		"lexicon": 1,
+		"id": "pub.chive.eprint.searchSubmissions",
+		"revision": 1,
+		"defs": {
+			"main": {
+				"type": "query",
+				"description": "Search preprints with faceted filters using knowledge graph dimensions",
+				"parameters": {
+					"type": "params",
+					"properties": {
+						"q": {
+							"type": "string",
+							"description": "Search query. If omitted, returns recent eprints (browsing mode)"
+						},
+						"sort": {
+							"type": "string",
+							"description": "Sort order for results. 'relevance' (default) or 'recent' (newest first)",
+							"knownValues": [
+								"relevance",
+								"recent"
+							]
+						},
+						"limit": {
+							"type": "integer",
+							"default": 25,
+							"minimum": 1,
+							"maximum": 100
+						},
+						"author": {
+							"type": "string",
+							"format": "did",
+							"description": "Filter by author DID"
+						},
+						"cursor": {
+							"type": "string"
+						},
+						"dateTo": {
+							"type": "string",
+							"format": "datetime",
+							"description": "Filter by submission date (to)"
+						},
+						"dateFrom": {
+							"type": "string",
+							"format": "datetime",
+							"description": "Filter by submission date (from)"
+						},
+						"facetUris": {
+							"type": "array",
+							"description": "Filter by facet node URIs (subkind=facet)",
+							"items": {
+								"type": "string",
+								"format": "at-uri"
+							}
+						},
+						"fieldUris": {
+							"type": "array",
+							"description": "Filter by field node URIs (subkind=field)",
+							"items": {
+								"type": "string",
+								"format": "at-uri"
+							}
+						},
+						"topicUris": {
+							"type": "array",
+							"description": "Filter by topic node URIs (subkind=topic)",
+							"items": {
+								"type": "string",
+								"format": "at-uri"
+							}
+						},
+						"paperTypeUri": {
+							"type": "string",
+							"format": "at-uri",
+							"description": "Filter by paper type node URI (subkind=paper-type)"
+						},
+						"publicationStatusUri": {
+							"type": "string",
+							"format": "at-uri",
+							"description": "Filter by publication status node URI (subkind=publication-status)"
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"hits"
+						],
+						"properties": {
+							"hits": {
+								"type": "array",
+								"items": {
+									"type": "ref",
+									"ref": "#searchHit"
+								}
+							},
+							"total": {
+								"type": "integer",
+								"description": "Total number of matching documents"
+							},
+							"cursor": {
+								"type": "string"
+							},
+							"facetAggregations": {
+								"type": "array",
+								"items": {
+									"type": "ref",
+									"ref": "#facetAggregation"
+								}
+							}
+						}
+					}
+				}
+			},
+			"fieldRef": {
+				"type": "object",
+				"description": "Reference to a knowledge graph field node",
+				"required": [
+					"uri",
+					"label"
+				],
+				"properties": {
+					"id": {
+						"type": "string",
+						"description": "UUID of the field node"
+					},
+					"uri": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "AT-URI of the field node"
+					},
+					"label": {
+						"type": "string",
+						"description": "Human-readable field name"
+					}
+				}
+			},
+			"searchHit": {
+				"type": "object",
+				"description": "A search result hit",
+				"required": [
+					"uri",
+					"score"
+				],
+				"properties": {
+					"uri": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "AT-URI of the matched eprint"
+					},
+					"score": {
+						"type": "integer",
+						"description": "Relevance score (scaled by 1000 for precision)",
+						"minimum": 0
+					},
+					"title": {
+						"type": "string",
+						"description": "Eprint title for display"
+					},
+					"fields": {
+						"type": "array",
+						"description": "Knowledge graph field references",
+						"items": {
+							"type": "ref",
+							"ref": "#fieldRef"
+						}
+					},
+					"authors": {
+						"type": "array",
+						"description": "Author summaries for display",
+						"items": {
+							"type": "ref",
+							"ref": "#authorSummary"
+						}
+					},
+					"abstract": {
+						"type": "string",
+						"description": "Eprint abstract plain text for display"
+					},
+					"createdAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "When the eprint was created"
+					},
+					"highlight": {
+						"type": "ref",
+						"ref": "#highlightResult"
+					},
+					"indexedAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "When the eprint was indexed"
+					}
+				}
+			},
+			"facetValue": {
+				"type": "object",
+				"description": "A facet value with node reference",
+				"required": [
+					"uri",
+					"label",
+					"count"
+				],
+				"properties": {
+					"uri": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "AT-URI of the knowledge graph node"
+					},
+					"slug": {
+						"type": "string",
+						"description": "Node slug for URL generation"
+					},
+					"count": {
+						"type": "integer",
+						"description": "Number of documents with this facet value"
+					},
+					"label": {
+						"type": "string",
+						"description": "Display label"
+					}
+				}
+			},
+			"authorSummary": {
+				"type": "object",
+				"description": "Minimal author info for search results",
+				"required": [
+					"name"
+				],
+				"properties": {
+					"did": {
+						"type": "string",
+						"format": "did",
+						"description": "Author DID if known"
+					},
+					"name": {
+						"type": "string",
+						"description": "Display name"
+					},
+					"handle": {
+						"type": "string",
+						"description": "Author handle (e.g., alice.bsky.social)"
+					},
+					"avatarUrl": {
+						"type": "string",
+						"format": "uri",
+						"description": "Author avatar URL"
+					}
+				}
+			},
+			"highlightResult": {
+				"type": "object",
+				"description": "Highlighted text fragments with search matches",
+				"properties": {
+					"title": {
+						"type": "array",
+						"description": "Title fragments with <em> highlighting",
+						"items": {
+							"type": "string"
+						}
+					},
+					"abstract": {
+						"type": "array",
+						"description": "Abstract fragments with <em> highlighting",
+						"items": {
+							"type": "string"
+						}
+					}
+				}
+			},
+			"facetAggregation": {
+				"type": "object",
+				"description": "Aggregation for a facet dimension",
+				"required": [
+					"dimension",
+					"subkind",
+					"values"
+				],
+				"properties": {
+					"label": {
+						"type": "string",
+						"description": "Display label for the dimension"
+					},
+					"values": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#facetValue"
+						}
+					},
+					"subkind": {
+						"type": "string",
+						"description": "Subkind slug for the dimension's nodes"
+					},
+					"dimension": {
+						"type": "string",
+						"description": "Dimension identifier (e.g., 'field', 'topic', 'paperType')"
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreidef3i6xh42mooem3jos7ujz7ypgvztp7pg7ngtwbhevht3skkryy",
+		"indexedAt": 1796622703957
+	},
+	"references": {
+		"main": [],
+		"fieldRef": [],
+		"searchHit": [],
+		"facetValue": [],
+		"authorSummary": [],
+		"highlightResult": [],
+		"facetAggregation": []
+	}
+}

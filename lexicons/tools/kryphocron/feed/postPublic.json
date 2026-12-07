@@ -1,0 +1,460 @@
+{
+	"authority": "did:plc:femlcrrqw5ja23dlsqc6qtgy",
+	"schema": {
+		"lexicon": 1,
+		"id": "tools.kryphocron.feed.postPublic",
+		"description": "Public-tier post. Field schema compatible with app.bsky.feed.post; consuming AppViews must include this NSID in their allowlist to index it. Substrate behavior: emit to public firehose, no audience-list consultation.",
+		"defs": {
+			"tag": {
+				"type": "object",
+				"required": [
+					"tag"
+				],
+				"properties": {
+					"tag": {
+						"type": "string",
+						"maxLength": 640,
+						"maxGraphemes": 64
+					}
+				}
+			},
+			"link": {
+				"type": "object",
+				"required": [
+					"uri"
+				],
+				"properties": {
+					"uri": {
+						"type": "string",
+						"format": "uri"
+					}
+				}
+			},
+			"main": {
+				"type": "record",
+				"key": "tid",
+				"record": {
+					"type": "object",
+					"required": [
+						"text",
+						"createdAt"
+					],
+					"properties": {
+						"text": {
+							"type": "string",
+							"description": "Post content.",
+							"maxLength": 3000,
+							"maxGraphemes": 300
+						},
+						"embed": {
+							"type": "union",
+							"description": "Optional embed (image, external link, or quoted record).",
+							"refs": [
+								"#embedImage",
+								"#embedExternal",
+								"#embedRecord"
+							]
+						},
+						"reply": {
+							"type": "ref",
+							"description": "Optional parent and root post references.",
+							"ref": "#replyRef"
+						},
+						"facets": {
+							"type": "array",
+							"description": "Text annotations (mentions, links, tags).",
+							"items": {
+								"type": "ref",
+								"ref": "#facet"
+							}
+						},
+						"createdAt": {
+							"type": "string",
+							"format": "datetime",
+							"description": "Time the post was created on the client."
+						}
+					}
+				}
+			},
+			"facet": {
+				"type": "object",
+				"required": [
+					"index",
+					"features"
+				],
+				"properties": {
+					"index": {
+						"type": "ref",
+						"ref": "#byteSlice"
+					},
+					"features": {
+						"type": "array",
+						"items": {
+							"type": "union",
+							"refs": [
+								"#mention",
+								"#link",
+								"#tag"
+							]
+						}
+					}
+				}
+			},
+			"image": {
+				"type": "object",
+				"required": [
+					"image",
+					"alt"
+				],
+				"properties": {
+					"alt": {
+						"type": "string",
+						"description": "Alt-text for accessibility."
+					},
+					"image": {
+						"type": "blob",
+						"accept": [
+							"image/*"
+						],
+						"maxSize": 2000000
+					},
+					"aspectRatio": {
+						"type": "ref",
+						"ref": "#aspectRatio"
+					}
+				}
+			},
+			"caption": {
+				"type": "object",
+				"required": [
+					"lang",
+					"file"
+				],
+				"properties": {
+					"file": {
+						"type": "blob",
+						"accept": [
+							"text/vtt"
+						],
+						"maxSize": 20000
+					},
+					"lang": {
+						"type": "string",
+						"format": "language"
+					}
+				}
+			},
+			"mention": {
+				"type": "object",
+				"required": [
+					"did"
+				],
+				"properties": {
+					"did": {
+						"type": "string",
+						"format": "did"
+					}
+				}
+			},
+			"external": {
+				"type": "object",
+				"required": [
+					"uri",
+					"title",
+					"description"
+				],
+				"properties": {
+					"uri": {
+						"type": "string",
+						"format": "uri"
+					},
+					"thumb": {
+						"type": "blob",
+						"accept": [
+							"image/*"
+						],
+						"maxSize": 1000000
+					},
+					"title": {
+						"type": "string"
+					},
+					"description": {
+						"type": "string"
+					}
+				}
+			},
+			"replyRef": {
+				"type": "object",
+				"required": [
+					"root",
+					"parent"
+				],
+				"properties": {
+					"root": {
+						"type": "ref",
+						"ref": "#strongRef"
+					},
+					"parent": {
+						"type": "ref",
+						"ref": "#strongRef"
+					}
+				}
+			},
+			"byteSlice": {
+				"type": "object",
+				"required": [
+					"byteStart",
+					"byteEnd"
+				],
+				"properties": {
+					"byteEnd": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"byteStart": {
+						"type": "integer",
+						"minimum": 0
+					}
+				}
+			},
+			"selfLabel": {
+				"type": "object",
+				"required": [
+					"val"
+				],
+				"properties": {
+					"val": {
+						"type": "string",
+						"description": "The label value.",
+						"maxLength": 128
+					}
+				}
+			},
+			"strongRef": {
+				"type": "object",
+				"required": [
+					"uri",
+					"cid"
+				],
+				"properties": {
+					"cid": {
+						"type": "string",
+						"format": "cid"
+					},
+					"uri": {
+						"type": "string",
+						"format": "at-uri"
+					}
+				}
+			},
+			"embedImage": {
+				"type": "object",
+				"required": [
+					"images"
+				],
+				"properties": {
+					"images": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#image"
+						},
+						"maxLength": 4
+					}
+				}
+			},
+			"embedVideo": {
+				"type": "object",
+				"required": [
+					"video"
+				],
+				"properties": {
+					"alt": {
+						"type": "string",
+						"description": "Alt-text for accessibility."
+					},
+					"video": {
+						"type": "blob",
+						"accept": [
+							"video/mp4"
+						],
+						"maxSize": 300000000
+					},
+					"captions": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#caption"
+						},
+						"maxLength": 20
+					},
+					"aspectRatio": {
+						"type": "ref",
+						"ref": "#aspectRatio"
+					},
+					"presentation": {
+						"type": "string",
+						"description": "Presentation hint for clients.",
+						"knownValues": [
+							"default",
+							"gif"
+						]
+					}
+				}
+			},
+			"selfLabels": {
+				"type": "object",
+				"description": "Content labels applied by the record's author.",
+				"required": [
+					"values"
+				],
+				"properties": {
+					"values": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#selfLabel"
+						},
+						"maxLength": 10
+					}
+				}
+			},
+			"aspectRatio": {
+				"type": "object",
+				"description": "Width and height of an image or video. Only the ratio is meaningful; units are arbitrary.",
+				"required": [
+					"width",
+					"height"
+				],
+				"properties": {
+					"width": {
+						"type": "integer",
+						"minimum": 1
+					},
+					"height": {
+						"type": "integer",
+						"minimum": 1
+					}
+				}
+			},
+			"embedRecord": {
+				"type": "object",
+				"required": [
+					"record"
+				],
+				"properties": {
+					"record": {
+						"type": "ref",
+						"ref": "#strongRef"
+					}
+				}
+			},
+			"embedGallery": {
+				"type": "object",
+				"required": [
+					"items"
+				],
+				"properties": {
+					"items": {
+						"type": "array",
+						"description": "Gallery items. The schema ceiling of 20 is future-proofing; authoring clients should currently limit galleries to 10 items.",
+						"items": {
+							"type": "union",
+							"refs": [
+								"#galleryImage"
+							]
+						},
+						"maxLength": 20
+					}
+				}
+			},
+			"galleryImage": {
+				"type": "object",
+				"required": [
+					"image",
+					"alt",
+					"aspectRatio"
+				],
+				"properties": {
+					"alt": {
+						"type": "string",
+						"description": "Alt-text for accessibility."
+					},
+					"image": {
+						"type": "blob",
+						"accept": [
+							"image/*"
+						],
+						"maxSize": 2000000
+					},
+					"aspectRatio": {
+						"type": "ref",
+						"ref": "#aspectRatio"
+					}
+				}
+			},
+			"embedExternal": {
+				"type": "object",
+				"required": [
+					"external"
+				],
+				"properties": {
+					"external": {
+						"type": "ref",
+						"ref": "#external"
+					}
+				}
+			},
+			"embedRecordWithMedia": {
+				"type": "object",
+				"required": [
+					"record",
+					"media"
+				],
+				"properties": {
+					"media": {
+						"type": "union",
+						"refs": [
+							"#embedImage",
+							"#embedGallery",
+							"#embedVideo",
+							"#embedExternal"
+						]
+					},
+					"record": {
+						"type": "ref",
+						"ref": "#embedRecord"
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreiela4ztrzr3ymfz6sv6ueayx6u6pc7j3q3sbthsj7d47drzbawfnu",
+		"indexedAt": 1796622703957
+	},
+	"references": {
+		"tag": [],
+		"link": [],
+		"main": [],
+		"facet": [],
+		"image": [],
+		"caption": [],
+		"mention": [],
+		"external": [],
+		"replyRef": [],
+		"byteSlice": [],
+		"selfLabel": [],
+		"strongRef": [],
+		"embedImage": [],
+		"embedVideo": [],
+		"selfLabels": [],
+		"aspectRatio": [],
+		"embedRecord": [],
+		"embedGallery": [],
+		"galleryImage": [],
+		"embedExternal": [],
+		"embedRecordWithMedia": []
+	}
+}

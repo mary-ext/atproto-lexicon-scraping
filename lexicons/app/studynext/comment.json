@@ -1,0 +1,206 @@
+{
+	"authority": "did:plc:nstib2qjcu3tyun7cxz4dxcm",
+	"schema": {
+		"lexicon": 1,
+		"id": "app.studynext.comment",
+		"defs": {
+			"main": {
+				"type": "record",
+				"description": "A comment posted inside a study room. Stored on the commenter's PDS.",
+				"key": "tid",
+				"record": {
+					"type": "object",
+					"required": [
+						"room",
+						"text",
+						"createdAt"
+					],
+					"properties": {
+						"room": {
+							"type": "string",
+							"format": "at-uri",
+							"description": "AT-URI of the containing study room, such as an app.studynext.socialPost or app.studynext.studyTeam record; legacy status/self room URIs may also exist"
+						},
+						"text": {
+							"type": "string",
+							"description": "May be empty only when `media` is present.",
+							"minLength": 0,
+							"maxLength": 2000
+						},
+						"media": {
+							"type": "array",
+							"description": "1-4 images, OR exactly 1 of video/audio/file (client-enforced — a video/audio/file can't be combined with other attachments, images can't be combined with a video/audio/file).",
+							"items": {
+								"type": "ref",
+								"ref": "#commentMediaItem"
+							},
+							"maxLength": 4
+						},
+						"edited": {
+							"type": "boolean",
+							"description": "True once the sender has edited this comment's text after posting (see editComment in comments.ts). Absent/false means never edited. Editing only ever rewrites `text` in place (same rkey, via putRecord) — createdAt does not change, and media/mentions are dropped on edit rather than carried over, since a text edit's offsets could no longer match them."
+						},
+						"replyTo": {
+							"type": "string",
+							"format": "at-uri",
+							"description": "AT-URI of another app.studynext.comment in the same room this replies to."
+						},
+						"mentions": {
+							"type": "array",
+							"items": {
+								"type": "ref",
+								"ref": "#mention"
+							},
+							"maxLength": 10
+						},
+						"createdAt": {
+							"type": "string",
+							"format": "datetime"
+						}
+					}
+				}
+			},
+			"mention": {
+				"type": "object",
+				"description": "A did mentioned within `text`, by UTF-16 code unit offset — mirrors how the app renders/taps the mention, not a general-purpose richtext facet.",
+				"required": [
+					"did",
+					"start",
+					"end"
+				],
+				"properties": {
+					"did": {
+						"type": "string",
+						"format": "did"
+					},
+					"end": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"start": {
+						"type": "integer",
+						"minimum": 0
+					}
+				}
+			},
+			"aspectRatio": {
+				"type": "object",
+				"required": [
+					"width",
+					"height"
+				],
+				"properties": {
+					"width": {
+						"type": "integer",
+						"minimum": 1
+					},
+					"height": {
+						"type": "integer",
+						"minimum": 1
+					}
+				}
+			},
+			"commentMediaItem": {
+				"type": "object",
+				"description": "A tagged union by `type` — exactly one of `image`/`video` is present depending on its value. Not expressed as a formal lexicon union since this is documentation only (all comment writes use validate:false).",
+				"required": [
+					"type"
+				],
+				"properties": {
+					"alt": {
+						"type": "string",
+						"maxLength": 300
+					},
+					"file": {
+						"type": "blob",
+						"description": "Present iff type=file. A generic attachment (documents, text/markdown notes, archives, ...) with no fixed mime type — unlike image/video/audio's narrow accept lists, this is intentionally unrestricted since the client can't re-encode or otherwise normalize arbitrary file content. `mimeType`/`filename` (siblings on this same commentMediaItem) tell a viewer whether to attempt a text/markdown preview or fall back to a plain download link.",
+						"accept": [
+							"*/*"
+						],
+						"maxSize": 100000000
+					},
+					"size": {
+						"type": "integer",
+						"description": "file only — byte size, used by viewers to decide whether to preview or just link out.",
+						"minimum": 0
+					},
+					"type": {
+						"type": "string",
+						"enum": [
+							"image",
+							"video",
+							"audio",
+							"file"
+						]
+					},
+					"audio": {
+						"type": "blob",
+						"description": "Present iff type=audio. Uploaded as picked (no client-side re-encoding, unlike image/video) — the client restricts the picker to wav/ogg/opus/mp3 (plus a couple of common OS-recorder container formats) so every accepted source is already something both major mobile platforms and browsers can decode without transcoding.",
+						"accept": [
+							"audio/mpeg",
+							"audio/wav",
+							"audio/x-wav",
+							"audio/wave",
+							"audio/ogg",
+							"audio/opus",
+							"audio/webm",
+							"audio/mp4",
+							"audio/x-m4a"
+						],
+						"maxSize": 100000000
+					},
+					"image": {
+						"type": "blob",
+						"description": "Present iff type=image. Always the *output* format — the client accepts any source format the OS photo picker offers (including HEIC/HEIF) but always re-encodes to JPEG via ImageManipulator before upload (see comments.ts), so a HEIC-shooting iPhone never uploads a HEIC blob and every viewer's device only ever needs JPEG decode support. maxSize is the common 100MB attachment limit; the client normally resizes/compresses images to a few hundred KB.",
+						"accept": [
+							"image/jpeg",
+							"image/png",
+							"image/webp"
+						],
+						"maxSize": 100000000
+					},
+					"video": {
+						"type": "blob",
+						"description": "Present iff type=video. Always the *output* format after client-side compression (react-native-compressor) — the client accepts any source codec the OS lets it read (H.264, HEVC/H.265, VP9, AV1, ...) and re-encodes on-device before upload, so every viewer's device only ever needs to decode whatever the compressor's own output codec is (typically H.264/mp4), never the sender's original codec. No server-side transcoding (unlike app.bsky.embed.video's separate video service). Source VP9/AV1 decode is not supported by iOS's AVFoundation at all — on iOS, compressing (and therefore sending) such a source file fails with a clear client-side error rather than silently uploading something viewers can't play; Android's MediaCodec has much broader VP9/AV1 decode support. maxSize is the common 100MB attachment limit.",
+						"accept": [
+							"video/mp4",
+							"video/quicktime",
+							"video/webm"
+						],
+						"maxSize": 100000000
+					},
+					"filename": {
+						"type": "string",
+						"description": "file (and optionally audio) only — original filename as picked by the sender.",
+						"maxLength": 255
+					},
+					"mimeType": {
+						"type": "string",
+						"description": "file only — the blob's own mime type, since type=file has no fixed accept list to infer it from.",
+						"maxLength": 255
+					},
+					"durationMs": {
+						"type": "integer",
+						"description": "video/audio only",
+						"minimum": 0
+					},
+					"aspectRatio": {
+						"type": "ref",
+						"ref": "#aspectRatio"
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreig5dbxy2vzq5wjhrbbvrq3q74baurapkcbqve3gqb3hovgomgbtgm",
+		"indexedAt": 1796622703957
+	},
+	"references": {
+		"main": [],
+		"mention": [],
+		"aspectRatio": [],
+		"commentMediaItem": []
+	}
+}

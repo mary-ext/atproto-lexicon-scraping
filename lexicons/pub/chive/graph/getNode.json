@@ -1,0 +1,263 @@
+{
+	"authority": "did:plc:egjghlwgts2hlcer2txilxeh",
+	"schema": {
+		"lexicon": 1,
+		"id": "pub.chive.graph.getNode",
+		"revision": 1,
+		"defs": {
+			"main": {
+				"type": "query",
+				"description": "Retrieve a unified knowledge graph node by ID",
+				"parameters": {
+					"type": "params",
+					"required": [
+						"id"
+					],
+					"properties": {
+						"id": {
+							"type": "string",
+							"description": "Node ID (UUID or rkey)"
+						},
+						"includeEdges": {
+							"type": "boolean",
+							"description": "Include connected edges in the response",
+							"default": false
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "ref",
+						"ref": "#nodeWithEdges"
+					}
+				},
+				"errors": [
+					{
+						"name": "NotFound"
+					}
+				]
+			},
+			"graphEdge": {
+				"type": "object",
+				"description": "Graph edge response",
+				"required": [
+					"id",
+					"uri",
+					"sourceUri",
+					"targetUri",
+					"relationSlug",
+					"status",
+					"createdAt"
+				],
+				"properties": {
+					"id": {
+						"type": "string",
+						"description": "Edge UUID identifier"
+					},
+					"cid": {
+						"type": "string",
+						"description": "Content identifier"
+					},
+					"uri": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "AT-URI of the edge"
+					},
+					"status": {
+						"type": "string",
+						"description": "Edge lifecycle status",
+						"knownValues": [
+							"proposed",
+							"established",
+							"deprecated"
+						]
+					},
+					"weight": {
+						"type": "integer",
+						"description": "Edge weight (scaled by 1000 for 0.0-1.0 range)",
+						"minimum": 0,
+						"maximum": 1000
+					},
+					"metadata": {
+						"type": "ref",
+						"description": "Edge-specific metadata",
+						"ref": "pub.chive.graph.edge#edgeMetadata"
+					},
+					"createdAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "Creation timestamp"
+					},
+					"createdBy": {
+						"type": "string",
+						"format": "did",
+						"description": "DID of creator"
+					},
+					"sourceUri": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "AT-URI of source node"
+					},
+					"targetUri": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "AT-URI of target node"
+					},
+					"updatedAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "Last update timestamp"
+					},
+					"proposalUri": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "AT-URI of creating proposal"
+					},
+					"relationUri": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "AT-URI of relation type node"
+					},
+					"relationSlug": {
+						"type": "string",
+						"description": "Relation slug (broader, narrower, related, etc.)"
+					}
+				}
+			},
+			"nodeWithEdges": {
+				"type": "object",
+				"description": "Graph node with optional connected edges",
+				"required": [
+					"id",
+					"uri",
+					"kind",
+					"label",
+					"status",
+					"createdAt"
+				],
+				"properties": {
+					"id": {
+						"type": "string",
+						"description": "Node UUID identifier"
+					},
+					"cid": {
+						"type": "string",
+						"description": "Content identifier"
+					},
+					"uri": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "AT-URI of the node"
+					},
+					"kind": {
+						"type": "string",
+						"description": "Node kind: type or object",
+						"knownValues": [
+							"type",
+							"object"
+						]
+					},
+					"edges": {
+						"type": "array",
+						"description": "Connected edges (when includeEdges=true)",
+						"items": {
+							"type": "ref",
+							"ref": "#graphEdge"
+						}
+					},
+					"label": {
+						"type": "string",
+						"description": "Primary display label"
+					},
+					"status": {
+						"type": "string",
+						"description": "Lifecycle status",
+						"knownValues": [
+							"proposed",
+							"provisional",
+							"established",
+							"deprecated"
+						]
+					},
+					"subkind": {
+						"type": "string",
+						"description": "Subkind slug (e.g., field, institution)"
+					},
+					"metadata": {
+						"type": "ref",
+						"description": "Subkind-specific metadata",
+						"ref": "pub.chive.graph.node#nodeMetadata"
+					},
+					"createdAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "Creation timestamp"
+					},
+					"createdBy": {
+						"type": "string",
+						"format": "did",
+						"description": "DID of creator"
+					},
+					"updatedAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "Last update timestamp"
+					},
+					"subkindUri": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "AT-URI of the subkind type node"
+					},
+					"description": {
+						"type": "string",
+						"description": "Detailed description"
+					},
+					"externalIds": {
+						"type": "array",
+						"description": "External identifier mappings",
+						"items": {
+							"type": "ref",
+							"ref": "pub.chive.graph.node#externalId"
+						}
+					},
+					"proposalUri": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "AT-URI of creating proposal"
+					},
+					"deprecatedBy": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "AT-URI of superseding node"
+					},
+					"alternateLabels": {
+						"type": "array",
+						"description": "Alternate labels/synonyms",
+						"items": {
+							"type": "string"
+						}
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreidbmje2xtwxgi4zd754edepycd2eaqnnl4sagggvm7uasbbxogddi",
+		"indexedAt": 1796622703957
+	},
+	"references": {
+		"main": [
+			"pub.chive.graph.edge",
+			"pub.chive.graph.node"
+		],
+		"graphEdge": [
+			"pub.chive.graph.edge"
+		],
+		"nodeWithEdges": [
+			"pub.chive.graph.edge",
+			"pub.chive.graph.node"
+		]
+	}
+}

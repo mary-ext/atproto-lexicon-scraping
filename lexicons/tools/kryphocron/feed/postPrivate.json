@@ -1,0 +1,138 @@
+{
+	"authority": "did:plc:femlcrrqw5ja23dlsqc6qtgy",
+	"schema": {
+		"lexicon": 1,
+		"id": "tools.kryphocron.feed.postPrivate",
+		"description": "Private-tier post. Audience-gated via the required audienceList reference: the substrate serves it only to requesters in the audience list. Not confidential: the record can still reach sync channels such as the firehose, so the gate is access friction, not encryption. The presence of audienceList is what structurally distinguishes private from public.",
+		"defs": {
+			"main": {
+				"type": "record",
+				"key": "tid",
+				"record": {
+					"type": "object",
+					"required": [
+						"createdAt",
+						"audienceList"
+					],
+					"properties": {
+						"text": {
+							"type": "string",
+							"description": "Post content.",
+							"maxLength": 3000,
+							"maxGraphemes": 300
+						},
+						"embed": {
+							"type": "union",
+							"refs": [
+								"tools.kryphocron.feed.postPublic#embedImage",
+								"tools.kryphocron.feed.postPublic#embedExternal",
+								"tools.kryphocron.feed.postPublic#embedRecord",
+								"tools.kryphocron.feed.postPublic#embedGallery",
+								"tools.kryphocron.feed.postPublic#embedVideo",
+								"tools.kryphocron.feed.postPublic#embedRecordWithMedia"
+							]
+						},
+						"langs": {
+							"type": "array",
+							"description": "Languages the post is written in.",
+							"items": {
+								"type": "string",
+								"format": "language"
+							},
+							"maxLength": 3
+						},
+						"quote": {
+							"type": "ref",
+							"description": "Set by the encoder when `encodedContent` carries the embed: a strong ref to the quoted record of a record or record-with-media embed, left in the clear so AppViews can index quotes without decoding. Derived from the encoded embed. Absent when the post quotes nothing or the embed is not encoded.",
+							"ref": "tools.kryphocron.feed.postPublic#strongRef"
+						},
+						"reply": {
+							"type": "ref",
+							"ref": "tools.kryphocron.feed.postPublic#replyRef"
+						},
+						"facets": {
+							"type": "array",
+							"items": {
+								"type": "ref",
+								"ref": "tools.kryphocron.feed.postPublic#facet"
+							}
+						},
+						"labels": {
+							"type": "union",
+							"description": "Self-applied content labels.",
+							"refs": [
+								"tools.kryphocron.feed.postPublic#selfLabels"
+							]
+						},
+						"createdAt": {
+							"type": "string",
+							"format": "datetime"
+						},
+						"embedBlobs": {
+							"type": "array",
+							"description": "Set by the encoder when `encodedContent` carries the embed: every blob the embed references, so the host keeps them. Readers ignore it for display; the decoded embed is authoritative. Absent when the embed carries no blobs or is not encoded.",
+							"items": {
+								"type": "blob"
+							}
+						},
+						"mediaKinds": {
+							"type": "array",
+							"description": "Set by the encoder when `encodedContent` carries the embed: the kinds of media the post's own embed carries, each at most once, `image` before `video`, left in the clear so AppViews can filter an author's posts by media without decoding. Images and galleries count as `image`; a video counts as `video` whatever its presentation hint. A record-with-media embed counts its own media. Link cards (GIF links among them), plain quotes and a quoted post's own media do not count. Derived from the encoded embed; readers treat it as asserted by the encoder. Absent when the post has no media or the embed is not encoded.",
+							"items": {
+								"type": "string",
+								"knownValues": [
+									"image",
+									"video"
+								]
+							},
+							"maxLength": 2
+						},
+						"mentionDids": {
+							"type": "array",
+							"description": "Set by the encoder when `encodedContent` carries the facets: the DIDs of the post's mention facets, deduplicated, in first-appearance order, left in the clear so AppViews can index mentions without decoding. Derived from the encoded facets. Absent when there are none or the facets are not encoded.",
+							"items": {
+								"type": "string",
+								"format": "did"
+							}
+						},
+						"audienceList": {
+							"type": "string",
+							"format": "at-uri",
+							"description": "Required AT-URI reference to the audience list governing visibility. Consulted at read time (not at post time); membership changes on the referenced audience apply retroactively to records carrying this reference."
+						},
+						"encodedContent": {
+							"type": "bytes",
+							"description": "Optional codec output for at-rest content transform. When present, replaces the `text` field (XOR — exactly one of the two MUST be present, substrate-enforced per validate_record). The codec output itself is opaque to the substrate; for laquna, it includes the 32-byte slug inline at the tail. For `laquna/0.2`, the decoded payload takes one of two forms. Text form: the post's text as UTF-8. Content form: the byte 0xFF, then a UTF-8 JSON object `{text, facets?, embed?}`, where `text` is a string (empty when the post has none) and `facets` and `embed` follow this record's schema, present only when the post has them; 0xFF never starts valid UTF-8, so the two forms cannot be confused. In the content form, `text`, `facets` and `embed` are absent from the stored record, and `embedBlobs`, `mentionDids`, `quote` and `mediaKinds` are derived from the decoded content. See encodedContentCodec for the codec identifier.",
+							"maxLength": 1000000
+						},
+						"publicCompanion": {
+							"type": "string",
+							"format": "at-uri",
+							"description": "Optional AT-URI pointing at a paired public-tier record (the public side of a dual-faced post). The linkage lives only on the kryphocron-side record; the public-side record carries no kryphocron-visible markers. When absent, the post is a standalone private post with no public companion."
+						},
+						"encodedContentCodec": {
+							"type": "string",
+							"description": "Operator-namespaced codec identifier (e.g. 'laquna/0.2') for the codec that produced `encodedContent`. Required at application layer when `encodedContent` is present (substrate-enforced per validate_record). Matches the Rust-side CodecId(BoundedString<128>) bound.",
+							"maxLength": 128
+						},
+						"encodedContentGeneration": {
+							"type": "string",
+							"description": "Optional per-record rotation generation mark, set at encode time by the encoder: the encoding host or the member's client. Readers treat it as asserted by the encoder, not verified, and treat a mark dated in the future as due for rotation. Host rewrite-on-rotate jobs select records by `WHERE encodedContentGeneration < current_generation`. Matches the Rust-side RotationGenerationMark(BoundedString<128>) bound. Encoders MUST pick a lex-sortable encoding; laquna marks are `laquna/{unix seconds, zero-padded to 20 digits}/{64 hex}`.",
+							"maxLength": 128
+						}
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreigx2hjmxxvk3d7hx7zeggx23vns4aw5tkcogotnxtdqy6bmuryhh4",
+		"indexedAt": 1796622703957
+	},
+	"references": {
+		"main": [
+			"tools.kryphocron.feed.postPublic"
+		]
+	}
+}

@@ -1,0 +1,147 @@
+{
+	"authority": "did:plc:sjejpugpajgvxweilujzjcmq",
+	"schema": {
+		"lexicon": 1,
+		"id": "world.treeline.route.review",
+		"defs": {
+			"main": {
+				"type": "record",
+				"description": "An athlete's rating and review of a route. Field-compatible with app.attrails.review (subject, rating, text, completedAt, images, langs, labels, createdAt), plus an optional link to the athlete's own activity on the route and the gear they used. AppViews treat the most recent review per (author, subject) as canonical: to change a review, write a new one; older ones stay in the repo as history.",
+				"key": "tid",
+				"record": {
+					"type": "object",
+					"required": [
+						"subject",
+						"rating",
+						"createdAt"
+					],
+					"properties": {
+						"text": {
+							"type": "string",
+							"description": "Optional review text, as CommonMark. Clients must not render raw HTML.",
+							"maxLength": 30000,
+							"maxGraphemes": 3000
+						},
+						"langs": {
+							"type": "array",
+							"description": "Optional. The human languages of this record's text (the review text and image alt text), as BCP-47 tags, so consumers can filter or translate.",
+							"items": {
+								"type": "string",
+								"format": "language"
+							},
+							"maxLength": 3
+						},
+						"images": {
+							"type": "array",
+							"description": "Optional photos, in display order. At most 4, so a review can be cross-posted as one app.bsky.embed.images embed. Clients must strip all EXIF metadata from the image blob before upload.",
+							"items": {
+								"type": "ref",
+								"ref": "#image"
+							},
+							"maxLength": 4
+						},
+						"labels": {
+							"type": "union",
+							"description": "Optional self-label values the author applies to this record, effectively content warnings (e.g. graphic-media for an injury photo).",
+							"refs": [
+								"com.atproto.label.defs#selfLabels"
+							]
+						},
+						"rating": {
+							"type": "integer",
+							"description": "Star rating from 1 (worst) to 5 (best).",
+							"minimum": 1,
+							"maximum": 5
+						},
+						"gearRef": {
+							"type": "ref",
+							"description": "Optional reference to the world.treeline.gear.item the reviewer used on the route.",
+							"ref": "com.atproto.repo.strongRef"
+						},
+						"subject": {
+							"type": "ref",
+							"description": "The route being reviewed: usually a world.treeline.route.record, but any route record from another app (e.g. app.attrails.route) may be reviewed.",
+							"ref": "com.atproto.repo.strongRef"
+						},
+						"activity": {
+							"type": "ref",
+							"description": "Optional proof of completion: the reviewer's own world.treeline.activity.record on this route. AppViews show a review as verified only when the activity is in the reviewer's repo and matches the subject route.",
+							"ref": "com.atproto.repo.strongRef"
+						},
+						"createdAt": {
+							"type": "string",
+							"format": "datetime",
+							"description": "When the review was written. Decides which review per (author, subject) is the latest."
+						},
+						"completedAt": {
+							"type": "string",
+							"format": "datetime",
+							"description": "Optional. When the reviewer last did the route."
+						}
+					}
+				}
+			},
+			"image": {
+				"type": "object",
+				"description": "A photo attached to a review. image, alt and aspectRatio match app.bsky.embed.images#image and app.attrails.defs#image field for field.",
+				"required": [
+					"image",
+					"alt"
+				],
+				"properties": {
+					"alt": {
+						"type": "string",
+						"description": "Alt text for screen readers and Bluesky embeds. May be empty, as on app.bsky.embed.images#image.",
+						"maxLength": 10000,
+						"maxGraphemes": 1000
+					},
+					"image": {
+						"type": "blob",
+						"description": "The photo, re-encoded by the client with all EXIF metadata removed. Same size limit as app.bsky.embed.images#image.",
+						"accept": [
+							"image/jpeg",
+							"image/png",
+							"image/webp"
+						],
+						"maxSize": 2000000
+					},
+					"aspectRatio": {
+						"type": "ref",
+						"ref": "#aspectRatio"
+					}
+				}
+			},
+			"aspectRatio": {
+				"type": "object",
+				"description": "Width:height ratio of an image, so clients can lay out the gallery before the image loads. Matches app.bsky.embed.defs#aspectRatio.",
+				"required": [
+					"width",
+					"height"
+				],
+				"properties": {
+					"width": {
+						"type": "integer",
+						"minimum": 1
+					},
+					"height": {
+						"type": "integer",
+						"minimum": 1
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreigd7xrco7mn3fmunxbcol2guidikfq2oon5bfmkp5ihcdhfslv2ii",
+		"indexedAt": 1796622703957
+	},
+	"references": {
+		"main": [
+			"com.atproto.label.defs",
+			"com.atproto.repo.strongRef"
+		],
+		"image": [],
+		"aspectRatio": []
+	}
+}

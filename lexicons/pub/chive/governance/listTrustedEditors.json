@@ -1,0 +1,259 @@
+{
+	"authority": "did:plc:egjghlwgts2hlcer2txilxeh",
+	"schema": {
+		"lexicon": 1,
+		"id": "pub.chive.governance.listTrustedEditors",
+		"revision": 1,
+		"defs": {
+			"main": {
+				"type": "query",
+				"description": "List all users with trusted editor or higher roles (admin only)",
+				"parameters": {
+					"type": "params",
+					"properties": {
+						"role": {
+							"type": "string",
+							"description": "Filter by role",
+							"knownValues": [
+								"community-member",
+								"trusted-editor",
+								"graph-editor",
+								"domain-expert",
+								"administrator"
+							]
+						},
+						"limit": {
+							"type": "integer",
+							"description": "Maximum number of results to return",
+							"default": 50,
+							"minimum": 1,
+							"maximum": 100
+						},
+						"cursor": {
+							"type": "string",
+							"description": "Pagination cursor for next page"
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"editors",
+							"total"
+						],
+						"properties": {
+							"total": {
+								"type": "integer",
+								"description": "Total number of editors"
+							},
+							"cursor": {
+								"type": "string",
+								"description": "Cursor for next page"
+							},
+							"editors": {
+								"type": "array",
+								"description": "List of trusted editors",
+								"items": {
+									"type": "ref",
+									"ref": "#trustedEditor"
+								}
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "AuthenticationRequired"
+					},
+					{
+						"name": "Unauthorized"
+					}
+				]
+			},
+			"trustedEditor": {
+				"type": "object",
+				"description": "Trusted editor record",
+				"required": [
+					"did",
+					"role",
+					"roleGrantedAt",
+					"hasDelegation",
+					"metrics"
+				],
+				"properties": {
+					"did": {
+						"type": "string",
+						"format": "did",
+						"description": "Editor DID"
+					},
+					"role": {
+						"type": "string",
+						"description": "Current governance role",
+						"knownValues": [
+							"community-member",
+							"trusted-editor",
+							"graph-editor",
+							"domain-expert",
+							"administrator"
+						]
+					},
+					"handle": {
+						"type": "string",
+						"description": "Editor handle"
+					},
+					"metrics": {
+						"type": "ref",
+						"ref": "#reputationMetrics"
+					},
+					"displayName": {
+						"type": "string",
+						"description": "Editor display name"
+					},
+					"hasDelegation": {
+						"type": "boolean",
+						"description": "Whether editor has an active PDS delegation"
+					},
+					"roleGrantedAt": {
+						"type": "integer",
+						"description": "Timestamp when role was granted"
+					},
+					"roleGrantedBy": {
+						"type": "string",
+						"format": "did",
+						"description": "DID of admin who granted the role"
+					},
+					"dailyRateLimit": {
+						"type": "integer",
+						"description": "Daily rate limit for delegation",
+						"minimum": 0
+					},
+					"delegationExpiresAt": {
+						"type": "integer",
+						"description": "Delegation expiration timestamp"
+					},
+					"recordsCreatedToday": {
+						"type": "integer",
+						"description": "Records created today under delegation",
+						"minimum": 0
+					}
+				}
+			},
+			"reputationMetrics": {
+				"type": "object",
+				"description": "User reputation metrics for governance",
+				"required": [
+					"did",
+					"accountCreatedAt",
+					"accountAgeDays",
+					"eprintCount",
+					"wellEndorsedEprintCount",
+					"totalEndorsements",
+					"proposalCount",
+					"voteCount",
+					"successfulProposals",
+					"warningCount",
+					"violationCount",
+					"reputationScore",
+					"role",
+					"eligibleForTrustedEditor",
+					"missingCriteria"
+				],
+				"properties": {
+					"did": {
+						"type": "string",
+						"format": "did",
+						"description": "User DID"
+					},
+					"role": {
+						"type": "string",
+						"description": "Current governance role",
+						"knownValues": [
+							"community-member",
+							"trusted-editor",
+							"graph-editor",
+							"domain-expert",
+							"administrator"
+						]
+					},
+					"voteCount": {
+						"type": "integer",
+						"description": "Votes cast",
+						"minimum": 0
+					},
+					"eprintCount": {
+						"type": "integer",
+						"description": "Total eprints authored",
+						"minimum": 0
+					},
+					"warningCount": {
+						"type": "integer",
+						"description": "Moderation warnings received",
+						"minimum": 0
+					},
+					"proposalCount": {
+						"type": "integer",
+						"description": "Governance proposals submitted",
+						"minimum": 0
+					},
+					"accountAgeDays": {
+						"type": "integer",
+						"description": "Account age in days",
+						"minimum": 0
+					},
+					"violationCount": {
+						"type": "integer",
+						"description": "Policy violations recorded",
+						"minimum": 0
+					},
+					"missingCriteria": {
+						"type": "array",
+						"description": "List of missing eligibility criteria",
+						"items": {
+							"type": "string"
+						}
+					},
+					"reputationScore": {
+						"type": "integer",
+						"description": "Computed reputation score",
+						"minimum": 0
+					},
+					"accountCreatedAt": {
+						"type": "integer",
+						"description": "Account creation timestamp"
+					},
+					"totalEndorsements": {
+						"type": "integer",
+						"description": "Total endorsements received",
+						"minimum": 0
+					},
+					"successfulProposals": {
+						"type": "integer",
+						"description": "Proposals that were approved",
+						"minimum": 0
+					},
+					"wellEndorsedEprintCount": {
+						"type": "integer",
+						"description": "Eprints with substantial endorsements",
+						"minimum": 0
+					},
+					"eligibleForTrustedEditor": {
+						"type": "boolean",
+						"description": "Whether user meets trusted editor criteria"
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreigfl3ggwgoxj5m5yu5jag757lvgwdjohv4mdxoq3d4okdelvqwxsq",
+		"indexedAt": 1796622703957
+	},
+	"references": {
+		"main": [],
+		"trustedEditor": [],
+		"reputationMetrics": []
+	}
+}

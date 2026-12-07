@@ -6,23 +6,21 @@
 		"defs": {
 			"main": {
 				"type": "record",
-				"description": "A single diary entry: the user watched a movie or TV work at a point in time, with free-form tags. Adds the per-watch diary layer on top of the Popfeed listItem record referenced by 'subject'.",
+				"description": "A single diary entry: the user watched a movie or TV work (at a point in time, when known), with free-form tags. Adds the per-watch diary layer on top of the Popfeed listItem record optionally referenced by 'subject'.",
 				"key": "tid",
 				"record": {
 					"type": "object",
 					"required": [
-						"subject",
 						"tmdbId",
 						"mediaType",
-						"watchedAt",
 						"createdAt"
 					],
 					"properties": {
 						"note": {
 							"type": "string",
-							"description": "Optional short note about the watch.",
-							"maxLength": 3000,
-							"maxGraphemes": 300
+							"description": "Optional note about the watch.",
+							"maxLength": 30000,
+							"maxGraphemes": 3000
 						},
 						"tags": {
 							"type": "array",
@@ -40,7 +38,7 @@
 						},
 						"tmdbId": {
 							"type": "string",
-							"description": "Denormalized TMDB id of the work, for resilience if the subject cannot be resolved."
+							"description": "TMDB id of the work. With mediaType (and season/episode for TV) this identifies what was watched; it does not depend on subject."
 						},
 						"episode": {
 							"type": "integer",
@@ -52,7 +50,7 @@
 						},
 						"subject": {
 							"type": "ref",
-							"description": "Strong reference to the social.popfeed.feed.listItem record for this work.",
+							"description": "Optional. Strong reference to the social.popfeed.feed.listItem record for this work, as it was when the watch was logged. It may be absent or stale (the listItem can since have been updated, moved to another list, or deleted); readers identify the work by tmdbId + mediaType (+ season/episode), not by this.",
 							"ref": "com.atproto.repo.strongRef"
 						},
 						"createdAt": {
@@ -62,8 +60,8 @@
 						},
 						"mediaType": {
 							"type": "string",
-							"description": "Denormalized media type of the work.",
-							"enum": [
+							"description": "Media type of the work. An open set: readers should skip or treat generically a value they don't know.",
+							"knownValues": [
 								"movie",
 								"tv"
 							]
@@ -71,7 +69,16 @@
 						"watchedAt": {
 							"type": "string",
 							"format": "datetime",
-							"description": "When the watch happened."
+							"description": "Optional. When the watch happened. Absent means watched, date unknown (e.g. marking something seen years ago); readers count such a watch as watched but place it on no timeline. See watchedAtPrecision for a date known only to the day, month or year."
+						},
+						"watchedAtPrecision": {
+							"type": "string",
+							"description": "Optional. How precisely watchedAt is known. Absent means watchedAt is exact (or, if watchedAt is also absent, the date is unknown). When present, watchedAt is the START of that period in the logger's local time (00:00 on Jan 1 for year, on the 1st for month, on the day for day) and only the stated part is meaningful. Never set without watchedAt. Readers should treat a value they don't know as exact, and this field on a record without a usable watchedAt as an undated watch.",
+							"knownValues": [
+								"year",
+								"month",
+								"day"
+							]
 						}
 					}
 				}
@@ -80,8 +87,8 @@
 		"$type": "com.atproto.lexicon.schema"
 	},
 	"meta": {
-		"cid": "bafyreid4424gm7rgm7pil3ydsfbgb5pv2ajzpd37uv5qhrhrbdc3mhty5m",
-		"indexedAt": 1796553371232
+		"cid": "bafyreidus4xmitgob4usuo5exezqmgy7zq4rnrwfurwp7re5izapvctb3e",
+		"indexedAt": 1796622703957
 	},
 	"references": {
 		"main": [

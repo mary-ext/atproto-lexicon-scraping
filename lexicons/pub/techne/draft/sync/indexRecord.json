@@ -1,0 +1,98 @@
+{
+	"authority": "did:plc:cbtfheqpi4g6vlrha4tpoh53",
+	"schema": {
+		"lexicon": 1,
+		"id": "pub.techne.draft.sync.indexRecord",
+		"defs": {
+			"main": {
+				"type": "procedure",
+				"description": "A hint, sent right after a write: \"I just wrote this public record\". The platform fetches the record from its author's PDS with com.atproto.sync.getRecord, verifies the proof the way Tap verifies the firehose (the commit signed by the repo's #atproto key, the MST path to the record, every block hashing to its CID), indexes it unless its index refuses it, and appends what it did not refuse to its public Tap stream ahead of the relay backlog, so every reader of the stream sees it at once. The hint carries no body and is never needed: a write that is never hinted is still indexed when the relay brings it. The answer says whether the version counts: the same answer every read of the platform gives for it (the read package's decide, over the platform's index at the version's first-seen time). Authorized as the record's author only (iss = the DID in the uri): an atproto service-auth JWT (aud = the platform's DID, lxm = this method) or the author's own session. Rate-limited per DID. Public records only.",
+				"input": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"uri"
+						],
+						"properties": {
+							"uri": {
+								"type": "string",
+								"format": "at-uri",
+								"description": "The record just written, in the caller's own repo."
+							}
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"uri",
+							"cid",
+							"decision"
+						],
+						"properties": {
+							"cid": {
+								"type": "string",
+								"format": "cid",
+								"description": "The version the platform fetched and verified: the version the decision is about."
+							},
+							"uri": {
+								"type": "string",
+								"format": "at-uri"
+							},
+							"reason": {
+								"type": "string",
+								"description": "Why, when decision is invalid: the lexicon problems, no public home, no lexicon for the collection, or the provenance or trust rule it fails."
+							},
+							"decision": {
+								"type": "string",
+								"description": "Whether this version counts. valid: it does. pending: nothing is wrong, but a claim it needs has not arrived yet (its author's membership, an admin writer's credential for its author: the root's, or an operator's the root names); a later read may say valid. invalid: it does not count, for the reason given (it is still in the author's repo; a version the platform refuses to index, such as one that is not valid for its lexicon, is not put on the stream). A curated version of the record, if a rule writes one, is another record.",
+								"knownValues": [
+									"valid",
+									"pending",
+									"invalid"
+								]
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "AuthenticationRequired",
+						"description": "No credential (HTTP 401)."
+					},
+					{
+						"name": "NotAuthorized",
+						"description": "The record is not in the caller's repo: a DID hints only its own records (HTTP 403)."
+					},
+					{
+						"name": "RateLimitExceeded",
+						"description": "Too many hints from this DID; retry later (HTTP 429)."
+					},
+					{
+						"name": "InvalidRequest",
+						"description": "Not an at-uri of a record (HTTP 400)."
+					},
+					{
+						"name": "RecordNotFound",
+						"description": "The author's PDS does not hold the record (HTTP 404)."
+					},
+					{
+						"name": "UnverifiedRecord",
+						"description": "The PDS's proof did not verify: a bad signature, a tampered block, another repo's commit; or the PDS or the author's DID could not be reached (HTTP 502). Nothing was indexed."
+					}
+				]
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreifoecomm2i7ltdh742cysulonzq3otlpv24oj4zorc66nlf5faxci",
+		"indexedAt": 1796622703957
+	},
+	"references": {
+		"main": []
+	}
+}

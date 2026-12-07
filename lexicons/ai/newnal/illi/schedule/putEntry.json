@@ -1,0 +1,207 @@
+{
+	"authority": "did:plc:uztm7bi2ce42dez3uu3qafro",
+	"schema": {
+		"lexicon": 1,
+		"id": "ai.newnal.illi.schedule.putEntry",
+		"defs": {
+			"main": {
+				"type": "procedure",
+				"description": "Root or main admin creates or replaces a schedule entry for one or both parents (feature spec A-E04-18). Writes a profileScheduleActivities record in each named parent's repo (the same rkey when creating for both, and one group) with its provenance, and ILLI's scheduleExtra next to it; recomputes the occurrences. Category defaults (reminders, grade, template) are the app's; the server stores what it receives. A lunar yearly entry carries recurrenceRule RSCALE=DANGI;FREQ=YEARLY and the server resolves its dates. SKIP in the rule follows RFC 7529 with the platform's default OMIT (a day the month lacks is skipped); write RSCALE=GREGORIAN;SKIP=BACKWARD for the last day instead. The card image is the record's image in each parent's repo (schedule.uploadImage).",
+				"input": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"homeId",
+							"slots",
+							"category",
+							"blank",
+							"title",
+							"time",
+							"reminders",
+							"grade",
+							"requestKey"
+						],
+						"properties": {
+							"rkey": {
+								"type": "string",
+								"format": "record-key",
+								"description": "Present when replacing an existing entry."
+							},
+							"time": {
+								"type": "ref",
+								"ref": "ai.newnal.illi.schedule.defs#time"
+							},
+							"blank": {
+								"type": "string",
+								"maxLength": 600,
+								"maxGraphemes": 60
+							},
+							"grade": {
+								"type": "ref",
+								"ref": "ai.newnal.illi.schedule.defs#grade"
+							},
+							"scope": {
+								"type": "string",
+								"description": "When rkey names a recurring entry: all replaces it; this detaches the occurrence at occurrenceStartAt as a one-off entry with the new fields (the series skips that occurrence); following ends the series the day before occurrenceStartAt and starts a new entry from it with the new fields. The detached or new entry comes back with its own rkey.",
+								"default": "all",
+								"knownValues": [
+									"all",
+									"this",
+									"following"
+								]
+							},
+							"slots": {
+								"type": "array",
+								"items": {
+									"type": "integer",
+									"description": "The parent slot, 1 or 2.",
+									"minimum": 1,
+									"maximum": 2
+								},
+								"minLength": 1,
+								"maxLength": 2
+							},
+							"title": {
+								"type": "string",
+								"description": "The completed sentence shown on the device.",
+								"maxLength": 1200,
+								"maxGraphemes": 120
+							},
+							"homeId": {
+								"type": "string",
+								"format": "tid"
+							},
+							"category": {
+								"type": "ref",
+								"ref": "ai.newnal.illi.schedule.defs#category"
+							},
+							"location": {
+								"type": "string",
+								"maxLength": 1000,
+								"maxGraphemes": 100
+							},
+							"reminders": {
+								"type": "array",
+								"items": {
+									"type": "string",
+									"maxLength": 32
+								},
+								"maxLength": 10
+							},
+							"clearImage": {
+								"type": "boolean"
+							},
+							"requestKey": {
+								"type": "string",
+								"description": "Idempotency key chosen by the client; a replay with the same key and input returns the first result.",
+								"minLength": 1,
+								"maxLength": 64,
+								"pattern": "^[A-Za-z0-9._:-]+$"
+							},
+							"startTimes": {
+								"type": "array",
+								"description": "HH:MM in the entry's zone: a timed entry that rings several times a day (a medication morning and evening); the entry's own time of day is one of them and the rule then decides the dates only.",
+								"items": {
+									"type": "string",
+									"maxLength": 5
+								},
+								"maxLength": 24
+							},
+							"description": {
+								"type": "string",
+								"maxLength": 3000,
+								"maxGraphemes": 300
+							},
+							"expectedCid": {
+								"type": "string",
+								"format": "cid"
+							},
+							"reminderTime": {
+								"type": "string",
+								"maxLength": 5
+							},
+							"recurrenceRule": {
+								"type": "string",
+								"maxLength": 256
+							},
+							"relatedRecords": {
+								"type": "array",
+								"items": {
+									"type": "string",
+									"format": "at-uri"
+								},
+								"maxLength": 10
+							},
+							"occurrenceStartAt": {
+								"type": "string",
+								"format": "datetime",
+								"description": "The occurrence scope this or following applies to (its startAt)."
+							}
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"entries"
+						],
+						"properties": {
+							"entries": {
+								"type": "array",
+								"items": {
+									"type": "ref",
+									"ref": "ai.newnal.illi.schedule.defs#entryView"
+								}
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "NotMember"
+					},
+					{
+						"name": "NotAdmin"
+					},
+					{
+						"name": "HomeNotFound"
+					},
+					{
+						"name": "ParentNotLinked"
+					},
+					{
+						"name": "EntryNotFound"
+					},
+					{
+						"name": "InvalidRecord"
+					},
+					{
+						"name": "RecordChanged"
+					},
+					{
+						"name": "DelegationUnavailable"
+					},
+					{
+						"name": "PdsUnavailable"
+					},
+					{
+						"name": "RequestConflict"
+					}
+				]
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreicct6x56bybdpn6mlpfy2l5i5emwqh555zkht4hazdu5xhzmrzvae",
+		"indexedAt": 1796622703957
+	},
+	"references": {
+		"main": [
+			"ai.newnal.illi.schedule.defs"
+		]
+	}
+}

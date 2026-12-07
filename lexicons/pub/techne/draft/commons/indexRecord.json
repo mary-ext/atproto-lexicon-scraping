@@ -1,0 +1,82 @@
+{
+	"authority": "did:plc:cbtfheqpi4g6vlrha4tpoh53",
+	"schema": {
+		"lexicon": 1,
+		"id": "pub.techne.draft.commons.indexRecord",
+		"defs": {
+			"main": {
+				"type": "procedure",
+				"description": "Run the commons chain on one record now and index the result (write-through): forwards {uri} to the rules runner's POST /v1/chain with the commons' runner operator token. The answer is used only as a pointer: each record it names (the canonical record, its provenance) is fetched from its author's PDS, at the repo's current revision, and indexed only when the PDS holds that exact CID; the answer's labels (an export of verdict records) are not stored. Each part says what happened. The same records arriving later on the firehose change nothing. `pending` is true when the runner's chain did not finish in time; it carries on in the background. Operator only. The credential is `Authorization: Bearer <credential>`: an atproto service-auth JWT signed by a DID the commons root names as an operator (a pub.techne.draft.operator record; `aud` = the Commons API's service-account DID, not the commons root's, `lxm` = this method), or the Commons API's APICOOP_OPERATOR_TOKEN. Without one the call is refused with AuthRequired; with one that is not an operator's, Forbidden; when the Commons API can check neither, NotConfigured.",
+				"input": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"uri"
+						],
+						"properties": {
+							"uri": {
+								"type": "string",
+								"format": "at-uri"
+							}
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"pending",
+							"labels"
+						],
+						"properties": {
+							"labels": {
+								"type": "integer",
+								"description": "Always 0: labels from the answer are not stored."
+							},
+							"pending": {
+								"type": "boolean"
+							},
+							"canonical": {
+								"type": "ref",
+								"ref": "pub.techne.draft.commons.defs#indexedPart"
+							},
+							"provenance": {
+								"type": "ref",
+								"ref": "pub.techne.draft.commons.defs#indexedPart"
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "InvalidRequest"
+					},
+					{
+						"name": "UpstreamFailed"
+					},
+					{
+						"name": "AuthRequired"
+					},
+					{
+						"name": "Forbidden"
+					},
+					{
+						"name": "NotConfigured"
+					}
+				]
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreih7b2cr33e27g32a25q45onhr3xdlmt7v6umiyetzn5yahf4hfnzu",
+		"indexedAt": 1796622703957
+	},
+	"references": {
+		"main": [
+			"pub.techne.draft.commons.defs"
+		]
+	}
+}

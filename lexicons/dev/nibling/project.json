@@ -1,0 +1,235 @@
+{
+	"authority": "did:plc:qgte7qw4zeutobb5h7joxoyt",
+	"schema": {
+		"lexicon": 1,
+		"id": "dev.nibling.project",
+		"description": "A project: a tree of files, how to preview it, and where it came from.",
+		"defs": {
+			"file": {
+				"type": "object",
+				"required": [
+					"path",
+					"content"
+				],
+				"properties": {
+					"path": {
+						"type": "string",
+						"minLength": 1,
+						"maxLength": 1024
+					},
+					"content": {
+						"type": "blob",
+						"accept": [
+							"*/*"
+						],
+						"maxSize": 5000000
+					},
+					"executable": {
+						"type": "boolean"
+					}
+				}
+			},
+			"main": {
+				"type": "record",
+				"key": "tid",
+				"record": {
+					"type": "object",
+					"required": [
+						"name",
+						"files",
+						"createdAt"
+					],
+					"properties": {
+						"base": {
+							"type": "ref",
+							"ref": "#gitBase"
+						},
+						"icon": {
+							"type": "blob",
+							"description": "A square picture that stands for the project. A tile built from the project carries it as its icon (ing.dasl.masl#masl.icons).",
+							"accept": [
+								"image/png",
+								"image/jpeg",
+								"image/webp"
+							],
+							"maxSize": 1000000
+						},
+						"name": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 1000,
+							"maxGraphemes": 100
+						},
+						"slug": {
+							"type": "string",
+							"description": "The project's name in URLs, such as /@alice.test/bouncing-ball. Lowercase a-z, 0-9, and '-', with no leading, trailing, or doubled '-'. Never a valid TID, so it cannot be mistaken for a record key. Unique among the author's projects; when two records share one, readers resolve it to the older record. The record key stays the stable identity, so renaming changes the slug and never the URI.",
+							"minLength": 1,
+							"maxLength": 64
+						},
+						"tags": {
+							"type": "array",
+							"items": {
+								"type": "string",
+								"maxLength": 640,
+								"maxGraphemes": 64
+							},
+							"maxLength": 8
+						},
+						"files": {
+							"type": "array",
+							"description": "Paths are relative to the project root, use '/', and never start with '/' or contain '.' or '..' segments. Each path appears at most once. With a base, entries override the base tree and #removed entries delete from it.",
+							"items": {
+								"type": "union",
+								"refs": [
+									"#file",
+									"#removed"
+								]
+							},
+							"maxLength": 1000
+						},
+						"forkOf": {
+							"type": "ref",
+							"ref": "com.atproto.repo.strongRef"
+						},
+						"preview": {
+							"type": "ref",
+							"ref": "#preview"
+						},
+						"createdAt": {
+							"type": "string",
+							"format": "datetime"
+						},
+						"thumbnail": {
+							"type": "blob",
+							"description": "A picture of the project running, for cards and banners. A tile built from the project carries it as the first of its screenshots (ing.dasl.masl#masl.screenshots).",
+							"accept": [
+								"image/png",
+								"image/jpeg",
+								"image/webp"
+							],
+							"maxSize": 1000000
+						},
+						"updatedAt": {
+							"type": "string",
+							"format": "datetime"
+						},
+						"themeColor": {
+							"type": "string",
+							"description": "The color of the frame around the running project, as '#' and six hex digits, like a web app manifest's theme_color. A tile carries it as theme_color.",
+							"maxLength": 7
+						},
+						"description": {
+							"type": "string",
+							"description": "Plain text any client can show as is. When richDescription is set, this is its text with the Markdown syntax removed, cut short with '…' if it would not fit.",
+							"maxLength": 10000,
+							"maxGraphemes": 1000
+						},
+						"backgroundColor": {
+							"type": "string",
+							"description": "The color behind the project while it loads, as '#' and six hex digits, like a web app manifest's background_color. A tile carries it as background_color.",
+							"maxLength": 7
+						},
+						"richDescription": {
+							"type": "union",
+							"description": "The description with formatting. nibling writes at.markpub.markdown with renderingRules 'ultramark' and no flavor, since ultramark's subset is neither CommonMark nor GFM exactly. Its text.markdown is at most 30000 bytes and 3000 graphemes. Its text.facets are app.bsky.richtext.facet objects with one #link feature for each link the Markdown renders (http, https, mailto, and at:// targets), byte ranges into text.markdown that include the link's markup. Readers that do not know the variant show description.",
+							"refs": [
+								"at.markpub.markdown"
+							],
+							"closed": false
+						}
+					}
+				}
+			},
+			"gitBase": {
+				"type": "object",
+				"description": "A git commit the files apply on top of. The repo is a tangled repo DID; its DID document's #tangled_knot service names the knot that hosts the git data.",
+				"required": [
+					"repo",
+					"commit"
+				],
+				"properties": {
+					"ref": {
+						"type": "string",
+						"description": "Branch the project tracks, without refs/heads/.",
+						"maxLength": 256
+					},
+					"path": {
+						"type": "string",
+						"description": "Subdirectory of the repo the project is rooted at, '/'-separated and relative to the repo root. The rest of the repo is left untouched by a push.",
+						"maxLength": 1024
+					},
+					"repo": {
+						"type": "string",
+						"format": "did"
+					},
+					"commit": {
+						"type": "string",
+						"description": "Hex object id of the base commit.",
+						"minLength": 40,
+						"maxLength": 64
+					}
+				}
+			},
+			"preview": {
+				"type": "object",
+				"description": "How the sandbox runs the project.",
+				"required": [
+					"kind"
+				],
+				"properties": {
+					"kind": {
+						"type": "string",
+						"knownValues": [
+							"static",
+							"command"
+						]
+					},
+					"entry": {
+						"type": "string",
+						"description": "For static: the HTML file to open. Defaults to index.html.",
+						"maxLength": 1024
+					},
+					"command": {
+						"type": "string",
+						"description": "For command: the shell command that starts a server, such as 'npm run dev'.",
+						"maxLength": 1000
+					},
+					"install": {
+						"type": "boolean",
+						"description": "Run npm install before the command."
+					}
+				}
+			},
+			"removed": {
+				"type": "object",
+				"description": "Deletes a path that the base tree has.",
+				"required": [
+					"path"
+				],
+				"properties": {
+					"path": {
+						"type": "string",
+						"minLength": 1,
+						"maxLength": 1024
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreic52rmiak3jauxydbpz5nmphfa2prjx4ibwa4uycl72ev4p3azqo4",
+		"indexedAt": 1796622703957
+	},
+	"references": {
+		"file": [],
+		"main": [
+			"at.markpub.markdown",
+			"at.markpub.text",
+			"com.atproto.repo.strongRef"
+		],
+		"gitBase": [],
+		"preview": [],
+		"removed": []
+	}
+}

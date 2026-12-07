@@ -1,0 +1,113 @@
+{
+	"authority": "did:plc:cbtfheqpi4g6vlrha4tpoh53",
+	"schema": {
+		"lexicon": 1,
+		"id": "pub.techne.draft.commons.runChain",
+		"defs": {
+			"main": {
+				"type": "procedure",
+				"description": "Run the whole enrichment chain on one public record now: fetch it from its PDS, then the source-stage rules, the curator and the curated-stage rules, and return the curated record it belongs to. Served by the rules runner. Authorized by the runner's operator token or an atproto service-auth JWT whose aud is the runner's DID and whose lxm is this method; rate-limited per issuer. Returns within the runner's chain timeout; if the chain has not finished, `pending` is true and the chain keeps running in the background (a later call, or the firehose, sees the result). The firehose path does not repeat work the chain did.",
+				"input": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"uri"
+						],
+						"properties": {
+							"uri": {
+								"type": "string",
+								"format": "at-uri",
+								"description": "The source record (for example a calendar event) to run the chain on."
+							}
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"labels",
+							"pending"
+						],
+						"properties": {
+							"labels": {
+								"type": "array",
+								"description": "Live labels on the curated record (spam, obscene) from the runner's labelling rules.",
+								"items": {
+									"type": "ref",
+									"ref": "com.atproto.label.defs#label"
+								}
+							},
+							"pending": {
+								"type": "boolean",
+								"description": "Some step of the chain has not finished yet: the caller shows the record as publishing and asks again."
+							},
+							"receipts": {
+								"type": "array",
+								"description": "Pointers to the pub.techne.draft.receipt records the runner's curated-stage rules wrote for the canonical record at its current CID (the moderation verdict). A reader lists a curated record only with a receipt for its current CID from every rule at stage `curated` that an admin writer (the commons root, or an operator the root names) vouches for, so the caller fetches each from its author's PDS, checks its CID and that its subject is the canonical record at the answered CID, and indexes it with the curated record. Absent or empty while none is written yet.",
+								"items": {
+									"type": "ref",
+									"ref": "com.atproto.repo.strongRef"
+								}
+							},
+							"canonical": {
+								"type": "ref",
+								"description": "The curated record the source belongs to, absent while there is none yet.",
+								"ref": "#curated"
+							},
+							"provenance": {
+								"type": "unknown",
+								"description": "The curated record's pub.techne.draft.provenance sidecar (sources, assertions, readiness)."
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "RecordNotFound",
+						"description": "The record's PDS does not hold it."
+					},
+					{
+						"name": "RateLimitExceeded",
+						"description": "Too many chain requests from this issuer."
+					}
+				]
+			},
+			"curated": {
+				"type": "object",
+				"required": [
+					"uri",
+					"cid",
+					"record"
+				],
+				"properties": {
+					"cid": {
+						"type": "string",
+						"format": "cid"
+					},
+					"uri": {
+						"type": "string",
+						"format": "at-uri"
+					},
+					"record": {
+						"type": "unknown"
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreihb34biqw6xmlncrg5qtv4eog3rmn3x47g4fifgm5swvmtkndixyi",
+		"indexedAt": 1796622703957
+	},
+	"references": {
+		"main": [
+			"com.atproto.label.defs",
+			"com.atproto.repo.strongRef"
+		],
+		"curated": []
+	}
+}

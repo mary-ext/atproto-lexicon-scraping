@@ -1,0 +1,145 @@
+{
+	"authority": "did:plc:cbtfheqpi4g6vlrha4tpoh53",
+	"schema": {
+		"lexicon": 1,
+		"id": "pub.techne.draft.registry.publishType",
+		"defs": {
+			"main": {
+				"type": "procedure",
+				"description": "Publish a community record type, or a new version of one you published. A new type gets the NSID `pub.techne.draft.c.<id>.<name>`: `<id>` is minted at random, so no one gets a good name and the type still reads as `<name>`. Only the creating account may change a type afterwards, and only additively (new optional fields, wider limits); anything else is refused and is published as a new type under a new name. Anyone may fork a type to a new id. To extend someone else's type, publish a sidecar of your own (`sidecarOf`): its records carry a `subject` naming the record they extend. The lexicon is validated, published as a `com.atproto.lexicon.schema` record in the registry's repo, and indexed from this moment. The answer carries the type's techne.pub page; share it.",
+				"input": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"lexicon"
+						],
+						"properties": {
+							"name": {
+								"type": "string",
+								"description": "For a new type, its name: the NSID's last segment, a letter then letters and digits (`bookClubMeeting`). With `nsid`, a new name under the same id (a second type, or a sidecar, of yours).",
+								"maxLength": 63
+							},
+							"nsid": {
+								"type": "string",
+								"format": "nsid",
+								"description": "The type to publish a new version of. Leave it out to create a type."
+							},
+							"query": {
+								"type": "unknown",
+								"description": "The type's `{nsid}.query` document: which fields fill the shared query roles (`start`, `end`, `location`, `text`, `references`, `category`; pub.techne.draft.query#roles). Without it the type's records can only be got and listed."
+							},
+							"forkOf": {
+								"type": "string",
+								"format": "nsid",
+								"description": "For a new type: the community type it was forked from."
+							},
+							"lexicon": {
+								"type": "unknown",
+								"description": "The lexicon document. Its main def is a record. Its `id` may be left out of a new type (it is filled in); otherwise it must equal the type's NSID."
+							},
+							"sidecarOf": {
+								"type": "string",
+								"format": "nsid",
+								"description": "For a new type: the type it extends. Its main record must then have a required `subject` (an at-uri)."
+							}
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"nsid",
+							"version",
+							"schema",
+							"page",
+							"created"
+						],
+						"properties": {
+							"nsid": {
+								"type": "string",
+								"format": "nsid"
+							},
+							"page": {
+								"type": "string",
+								"format": "uri",
+								"description": "The type's page on techne.pub."
+							},
+							"schema": {
+								"type": "ref",
+								"description": "The published `com.atproto.lexicon.schema` record.",
+								"ref": "com.atproto.repo.strongRef"
+							},
+							"created": {
+								"type": "boolean",
+								"description": "Whether this call created the type (false: a new version)."
+							},
+							"version": {
+								"type": "integer",
+								"minimum": 1
+							},
+							"unchanged": {
+								"type": "boolean",
+								"description": "The lexicon and query document equal the current version; nothing was published."
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "AuthenticationRequired",
+						"description": "Publishing is a signed-in act: the creator is the caller."
+					},
+					{
+						"name": "InvalidLexicon",
+						"description": "The document is not a record lexicon the platform can check records against (the message lists every problem)."
+					},
+					{
+						"name": "InvalidQuery",
+						"description": "The query document names a role or a field the lexicon does not have, or a field of the wrong kind for its role."
+					},
+					{
+						"name": "InvalidName",
+						"description": "The name is not a letter followed by letters and digits, or is taken under this id."
+					},
+					{
+						"name": "NotAdditive",
+						"description": "The new version removes or tightens something (the message lists each change). Publish it as a new type under a new name."
+					},
+					{
+						"name": "NotCreator",
+						"description": "Only the account that created the type may change it. Fork it, or publish a sidecar."
+					},
+					{
+						"name": "UnknownType",
+						"description": "`nsid` or `forkOf` names no community type, or `sidecarOf` names no type the platform indexes."
+					},
+					{
+						"name": "TooLarge",
+						"description": "The lexicon or query document is larger than the platform takes (64 KiB as JSON)."
+					},
+					{
+						"name": "NotConfigured",
+						"description": "HTTP 503. This platform has no type registry account to publish in."
+					},
+					{
+						"name": "RateLimitExceeded",
+						"description": "Too many publishes from this account; try again later."
+					}
+				]
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreieoml5dq3iyibelfvqetnxf5ss6sz462kf47v2x666g7tollo2yai",
+		"indexedAt": 1796622703957
+	},
+	"references": {
+		"main": [
+			"com.atproto.repo.strongRef"
+		]
+	}
+}

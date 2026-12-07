@@ -1,0 +1,160 @@
+{
+	"authority": "did:plc:oisofpd7lj26yvgiivf3lxsi",
+	"schema": {
+		"lexicon": 1,
+		"id": "garden.engram.searchMemories",
+		"defs": {
+			"main": {
+				"type": "query",
+				"description": "Search over a space's memories, by meaning and exact words. The caller embeds its query with the space's model and query prefix and sends vector, model and modelDigest, plus q: once the space has a keyword index, the results rank by both (hybrid). A service that runs the space's model may instead embed q itself when no vector is sent; one that can't (it doesn't embed queries, doesn't run the space's model, or doesn't embed for the space's authority) searches by keyword alone instead, unless mode asks otherwise. The response's mode says what ran. Requires a space credential for the space, presented with an HTTP message signature whose audience is this service's DID.",
+				"parameters": {
+					"type": "params",
+					"required": [
+						"space"
+					],
+					"properties": {
+						"q": {
+							"type": "string",
+							"description": "The query's text. With a vector, it makes the search hybrid once the space has a keyword index. Sent alone, a service that embeds queries (at most 1000 characters) embeds it with the space's model and query prefix; otherwise the search is by keyword alone.",
+							"maxLength": 4000
+						},
+						"mode": {
+							"type": "string",
+							"description": "hybrid (the default with q and a vector) ranks by meaning and exact words; vector ignores q for ranking; keyword ranks by q's words alone, needs no vector, and answers KeywordIndexBuilding until the space has a keyword index. An explicit mode never falls back.",
+							"knownValues": [
+								"hybrid",
+								"vector",
+								"keyword"
+							]
+						},
+						"tags": {
+							"type": "array",
+							"description": "Only memories carrying every one of these tags.",
+							"items": {
+								"type": "string"
+							},
+							"maxLength": 16
+						},
+						"limit": {
+							"type": "integer",
+							"default": 10,
+							"minimum": 1,
+							"maximum": 50
+						},
+						"model": {
+							"type": "string",
+							"description": "Must match the space's model."
+						},
+						"since": {
+							"type": "string",
+							"format": "datetime",
+							"description": "Only memories created at or after this time."
+						},
+						"space": {
+							"type": "string",
+							"description": "The space URI."
+						},
+						"until": {
+							"type": "string",
+							"format": "datetime",
+							"description": "Only memories created before this time."
+						},
+						"author": {
+							"type": "string",
+							"format": "did",
+							"description": "Only memories written by this DID."
+						},
+						"vector": {
+							"type": "string",
+							"description": "The query's vector: little-endian IEEE half precision, base64url-encoded without padding.",
+							"maxLength": 43000
+						},
+						"modelDigest": {
+							"type": "string",
+							"description": "Must match the space's model digest."
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"memories"
+						],
+						"properties": {
+							"mode": {
+								"type": "string",
+								"description": "What ran: hybrid, vector (no q, mode vector, or a space whose keyword index is still being built), or keyword (mode keyword, or a fallback when q couldn't be embedded).",
+								"knownValues": [
+									"hybrid",
+									"vector",
+									"keyword"
+								]
+							},
+							"memories": {
+								"type": "array",
+								"items": {
+									"type": "ref",
+									"ref": "garden.engram.defs#memoryView"
+								}
+							},
+							"approximate": {
+								"type": "boolean",
+								"description": "Set when the index couldn't re-rank in time, so results are ranked by a coarser comparison and may be less precise."
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "UnknownSpace",
+						"description": "This service does not index the space."
+					},
+					{
+						"name": "NoModel",
+						"description": "The space's authority hasn't declared an embedding model."
+					},
+					{
+						"name": "ModelMismatch",
+						"description": "The query's model isn't the space's model. Re-read the space's config."
+					},
+					{
+						"name": "ModelNotHosted",
+						"description": "q was sent without a vector, this service doesn't run the space's model, and keyword search couldn't run instead (mode hybrid, or the space has no keyword index yet). Embed the query with the space's model and send the vector."
+					},
+					{
+						"name": "TextSearchNotAllowed",
+						"description": "This service doesn't embed queries for this space's authority, and keyword search couldn't run instead (mode hybrid, or the space has no keyword index yet)."
+					},
+					{
+						"name": "KeywordIndexBuilding",
+						"description": "mode keyword, and the space's keyword index is still being built. Search with a vector meanwhile."
+					},
+					{
+						"name": "EmbedderBusy",
+						"description": "Too many queries are being embedded. Retry shortly."
+					},
+					{
+						"name": "IndexLoading",
+						"description": "The space's index is loading. Retry shortly."
+					},
+					{
+						"name": "RateLimitExceeded",
+						"description": "Too many searches for this space."
+					}
+				]
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreih6nzaz677eegea7ynsjpxo2mtp5wjir7sd6jdeab4lyjs7kxkgqe",
+		"indexedAt": 1796622703957
+	},
+	"references": {
+		"main": [
+			"garden.engram.defs"
+		]
+	}
+}

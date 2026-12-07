@@ -1,0 +1,97 @@
+{
+	"authority": "did:plc:656sqbhftme2qbyjtcc2q6jk",
+	"schema": {
+		"lexicon": 1,
+		"id": "tools.umbrae.space.listInteractions",
+		"defs": {
+			"main": {
+				"type": "query",
+				"description": "Replies, likes, reposts and quotes of one post, newest first by sortAt, then uri. For a hidden post in a group, followers, only-me or everyone space this app serves the caller: the direct, visible replies (a reply a gate refuses is left out), likes, reposts, and quotes not detached by its postgate. Replies and quotes come as postViews, likes and reposts as records. Replies and quotes hidden only by a block between the viewer and their author come back in blocked, for the page's range; likes and reposts by such authors are left out. The subject may also be any public at:// record: then the list holds only the hidden quotes of it in the spaces this app serves the caller, leaving out those its public postgate disables (or whose postgate state the app doesn't know); a public subject is never RecordNotFound, and with nothing here gives an empty list. Served and authenticated as tools.umbrae.space.getTimeline.",
+				"parameters": {
+					"type": "params",
+					"required": [
+						"subject"
+					],
+					"properties": {
+						"limit": {
+							"type": "integer",
+							"description": "Out of range is InvalidRequest, never clamped.",
+							"default": 50,
+							"minimum": 1,
+							"maximum": 100
+						},
+						"cursor": {
+							"type": "string",
+							"description": "Opaque. A position only: everything is checked again, live, on every page. A malformed or unopenable cursor is InvalidRequest."
+						},
+						"subject": {
+							"type": "string",
+							"description": "The post's at:space URI, or any public at:// record URI."
+						},
+						"collection": {
+							"type": "string",
+							"format": "nsid",
+							"description": "Only interactions in this collection: tools.umbrae.post (replies and quotes), tools.umbrae.like or tools.umbrae.repost. A filter only narrows: one nothing matches gives an empty page."
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"records"
+						],
+						"properties": {
+							"cursor": {
+								"type": "string",
+								"description": "Present on a full page (limit items), and on a short page only when the app stopped at its own work bound before filling it; that cursor is sealed. Otherwise a short page is the end."
+							},
+							"blocked": {
+								"type": "array",
+								"description": "The block notices for this page: replies and quotes in the page's range that records leaves out because of a block between the viewer and their author. Absent means none.",
+								"items": {
+									"type": "ref",
+									"ref": "tools.umbrae.community.defs#blockedPost"
+								}
+							},
+							"records": {
+								"type": "array",
+								"items": {
+									"type": "union",
+									"refs": [
+										"tools.umbrae.space.defs#postView",
+										"tools.umbrae.private.getRecords#record"
+									]
+								}
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "RecordNotFound",
+						"description": "A hidden subject that's missing, in a space this app doesn't serve the caller, or not one the caller may see: all look the same. Never for a public subject."
+					},
+					{
+						"name": "NotAdmitted",
+						"description": "The app doesn't serve this account."
+					}
+				]
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreicw4cituvxvspts7jfluvomxhk5owggklvr67pwngqwnlbxpouq64",
+		"indexedAt": 1796622703957
+	},
+	"references": {
+		"main": [
+			"com.atproto.label.defs",
+			"tools.umbrae.community.defs",
+			"tools.umbrae.private.getRecords",
+			"tools.umbrae.space.defs"
+		]
+	}
+}

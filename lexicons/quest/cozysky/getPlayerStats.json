@@ -1,0 +1,147 @@
+{
+	"authority": "did:plc:r3t343mn4ksrkgzustdwj5iv",
+	"schema": {
+		"lexicon": 1,
+		"id": "quest.cozysky.getPlayerStats",
+		"defs": {
+			"day": {
+				"type": "object",
+				"required": [
+					"date"
+				],
+				"properties": {
+					"new": {
+						"type": "integer",
+						"description": "Players first seen that day."
+					},
+					"date": {
+						"type": "string"
+					},
+					"players": {
+						"type": "integer",
+						"description": "Players whose save changed that UTC day."
+					}
+				}
+			},
+			"main": {
+				"type": "query",
+				"description": "For the stats page (infra/stats): every indexed quest.cozysky.save, cut down to counts and progress, with when the index first and last saw it change. Or one player's day-by-day snapshots, or every snapshot since a date. Served by getPlayerStats.lua; the first-seen times and snapshots are kept by the record script recordSave.lua.",
+				"parameters": {
+					"type": "params",
+					"properties": {
+						"did": {
+							"type": "string",
+							"format": "did",
+							"description": "Only this player, with `history`."
+						},
+						"limit": {
+							"type": "integer",
+							"default": 500,
+							"minimum": 1,
+							"maximum": 1000
+						},
+						"since": {
+							"type": "string",
+							"description": "With history=all: the first UTC date (YYYY-MM-DD)."
+						},
+						"cursor": {
+							"type": "string",
+							"description": "The last DID of the previous page."
+						},
+						"history": {
+							"type": "string",
+							"description": "all: every player's daily snapshots (since `since`) instead of players.",
+							"knownValues": [
+								"all"
+							]
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"properties": {
+							"daily": {
+								"type": "array",
+								"items": {
+									"type": "ref",
+									"ref": "#day"
+								}
+							},
+							"capped": {
+								"type": "boolean"
+							},
+							"cursor": {
+								"type": "string"
+							},
+							"player": {
+								"type": "ref",
+								"ref": "#player"
+							},
+							"history": {
+								"type": "array",
+								"items": {
+									"type": "unknown"
+								}
+							},
+							"players": {
+								"type": "array",
+								"items": {
+									"type": "ref",
+									"ref": "#player"
+								}
+							},
+							"trackedSince": {
+								"type": "string",
+								"description": "When the first save was seen by the record script."
+							}
+						}
+					}
+				}
+			},
+			"player": {
+				"type": "object",
+				"required": [
+					"did"
+				],
+				"properties": {
+					"did": {
+						"type": "string",
+						"format": "did"
+					},
+					"save": {
+						"type": "unknown",
+						"description": "The save, lean: counts and progress only (stats.lua stats_lean)."
+					},
+					"events": {
+						"type": "integer",
+						"description": "Save changes seen."
+					},
+					"lastSeen": {
+						"type": "string",
+						"description": "The last change the record script saw."
+					},
+					"seenFrom": {
+						"type": "string",
+						"description": "The first change the record script saw."
+					},
+					"firstSeen": {
+						"type": "string",
+						"description": "When their first save was indexed. Absent: they were playing before this was tracked."
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreie3uw4gqidy4i42rdn53q7hbjir3gdsjzyn2aymz6jqwgyhh2qvia",
+		"indexedAt": 1796622703957
+	},
+	"references": {
+		"day": [],
+		"main": [],
+		"player": []
+	}
+}

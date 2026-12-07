@@ -1,0 +1,289 @@
+{
+	"authority": "did:plc:cbtfheqpi4g6vlrha4tpoh53",
+	"schema": {
+		"lexicon": 1,
+		"id": "pub.techne.draft.identity.defs",
+		"defs": {
+			"channel": {
+				"type": "object",
+				"description": "A sign-in channel, normalized: a phone is E.164 (`+` and 7 to 15 digits); an email is trimmed and lower-cased.",
+				"required": [
+					"type",
+					"value"
+				],
+				"properties": {
+					"type": {
+						"type": "string",
+						"knownValues": [
+							"email",
+							"phone"
+						]
+					},
+					"value": {
+						"type": "string",
+						"maxLength": 320
+					}
+				}
+			},
+			"linkView": {
+				"type": "object",
+				"description": "Another account of the caller's person: the two are linked (identity.manageMethods moveMethod), every DID of the person naming every other in `alsoKnownAs`. Linked accounts have no primary, and a link is always mutual: identity.listMethods sends `mutual` as true.",
+				"required": [
+					"did",
+					"mutual"
+				],
+				"properties": {
+					"did": {
+						"type": "string",
+						"format": "did",
+						"description": "The other account."
+					},
+					"since": {
+						"type": "string",
+						"format": "datetime",
+						"description": "When the two accounts became one person."
+					},
+					"handle": {
+						"type": "string",
+						"format": "handle"
+					},
+					"mutual": {
+						"type": "boolean",
+						"description": "Retired: a link is always mutual, and identity.listMethods sends `true` (it was: both accounts hold a matching pub.techne.draft.accountLink)."
+					}
+				}
+			},
+			"linkGrant": {
+				"type": "object",
+				"description": "A write the platform makes as `actAs` for each account that redeems the link, as identity.holdForPhone's held write.",
+				"required": [
+					"actAs",
+					"write"
+				],
+				"properties": {
+					"actAs": {
+						"type": "string",
+						"format": "did",
+						"description": "The account the record is written as; the caller must be able to write as it."
+					},
+					"write": {
+						"type": "ref",
+						"ref": "pub.techne.draft.identity.holdForPhone#heldWrite"
+					}
+				}
+			},
+			"methodView": {
+				"type": "object",
+				"description": "One sign-in method of an account. `masked` is always masked. Only identity.manageMethods `list` (the identity PDS's signed hook, for the signed-in owner's own account page) adds `value`; identity.listMethods never does.",
+				"required": [
+					"bid",
+					"type",
+					"masked",
+					"boundAt"
+				],
+				"properties": {
+					"bid": {
+						"type": "string",
+						"description": "The method's id: the binding id (the credential's record key) of an email or phone, else the platform's id for it. Names the method in unlinkMethod and manageMethods.",
+						"maxLength": 64
+					},
+					"type": {
+						"type": "string",
+						"knownValues": [
+							"email",
+							"phone",
+							"passkey",
+							"nostr",
+							"recoveryCodes"
+						]
+					},
+					"value": {
+						"type": "string",
+						"description": "An email's full address or a phone's full number (E.164). Sent only by identity.manageMethods `list`, to the identity PDS, for the owner's own account page; never in identity.listMethods, signInMethods or a notice. Absent on a passkey, Nostr key or recovery codes.",
+						"maxLength": 320
+					},
+					"masked": {
+						"type": "string",
+						"description": "The channel with most of it hidden, e.g. `j•••@example.com`, `••• ••• 4567`; a passkey's or Nostr key's label; `Recovery codes (n left)`.",
+						"maxLength": 320
+					},
+					"boundAt": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"programs": {
+						"type": "boolean",
+						"description": "\"Programs can sign in with this key\" (identity.manageMethods setPrograms). Present on the types that support it (a Nostr key), off by default. Never on for a recovery method."
+					},
+					"recovery": {
+						"type": "boolean",
+						"description": "A recovery method of this account. Private: only the account sees it."
+					},
+					"frozenUntil": {
+						"type": "string",
+						"format": "datetime",
+						"description": "Frozen: it signs in nowhere until then, or until a recovery method lifts it."
+					}
+				}
+			},
+			"personMember": {
+				"type": "object",
+				"description": "Another account of an account's person (identity.manageMethods `list` and moveMethod).",
+				"required": [
+					"did"
+				],
+				"properties": {
+					"did": {
+						"type": "string",
+						"format": "did"
+					},
+					"since": {
+						"type": "string",
+						"format": "datetime",
+						"description": "When it joined the person. Sent by `list`."
+					},
+					"handle": {
+						"type": "string",
+						"format": "handle",
+						"description": "Its handle, when the platform knows one. Sent in addChannel's `otherPerson`."
+					}
+				}
+			},
+			"linkTokenView": {
+				"type": "object",
+				"description": "A link token as its owner sees it, without the token.",
+				"required": [
+					"id",
+					"app",
+					"target",
+					"reusable",
+					"createdAt"
+				],
+				"properties": {
+					"id": {
+						"type": "string"
+					},
+					"app": {
+						"type": "string"
+					},
+					"target": {
+						"type": "string"
+					},
+					"usedAt": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"reusable": {
+						"type": "boolean"
+					},
+					"createdAt": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"expiresAt": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"revokedAt": {
+						"type": "string",
+						"format": "datetime"
+					}
+				}
+			},
+			"pendingChange": {
+				"type": "object",
+				"description": "A change that waits for its time (a method's removal, the account's deletion, or a method's move onto another account (identity.manageMethods moveMethod), 7 days, or none for a move a recovery method proved; the account's first recovery mark, 24 hours). A move is completed by the platform once due, tried again after a failed write, and may be dropped instead (identity.manageMethods moveMethod says when). Any of the account's methods, a frozen one too, can cancel it until then; a wait during which one of the account's methods was frozen (even if a recovery method lifted the freeze early) is dropped when it runs out, not completed.",
+				"required": [
+					"id",
+					"kind",
+					"createdAt",
+					"dueAt"
+				],
+				"properties": {
+					"id": {
+						"type": "string",
+						"maxLength": 64
+					},
+					"kind": {
+						"type": "string",
+						"knownValues": [
+							"removeMethod",
+							"deleteAccount",
+							"markRecovery",
+							"moveMethod"
+						]
+					},
+					"dueAt": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"other": {
+						"type": "string",
+						"format": "did",
+						"description": "moveMethod: the other account. On the account the method leaves, where it goes; on the account it joins (identity.manageMethods `list` shows the move there too, and either account can cancel it), where it comes from."
+					},
+					"method": {
+						"type": "string",
+						"description": "The method it removes, marks or moves (for an incoming move, the other account's method).",
+						"maxLength": 64
+					},
+					"createdAt": {
+						"type": "string",
+						"format": "datetime"
+					}
+				}
+			},
+			"linkTokenListed": {
+				"type": "object",
+				"description": "A live link token of the caller's, with its token when the identity PDS can derive it again.",
+				"required": [
+					"link"
+				],
+				"properties": {
+					"link": {
+						"type": "ref",
+						"ref": "pub.techne.draft.identity.defs#linkTokenView"
+					},
+					"token": {
+						"type": "string"
+					}
+				}
+			},
+			"linkRedemptionView": {
+				"type": "object",
+				"required": [
+					"redeemer",
+					"redeemedAt"
+				],
+				"properties": {
+					"redeemer": {
+						"type": "string",
+						"format": "did"
+					},
+					"redeemedAt": {
+						"type": "string",
+						"format": "datetime"
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreihmxsm2nq53i32kimp3lv2obkdyjeybtnqckadzchl4jsgst2ylpi",
+		"indexedAt": 1796622703957
+	},
+	"references": {
+		"channel": [],
+		"linkView": [],
+		"linkGrant": [
+			"pub.techne.draft.identity.holdForPhone"
+		],
+		"methodView": [],
+		"personMember": [],
+		"linkTokenView": [],
+		"pendingChange": [],
+		"linkTokenListed": [],
+		"linkRedemptionView": []
+	}
+}

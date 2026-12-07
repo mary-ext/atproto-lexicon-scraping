@@ -1,0 +1,168 @@
+{
+	"authority": "did:plc:cbtfheqpi4g6vlrha4tpoh53",
+	"schema": {
+		"lexicon": 1,
+		"id": "pub.techne.draft.permissioned.listChanges",
+		"description": "The ordered receipts of every generic private write and delete the caller may read: its own; and of others' records, those counting in a space whose read policy admits the caller now, as far as the caller would have been told them had it been reading all along: an upsert of the version that is current there; in an owner's source space, anything after the latest receipt of a share that admits the caller now (and not from before that share's validFrom), tombstones and superseded versions included; and, in the live feed (no did), a tombstone once the caller's cursor has passed the first receipt of the versions it retracts from that space, so a reader new to the feed is told no delete written before it read, which in a source space must also come after the caller's latest grant receipt from that owner ('granted' or 'revoke-read'): a delete written during a gap that ends in 'granted' is not told, and a share renewed, replaced under another key, or outlived by an overlapping one writes no grant receipt and hides no delete. Plus the caller's grant receipts (an owner's source space shared with it, or no longer). When an account is deleted its readers are told first: a tombstone for each of its records counting in someone else's space, and a 'revoke-read' to each reader of its source space. Known limit: the cursor is global, so a reader that kept polling while a space admitting it by claim was closed to it can later be told a tombstone (no body) of a record from before its admission there; likewise in a source space whose share lapsed by time (its validUntil passed) and was later rewritten or followed by another: a lapse leaves no receipt, so the caller may be told a tombstone it does not need. Both err toward showing a delete, never toward hiding one. Known limit: an account deletion tells nothing to the readers of the deleted account's own spaces other than its source space (those admitting readers by claim): the space and every record in it, its own and other writers', go with the account, and a reader keeps the copies it has. The caller authenticates with its own credential: a session from any sign-in lane (OAuth included), or an atproto service-auth JWT (iss = the caller, aud = the AppView's service DID, lxm = this method). Page forward with the returned cursor; an empty page returns the cursor it was given. seq is global, so a reader told 'granted' backfills that owner by paging with did set to the owner from cursor 0. When the call's token carries space scopes from Techne's ePDS, only receipts for records in spaces the scopes cover are returned, and no grant receipts unless a scope covers every space. Draft tier.",
+		"defs": {
+			"main": {
+				"type": "query",
+				"parameters": {
+					"type": "params",
+					"properties": {
+						"did": {
+							"type": "string",
+							"format": "did",
+							"description": "Only this owner's record receipts the caller may read (no grant receipts): the backfill a 'granted' receipt asks for. An owner with nothing the caller may read returns an empty page, exactly like an owner with no records. The backfill holds the owner's records as they are now, plus, in its source space, what changed after the latest receipt of a share that admits the caller now: never a version superseded, or a tombstone written, before that. Outside the source space it carries no tombstones."
+						},
+						"limit": {
+							"type": "integer",
+							"default": 100,
+							"minimum": 1,
+							"maximum": 1000
+						},
+						"cursor": {
+							"type": "integer",
+							"description": "Return receipts with seq greater than this. Omitted means from the start.",
+							"minimum": 0
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"changes",
+							"cursor"
+						],
+						"properties": {
+							"cursor": {
+								"type": "integer",
+								"description": "The seq of the last receipt returned."
+							},
+							"changes": {
+								"type": "array",
+								"items": {
+									"type": "union",
+									"refs": [
+										"#recordChange",
+										"#grantChange"
+									],
+									"closed": true
+								}
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "InvalidRequest",
+						"description": "HTTP 400. Malformed parameters."
+					},
+					{
+						"name": "AuthenticationRequired",
+						"description": "HTTP 401. No credential, or one that fails verification (for a service-auth JWT: wrong aud or lxm, expired, replayed, or an issuer whose key does not resolve right now; retry later in that case)."
+					}
+				]
+			},
+			"grantChange": {
+				"type": "object",
+				"description": "A change to whether the caller may read one owner's source space (pub.techne.draft.space.source), written after the `share` write or delete, or the account deletion, that caused it. Like every revocation, a revoke is a request to a cooperating reader; copies it already holds cannot be recalled.",
+				"required": [
+					"seq",
+					"did",
+					"op"
+				],
+				"properties": {
+					"op": {
+						"type": "string",
+						"description": "granted: the owner wrote its first share naming the caller; backfill the owner from the start. revoke-read: no share in the owner's source space names the caller any longer (the last one naming it deleted, rewritten, or moved out of the space, unchanged included), or the owner's account is being deleted; drop its copies and retract what it made from them.",
+						"enum": [
+							"granted",
+							"revoke-read"
+						]
+					},
+					"did": {
+						"type": "string",
+						"format": "did",
+						"description": "The owner whose source space the caller gained or lost."
+					},
+					"seq": {
+						"type": "integer",
+						"description": "Global order, shared with the record receipts."
+					}
+				}
+			},
+			"recordChange": {
+				"type": "object",
+				"description": "A write or delete in an owner's repo. A delete's receipt is its tombstone. One key (did, collection, rkey) may hold one record per space (the 0016 record address), so a reader keys its copies by (did, collection, rkey, space): a tombstone retracts only the copy with its space, never another space's record at the same key.",
+				"required": [
+					"seq",
+					"did",
+					"collection",
+					"rkey",
+					"rev",
+					"op"
+				],
+				"properties": {
+					"op": {
+						"type": "string",
+						"description": "What happened.",
+						"enum": [
+							"upsert",
+							"delete"
+						]
+					},
+					"cid": {
+						"type": "string",
+						"format": "cid",
+						"description": "The version written. Absent on a delete."
+					},
+					"did": {
+						"type": "string",
+						"format": "did",
+						"description": "The owner (repo) DID."
+					},
+					"rev": {
+						"type": "string",
+						"format": "tid",
+						"description": "The owner repo's revision at this change."
+					},
+					"seq": {
+						"type": "integer",
+						"description": "Global order, strictly increasing in commit order."
+					},
+					"rkey": {
+						"type": "string",
+						"format": "record-key",
+						"maxLength": 512
+					},
+					"space": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "The space the record counts in (for a delete: counted in when it was deleted). Absent when it counts in none."
+					},
+					"value": {
+						"type": "unknown",
+						"description": "The record body, present when this receipt's cid equals the record's current cid."
+					},
+					"collection": {
+						"type": "string",
+						"format": "nsid"
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreiauhipsnjn2pkyqws6is6hp2hgk4akxz4vwumqoi6gswx2k535cey",
+		"indexedAt": 1796622703957
+	},
+	"references": {
+		"main": [],
+		"grantChange": [],
+		"recordChange": []
+	}
+}

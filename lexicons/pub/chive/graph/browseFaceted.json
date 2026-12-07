@@ -1,0 +1,437 @@
+{
+	"authority": "did:plc:egjghlwgts2hlcer2txilxeh",
+	"schema": {
+		"lexicon": 1,
+		"id": "pub.chive.graph.browseFaceted",
+		"revision": 2,
+		"defs": {
+			"main": {
+				"type": "query",
+				"description": "Browse eprints using dynamic faceted classification from the knowledge graph",
+				"parameters": {
+					"type": "params",
+					"properties": {
+						"q": {
+							"type": "string",
+							"description": "Optional text query"
+						},
+						"limit": {
+							"type": "integer",
+							"description": "Maximum results to return",
+							"default": 20,
+							"minimum": 1,
+							"maximum": 100
+						},
+						"cursor": {
+							"type": "string",
+							"description": "Pagination cursor"
+						},
+						"facets": {
+							"type": "string",
+							"description": "JSON-encoded facet filters keyed by facet slug (e.g., {\"methodology\":[\"meta-analysis\"]})"
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"hits",
+							"facets",
+							"hasMore",
+							"total"
+						],
+						"properties": {
+							"hits": {
+								"type": "array",
+								"description": "Matching eprints",
+								"items": {
+									"type": "ref",
+									"ref": "#eprintSummary"
+								}
+							},
+							"total": {
+								"type": "integer",
+								"description": "Total count of matching eprints"
+							},
+							"cursor": {
+								"type": "string",
+								"description": "Pagination cursor for next page"
+							},
+							"facets": {
+								"type": "array",
+								"description": "Available facet refinements",
+								"items": {
+									"type": "ref",
+									"ref": "#facetDefinition"
+								}
+							},
+							"hasMore": {
+								"type": "boolean",
+								"description": "Whether more results exist"
+							},
+							"impressionId": {
+								"type": "string",
+								"description": "Impression ID for click tracking"
+							}
+						}
+					}
+				}
+			},
+			"fieldRef": {
+				"type": "object",
+				"description": "Subject field reference",
+				"required": [
+					"uri",
+					"label"
+				],
+				"properties": {
+					"id": {
+						"type": "string",
+						"description": "Field identifier"
+					},
+					"uri": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "Field AT-URI"
+					},
+					"label": {
+						"type": "string",
+						"description": "Field label"
+					},
+					"parentUri": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "Parent field AT-URI"
+					}
+				}
+			},
+			"authorRef": {
+				"type": "object",
+				"description": "Author reference with contributions",
+				"required": [
+					"name",
+					"order",
+					"affiliations",
+					"contributions"
+				],
+				"properties": {
+					"did": {
+						"type": "string",
+						"format": "did",
+						"description": "Author DID"
+					},
+					"name": {
+						"type": "string",
+						"description": "Display name"
+					},
+					"email": {
+						"type": "string",
+						"description": "Contact email"
+					},
+					"orcid": {
+						"type": "string",
+						"description": "ORCID identifier"
+					},
+					"order": {
+						"type": "integer",
+						"description": "Author order (1-based)"
+					},
+					"handle": {
+						"type": "string",
+						"description": "ATProto handle"
+					},
+					"avatarUrl": {
+						"type": "string",
+						"description": "Avatar image URL"
+					},
+					"affiliations": {
+						"type": "array",
+						"description": "Author affiliations",
+						"items": {
+							"type": "ref",
+							"ref": "pub.chive.defs#affiliation"
+						}
+					},
+					"contributions": {
+						"type": "array",
+						"description": "CRediT contributions",
+						"items": {
+							"type": "ref",
+							"ref": "#contributionRef"
+						}
+					},
+					"isHighlighted": {
+						"type": "boolean",
+						"description": "Whether this author should be highlighted"
+					},
+					"isCorrespondingAuthor": {
+						"type": "boolean",
+						"description": "Whether this is the corresponding author"
+					}
+				}
+			},
+			"facetValue": {
+				"type": "object",
+				"description": "Facet value with count",
+				"required": [
+					"value",
+					"count"
+				],
+				"properties": {
+					"count": {
+						"type": "integer",
+						"description": "Number of eprints with this value"
+					},
+					"label": {
+						"type": "string",
+						"description": "Display label"
+					},
+					"value": {
+						"type": "string",
+						"description": "Facet value"
+					}
+				}
+			},
+			"sourceInfo": {
+				"type": "object",
+				"description": "Source PDS information",
+				"required": [
+					"pdsEndpoint"
+				],
+				"properties": {
+					"stale": {
+						"type": "boolean",
+						"description": "Whether data is potentially stale"
+					},
+					"blobUrl": {
+						"type": "string",
+						"description": "Blob URL"
+					},
+					"recordUrl": {
+						"type": "string",
+						"description": "Direct record URL"
+					},
+					"pdsEndpoint": {
+						"type": "string",
+						"description": "PDS endpoint URL"
+					},
+					"lastVerifiedAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "Last verification timestamp"
+					}
+				}
+			},
+			"eprintSummary": {
+				"type": "object",
+				"description": "Eprint summary for faceted browse results",
+				"required": [
+					"uri",
+					"cid",
+					"title",
+					"abstract",
+					"authors",
+					"submittedBy",
+					"license",
+					"createdAt",
+					"indexedAt",
+					"source"
+				],
+				"properties": {
+					"cid": {
+						"type": "string",
+						"description": "CID of indexed version"
+					},
+					"uri": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "Eprint AT-URI"
+					},
+					"score": {
+						"type": "integer",
+						"description": "Relevance score (scaled by 1000 for 0.0-1.0 range)",
+						"minimum": 0,
+						"maximum": 1000
+					},
+					"title": {
+						"type": "string",
+						"description": "Eprint title"
+					},
+					"fields": {
+						"type": "array",
+						"description": "Subject fields",
+						"items": {
+							"type": "ref",
+							"ref": "#fieldRef"
+						}
+					},
+					"source": {
+						"type": "ref",
+						"description": "Source PDS information",
+						"ref": "#sourceInfo"
+					},
+					"authors": {
+						"type": "array",
+						"description": "All authors with contributions",
+						"items": {
+							"type": "ref",
+							"ref": "#authorRef"
+						}
+					},
+					"license": {
+						"type": "string",
+						"description": "License identifier"
+					},
+					"abstract": {
+						"type": "array",
+						"description": "Rich abstract with text, formatting, and entity references",
+						"items": {
+							"type": "union",
+							"refs": [
+								"pub.chive.richtext.defs#textItem",
+								"pub.chive.richtext.defs#nodeRefItem",
+								"pub.chive.richtext.defs#wikidataRefItem",
+								"pub.chive.richtext.defs#fieldRefItem",
+								"pub.chive.richtext.defs#facetRefItem",
+								"pub.chive.richtext.defs#eprintRefItem",
+								"pub.chive.richtext.defs#annotationRefItem",
+								"pub.chive.richtext.defs#authorRefItem",
+								"pub.chive.richtext.defs#mentionItem",
+								"pub.chive.richtext.defs#linkItem",
+								"pub.chive.richtext.defs#tagItem",
+								"pub.chive.richtext.defs#latexItem",
+								"pub.chive.richtext.defs#codeBlockItem",
+								"pub.chive.richtext.defs#headingItem",
+								"pub.chive.richtext.defs#listItem",
+								"pub.chive.richtext.defs#blockquoteItem"
+							]
+						},
+						"maxLength": 500
+					},
+					"keywords": {
+						"type": "array",
+						"description": "Keywords",
+						"items": {
+							"type": "string"
+						}
+					},
+					"paperDid": {
+						"type": "string",
+						"format": "did",
+						"description": "Paper DID if paper has its own PDS"
+					},
+					"createdAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "Creation timestamp"
+					},
+					"indexedAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "Index timestamp"
+					},
+					"highlights": {
+						"type": "unknown",
+						"description": "Search highlights keyed by field"
+					},
+					"submittedBy": {
+						"type": "string",
+						"format": "did",
+						"description": "DID of human user who submitted"
+					}
+				}
+			},
+			"contributionRef": {
+				"type": "object",
+				"description": "CRediT contribution",
+				"required": [
+					"typeUri",
+					"typeId",
+					"typeLabel"
+				],
+				"properties": {
+					"degree": {
+						"type": "string",
+						"description": "Degree of contribution",
+						"knownValues": [
+							"lead",
+							"equal",
+							"supporting"
+						]
+					},
+					"typeId": {
+						"type": "string",
+						"description": "Contribution type identifier"
+					},
+					"typeUri": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "AT-URI of contribution type node"
+					},
+					"typeLabel": {
+						"type": "string",
+						"description": "Contribution type label"
+					}
+				}
+			},
+			"facetDefinition": {
+				"type": "object",
+				"description": "Facet definition from the knowledge graph",
+				"required": [
+					"slug",
+					"label",
+					"values"
+				],
+				"properties": {
+					"slug": {
+						"type": "string",
+						"description": "Facet slug identifier"
+					},
+					"label": {
+						"type": "string",
+						"description": "Display label"
+					},
+					"values": {
+						"type": "array",
+						"description": "Available values with counts",
+						"items": {
+							"type": "ref",
+							"ref": "#facetValue"
+						}
+					},
+					"description": {
+						"type": "string",
+						"description": "Facet description"
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreid2xmpuwhsndmx4plxk26smguo7uaelzwbtiww6s5k72w3c25rioa",
+		"indexedAt": 1796622703957
+	},
+	"references": {
+		"main": [
+			"pub.chive.defs",
+			"pub.chive.richtext.defs",
+			"pub.chive.richtext.facets"
+		],
+		"fieldRef": [],
+		"authorRef": [
+			"pub.chive.defs"
+		],
+		"facetValue": [],
+		"sourceInfo": [],
+		"eprintSummary": [
+			"pub.chive.defs",
+			"pub.chive.richtext.defs",
+			"pub.chive.richtext.facets"
+		],
+		"contributionRef": [],
+		"facetDefinition": []
+	}
+}

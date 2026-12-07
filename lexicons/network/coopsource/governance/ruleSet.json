@@ -1,0 +1,748 @@
+{
+	"authority": "did:plc:jkajkjdbmuylpqqsodgsffwo",
+	"schema": {
+		"lexicon": 1,
+		"id": "network.coopsource.governance.ruleSet",
+		"defs": {
+			"main": {
+				"type": "object",
+				"description": "Deterministic CooperativeRuleSet JSON object embedded inside network.coopsource.governance.constitution and .governance/ruleset.json.",
+				"required": [
+					"schemaVersion",
+					"entityKind",
+					"positions",
+					"boundary",
+					"decisions",
+					"audiences",
+					"patronage",
+					"amendments"
+				],
+				"properties": {
+					"dues": {
+						"type": "ref",
+						"ref": "#duesSchedule"
+					},
+					"boundary": {
+						"type": "ref",
+						"ref": "#boundaryRules"
+					},
+					"security": {
+						"type": "ref",
+						"ref": "#securityRules"
+					},
+					"audiences": {
+						"type": "ref",
+						"ref": "#audienceRules"
+					},
+					"decisions": {
+						"type": "unknown",
+						"description": "Open map from safe decision-kind keys to #decisionProcedure objects."
+					},
+					"patronage": {
+						"type": "ref",
+						"ref": "#patronageRules"
+					},
+					"positions": {
+						"type": "unknown",
+						"description": "Open map from safe position identifier keys to #positionDef objects."
+					},
+					"amendments": {
+						"type": "ref",
+						"ref": "#amendmentRules"
+					},
+					"entityKind": {
+						"type": "string",
+						"knownValues": [
+							"person",
+							"spark",
+							"cooperative",
+							"federation",
+							"venture"
+						]
+					},
+					"schemaVersion": {
+						"type": "integer",
+						"minimum": 1
+					},
+					"contextualGuards": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#contextualGuardRule"
+						},
+						"maxLength": 128
+					}
+				}
+			},
+			"positionDef": {
+				"type": "object",
+				"required": [
+					"title",
+					"kind",
+					"holderKind",
+					"isController",
+					"capabilities"
+				],
+				"properties": {
+					"kind": {
+						"type": "string",
+						"knownValues": [
+							"role",
+							"class",
+							"office"
+						]
+					},
+					"title": {
+						"type": "string",
+						"minLength": 1,
+						"maxLength": 1280,
+						"maxGraphemes": 128
+					},
+					"economics": {
+						"type": "ref",
+						"ref": "#positionEconomics"
+					},
+					"holderKind": {
+						"type": "string",
+						"knownValues": [
+							"person",
+							"organization",
+							"either"
+						]
+					},
+					"capabilities": {
+						"type": "array",
+						"items": {
+							"type": "string",
+							"maxLength": 64
+						}
+					},
+					"isController": {
+						"type": "boolean"
+					},
+					"isInvestorClass": {
+						"type": "boolean"
+					},
+					"votingClassShareBps": {
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 10000
+					}
+				}
+			},
+			"duesSchedule": {
+				"type": "object",
+				"required": [
+					"model"
+				],
+				"properties": {
+					"model": {
+						"type": "string",
+						"knownValues": [
+							"none",
+							"flat-periodic",
+							"sliding-scale-revenue",
+							"sliding-scale-headcount"
+						]
+					},
+					"cadence": {
+						"type": "string",
+						"knownValues": [
+							"monthly",
+							"quarterly",
+							"annual"
+						]
+					},
+					"currency": {
+						"type": "string",
+						"minLength": 1,
+						"maxLength": 16
+					},
+					"slidingTiers": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#duesSlidingTier"
+						},
+						"maxLength": 64
+					},
+					"earmarkedPools": {
+						"type": "array",
+						"items": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 64
+						},
+						"maxLength": 32
+					},
+					"flatAmountMinor": {
+						"type": "string",
+						"maxLength": 64
+					},
+					"gracePeriodDays": {
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 365
+					},
+					"delinquencyAction": {
+						"type": "string",
+						"knownValues": [
+							"notice-only",
+							"suspend-voting",
+							"suspend-standing"
+						]
+					}
+				}
+			},
+			"audienceRules": {
+				"type": "object",
+				"required": [
+					"entityListed",
+					"projectAtmosphereGroup",
+					"publicProfileFields",
+					"officerVisibility",
+					"rosterVisibility",
+					"governanceVisibility",
+					"storageTier",
+					"signingStatementMaxDays",
+					"countDisclosureFloor",
+					"noticeDays"
+				],
+				"properties": {
+					"noticeDays": {
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 365
+					},
+					"storageTier": {
+						"type": "string",
+						"knownValues": [
+							"public-repo",
+							"shared-managed-space",
+							"pairwise-or-db"
+						]
+					},
+					"entityListed": {
+						"type": "string",
+						"knownValues": [
+							"public",
+							"federation-only",
+							"not-listed"
+						]
+					},
+					"rosterVisibility": {
+						"type": "string",
+						"knownValues": [
+							"public-by-choice",
+							"members-only",
+							"stewards-only"
+						]
+					},
+					"officerVisibility": {
+						"type": "string",
+						"knownValues": [
+							"public",
+							"public-with-consent",
+							"members-only",
+							"stewards-only"
+						]
+					},
+					"publicProfileFields": {
+						"type": "array",
+						"items": {
+							"type": "string",
+							"knownValues": [
+								"description",
+								"icon",
+								"website",
+								"jurisdiction"
+							]
+						}
+					},
+					"countDisclosureFloor": {
+						"type": "integer",
+						"minimum": 3,
+						"maximum": 10000
+					},
+					"governanceVisibility": {
+						"type": "string",
+						"knownValues": [
+							"public",
+							"outcomes-public",
+							"members-only"
+						]
+					},
+					"federationCommonsDids": {
+						"type": "array",
+						"items": {
+							"type": "string",
+							"format": "did"
+						},
+						"maxLength": 128
+					},
+					"projectAtmosphereGroup": {
+						"type": "boolean"
+					},
+					"signingStatementMaxDays": {
+						"type": "integer",
+						"minimum": 1,
+						"maximum": 365
+					},
+					"warnStatutoryOpenRegister": {
+						"type": "boolean"
+					}
+				}
+			},
+			"boundaryRules": {
+				"type": "object",
+				"required": [
+					"admissionMode",
+					"hasTrialPeriod",
+					"exitNoticeDays",
+					"removalAppealTarget"
+				],
+				"properties": {
+					"admissionMode": {
+						"type": "string",
+						"knownValues": [
+							"invitation-only",
+							"application",
+							"share-purchase",
+							"unconditional-open"
+						]
+					},
+					"exitNoticeDays": {
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 365
+					},
+					"hasTrialPeriod": {
+						"type": "boolean"
+					},
+					"removalAppealTarget": {
+						"type": "string",
+						"knownValues": [
+							"none",
+							"assembly",
+							"independent-panel"
+						]
+					}
+				}
+			},
+			"securityRules": {
+				"type": "object",
+				"properties": {
+					"highStakesReceiptTier": {
+						"type": "string",
+						"knownValues": [
+							"session-only",
+							"tier-1-service-auth",
+							"tier-2-passkey"
+						]
+					}
+				}
+			},
+			"amendmentRules": {
+				"type": "object",
+				"required": [
+					"decisionKind",
+					"prospectiveOnly",
+					"requireEveryClassConsentOnCapChange"
+				],
+				"properties": {
+					"decisionKind": {
+						"type": "string",
+						"minLength": 1,
+						"maxLength": 64
+					},
+					"prospectiveOnly": {
+						"type": "boolean"
+					},
+					"requireEveryClassConsentOnCapChange": {
+						"type": "boolean"
+					}
+				}
+			},
+			"patronageRules": {
+				"type": "object",
+				"required": [
+					"mode",
+					"indivisibleReserveBps",
+					"upstreamStewardAllocationBps",
+					"windingUpDestination"
+				],
+				"properties": {
+					"mode": {
+						"type": "string",
+						"knownValues": [
+							"none",
+							"equal-per-member",
+							"hours-weighted",
+							"two-part-stewardship"
+						]
+					},
+					"taxPolicy": {
+						"type": "string",
+						"knownValues": [
+							"general",
+							"us-subchapter-t-qualified"
+						]
+					},
+					"icaRedemption": {
+						"type": "ref",
+						"ref": "#icaRedemptionPolicy"
+					},
+					"residualPolicy": {
+						"type": "ref",
+						"ref": "#residualPolicy"
+					},
+					"targetCashPayoutBps": {
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 10000
+					},
+					"windingUpDestination": {
+						"type": "string",
+						"knownValues": [
+							"commons-or-federation",
+							"peer-cooperative",
+							"unset"
+						]
+					},
+					"indivisibleReserveBps": {
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 10000
+					},
+					"coreStewardshipShareBps": {
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 10000
+					},
+					"upstreamStewardAllocationBps": {
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 10000
+					}
+				}
+			},
+			"residualPolicy": {
+				"type": "object",
+				"properties": {
+					"model": {
+						"type": "string",
+						"knownValues": [
+							"ongoing-capped-residuals",
+							"deferred-capital-fifo",
+							"per-milestone-split",
+							"none"
+						]
+					},
+					"defaultPointCurrency": {
+						"type": "string",
+						"minLength": 1,
+						"maxLength": 16
+					},
+					"defaultPointValueMinor": {
+						"type": "string",
+						"maxLength": 64
+					},
+					"residualCapMultiplierBps": {
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 100000
+					},
+					"historicalResidualPoolBps": {
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 10000
+					}
+				}
+			},
+			"duesSlidingTier": {
+				"type": "object",
+				"required": [
+					"label",
+					"amountMinor"
+				],
+				"properties": {
+					"label": {
+						"type": "string",
+						"minLength": 1,
+						"maxLength": 800,
+						"maxGraphemes": 80
+					},
+					"rateBps": {
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 10000
+					},
+					"amountMinor": {
+						"type": "string",
+						"maxLength": 64
+					},
+					"maxThreshold": {
+						"type": "string",
+						"maxLength": 64
+					}
+				}
+			},
+			"decisionProcedure": {
+				"type": "object",
+				"required": [
+					"mechanism",
+					"thresholdBps",
+					"quorumBps",
+					"proposerCapability",
+					"voterPositions",
+					"ballotPrivacy",
+					"allowLiquidDelegation"
+				],
+				"properties": {
+					"mechanism": {
+						"type": "string",
+						"knownValues": [
+							"majority",
+							"unanimous",
+							"sociocratic-consent",
+							"lazy-consensus",
+							"class-weighted"
+						]
+					},
+					"quorumBps": {
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 10000
+					},
+					"thresholdBps": {
+						"type": "integer",
+						"minimum": 1,
+						"maximum": 10000
+					},
+					"ballotPrivacy": {
+						"type": "string",
+						"knownValues": [
+							"open",
+							"secret-host-known",
+							"secret-claimed-host-blind"
+						]
+					},
+					"voterPositions": {
+						"type": "array",
+						"items": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 64
+						},
+						"minLength": 1
+					},
+					"maxOrgVoteShareBps": {
+						"type": "integer",
+						"minimum": 1,
+						"maximum": 10000
+					},
+					"proposerCapability": {
+						"type": "string",
+						"minLength": 1,
+						"maxLength": 64,
+						"knownValues": [
+							"member.admit",
+							"member.remove",
+							"space.read",
+							"space.write",
+							"office.sign",
+							"governance.propose",
+							"governance.vote",
+							"governance.amend",
+							"governance.tally",
+							"agreement.propose",
+							"agreement.sign",
+							"patronage.allocate",
+							"work.contribute",
+							"work.review",
+							"representation.appoint",
+							"case.open",
+							"case.adjudicate"
+						]
+					},
+					"allowLiquidDelegation": {
+						"type": "boolean"
+					},
+					"escalationThresholdBps": {
+						"type": "integer",
+						"minimum": 1,
+						"maximum": 10000
+					}
+				}
+			},
+			"positionEconomics": {
+				"type": "object",
+				"properties": {
+					"currency": {
+						"type": "string",
+						"minLength": 1,
+						"maxLength": 16
+					},
+					"buyInMinor": {
+						"type": "string",
+						"maxLength": 64
+					},
+					"joiningFeeMinor": {
+						"type": "string",
+						"maxLength": 64
+					},
+					"installmentAllowed": {
+						"type": "boolean"
+					},
+					"preferredShareTerms": {
+						"type": "ref",
+						"ref": "#preferredShareTerms"
+					},
+					"hardshipWaiverPolicy": {
+						"type": "string",
+						"knownValues": [
+							"none",
+							"steward-discretion",
+							"means-tested-sliding",
+							"automatic-work-offset"
+						]
+					},
+					"maxInstallmentMonths": {
+						"type": "integer",
+						"minimum": 1,
+						"maximum": 120
+					},
+					"buyInRefundableOnExit": {
+						"type": "boolean"
+					},
+					"buyInRefundWindowMonths": {
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 120
+					},
+					"payrollDeductionAllowed": {
+						"type": "boolean"
+					}
+				}
+			},
+			"contextualGuardRule": {
+				"type": "object",
+				"required": [
+					"id",
+					"capabilities"
+				],
+				"properties": {
+					"id": {
+						"type": "string",
+						"minLength": 1,
+						"maxLength": 64
+					},
+					"description": {
+						"type": "string",
+						"minLength": 1,
+						"maxLength": 2560,
+						"maxGraphemes": 256
+					},
+					"capabilities": {
+						"type": "array",
+						"items": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 64
+						},
+						"minLength": 1
+					},
+					"maxAmountMinor": {
+						"type": "string",
+						"maxLength": 64
+					},
+					"disallowDelegates": {
+						"type": "boolean"
+					},
+					"requireNoticeHours": {
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 8760
+					}
+				}
+			},
+			"icaRedemptionPolicy": {
+				"type": "object",
+				"properties": {
+					"schedule": {
+						"type": "string",
+						"knownValues": [
+							"none",
+							"fifo-installments",
+							"pro-rata-annual",
+							"board-discretion"
+						]
+					},
+					"redemptionYears": {
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 100
+					},
+					"minLiquidityFloorMinor": {
+						"type": "string",
+						"maxLength": 64
+					},
+					"maxAnnualCashReserveBps": {
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 10000
+					},
+					"forfeitUnvestedOnForCauseRemoval": {
+						"type": "boolean"
+					}
+				}
+			},
+			"preferredShareTerms": {
+				"type": "object",
+				"required": [
+					"maxAnnualDividendBps"
+				],
+				"properties": {
+					"lockupMonths": {
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 120
+					},
+					"cumulativeDividend": {
+						"type": "boolean"
+					},
+					"maxAnnualDividendBps": {
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 10000
+					},
+					"subordinatedOnWindingUp": {
+						"type": "boolean"
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreick35tusa6vkx7wudmdiehfbrc6c27thfhttaf6ruk3ixn7ixwqxa",
+		"indexedAt": 1796622703957
+	},
+	"references": {
+		"main": [],
+		"positionDef": [],
+		"duesSchedule": [],
+		"audienceRules": [],
+		"boundaryRules": [],
+		"securityRules": [],
+		"amendmentRules": [],
+		"patronageRules": [],
+		"residualPolicy": [],
+		"duesSlidingTier": [],
+		"decisionProcedure": [],
+		"positionEconomics": [],
+		"contextualGuardRule": [],
+		"icaRedemptionPolicy": [],
+		"preferredShareTerms": []
+	}
+}

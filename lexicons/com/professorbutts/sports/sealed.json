@@ -1,0 +1,158 @@
+{
+	"authority": "did:plc:x6njyeyi47bqs2kueuv3mrg5",
+	"schema": {
+		"lexicon": 1,
+		"id": "com.professorbutts.sports.sealed",
+		"description": "A record kept hidden until a set time, e.g. a prediction or bracket nobody can read or copy before kickoff. Default scheme gameKey: encrypted to the lock key published in the game record; the game's publisher adds the unlock key at kickoff (the tombstone), so any viewer of the game can open it. tlock (drand) and commit (hash, owner reveals) need no trust in the game's publisher. Indexers count it from when they first saw it.",
+		"defs": {
+			"lock": {
+				"type": "object",
+				"description": "Sealing keys carried on a game record (its optional `seal` field). The publisher adds privateKey, lockedAt and onTime at kickoff, then leaves them unchanged.",
+				"required": [
+					"publicKey"
+				],
+				"properties": {
+					"onTime": {
+						"type": "ref",
+						"ref": "#onTime"
+					},
+					"lockedAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "When the publisher stopped accepting sealed entries."
+					},
+					"publicKey": {
+						"type": "bytes",
+						"description": "X25519 lock key fans encrypt to.",
+						"minLength": 32,
+						"maxLength": 32
+					},
+					"privateKey": {
+						"type": "bytes",
+						"description": "The unlock key, added at kickoff (the tombstone).",
+						"minLength": 32,
+						"maxLength": 32
+					}
+				}
+			},
+			"main": {
+				"type": "record",
+				"key": "tid",
+				"record": {
+					"type": "object",
+					"required": [
+						"collection",
+						"scheme",
+						"revealAt",
+						"createdAt"
+					],
+					"properties": {
+						"hash": {
+							"type": "string",
+							"description": "commit: hex sha256 of the salt bytes followed by the inner record as canonical JSON (keys sorted, no spaces, UTF-8, including $type).",
+							"maxLength": 128
+						},
+						"round": {
+							"type": "integer",
+							"description": "tlock: drand round whose beacon opens it. Its time must not be earlier than revealAt.",
+							"minimum": 1
+						},
+						"scheme": {
+							"type": "string",
+							"maxLength": 128,
+							"knownValues": [
+								"com.professorbutts.sports.sealed#gameKey",
+								"com.professorbutts.sports.sealed#tlock",
+								"com.professorbutts.sports.sealed#commit"
+							]
+						},
+						"subject": {
+							"type": "string",
+							"format": "at-uri",
+							"description": "What it is about (game, leaderboard or contest); required for gameKey, which uses this game's lock key. Viewers can show 'sealed prediction' on the right card."
+						},
+						"revealAt": {
+							"type": "string",
+							"format": "datetime",
+							"description": "When it may be opened, normally the subject's startsAt."
+						},
+						"createdAt": {
+							"type": "string",
+							"format": "datetime"
+						},
+						"ciphertext": {
+							"type": "bytes",
+							"description": "The inner record as canonical JSON (keys sorted, no spaces, UTF-8). gameKey: 12-byte nonce + AES-256-GCM ciphertext + 16-byte tag, key = HKDF-SHA256(X25519(ephemeral, game lock key), salt = ephemeralKey || publicKey, info 'com.professorbutts.sports.sealed'). tlock: tlock-js armored output as UTF-8 bytes.",
+							"maxLength": 16000
+						},
+						"collection": {
+							"type": "string",
+							"format": "nsid",
+							"description": "Type of the hidden record, e.g. com.professorbutts.sports.prediction or com.professorbutts.sports.bracket."
+						},
+						"drandChain": {
+							"type": "string",
+							"description": "tlock: drand chain hash, e.g. quicknet 52db9ba7...e971.",
+							"maxLength": 128
+						},
+						"ephemeralKey": {
+							"type": "bytes",
+							"description": "gameKey: the sealer's one-time X25519 public key.",
+							"minLength": 32,
+							"maxLength": 32
+						}
+					}
+				}
+			},
+			"tlock": {
+				"type": "token",
+				"description": "Time-lock encrypted to a future drand beacon; opens itself at revealAt."
+			},
+			"commit": {
+				"type": "token",
+				"description": "Hash commitment; the owner later writes a com.professorbutts.sports.unseal record with the salt and the record."
+			},
+			"onTime": {
+				"type": "object",
+				"description": "Fingerprint of every sealed record the publisher saw before lockedAt. Covered by the publisher's signed repo commit, so anyone can check a given entry was on time against the published list.",
+				"required": [
+					"root",
+					"count"
+				],
+				"properties": {
+					"list": {
+						"type": "string",
+						"format": "uri",
+						"description": "Where the full list can be fetched."
+					},
+					"root": {
+						"type": "string",
+						"description": "Hex sha256 of the sorted lines '<at-uri> <cid>\\n'.",
+						"maxLength": 64
+					},
+					"count": {
+						"type": "integer",
+						"minimum": 0
+					}
+				}
+			},
+			"gameKey": {
+				"type": "token",
+				"description": "Encrypted to the subject game's lock key; opened when the game's publisher adds the unlock key at kickoff. The publisher could open it early."
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreibtorsidtw7vp7em5hijvwdg6n3tt2dt42aaxircfwkp4pyugcqim",
+		"indexedAt": 1796622703957
+	},
+	"references": {
+		"lock": [],
+		"main": [],
+		"tlock": [],
+		"commit": [],
+		"onTime": [],
+		"gameKey": []
+	}
+}

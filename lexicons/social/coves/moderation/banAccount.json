@@ -1,0 +1,121 @@
+{
+	"authority": "did:web:coves.social",
+	"schema": {
+		"lexicon": 1,
+		"id": "social.coves.moderation.banAccount",
+		"defs": {
+			"main": {
+				"type": "procedure",
+				"description": "Ban an account instance-wide: one instance removal decision on at://<did> and a !takedown label on the DID, carrying exp for a temporary ban. While the ban is in force the account's posts, comments and votes are refused. A ban in force or lapsed is replaced by a new one. Instance authority and actor identity come from the authenticated service context, never request fields.",
+				"input": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "ref",
+						"ref": "#input"
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "ref",
+						"ref": "social.coves.moderation.defs#mutationResult"
+					}
+				},
+				"errors": [
+					{
+						"name": "AuthRequired",
+						"description": "Authentication is required; authenticate with an authorized service account before retrying."
+					},
+					{
+						"name": "Forbidden",
+						"description": "The authenticated actor lacks permission; do not retry unless its moderation authority changes."
+					},
+					{
+						"name": "InvalidRequest",
+						"description": "The request is incomplete or malformed, including a subject that is not a DID or an expiresAt not after the server's current time; correct it before retrying."
+					},
+					{
+						"name": "InvalidSubject",
+						"description": "The DID is an indexed community with no account activity, or a trusted bridge community; do not retry."
+					},
+					{
+						"name": "StateConflict",
+						"description": "expectedVersion is stale, or the DID has an active community removal; refetch getSubjectState before retrying."
+					},
+					{
+						"name": "IdempotencyConflict",
+						"description": "The same key was reused with a different request; do not retry with that key."
+					},
+					{
+						"name": "UnsupportedReason",
+						"description": "The reason is not supported for this action; choose a supported reason before retrying."
+					},
+					{
+						"name": "ModerationUnavailable",
+						"description": "The moderation service is temporarily unavailable; retry later."
+					}
+				]
+			},
+			"input": {
+				"type": "object",
+				"description": "Request to ban an account",
+				"required": [
+					"subject",
+					"expectedVersion",
+					"idempotencyKey",
+					"reason"
+				],
+				"properties": {
+					"reason": {
+						"type": "ref",
+						"description": "Public reason classification for banning the account",
+						"ref": "social.coves.moderation.defs#reasonType"
+					},
+					"subject": {
+						"type": "string",
+						"format": "did",
+						"description": "DID of the account to ban; an indexed community DID is refused with InvalidSubject unless it also has account activity and is not a trusted bridge community"
+					},
+					"expiresAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "When the ban ends with no further action; omitted for a permanent ban. It must be after the server's current time, is stored at millisecond precision and is part of the idempotency request"
+					},
+					"privateNote": {
+						"type": "string",
+						"description": "Private administrative note retained only on the admin action",
+						"maxLength": 10000,
+						"maxGraphemes": 1000
+					},
+					"idempotencyKey": {
+						"type": "string",
+						"description": "Opaque key that makes equivalent ban requests idempotent",
+						"minLength": 1,
+						"maxLength": 128
+					},
+					"expectedVersion": {
+						"type": "string",
+						"description": "Opaque subject-state version of at://<subject> expected by the caller",
+						"minLength": 1,
+						"maxLength": 128
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreiavtpbkpm4btkrd65ox2ois3lkevcp6a2by5u67j3rvc4iqeqdelq",
+		"indexedAt": 1796622703957
+	},
+	"references": {
+		"main": [
+			"com.atproto.label.defs",
+			"com.atproto.repo.strongRef",
+			"social.coves.moderation.defs"
+		],
+		"input": [
+			"social.coves.moderation.defs"
+		]
+	}
+}

@@ -1,0 +1,193 @@
+{
+	"authority": "did:plc:cbtfheqpi4g6vlrha4tpoh53",
+	"schema": {
+		"lexicon": 1,
+		"id": "pub.techne.draft.derivation",
+		"description": "How a claim was made. It names the method (name, version, code), the public inputs it read, and the method's own measures (model, score, signals, tier, precision, basis, evidence digest). Its subject is the claim, pinned by CID, so if the claim changes the old derivation visibly stops matching. Readers that don't care how a claim was made ignore it; a trust check or an operator reads it. A record about a derivation is just another record with a subject. Written by the commons rules about their own claims, in the same repo as the claim. PUBLIC when its claim is public; private inputs are never listed here.",
+		"defs": {
+			"main": {
+				"type": "record",
+				"description": "Publishers use sidecar_rkey(claim AT-URI), one derivation per claim per writer. Readers do not depend on the key: they find a derivation by the claim it names.",
+				"key": "any",
+				"record": {
+					"type": "object",
+					"required": [
+						"subject",
+						"method",
+						"createdAt"
+					],
+					"properties": {
+						"tier": {
+							"type": "string",
+							"description": "Who decided: a deterministic rule, a model, or a person adjudicating.",
+							"maxLength": 32,
+							"knownValues": [
+								"rule",
+								"model",
+								"person"
+							]
+						},
+						"basis": {
+							"type": "string",
+							"description": "For a location claim: where the position came from.",
+							"maxLength": 32,
+							"knownValues": [
+								"source",
+								"geocoder",
+								"venue"
+							]
+						},
+						"model": {
+							"type": "string",
+							"description": "The model id, when a model answered.",
+							"maxLength": 128
+						},
+						"score": {
+							"type": "integer",
+							"description": "The method's confidence, 0 to 100.",
+							"minimum": 0,
+							"maximum": 100
+						},
+						"digest": {
+							"type": "string",
+							"description": "sha256 hex over the public evidence the method used, so a reader can tell whether it would change.",
+							"minLength": 64,
+							"maxLength": 64
+						},
+						"inputs": {
+							"type": "array",
+							"description": "Public records the method read.",
+							"items": {
+								"type": "ref",
+								"ref": "com.atproto.repo.strongRef"
+							},
+							"maxLength": 64
+						},
+						"method": {
+							"type": "ref",
+							"ref": "#method"
+						},
+						"reason": {
+							"type": "string",
+							"description": "A short machine reason (for a distinctFrom: `time-disjoint`, `place-far`, `venue-conflict`, `low-score`).",
+							"maxLength": 64
+						},
+						"signals": {
+							"type": "array",
+							"items": {
+								"type": "ref",
+								"ref": "#signal"
+							},
+							"maxLength": 24
+						},
+						"subject": {
+							"type": "ref",
+							"description": "The claim this explains.",
+							"ref": "com.atproto.repo.strongRef"
+						},
+						"createdAt": {
+							"type": "string",
+							"format": "datetime"
+						},
+						"precision": {
+							"type": "string",
+							"description": "For a location claim: the grain of the position. Readers must not show a coarser grain as a pin.",
+							"maxLength": 32,
+							"knownValues": [
+								"point",
+								"address",
+								"cell",
+								"locality"
+							]
+						},
+						"attributions": {
+							"type": "array",
+							"description": "Same-issuer pub.techne.draft.sourceAttribution records crediting data the method used (for example OpenStreetMap for a geocode).",
+							"items": {
+								"type": "ref",
+								"ref": "com.atproto.repo.strongRef"
+							},
+							"maxLength": 16
+						}
+					}
+				}
+			},
+			"method": {
+				"type": "object",
+				"required": [
+					"name",
+					"version"
+				],
+				"properties": {
+					"name": {
+						"type": "string",
+						"minLength": 1,
+						"maxLength": 64
+					},
+					"commit": {
+						"type": "string",
+						"maxLength": 128
+					},
+					"version": {
+						"type": "string",
+						"minLength": 1,
+						"maxLength": 128
+					},
+					"codeRepo": {
+						"type": "string",
+						"format": "uri",
+						"maxLength": 2048
+					}
+				}
+			},
+			"signal": {
+				"type": "object",
+				"required": [
+					"name",
+					"value"
+				],
+				"properties": {
+					"name": {
+						"type": "string",
+						"maxLength": 64,
+						"knownValues": [
+							"titleSimilarity",
+							"nameSimilarity",
+							"nameContainment",
+							"titleFrequency",
+							"startDelta",
+							"endDelta",
+							"samePlaceCluster",
+							"distance",
+							"placePrecision",
+							"sameAddress",
+							"addressGeoConflict",
+							"categoryConflict",
+							"sameUrl",
+							"venueNameConflict",
+							"placeNameInTitle",
+							"placeNameTokens",
+							"edgeResolution",
+							"ladderRung"
+						]
+					},
+					"value": {
+						"type": "integer"
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreihag5ciala3tx5oua5pzfomjkzb35lvxr2tfce3odg2umkabfgqvi",
+		"indexedAt": 1796622703957
+	},
+	"references": {
+		"main": [
+			"com.atproto.repo.strongRef"
+		],
+		"method": [],
+		"signal": []
+	}
+}

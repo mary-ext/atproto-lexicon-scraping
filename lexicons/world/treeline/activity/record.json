@@ -1,0 +1,587 @@
+{
+	"authority": "did:plc:sjejpugpajgvxweilujzjcmq",
+	"schema": {
+		"lexicon": 1,
+		"id": "world.treeline.activity.record",
+		"defs": {
+			"main": {
+				"type": "record",
+				"description": "A sports activity or outdoor adventure record logged on Treeline.",
+				"key": "tid",
+				"record": {
+					"type": "object",
+					"required": [
+						"title",
+						"sport",
+						"startedAt",
+						"createdAt"
+					],
+					"properties": {
+						"tags": {
+							"type": "array",
+							"description": "Categorization tags (e.g. race, commute, intervals, summits).",
+							"items": {
+								"type": "string",
+								"maxLength": 64
+							},
+							"maxLength": 20
+						},
+						"langs": {
+							"type": "array",
+							"description": "Optional. The human languages of this record's text (the title, description and photo alt text), as BCP-47 tags, so consumers can filter or translate.",
+							"items": {
+								"type": "string",
+								"format": "language"
+							},
+							"maxLength": 3
+						},
+						"route": {
+							"type": "ref",
+							"description": "Optional reference to a world.treeline.route.record course or trail guide followed.",
+							"ref": "com.atproto.repo.strongRef"
+						},
+						"sport": {
+							"type": "string",
+							"description": "Sport or activity type category.",
+							"knownValues": [
+								"run",
+								"trail_run",
+								"track_run",
+								"walk",
+								"hike",
+								"ride",
+								"mountain_bike",
+								"gravel_ride",
+								"e_bike",
+								"e_mtb",
+								"road_bike",
+								"track_cycling",
+								"handcycle",
+								"ski",
+								"telemark_ski",
+								"snowboard",
+								"splitboard",
+								"backcountry_ski",
+								"nordic_ski",
+								"nordic_classic",
+								"nordic_skate",
+								"nordic_off_track",
+								"roller_ski",
+								"snowshoe",
+								"swim",
+								"open_water_swim",
+								"kayak",
+								"canoe",
+								"rowing",
+								"paddleboard",
+								"surf",
+								"kitesurf",
+								"windsurf",
+								"sail",
+								"climb",
+								"boulder",
+								"mountaineering",
+								"wheelchair",
+								"workout",
+								"yoga",
+								"crossfit",
+								"weight_training",
+								"pilates",
+								"hiit",
+								"wellness",
+								"other"
+							]
+						},
+						"stats": {
+							"type": "ref",
+							"description": "Summary metrics and telemetry statistics for the activity.",
+							"ref": "#stats"
+						},
+						"title": {
+							"type": "string",
+							"description": "Display title of the activity (e.g., Morning Trail Run, Grand Canyon R2R2R).",
+							"maxLength": 3000,
+							"maxGraphemes": 300
+						},
+						"labels": {
+							"type": "union",
+							"description": "Optional self-label values the author applies to this record, effectively content warnings (e.g. graphic-media for an injury photo).",
+							"refs": [
+								"com.atproto.label.defs#selfLabels"
+							]
+						},
+						"photos": {
+							"type": "array",
+							"description": "Photos taken during the activity, in display order. Each item is field-compatible with app.bsky.embed.images#image (image, alt, aspectRatio), so clients can embed them in a Bluesky post without re-uploading. Clients must strip all EXIF metadata from the image blob before upload.",
+							"items": {
+								"type": "ref",
+								"ref": "#photo"
+							},
+							"maxLength": 8
+						},
+						"endedAt": {
+							"type": "string",
+							"format": "datetime",
+							"description": "Timestamp when the activity finished (ISO 8601 UTC format)."
+						},
+						"gearRef": {
+							"type": "ref",
+							"description": "Optional reference to a world.treeline.gear.item used in this activity.",
+							"ref": "com.atproto.repo.strongRef"
+						},
+						"privacy": {
+							"type": "string",
+							"description": "AppView visibility, not confidentiality of the public repository or original blob. New clients publish public or unlisted; unsupported restricted values must fail closed.",
+							"default": "public",
+							"knownValues": [
+								"public",
+								"unlisted",
+								"followers",
+								"private",
+								"permissioned"
+							]
+						},
+						"rawBlob": {
+							"type": "blob",
+							"description": "Full-resolution original raw telemetry file (.fit, .gpx, .tcx) stored directly as an ATProto blob on the athlete's PDS.",
+							"accept": [
+								"application/gpx+xml",
+								"application/vnd.ant.fit",
+								"application/vnd.garmin.tcx+xml",
+								"application/octet-stream",
+								"application/xml",
+								"text/xml"
+							],
+							"maxSize": 52428800
+						},
+						"distance": {
+							"type": "string",
+							"description": "Optional exact total distance in meters as a decimal string (e.g. '914.4' for 1000 yd), complementing integer stats.distanceMeters.",
+							"maxLength": 64
+						},
+						"geometry": {
+							"type": "ref",
+							"description": "Simplified GeoJSON LineString path (recommended <= 250 points) for lightweight relay and feed distribution.",
+							"ref": "#geometry"
+						},
+						"routeRef": {
+							"type": "ref",
+							"description": "Optional reference to a world.treeline.route.record followed.",
+							"ref": "com.atproto.repo.strongRef"
+						},
+						"timezone": {
+							"type": "string",
+							"description": "IANA time zone name (e.g. 'America/Denver', 'Europe/Paris').",
+							"maxLength": 64
+						},
+						"createdAt": {
+							"type": "string",
+							"format": "datetime",
+							"description": "Record creation timestamp on client/PDS (ISO 8601 UTC format)."
+						},
+						"startedAt": {
+							"type": "string",
+							"format": "datetime",
+							"description": "Timestamp when the activity started (ISO 8601 UTC format)."
+						},
+						"clonedFrom": {
+							"type": "ref",
+							"description": "Optional reference to the activity this record was saved from (Save as My Activity). The AppView checks the source's reuse rules at index time and hides this record's geometry and co-athlete link when they are not met.",
+							"ref": "com.atproto.repo.strongRef"
+						},
+						"coAthletes": {
+							"type": "array",
+							"description": "DIDs of athletes who participated in this activity together.",
+							"items": {
+								"type": "string",
+								"format": "did"
+							},
+							"maxLength": 50
+						},
+						"companions": {
+							"type": "array",
+							"description": "Optional trail or running companions tagged on this activity, coexisting with gearRef.",
+							"items": {
+								"type": "ref",
+								"ref": "#companionAttachment"
+							},
+							"maxLength": 20
+						},
+						"deviceInfo": {
+							"type": "ref",
+							"description": "Recording hardware or sensor device metadata.",
+							"ref": "#deviceMetadata"
+						},
+						"externalId": {
+							"type": "string",
+							"description": "Optional provider-assigned activity identifier for import provenance and cross-referencing.",
+							"maxLength": 128
+						},
+						"poolLength": {
+							"type": "string",
+							"description": "Optional pool length in meters as a decimal string (e.g. '25' or '22.86' for 25 yd) so yard pools stay exact.",
+							"maxLength": 64
+						},
+						"description": {
+							"type": "string",
+							"description": "Detailed notes, trip report, weather observations, or gear notes.",
+							"maxLength": 100000,
+							"maxGraphemes": 10000
+						},
+						"hiddenAreas": {
+							"type": "array",
+							"description": "Displaced privacy discs (at most 2: start and end, or 1 shared disc on a loop) used to trim the public preview geometry and prevent start/end triangulation. The original telemetry blob remains untrimmed.",
+							"items": {
+								"type": "ref",
+								"ref": "#hiddenArea"
+							},
+							"maxLength": 2
+						},
+						"importSource": {
+							"type": "string",
+							"description": "Optional origin of the activity telemetry (e.g. garmin, suunto, manual).",
+							"maxLength": 32,
+							"knownValues": [
+								"garmin",
+								"coros",
+								"wahoo",
+								"polar",
+								"suunto",
+								"manual",
+								"strava_archive"
+							]
+						},
+						"poolLengthUnit": {
+							"type": "string",
+							"description": "Display unit for poolLength ('m' or 'yd').",
+							"maxLength": 8,
+							"knownValues": [
+								"m",
+								"yd"
+							]
+						},
+						"hideHealthStats": {
+							"type": "boolean",
+							"description": "When true, AppViews must not show heart rate, power, cadence or energy stats to anyone but the owner. Presentation only: the record stats and the telemetry blob still contain them. Treeline no longer sets this on new activities (#1174); it leaves health data out of the record and the blob instead, unless the athlete chooses to include it.",
+							"default": false
+						},
+						"utcOffsetMinutes": {
+							"type": "integer",
+							"description": "Local time zone offset from UTC in minutes (-840 to +840).",
+							"minimum": -840,
+							"maximum": 840
+						},
+						"hideStartEndMeters": {
+							"type": "integer",
+							"description": "Distance trimmed from each end of the public preview only. The original telemetry blob remains untrimmed and publicly retrievable.",
+							"minimum": 0,
+							"maximum": 100000
+						}
+					}
+				}
+			},
+			"photo": {
+				"type": "object",
+				"description": "A photo attached to an activity. image, alt and aspectRatio match app.bsky.embed.images#image field for field; caption, takenAt and position are Treeline additions that other AppViews may ignore.",
+				"required": [
+					"image",
+					"alt"
+				],
+				"properties": {
+					"alt": {
+						"type": "string",
+						"description": "Alt text for screen readers and Bluesky embeds. May be empty, as on app.bsky.embed.images#image.",
+						"maxLength": 10000,
+						"maxGraphemes": 1000
+					},
+					"image": {
+						"type": "blob",
+						"description": "The photo, re-encoded by the client with all EXIF metadata removed. Same size limit as app.bsky.embed.images#image.",
+						"accept": [
+							"image/jpeg",
+							"image/png",
+							"image/webp"
+						],
+						"maxSize": 2000000
+					},
+					"caption": {
+						"type": "string",
+						"description": "Optional visible caption shown with the photo.",
+						"maxLength": 3000,
+						"maxGraphemes": 300
+					},
+					"takenAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "When the photo was taken (ISO 8601 UTC), used to order photos along the activity timeline."
+					},
+					"position": {
+						"type": "array",
+						"description": "Where the photo sits on the route, as decimal-string [longitude, latitude]. Clients omit it for photos inside hideStartEndMeters or hiddenAreas, and AppViews must not show it publicly there.",
+						"items": {
+							"type": "string",
+							"maxLength": 32
+						},
+						"minLength": 2,
+						"maxLength": 2
+					},
+					"aspectRatio": {
+						"type": "ref",
+						"ref": "#aspectRatio"
+					}
+				}
+			},
+			"stats": {
+				"type": "object",
+				"description": "Summary telemetry metrics calculated from the raw activity dataset.",
+				"properties": {
+					"calories": {
+						"type": "integer",
+						"description": "Estimated energy expenditure in kilocalories.",
+						"minimum": 0
+					},
+					"avgCadence": {
+						"type": "integer",
+						"description": "Mean cadence (rpm or spm).",
+						"minimum": 0
+					},
+					"avgSpeedMps": {
+						"type": "string",
+						"description": "Calculated mean moving speed in meters per second."
+					},
+					"maxSpeedMps": {
+						"type": "string",
+						"description": "Maximum recorded speed in meters per second."
+					},
+					"avgCadenceRpm": {
+						"type": "integer",
+						"description": "Mean cadence in revolutions or steps per minute.",
+						"minimum": 0
+					},
+					"avgPowerWatts": {
+						"type": "integer",
+						"description": "Mean power output in watts from a recorded sensor.",
+						"minimum": 0
+					},
+					"maxPowerWatts": {
+						"type": "integer",
+						"description": "Maximum power output in watts.",
+						"minimum": 0
+					},
+					"distanceMeters": {
+						"type": "integer",
+						"description": "Total distance traveled in meters.",
+						"minimum": 0
+					},
+					"averageSpeedMps": {
+						"type": "string",
+						"description": "[Deprecated: use avgSpeedMps] Average moving speed in meters per second."
+					},
+					"avgHeartRateBpm": {
+						"type": "integer",
+						"description": "Mean heart rate in beats per minute.",
+						"minimum": 0,
+						"maximum": 300
+					},
+					"durationSeconds": {
+						"type": "integer",
+						"description": "[Deprecated: use elapsedDurationSeconds] Total elapsed time in seconds.",
+						"minimum": 0
+					},
+					"maxHeartRateBpm": {
+						"type": "integer",
+						"description": "Maximum recorded heart rate in beats per minute.",
+						"minimum": 0,
+						"maximum": 300
+					},
+					"energyKilojoules": {
+						"type": "integer",
+						"description": "Total mechanical work in kilojoules (session.total_work or avgPowerWatts * movingDurationSeconds / 1000).",
+						"minimum": 0
+					},
+					"averageCadenceRpm": {
+						"type": "integer",
+						"description": "[Deprecated: use avgCadence] Average cadence in rpm or spm.",
+						"minimum": 0
+					},
+					"averagePowerWatts": {
+						"type": "integer",
+						"description": "[Deprecated: use avgPowerWatts] Average power output in watts.",
+						"minimum": 0
+					},
+					"movingTimeSeconds": {
+						"type": "integer",
+						"description": "[Deprecated: use movingDurationSeconds] Total moving time excluding pauses in seconds.",
+						"minimum": 0
+					},
+					"temperatureCelsius": {
+						"type": "integer",
+						"description": "Average ambient temperature in degrees Celsius."
+					},
+					"averageHeartRateBpm": {
+						"type": "integer",
+						"description": "[Deprecated: use avgHeartRateBpm] Average heart rate in beats per minute.",
+						"minimum": 0,
+						"maximum": 300
+					},
+					"elevationGainMeters": {
+						"type": "integer",
+						"description": "Cumulative elevation gain in meters.",
+						"minimum": 0
+					},
+					"elevationLossMeters": {
+						"type": "integer",
+						"description": "Cumulative elevation loss in meters.",
+						"minimum": 0
+					},
+					"movingDurationSeconds": {
+						"type": "integer",
+						"description": "Active moving duration excluding pauses in seconds.",
+						"minimum": 0
+					},
+					"elapsedDurationSeconds": {
+						"type": "integer",
+						"description": "Total elapsed time including pauses in seconds.",
+						"minimum": 0
+					}
+				}
+			},
+			"geometry": {
+				"type": "object",
+				"description": "Simplified GeoJSON LineString geometry representing the activity path.",
+				"required": [
+					"type",
+					"coordinates"
+				],
+				"properties": {
+					"type": {
+						"type": "string",
+						"description": "GeoJSON geometry type specifier.",
+						"const": "LineString"
+					},
+					"coordinates": {
+						"type": "array",
+						"description": "RDP-simplified array of coordinate tuples [lon, lat, ele?].",
+						"items": {
+							"type": "array",
+							"items": {
+								"type": "string"
+							}
+						},
+						"maxLength": 500
+					}
+				}
+			},
+			"hiddenArea": {
+				"type": "object",
+				"description": "A displaced circular privacy zone used to trim public preview geometry.",
+				"required": [
+					"center",
+					"radiusMeters"
+				],
+				"properties": {
+					"center": {
+						"type": "array",
+						"description": "Displaced disc centre as decimal-string [longitude, latitude].",
+						"items": {
+							"type": "string",
+							"maxLength": 32
+						},
+						"minLength": 2,
+						"maxLength": 2
+					},
+					"radiusMeters": {
+						"type": "integer",
+						"description": "Disc radius R = r + D in meters.",
+						"minimum": 1,
+						"maximum": 200000
+					}
+				}
+			},
+			"aspectRatio": {
+				"type": "object",
+				"description": "Width and height of the image in any unit; only the ratio matters. Same shape as app.bsky.embed.defs#aspectRatio.",
+				"required": [
+					"width",
+					"height"
+				],
+				"properties": {
+					"width": {
+						"type": "integer",
+						"minimum": 1
+					},
+					"height": {
+						"type": "integer",
+						"minimum": 1
+					}
+				}
+			},
+			"deviceMetadata": {
+				"type": "object",
+				"description": "Metadata about the recording hardware or sensor device.",
+				"properties": {
+					"model": {
+						"type": "string",
+						"description": "Device model name (e.g. Forerunner 965, ELEMNT BOLT, Apple Watch Ultra).",
+						"maxLength": 100
+					},
+					"manufacturer": {
+						"type": "string",
+						"description": "Manufacturer name (e.g. Garmin, Wahoo, COROS, Apple).",
+						"maxLength": 100
+					}
+				}
+			},
+			"companionAttachment": {
+				"type": "object",
+				"description": "A companion profile linked to an activity with an optional participation role.",
+				"required": [
+					"companion"
+				],
+				"properties": {
+					"role": {
+						"type": "string",
+						"description": "Participation role for the companion during this activity.",
+						"maxLength": 64,
+						"knownValues": [
+							"trail",
+							"canicross",
+							"bikejoring",
+							"skijoring",
+							"sled",
+							"riding",
+							"pack",
+							"carried",
+							"other"
+						]
+					},
+					"companion": {
+						"type": "ref",
+						"description": "Strong reference to a world.treeline.companion.profile record.",
+						"ref": "com.atproto.repo.strongRef"
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreihx4xn2adxq45rok6q63rcz3yemvozjd7i3d552q4ai2vrn2bygpu",
+		"indexedAt": 1796622703957
+	},
+	"references": {
+		"main": [
+			"com.atproto.label.defs",
+			"com.atproto.repo.strongRef"
+		],
+		"photo": [],
+		"stats": [],
+		"geometry": [],
+		"hiddenArea": [],
+		"aspectRatio": [],
+		"deviceMetadata": [],
+		"companionAttachment": [
+			"com.atproto.repo.strongRef"
+		]
+	}
+}

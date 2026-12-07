@@ -1,0 +1,487 @@
+{
+	"authority": "did:plc:ce2gpmv3q5a4xlnpt63e4nsn",
+	"schema": {
+		"lexicon": 1,
+		"id": "club.hellyeah.defs",
+		"defs": {
+			"runEnd": {
+				"type": "object",
+				"required": [
+					"run",
+					"mode",
+					"startedAt",
+					"endedAt"
+				],
+				"properties": {
+					"run": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "The club.hellyeah.run record."
+					},
+					"mode": {
+						"type": "ref",
+						"ref": "#runMode"
+					},
+					"endedAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "The deadline that was missed."
+					},
+					"startedAt": {
+						"type": "string",
+						"format": "datetime"
+					}
+				}
+			},
+			"runMode": {
+				"type": "string",
+				"description": "passive: misses show but the run never ends. strikes: the third miss ends the run. hardcore: the first miss ends the run.",
+				"knownValues": [
+					"passive",
+					"strikes",
+					"hardcore"
+				]
+			},
+			"runView": {
+				"type": "object",
+				"required": [
+					"uri",
+					"mode",
+					"startedAt",
+					"days",
+					"strikes",
+					"deadline"
+				],
+				"properties": {
+					"uri": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "The club.hellyeah.run record."
+					},
+					"days": {
+						"type": "integer",
+						"description": "Whole days since the run started.",
+						"minimum": 0
+					},
+					"mode": {
+						"type": "ref",
+						"ref": "#runMode"
+					},
+					"strikes": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"deadline": {
+						"type": "string",
+						"format": "datetime",
+						"description": "When the next counted check-in is due."
+					},
+					"startedAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "When the app view first saw the run record."
+					}
+				}
+			},
+			"postView": {
+				"type": "object",
+				"required": [
+					"uri",
+					"cid",
+					"author",
+					"text",
+					"createdAt",
+					"witnessedAt",
+					"counted",
+					"yeahCount",
+					"visitorYeahCount"
+				],
+				"properties": {
+					"cid": {
+						"type": "string",
+						"format": "cid"
+					},
+					"uri": {
+						"type": "string",
+						"format": "at-uri"
+					},
+					"text": {
+						"type": "string",
+						"maxLength": 10000,
+						"maxGraphemes": 1000
+					},
+					"author": {
+						"type": "ref",
+						"ref": "#profileViewBasic"
+					},
+					"images": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#imageView"
+						},
+						"maxLength": 4
+					},
+					"viewer": {
+						"type": "ref",
+						"ref": "#viewerState"
+					},
+					"counted": {
+						"type": "boolean",
+						"description": "Another member's hell yeah has made this post count."
+					},
+					"createdAt": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"crosspost": {
+						"type": "ref",
+						"ref": "com.atproto.repo.strongRef"
+					},
+					"yeahCount": {
+						"type": "integer",
+						"description": "Hell yeahs from members other than the author.",
+						"minimum": 0
+					},
+					"crosspostTo": {
+						"type": "ref",
+						"description": "The author's cross-post app, with its url reduced to an https origin. Unset when the author has none, or none that is valid.",
+						"ref": "club.hellyeah.settings#app"
+					},
+					"witnessedAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "When the app view first saw the post. This is the time that counts."
+					},
+					"visitorYeahCount": {
+						"type": "integer",
+						"description": "Hell yeahs from accounts that aren't members. They show but never count.",
+						"minimum": 0
+					}
+				}
+			},
+			"imageView": {
+				"type": "object",
+				"description": "An image from the cross-post, as Bluesky's AppView serves it.",
+				"required": [
+					"thumb",
+					"fullsize",
+					"alt"
+				],
+				"properties": {
+					"alt": {
+						"type": "string"
+					},
+					"thumb": {
+						"type": "string",
+						"format": "uri"
+					},
+					"fullsize": {
+						"type": "string",
+						"format": "uri"
+					},
+					"aspectRatio": {
+						"type": "ref",
+						"ref": "#aspectRatio"
+					}
+				}
+			},
+			"memberView": {
+				"type": "object",
+				"required": [
+					"did",
+					"handle",
+					"removed"
+				],
+				"properties": {
+					"did": {
+						"type": "string",
+						"format": "did"
+					},
+					"handle": {
+						"type": "string",
+						"format": "handle"
+					},
+					"removed": {
+						"type": "boolean"
+					},
+					"invitedBy": {
+						"type": "ref",
+						"ref": "#profileViewBasic"
+					},
+					"displayName": {
+						"type": "string",
+						"maxLength": 640,
+						"maxGraphemes": 64
+					}
+				}
+			},
+			"reportView": {
+				"type": "object",
+				"required": [
+					"post",
+					"reportCount",
+					"hidden"
+				],
+				"properties": {
+					"post": {
+						"type": "ref",
+						"ref": "#postView"
+					},
+					"hidden": {
+						"type": "boolean"
+					},
+					"reportCount": {
+						"type": "integer",
+						"description": "Reports counted, one per invite branch.",
+						"minimum": 1
+					}
+				}
+			},
+			"accountView": {
+				"type": "object",
+				"description": "An account as its owner sees it.",
+				"required": [
+					"accountId",
+					"notify",
+					"member",
+					"waiting",
+					"admin"
+				],
+				"properties": {
+					"did": {
+						"type": "string",
+						"format": "did",
+						"description": "Unset for a claim made with email only."
+					},
+					"admin": {
+						"type": "boolean"
+					},
+					"email": {
+						"type": "string",
+						"description": "Confirmed by a sign-in link."
+					},
+					"handle": {
+						"type": "string",
+						"format": "handle"
+					},
+					"member": {
+						"type": "boolean"
+					},
+					"notify": {
+						"type": "boolean",
+						"description": "Asked for the one invites email."
+					},
+					"waiting": {
+						"type": "boolean"
+					},
+					"accountId": {
+						"type": "string"
+					},
+					"notifiedAt": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"displayName": {
+						"type": "string",
+						"maxLength": 640,
+						"maxGraphemes": 64
+					},
+					"pendingEmail": {
+						"type": "string",
+						"description": "Sent a link, not yet opened."
+					}
+				}
+			},
+			"aspectRatio": {
+				"type": "object",
+				"required": [
+					"width",
+					"height"
+				],
+				"properties": {
+					"width": {
+						"type": "integer",
+						"minimum": 1
+					},
+					"height": {
+						"type": "integer",
+						"minimum": 1
+					}
+				}
+			},
+			"profileView": {
+				"type": "object",
+				"required": [
+					"did",
+					"handle",
+					"member"
+				],
+				"properties": {
+					"did": {
+						"type": "string",
+						"format": "did"
+					},
+					"run": {
+						"type": "ref",
+						"description": "The current run, if any.",
+						"ref": "#runView"
+					},
+					"avatar": {
+						"type": "string",
+						"format": "uri"
+					},
+					"handle": {
+						"type": "string",
+						"format": "handle"
+					},
+					"member": {
+						"type": "boolean",
+						"description": "On the allowlist, so able to post."
+					},
+					"invites": {
+						"type": "integer",
+						"description": "Unused invites. Members only.",
+						"minimum": 0
+					},
+					"waiting": {
+						"type": "boolean",
+						"description": "Claimed a profile and waiting for an invite: never on the allowlist."
+					},
+					"protectors": {
+						"type": "integer",
+						"description": "Streak protectors held. Members only.",
+						"minimum": 0
+					},
+					"displayName": {
+						"type": "string",
+						"maxLength": 640,
+						"maxGraphemes": 64
+					},
+					"invitePrice": {
+						"type": "integer",
+						"description": "Hell yeahs received per invite earned, at the club's size now. Members only.",
+						"minimum": 1
+					},
+					"inviteProgress": {
+						"type": "integer",
+						"description": "Hell yeahs received toward the next invite. Members only.",
+						"minimum": 0
+					}
+				}
+			},
+			"viewerState": {
+				"type": "object",
+				"properties": {
+					"yeah": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "The viewer's hell yeah on this post, if any."
+					}
+				}
+			},
+			"waitingView": {
+				"type": "object",
+				"required": [
+					"did",
+					"handle",
+					"claimedAt"
+				],
+				"properties": {
+					"did": {
+						"type": "string",
+						"format": "did"
+					},
+					"handle": {
+						"type": "string",
+						"format": "handle"
+					},
+					"claimedAt": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"displayName": {
+						"type": "string",
+						"maxLength": 640,
+						"maxGraphemes": 64
+					}
+				}
+			},
+			"leaderboardEntry": {
+				"type": "object",
+				"required": [
+					"rank",
+					"actor",
+					"run"
+				],
+				"properties": {
+					"run": {
+						"type": "ref",
+						"ref": "#runView"
+					},
+					"rank": {
+						"type": "integer",
+						"minimum": 1
+					},
+					"actor": {
+						"type": "ref",
+						"ref": "#profileViewBasic"
+					}
+				}
+			},
+			"profileViewBasic": {
+				"type": "object",
+				"required": [
+					"did",
+					"handle"
+				],
+				"properties": {
+					"did": {
+						"type": "string",
+						"format": "did"
+					},
+					"avatar": {
+						"type": "string",
+						"format": "uri"
+					},
+					"handle": {
+						"type": "string",
+						"format": "handle"
+					},
+					"displayName": {
+						"type": "string",
+						"maxLength": 640,
+						"maxGraphemes": 64
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreig4lzj5ef2pc6mjq7mcjlrwcxezqyi4h3uqfrw7w27rzj7vsf6qoq",
+		"indexedAt": 1796622703957
+	},
+	"references": {
+		"runEnd": [],
+		"runMode": [],
+		"runView": [],
+		"postView": [
+			"club.hellyeah.settings",
+			"com.atproto.repo.strongRef"
+		],
+		"imageView": [],
+		"memberView": [],
+		"reportView": [
+			"club.hellyeah.settings",
+			"com.atproto.repo.strongRef"
+		],
+		"accountView": [],
+		"aspectRatio": [],
+		"profileView": [],
+		"viewerState": [],
+		"waitingView": [],
+		"leaderboardEntry": [],
+		"profileViewBasic": []
+	}
+}

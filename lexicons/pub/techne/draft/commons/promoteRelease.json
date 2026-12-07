@@ -1,0 +1,92 @@
+{
+	"authority": "did:plc:cbtfheqpi4g6vlrha4tpoh53",
+	"schema": {
+		"lexicon": 1,
+		"id": "pub.techne.draft.commons.promoteRelease",
+		"defs": {
+			"main": {
+				"type": "procedure",
+				"description": "Record a release manifest: the tested commits and image digests that make up one release across repos (regenos, almanac-mirror, aei). The commons stores it and lists it in listReleases; it deploys nothing. Promoting a release to production stays a human step that deploys exactly these artifacts. Operator only. The credential is `Authorization: Bearer <credential>`: an atproto service-auth JWT signed by a DID the commons root names as an operator (a pub.techne.draft.operator record; `aud` = the Commons API's service-account DID, not the commons root's, `lxm` = this method), or the Commons API's APICOOP_OPERATOR_TOKEN. Without one the call is refused with AuthRequired; with one that is not an operator's, Forbidden; when the Commons API can check neither, NotConfigured. Typed to confirm: the call needs `confirm` = the release's name (see `confirm`), or it is refused with ConfirmationRequired.",
+				"input": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"name",
+							"components"
+						],
+						"properties": {
+							"name": {
+								"type": "string",
+								"minLength": 1,
+								"maxLength": 100
+							},
+							"note": {
+								"type": "string",
+								"description": "What was tested, and where the evidence is.",
+								"maxLength": 2000
+							},
+							"confirm": {
+								"type": "string",
+								"description": "The release's `name` typed again, trimmed (as it is recorded). Byte for byte: same case, no added spaces. The call is refused with ConfirmationRequired before it does anything when this is missing or does not match.",
+								"maxLength": 1000
+							},
+							"components": {
+								"type": "array",
+								"items": {
+									"type": "ref",
+									"ref": "pub.techne.draft.commons.defs#releaseComponent"
+								},
+								"minLength": 1,
+								"maxLength": 64
+							}
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"release"
+						],
+						"properties": {
+							"release": {
+								"type": "ref",
+								"ref": "pub.techne.draft.commons.defs#releaseView"
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "InvalidRequest"
+					},
+					{
+						"name": "ConfirmationRequired",
+						"description": "`confirm` is missing or is not exactly what this action is confirmed with (see `confirm`). Nothing was done."
+					},
+					{
+						"name": "AuthRequired"
+					},
+					{
+						"name": "Forbidden"
+					},
+					{
+						"name": "NotConfigured"
+					}
+				]
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreicqd2v7jut34gl52nkdtcu7bon2n7mgiwbwsfqe7b47zjj6xlpamm",
+		"indexedAt": 1796622703957
+	},
+	"references": {
+		"main": [
+			"pub.techne.draft.commons.defs"
+		]
+	}
+}

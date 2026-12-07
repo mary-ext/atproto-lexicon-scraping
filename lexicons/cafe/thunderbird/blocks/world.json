@@ -1,0 +1,210 @@
+{
+	"authority": "did:plc:6vxjigxrqizmbo56gojxico3",
+	"schema": {
+		"lexicon": 1,
+		"id": "cafe.thunderbird.blocks.world",
+		"description": "A block world saved to its builder's own account: a ClassiCube world file (.cw) as it is, a picture of the view when it was saved, its size and its licence. Written by the host page a block-building tile ran in (Thunderbird Blocks in Raku first); any tile that reads .cw worlds can open it, and so can the regular ClassiCube game.",
+		"defs": {
+			"main": {
+				"type": "record",
+				"description": "One saved block world. Saving the same world again updates the record; a copy of someone else's world is a new record naming the exact version it came from (basedOn). Records are public: the licence says what others may do with a copy (all rights reserved: look and build in a visit, no saved copy; CC0 and CC BY: copies allowed, CC BY with credit; CC BY-SA: copies with credit, under CC BY-SA). Hosts check `size` and the file's size before opening a world.",
+				"key": "tid",
+				"record": {
+					"type": "object",
+					"required": [
+						"title",
+						"world",
+						"size",
+						"contentRights",
+						"createdAt"
+					],
+					"properties": {
+						"size": {
+							"type": "ref",
+							"ref": "#size"
+						},
+						"tile": {
+							"type": "ref",
+							"description": "The block-building tile (its ing.dasl.masl record and exact version) the world was saved from, filled in by the host page.",
+							"ref": "com.atproto.repo.strongRef"
+						},
+						"title": {
+							"type": "string",
+							"description": "The world's name, as its builder gave it.",
+							"minLength": 1,
+							"maxLength": 1000,
+							"maxGraphemes": 100
+						},
+						"world": {
+							"type": "blob",
+							"description": "The world: a ClassiCube .cw file exactly as the game wrote it (gzip-compressed NBT; never labelled or wrapped, so it still opens in ClassiCube). Up to 5 MB. A PDS that sniffs uploads stores it as application/gzip.",
+							"accept": [
+								"application/gzip",
+								"application/octet-stream"
+							],
+							"maxSize": 5000000
+						},
+						"poster": {
+							"type": "ref",
+							"ref": "#poster"
+						},
+						"basedOn": {
+							"type": "ref",
+							"description": "For a copy of someone else's world: the record and exact version it came from.",
+							"ref": "com.atproto.repo.strongRef"
+						},
+						"createdAt": {
+							"type": "string",
+							"format": "datetime",
+							"description": "When the world was first saved."
+						},
+						"updatedAt": {
+							"type": "string",
+							"format": "datetime",
+							"description": "When the world was last saved again."
+						},
+						"contentRights": {
+							"type": "ref",
+							"ref": "#contentRights"
+						}
+					}
+				}
+			},
+			"size": {
+				"type": "object",
+				"description": "The world's size in blocks, as in the file: x and z across, y up. Lets a host check a world before fetching it (Raku opens worlds up to 33,554,432 blocks, for example 512 x 128 x 512).",
+				"required": [
+					"x",
+					"y",
+					"z"
+				],
+				"properties": {
+					"x": {
+						"type": "integer",
+						"minimum": 1,
+						"maximum": 32767
+					},
+					"y": {
+						"type": "integer",
+						"minimum": 1,
+						"maximum": 32767
+					},
+					"z": {
+						"type": "integer",
+						"minimum": 1,
+						"maximum": 32767
+					}
+				}
+			},
+			"poster": {
+				"type": "object",
+				"description": "A picture of the world: the view in the game at the moment it was saved.",
+				"required": [
+					"image",
+					"aspectRatio"
+				],
+				"properties": {
+					"alt": {
+						"type": "string",
+						"description": "Words for the picture, for anyone who can't see it.",
+						"maxLength": 10000,
+						"maxGraphemes": 1000
+					},
+					"image": {
+						"type": "blob",
+						"accept": [
+							"image/jpeg",
+							"image/png",
+							"image/webp"
+						],
+						"maxSize": 1000000
+					},
+					"aspectRatio": {
+						"type": "ref",
+						"ref": "#aspectRatio"
+					}
+				}
+			},
+			"aspectRatio": {
+				"type": "object",
+				"description": "The picture's width and height (as app.bsky.embed.defs#aspectRatio).",
+				"required": [
+					"width",
+					"height"
+				],
+				"properties": {
+					"width": {
+						"type": "integer",
+						"minimum": 1
+					},
+					"height": {
+						"type": "integer",
+						"minimum": 1
+					}
+				}
+			},
+			"contentRights": {
+				"type": "object",
+				"description": "Copyright and licensing, with the field names and license values of Streamplace's place.stream.metadata.contentRights (copied, not referenced, so this lexicon stands alone; the same as cafe.thunderbird.video.track's). A world names its licence: a value a host doesn't know is treated as all rights reserved.",
+				"required": [
+					"license"
+				],
+				"properties": {
+					"creator": {
+						"type": "string",
+						"description": "Name of the creator of the work.",
+						"maxLength": 2560,
+						"maxGraphemes": 256
+					},
+					"license": {
+						"type": "string",
+						"description": "License URL or identifier.",
+						"maxLength": 2000,
+						"knownValues": [
+							"place.stream.metadata.contentRights#all-rights-reserved",
+							"place.stream.metadata.contentRights#cc0_1__0",
+							"place.stream.metadata.contentRights#cc-by_4__0",
+							"place.stream.metadata.contentRights#cc-by-sa_4__0",
+							"place.stream.metadata.contentRights#cc-by-nc_4__0",
+							"place.stream.metadata.contentRights#cc-by-nc-sa_4__0",
+							"place.stream.metadata.contentRights#cc-by-nd_4__0",
+							"place.stream.metadata.contentRights#cc-by-nc-nd_4__0"
+						]
+					},
+					"creditLine": {
+						"type": "string",
+						"description": "Credit line for the work.",
+						"maxLength": 2560,
+						"maxGraphemes": 256
+					},
+					"copyrightYear": {
+						"type": "integer",
+						"description": "Year of creation or publication.",
+						"minimum": 1800,
+						"maximum": 3000
+					},
+					"copyrightNotice": {
+						"type": "string",
+						"description": "Copyright notice for the work.",
+						"maxLength": 2560,
+						"maxGraphemes": 256
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreidfnb3indzvteaabnkpfr2obcjbjbweym6zj4iefpjjr6mswzg2qu",
+		"indexedAt": 1796622703957
+	},
+	"references": {
+		"main": [
+			"com.atproto.repo.strongRef"
+		],
+		"size": [],
+		"poster": [],
+		"aspectRatio": [],
+		"contentRights": []
+	}
+}

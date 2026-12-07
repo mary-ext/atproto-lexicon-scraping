@@ -1,0 +1,324 @@
+{
+	"authority": "did:plc:egjghlwgts2hlcer2txilxeh",
+	"schema": {
+		"lexicon": 1,
+		"id": "pub.chive.review.entityLink",
+		"revision": 1,
+		"defs": {
+			"main": {
+				"type": "record",
+				"description": "Link from a text span in a preprint to a knowledge graph entity",
+				"key": "tid",
+				"record": {
+					"type": "object",
+					"required": [
+						"eprintUri",
+						"target",
+						"linkedEntity",
+						"createdAt"
+					],
+					"properties": {
+						"target": {
+							"type": "ref",
+							"description": "Text span being linked to an entity",
+							"ref": "#textSpanTarget"
+						},
+						"createdAt": {
+							"type": "string",
+							"format": "datetime"
+						},
+						"eprintUri": {
+							"type": "string",
+							"format": "at-uri",
+							"description": "AT-URI of the eprint containing the linked text"
+						},
+						"confidence": {
+							"type": "integer",
+							"description": "Confidence score for the link (scaled by 1000 for 0.0-1.0 range)",
+							"minimum": 0,
+							"maximum": 1000
+						},
+						"linkedEntity": {
+							"type": "union",
+							"description": "The entity being linked to",
+							"refs": [
+								"#graphNodeLink",
+								"#externalIdLink",
+								"#authorLink",
+								"#eprintLink"
+							]
+						},
+						"schemaRevision": {
+							"type": "integer",
+							"description": "Schema revision this record was created with. Absent means revision 1.",
+							"minimum": 1
+						}
+					}
+				}
+			},
+			"authorLink": {
+				"type": "object",
+				"description": "Link to an ATProto author",
+				"required": [
+					"type",
+					"did",
+					"displayName"
+				],
+				"properties": {
+					"did": {
+						"type": "string",
+						"format": "did",
+						"description": "Author's DID"
+					},
+					"type": {
+						"type": "string",
+						"const": "author"
+					},
+					"orcid": {
+						"type": "string",
+						"description": "Author's ORCID (if available)"
+					},
+					"handle": {
+						"type": "string",
+						"format": "handle",
+						"description": "Author's handle"
+					},
+					"displayName": {
+						"type": "string",
+						"description": "Author's display name"
+					}
+				}
+			},
+			"eprintLink": {
+				"type": "object",
+				"description": "Link to another eprint/preprint",
+				"required": [
+					"type",
+					"uri",
+					"title"
+				],
+				"properties": {
+					"doi": {
+						"type": "string",
+						"description": "DOI if available"
+					},
+					"uri": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "AT-URI of the eprint"
+					},
+					"type": {
+						"type": "string",
+						"const": "eprint"
+					},
+					"title": {
+						"type": "string",
+						"description": "Eprint title"
+					}
+				}
+			},
+			"graphNodeLink": {
+				"type": "object",
+				"description": "Link to a knowledge graph node (type or object, with optional subkind)",
+				"required": [
+					"type",
+					"uri",
+					"label",
+					"kind"
+				],
+				"properties": {
+					"id": {
+						"type": "string",
+						"description": "Node UUID identifier"
+					},
+					"uri": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "AT-URI of the graph node"
+					},
+					"kind": {
+						"type": "string",
+						"description": "Node kind: 'type' for classifications, 'object' for instances",
+						"knownValues": [
+							"type",
+							"object"
+						]
+					},
+					"slug": {
+						"type": "string",
+						"description": "Human-readable slug (e.g., 'computer-science')"
+					},
+					"type": {
+						"type": "string",
+						"const": "graphNode"
+					},
+					"label": {
+						"type": "string",
+						"description": "Display label for the node"
+					},
+					"subkind": {
+						"type": "string",
+						"description": "Subkind slug (e.g., 'field', 'facet', 'institution', 'contribution-type')"
+					},
+					"subkindUri": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "AT-URI of the subkind type node"
+					}
+				}
+			},
+			"externalIdLink": {
+				"type": "object",
+				"description": "Link to an external identifier (Wikidata, ROR, ORCID, etc.)",
+				"required": [
+					"type",
+					"system",
+					"identifier",
+					"label"
+				],
+				"properties": {
+					"uri": {
+						"type": "string",
+						"format": "uri",
+						"description": "Full URI for the external entity"
+					},
+					"type": {
+						"type": "string",
+						"const": "externalId"
+					},
+					"label": {
+						"type": "string",
+						"description": "Display label for the entity"
+					},
+					"system": {
+						"type": "string",
+						"description": "External identifier system",
+						"knownValues": [
+							"wikidata",
+							"ror",
+							"orcid",
+							"isni",
+							"viaf",
+							"lcsh",
+							"fast",
+							"credit",
+							"spdx",
+							"fundref",
+							"mesh",
+							"aat",
+							"gnd",
+							"anzsrc",
+							"arxiv",
+							"doi",
+							"pmid",
+							"pmcid"
+						]
+					},
+					"identifier": {
+						"type": "string",
+						"description": "Identifier value (e.g., Q42 for Wikidata)"
+					}
+				}
+			},
+			"textSpanTarget": {
+				"type": "object",
+				"description": "W3C Web Annotation target for text spans",
+				"required": [
+					"source",
+					"selector"
+				],
+				"properties": {
+					"source": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "AT-URI of the source document"
+					},
+					"selector": {
+						"type": "ref",
+						"description": "Primary selector for resilient text matching",
+						"ref": "#textQuoteSelector"
+					},
+					"refinedBy": {
+						"type": "ref",
+						"description": "Optional position selector for precise targeting",
+						"ref": "#textPositionSelector"
+					}
+				}
+			},
+			"textQuoteSelector": {
+				"type": "object",
+				"description": "W3C TextQuoteSelector for resilient text matching",
+				"required": [
+					"type",
+					"exact"
+				],
+				"properties": {
+					"type": {
+						"type": "string",
+						"const": "TextQuoteSelector"
+					},
+					"exact": {
+						"type": "string",
+						"description": "The exact text to match"
+					},
+					"prefix": {
+						"type": "string",
+						"description": "Text immediately before the match",
+						"maxLength": 32
+					},
+					"suffix": {
+						"type": "string",
+						"description": "Text immediately after the match",
+						"maxLength": 32
+					}
+				}
+			},
+			"textPositionSelector": {
+				"type": "object",
+				"description": "W3C TextPositionSelector for character-based targeting",
+				"required": [
+					"type",
+					"start",
+					"end",
+					"pageNumber"
+				],
+				"properties": {
+					"end": {
+						"type": "integer",
+						"description": "End character offset",
+						"minimum": 0
+					},
+					"type": {
+						"type": "string",
+						"const": "TextPositionSelector"
+					},
+					"start": {
+						"type": "integer",
+						"description": "Start character offset",
+						"minimum": 0
+					},
+					"pageNumber": {
+						"type": "integer",
+						"description": "Page number in the document",
+						"minimum": 1
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreidacwxoqgwzg7jx6edwapmag2uru2g2p3skpxwszifzo4szz3i7oi",
+		"indexedAt": 1796622703957
+	},
+	"references": {
+		"main": [],
+		"authorLink": [],
+		"eprintLink": [],
+		"graphNodeLink": [],
+		"externalIdLink": [],
+		"textSpanTarget": [],
+		"textQuoteSelector": [],
+		"textPositionSelector": []
+	}
+}

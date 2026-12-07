@@ -1,0 +1,247 @@
+{
+	"authority": "did:plc:cbtfheqpi4g6vlrha4tpoh53",
+	"schema": {
+		"lexicon": 1,
+		"id": "pub.techne.draft.query.getRecords",
+		"defs": {
+			"main": {
+				"type": "query",
+				"description": "Records by URI, as listRecords answers them: the query `{\"view\": \"asWritten\", \"where\": {\"uri\": {\"in\": uris}}}`, as written (a read scoped to named records), each only if the caller may read it. A URI the caller may not read, or that names nothing, is left out: as in every generic read, that includes a record whose author is blocked either way with a signed-in caller (see `includeBlockedByMe`), or whose account is hidden or suspended. In the order asked. With `curated`, each URI answers as the curated record it resolves to instead (see `curated`). Draft tier.",
+				"parameters": {
+					"type": "params",
+					"required": [
+						"uris"
+					],
+					"properties": {
+						"uris": {
+							"type": "array",
+							"items": {
+								"type": "string",
+								"format": "at-uri"
+							},
+							"maxLength": 100
+						},
+						"curated": {
+							"type": "boolean",
+							"description": "Answer each asked URI as the curated record it resolves to (a source copy, or a record merged into another, answers as the curated record that claims it), when that record is listed in public now (curated, moderated, not held back); otherwise the URI answers as itself, as written. `resolved` names each one answered as another record. A URI moderation holds back is `withheld` and never resolved; the caller's own held-back post is answered to them as itself. A source whose account is not active still resolves: the claim is the curated record's public provenance, not the source row. A source of a suspended account, or, to a signed-in caller, one whose author is across a block either way (see `includeBlockedByMe`), is not resolved: it answers as itself, and so is left out. Records come once each, in the order first asked. Default false: as written."
+						},
+						"handles": {
+							"type": "boolean",
+							"description": "Also answer `handles`: the public handle of each repo the asked URIs name. Default false."
+						},
+						"curation": {
+							"type": "boolean",
+							"description": "Also answer `curation`, signed in: the curation status of each asked URI that is the caller's own record (in their repo, a commons post they made, or the curated record standing for one), the answer a write's `put` gives, read back later. Nobody else's record is answered, nor one held privately (private records are never curated). Default false."
+						},
+						"defaults": {
+							"type": "boolean",
+							"description": "Also answer `defaults`, signed in: each asked URI naming a record of the caller's own that is missing, for which the platform reads a starting value in its place. Today that is a subjectPrefs record for a circle someone outside the caller's People added them to: Notifications start off (Show in my feed on) until the caller writes the record. Nobody else's is answered. Default false."
+						},
+						"includeBlockedByMe": {
+							"type": "boolean",
+							"description": "Signed in: lift the caller's OWN blocks for this read, so records and `handles` of people the caller blocked are answered (a client's list of the people its user blocked, to name them). Every generic read otherwise leaves out, for a signed-in caller, the records and handles of an account blocked either way, and for everyone those of a hidden or suspended account. A block made against the caller is never lifted, nor is a hidden or suspended account shown. Default false."
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"records"
+						],
+						"properties": {
+							"handles": {
+								"type": "array",
+								"description": "Only when asked with `handles`: the public handle of each repo the asked URIs name, whether or not its record was found or readable (handles are public directory data), in the order first asked, so a client can name a person whose profile has no name. A repo whose account is not active or is suspended, or that has no handle, is not named, nor, to a signed-in caller, one across a block either way (see `includeBlockedByMe`). Absent when none.",
+								"items": {
+									"type": "ref",
+									"ref": "#handle"
+								}
+							},
+							"records": {
+								"type": "array",
+								"items": {
+									"type": "ref",
+									"ref": "pub.techne.draft.query.listRecords#record"
+								}
+							},
+							"curation": {
+								"type": "array",
+								"description": "Only when asked with `curation`, signed in: the curation status of each asked URI (once, in the order first asked) that is the caller's own. Absent when none.",
+								"items": {
+									"type": "ref",
+									"ref": "#curation"
+								}
+							},
+							"defaults": {
+								"type": "array",
+								"description": "Only when asked with `defaults`, signed in: each asked URI (once, in the order first asked) naming a missing record of the caller's own that the platform reads a starting value for, and that value. A client shows it as the record's value until the caller writes the record. Absent when none.",
+								"items": {
+									"type": "ref",
+									"ref": "#default"
+								}
+							},
+							"resolved": {
+								"type": "array",
+								"description": "Only when asked with `curated`: each asked URI (once) that answered as another record, and that curated record. Absent when none.",
+								"items": {
+									"type": "ref",
+									"ref": "#resolved"
+								}
+							},
+							"withheld": {
+								"type": "array",
+								"description": "The asked URIs of indexed public records moderation holds back from this caller, their author's account active and not suspended (a trusted verdict or a takedown, or a curated record every source of which is held back or by an account not active or suspended): they answer not found, and a client must not show another copy (the curated record they resolve to) in their place, as it may for a record that is gone or merged away. A caller's own commons post held back is answered to them instead (their own source, or the record it resolves to; not another author's source merged into it). A record whose author's account is not active or is suspended is not found and never named here; to a signed-in caller, neither is a record by an author blocked either way, or a curated record every source of which is by an author blocked either way, not active or suspended. Absent when none.",
+								"items": {
+									"type": "string",
+									"format": "at-uri"
+								}
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "InvalidRequest",
+						"description": "HTTP 400. No URIs, more than 100, one that is not an AT-URI, or `handles`, `curated`, `curation` or `defaults` not true or false."
+					}
+				]
+			},
+			"handle": {
+				"type": "object",
+				"required": [
+					"did",
+					"handle"
+				],
+				"properties": {
+					"did": {
+						"type": "string",
+						"format": "did"
+					},
+					"handle": {
+						"type": "string",
+						"format": "handle"
+					},
+					"linked": {
+						"type": "array",
+						"description": "The other accounts linked to this one now (the same person; links are public, alsoKnownAs on both DIDs). Absent when none, and while a sign-in method of any account of the person is frozen (a freeze pauses the link). A linked account that is not active or is suspended is left out.",
+						"items": {
+							"type": "ref",
+							"ref": "#linkedHandle"
+						}
+					}
+				}
+			},
+			"default": {
+				"type": "object",
+				"required": [
+					"uri",
+					"value"
+				],
+				"properties": {
+					"uri": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "The URI asked: a record of the caller's own, missing."
+					},
+					"value": {
+						"type": "unknown",
+						"description": "The record value the platform reads in its place."
+					}
+				}
+			},
+			"curation": {
+				"type": "object",
+				"required": [
+					"uri",
+					"status"
+				],
+				"properties": {
+					"uri": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "The URI asked."
+					},
+					"reason": {
+						"type": "string",
+						"description": "With `notCurated`: why, in words for people (a moderation verdict value such as `spam`, `obscene` or `!takedown`, the index's refusal, or `not curated: no lexicon` / `not curated: no curator`)."
+					},
+					"status": {
+						"type": "string",
+						"description": "`pending`: not listed for others yet (the curator or moderation has not answered). `curated`: listed in public as `curated`. `notCurated`: it will not be listed, for `reason` (moderation declined it, the index refused the version, a type with no lexicon, or a type no curator is endorsed for).",
+						"knownValues": [
+							"pending",
+							"curated",
+							"notCurated"
+						]
+					},
+					"curated": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "With `curated`: the curated record listed for it (itself when it is that record)."
+					}
+				}
+			},
+			"resolved": {
+				"type": "object",
+				"required": [
+					"uri",
+					"curated"
+				],
+				"properties": {
+					"uri": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "The URI asked."
+					},
+					"curated": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "The curated record that answered for it."
+					}
+				}
+			},
+			"linkedHandle": {
+				"type": "object",
+				"required": [
+					"did"
+				],
+				"properties": {
+					"did": {
+						"type": "string",
+						"format": "did"
+					},
+					"handle": {
+						"type": "string",
+						"format": "handle"
+					},
+					"displayName": {
+						"type": "string",
+						"description": "The linked account's public profile name, when it has one."
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreiee5ogyqbdyn3g3ahharqi5odxzxilbrrmur4wu3tg2ydjuknmdiy",
+		"indexedAt": 1796622703957
+	},
+	"references": {
+		"main": [
+			"com.atproto.repo.strongRef",
+			"community.lexicon.location.address",
+			"community.lexicon.location.geo",
+			"community.lexicon.location.hthree",
+			"pub.techne.draft.locationEntry",
+			"pub.techne.draft.query.listRecords"
+		],
+		"handle": [],
+		"default": [],
+		"curation": [],
+		"resolved": [],
+		"linkedHandle": []
+	}
+}

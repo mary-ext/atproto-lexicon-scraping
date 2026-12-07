@@ -1,0 +1,118 @@
+{
+	"authority": "did:plc:cbtfheqpi4g6vlrha4tpoh53",
+	"schema": {
+		"lexicon": 1,
+		"id": "pub.techne.draft.query.countRecords",
+		"defs": {
+			"main": {
+				"type": "query",
+				"description": "How many records a pub.techne.draft.query names: the records listRecords would answer for it (the same read path, the platform's `decide` on every record answered as written or permissioned, and a curated `location` `in`/`covers` match settled again over the locations the curated view trusts), each once, so the count is what paging the list to its end would answer. The count stops at 1000 (`capped`). The query's `order`, `limit` and `signals` are ignored, so a record without the role a list is ordered by is still counted. Anyone may call it, signed in or not; an anonymous caller counts public records only. Draft tier.",
+				"parameters": {
+					"type": "params",
+					"properties": {
+						"query": {
+							"type": "string",
+							"description": "A pub.techne.draft.query object, as JSON. Give this or `queryUri`.",
+							"maxLength": 16384
+						},
+						"params": {
+							"type": "string",
+							"description": "The query's parameters as a JSON object of strings (or lists of strings), e.g. {\"here\": \"40.01,-105.27\"}. `$viewer` and `$now` are the platform's and cannot be passed.",
+							"maxLength": 8192
+						},
+						"groupBy": {
+							"type": "string",
+							"description": "Count per type or per author instead of in all.",
+							"knownValues": [
+								"type",
+								"author"
+							]
+						},
+						"queryUri": {
+							"type": "string",
+							"format": "at-uri",
+							"description": "A published pub.techne.draft.query record to run. Give this or `query`."
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"count",
+							"capped"
+						],
+						"properties": {
+							"count": {
+								"type": "integer",
+								"description": "Records counted (at most 1000)."
+							},
+							"capped": {
+								"type": "boolean",
+								"description": "True when the count stopped at 1000."
+							},
+							"groups": {
+								"type": "array",
+								"description": "With groupBy: the count per key, largest first.",
+								"items": {
+									"type": "ref",
+									"ref": "#group"
+								}
+							},
+							"notServedHere": {
+								"type": "ref",
+								"description": "Present when a `near` or `covers` point or an `in` area of the query lies outside this operator's coverage, or an `in` area is not held here. The records answered are what this operator holds, not the whole answer: an empty list (or a zero count) with this set means \"not served here\", not \"nothing there\". Ask an operator that serves the place.",
+								"ref": "pub.techne.draft.query.listRecords#notServedHere"
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "InvalidRequest",
+						"description": "HTTP 400. A malformed or refused query or parameter."
+					},
+					{
+						"name": "ViewRequired",
+						"description": "HTTP 400. A branch of the query names no `view` (curated or asWritten): there is no default. The message names the branch."
+					},
+					{
+						"name": "NotCurated",
+						"description": "HTTP 400. A branch read with view `curated` names a type (`type is`/`type in`) no curator the commons root trusts covers; the message names the type. Read it with view `asWritten`."
+					},
+					{
+						"name": "NotFound",
+						"description": "HTTP 404. `queryUri` names no query record the caller may read."
+					}
+				]
+			},
+			"group": {
+				"type": "object",
+				"required": [
+					"key",
+					"count"
+				],
+				"properties": {
+					"key": {
+						"type": "string"
+					},
+					"count": {
+						"type": "integer"
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreih4yyblrh66pp4o6v4y67x34b6jrnjsi32nej6nfb7hgeaf5tzykq",
+		"indexedAt": 1796622703957
+	},
+	"references": {
+		"main": [
+			"pub.techne.draft.query.listRecords"
+		],
+		"group": []
+	}
+}

@@ -1,11 +1,14 @@
 {
 	"authority": "did:web:jetbridge.link",
 	"schema": {
+		"lexicon": 1,
 		"id": "link.jetbridge.requestSession",
 		"defs": {
 			"main": {
 				"type": "procedure",
+				"description": "Request a session token from a Provider, to let a tunnel serve the given hostname(s).",
 				"input": {
+					"encoding": "application/json",
 					"schema": {
 						"type": "object",
 						"required": [
@@ -14,22 +17,52 @@
 						"properties": {
 							"renew": {
 								"type": "string",
-								"maxLength": 512,
-								"description": "A currently active session token to extend, instead of creating a new one."
+								"description": "A currently active session token to extend, instead of creating a new one.",
+								"maxLength": 512
 							},
 							"hostnames": {
 								"type": "array",
+								"description": "Lowercase hostnames to serve. Each must have a link.jetbridge.route record in the caller's repo.",
 								"items": {
 									"type": "string",
 									"maxLength": 253
 								},
-								"maxLength": 64,
 								"minLength": 1,
-								"description": "Lowercase hostnames to serve. Each must have a link.jetbridge.route record in the caller's repo."
+								"maxLength": 64
 							}
 						}
-					},
-					"encoding": "application/json"
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"token",
+							"expiresAt"
+						],
+						"properties": {
+							"token": {
+								"type": "string",
+								"description": "Opaque random token bound to the caller's DID.",
+								"maxLength": 512
+							},
+							"refused": {
+								"type": "array",
+								"description": "Requested hostnames that the token does not grant, each with the reason. The token grants the rest. Absent when it grants them all.",
+								"items": {
+									"type": "ref",
+									"ref": "#refusal"
+								},
+								"maxLength": 64
+							},
+							"expiresAt": {
+								"type": "string",
+								"format": "datetime",
+								"description": "After this time the tunnel accepts no new logins or proxies with the token, and renew cannot extend it."
+							}
+						}
+					}
 				},
 				"errors": [
 					{
@@ -60,39 +93,7 @@
 						"name": "UpstreamFailure",
 						"description": "The provider could not check the hostname. A retry may help."
 					}
-				],
-				"output": {
-					"schema": {
-						"type": "object",
-						"required": [
-							"token",
-							"expiresAt"
-						],
-						"properties": {
-							"token": {
-								"type": "string",
-								"maxLength": 512,
-								"description": "Opaque random token bound to the caller's DID."
-							},
-							"refused": {
-								"type": "array",
-								"items": {
-									"ref": "#refusal",
-									"type": "ref"
-								},
-								"maxLength": 64,
-								"description": "Requested hostnames that the token does not grant, each with the reason. The token grants the rest. Absent when it grants them all."
-							},
-							"expiresAt": {
-								"type": "string",
-								"format": "datetime",
-								"description": "After this time the tunnel accepts no new logins or proxies with the token, and renew cannot extend it."
-							}
-						}
-					},
-					"encoding": "application/json"
-				},
-				"description": "Request a session token from a Provider, to let a tunnel serve the given hostname(s)."
+				]
 			},
 			"refusal": {
 				"type": "object",
@@ -103,8 +104,8 @@
 				"properties": {
 					"error": {
 						"type": "string",
-						"maxLength": 64,
 						"description": "Why this hostname was refused: one of this procedure's errors.",
+						"maxLength": 64,
 						"knownValues": [
 							"HostnameNotBound",
 							"RouteNotFound",
@@ -117,8 +118,8 @@
 					},
 					"message": {
 						"type": "string",
-						"maxLength": 1000,
-						"description": "Why, for people."
+						"description": "Why, for people.",
+						"maxLength": 1000
 					},
 					"hostname": {
 						"type": "string",
@@ -127,10 +128,10 @@
 				}
 			}
 		},
-		"$type": "com.atproto.lexicon.schema",
-		"lexicon": 1
+		"$type": "com.atproto.lexicon.schema"
 	},
 	"meta": {
+		"cid": "bafyreigpc6n7v777hbebtxp2cp74s6bsuviq6k55topm2jx6yemoj7b7p4",
 		"indexedAt": 1795152408967
 	},
 	"references": {

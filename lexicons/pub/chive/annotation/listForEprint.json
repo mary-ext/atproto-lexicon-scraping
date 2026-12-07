@@ -1,0 +1,641 @@
+{
+	"authority": "did:plc:egjghlwgts2hlcer2txilxeh",
+	"schema": {
+		"lexicon": 1,
+		"id": "pub.chive.annotation.listForEprint",
+		"revision": 1,
+		"defs": {
+			"main": {
+				"type": "query",
+				"description": "List annotations for a specific eprint with optional filtering",
+				"parameters": {
+					"type": "params",
+					"required": [
+						"eprintUri"
+					],
+					"properties": {
+						"limit": {
+							"type": "integer",
+							"description": "Maximum number of results to return",
+							"default": 50,
+							"minimum": 1,
+							"maximum": 100
+						},
+						"cursor": {
+							"type": "string",
+							"description": "Pagination cursor for next page"
+						},
+						"eprintUri": {
+							"type": "string",
+							"format": "at-uri",
+							"description": "AT-URI of the eprint"
+						},
+						"motivation": {
+							"type": "string",
+							"description": "Filter by annotation motivation",
+							"knownValues": [
+								"commenting",
+								"questioning",
+								"highlighting",
+								"replying"
+							]
+						},
+						"pageNumber": {
+							"type": "integer",
+							"description": "Filter to specific page number",
+							"minimum": 1
+						},
+						"includeEntityLinks": {
+							"type": "boolean",
+							"description": "Include entity link annotations in response",
+							"default": false
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"annotations",
+							"hasMore"
+						],
+						"properties": {
+							"total": {
+								"type": "integer",
+								"description": "Total number of annotations for this eprint"
+							},
+							"cursor": {
+								"type": "string",
+								"description": "Cursor for next page"
+							},
+							"hasMore": {
+								"type": "boolean",
+								"description": "Whether more results are available"
+							},
+							"annotations": {
+								"type": "array",
+								"description": "List of annotations for the eprint",
+								"items": {
+									"type": "ref",
+									"ref": "#annotationView"
+								}
+							},
+							"entityLinks": {
+								"type": "array",
+								"description": "Included when includeEntityLinks=true",
+								"items": {
+									"type": "ref",
+									"ref": "#entityLinkView"
+								}
+							}
+						}
+					}
+				},
+				"errors": []
+			},
+			"authorRef": {
+				"type": "object",
+				"required": [
+					"did"
+				],
+				"properties": {
+					"did": {
+						"type": "string",
+						"format": "did"
+					},
+					"avatar": {
+						"type": "string",
+						"format": "uri"
+					},
+					"handle": {
+						"type": "string"
+					},
+					"displayName": {
+						"type": "string"
+					}
+				}
+			},
+			"authorLink": {
+				"type": "object",
+				"description": "Link to an ATProto author",
+				"required": [
+					"type",
+					"did",
+					"displayName"
+				],
+				"properties": {
+					"did": {
+						"type": "string",
+						"format": "did",
+						"description": "Author's DID"
+					},
+					"type": {
+						"type": "string",
+						"const": "author"
+					},
+					"orcid": {
+						"type": "string",
+						"description": "Author's ORCID (if available)"
+					},
+					"handle": {
+						"type": "string",
+						"format": "handle",
+						"description": "Author's handle"
+					},
+					"displayName": {
+						"type": "string",
+						"description": "Author's display name"
+					}
+				}
+			},
+			"eprintLink": {
+				"type": "object",
+				"description": "Link to another eprint/preprint",
+				"required": [
+					"type",
+					"uri",
+					"title"
+				],
+				"properties": {
+					"doi": {
+						"type": "string",
+						"description": "DOI if available"
+					},
+					"uri": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "AT-URI of the eprint"
+					},
+					"type": {
+						"type": "string",
+						"const": "eprint"
+					},
+					"title": {
+						"type": "string",
+						"description": "Eprint title"
+					}
+				}
+			},
+			"boundingRect": {
+				"type": "object",
+				"description": "Bounding rectangle coordinates for highlight positioning. All values stored as strings to preserve floating-point precision since ATProto only supports integer type.",
+				"required": [
+					"x1",
+					"y1",
+					"x2",
+					"y2",
+					"width",
+					"height",
+					"pageNumber"
+				],
+				"properties": {
+					"x1": {
+						"type": "string",
+						"description": "Left edge coordinate (as string to preserve float precision)"
+					},
+					"x2": {
+						"type": "string",
+						"description": "Right edge coordinate (as string to preserve float precision)"
+					},
+					"y1": {
+						"type": "string",
+						"description": "Top edge coordinate (as string to preserve float precision)"
+					},
+					"y2": {
+						"type": "string",
+						"description": "Bottom edge coordinate (as string to preserve float precision)"
+					},
+					"width": {
+						"type": "string",
+						"description": "Page width reference (as string to preserve float precision)"
+					},
+					"height": {
+						"type": "string",
+						"description": "Page height reference (as string to preserve float precision)"
+					},
+					"pageNumber": {
+						"type": "integer",
+						"description": "1-indexed page number for the bounding rectangle",
+						"minimum": 1
+					}
+				}
+			},
+			"graphNodeLink": {
+				"type": "object",
+				"description": "Link to a knowledge graph node",
+				"required": [
+					"type",
+					"uri",
+					"label",
+					"kind"
+				],
+				"properties": {
+					"id": {
+						"type": "string",
+						"description": "Node UUID identifier"
+					},
+					"uri": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "AT-URI of the graph node"
+					},
+					"kind": {
+						"type": "string",
+						"description": "Node kind: 'type' for classifications, 'object' for instances",
+						"knownValues": [
+							"type",
+							"object"
+						]
+					},
+					"slug": {
+						"type": "string",
+						"description": "Human-readable slug (e.g., 'computer-science')"
+					},
+					"type": {
+						"type": "string",
+						"const": "graphNode"
+					},
+					"label": {
+						"type": "string",
+						"description": "Display label for the node"
+					},
+					"subkind": {
+						"type": "string",
+						"description": "Subkind slug (e.g., 'field', 'facet', 'institution', 'contribution-type')"
+					},
+					"subkindUri": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "AT-URI of the subkind type node"
+					}
+				}
+			},
+			"annotationView": {
+				"type": "object",
+				"description": "View of an annotation/comment",
+				"required": [
+					"uri",
+					"cid",
+					"author",
+					"eprintUri",
+					"content",
+					"motivation",
+					"target",
+					"replyCount",
+					"createdAt",
+					"indexedAt"
+				],
+				"properties": {
+					"cid": {
+						"type": "string",
+						"description": "Content identifier"
+					},
+					"uri": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "Annotation AT-URI"
+					},
+					"body": {
+						"type": "array",
+						"description": "Rich text body items",
+						"items": {
+							"type": "union",
+							"refs": [
+								"pub.chive.richtext.defs#textItem",
+								"pub.chive.richtext.defs#nodeRefItem",
+								"pub.chive.richtext.defs#wikidataRefItem",
+								"pub.chive.richtext.defs#fieldRefItem",
+								"pub.chive.richtext.defs#facetRefItem",
+								"pub.chive.richtext.defs#eprintRefItem",
+								"pub.chive.richtext.defs#annotationRefItem",
+								"pub.chive.richtext.defs#authorRefItem",
+								"pub.chive.richtext.defs#mentionItem",
+								"pub.chive.richtext.defs#linkItem",
+								"pub.chive.richtext.defs#tagItem",
+								"pub.chive.richtext.defs#latexItem",
+								"pub.chive.richtext.defs#codeBlockItem",
+								"pub.chive.richtext.defs#headingItem",
+								"pub.chive.richtext.defs#listItem",
+								"pub.chive.richtext.defs#blockquoteItem"
+							]
+						},
+						"maxLength": 500
+					},
+					"author": {
+						"type": "ref",
+						"ref": "#authorRef"
+					},
+					"target": {
+						"type": "ref",
+						"description": "Target text span for the annotation",
+						"ref": "#textSpanTarget"
+					},
+					"content": {
+						"type": "string",
+						"description": "Plain text content of the annotation"
+					},
+					"deleted": {
+						"type": "boolean",
+						"description": "Whether this annotation has been deleted (tombstone for thread preservation)",
+						"default": false
+					},
+					"createdAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "When the annotation was created"
+					},
+					"eprintUri": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "AT-URI of the annotated eprint"
+					},
+					"indexedAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "When the annotation was indexed"
+					},
+					"motivation": {
+						"type": "string",
+						"description": "W3C Web Annotation motivation",
+						"knownValues": [
+							"commenting",
+							"highlighting",
+							"questioning",
+							"replying",
+							"assessing",
+							"bookmarking",
+							"classifying",
+							"describing",
+							"editing",
+							"moderating",
+							"tagging"
+						]
+					},
+					"replyCount": {
+						"type": "integer",
+						"description": "Number of direct replies",
+						"minimum": 0
+					},
+					"bodyPlainText": {
+						"type": "string",
+						"description": "Plain text body for search/preview"
+					},
+					"parentAnnotationUri": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "Parent annotation URI for threaded replies"
+					}
+				}
+			},
+			"entityLinkView": {
+				"type": "object",
+				"description": "View of an entity link annotation",
+				"required": [
+					"uri",
+					"cid",
+					"creator",
+					"eprintUri",
+					"target",
+					"linkedEntity",
+					"createdAt",
+					"indexedAt"
+				],
+				"properties": {
+					"cid": {
+						"type": "string",
+						"description": "Content identifier"
+					},
+					"uri": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "Entity link AT-URI"
+					},
+					"target": {
+						"type": "ref",
+						"description": "Target text span linked to the entity",
+						"ref": "#textSpanTarget"
+					},
+					"creator": {
+						"type": "ref",
+						"description": "Creator of the entity link",
+						"ref": "#authorRef"
+					},
+					"createdAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "When the entity link was created"
+					},
+					"eprintUri": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "AT-URI of the eprint containing the linked text"
+					},
+					"indexedAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "When the entity link was indexed"
+					},
+					"confidence": {
+						"type": "integer",
+						"description": "Confidence score (0-1000, scaled from 0.0-1.0)",
+						"minimum": 0,
+						"maximum": 1000
+					},
+					"linkedEntity": {
+						"type": "union",
+						"description": "The linked entity",
+						"refs": [
+							"#graphNodeLink",
+							"#externalIdLink",
+							"#authorLink",
+							"#eprintLink"
+						]
+					}
+				}
+			},
+			"externalIdLink": {
+				"type": "object",
+				"description": "Link to an external identifier (Wikidata, ROR, ORCID, etc.)",
+				"required": [
+					"type",
+					"system",
+					"identifier",
+					"label"
+				],
+				"properties": {
+					"uri": {
+						"type": "string",
+						"format": "uri",
+						"description": "Full URI for the external entity"
+					},
+					"type": {
+						"type": "string",
+						"const": "externalId"
+					},
+					"label": {
+						"type": "string",
+						"description": "Display label for the entity"
+					},
+					"system": {
+						"type": "string",
+						"description": "External identifier system",
+						"knownValues": [
+							"wikidata",
+							"ror",
+							"orcid",
+							"isni",
+							"viaf",
+							"lcsh",
+							"fast",
+							"credit",
+							"spdx",
+							"fundref",
+							"mesh",
+							"aat",
+							"gnd",
+							"anzsrc",
+							"arxiv",
+							"doi",
+							"pmid",
+							"pmcid"
+						]
+					},
+					"identifier": {
+						"type": "string",
+						"description": "Identifier value (e.g., Q42 for Wikidata)"
+					}
+				}
+			},
+			"textSpanTarget": {
+				"type": "object",
+				"description": "Target text span for inline annotations (W3C Web Annotation compatible)",
+				"required": [
+					"source"
+				],
+				"properties": {
+					"page": {
+						"type": "integer",
+						"description": "0-indexed page number",
+						"minimum": 0
+					},
+					"source": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "Eprint AT-URI"
+					},
+					"selector": {
+						"type": "ref",
+						"description": "Text quote selector",
+						"ref": "#textQuoteSelector"
+					},
+					"refinedBy": {
+						"type": "ref",
+						"description": "Position refinement with page info",
+						"ref": "#textPositionSelector"
+					}
+				}
+			},
+			"linkedEntityRef": {
+				"type": "object",
+				"description": "Union wrapper for linked entity references",
+				"properties": {
+					"entity": {
+						"type": "union",
+						"refs": [
+							"#graphNodeLink",
+							"#externalIdLink",
+							"#authorLink",
+							"#eprintLink"
+						]
+					}
+				}
+			},
+			"textQuoteSelector": {
+				"type": "object",
+				"description": "W3C Text Quote Selector",
+				"required": [
+					"type",
+					"exact"
+				],
+				"properties": {
+					"type": {
+						"type": "string",
+						"const": "TextQuoteSelector"
+					},
+					"exact": {
+						"type": "string",
+						"maxLength": 1000
+					},
+					"prefix": {
+						"type": "string",
+						"maxLength": 100
+					},
+					"suffix": {
+						"type": "string",
+						"maxLength": 100
+					}
+				}
+			},
+			"textPositionSelector": {
+				"type": "object",
+				"description": "W3C Text Position Selector with optional page info",
+				"required": [
+					"type",
+					"start",
+					"end"
+				],
+				"properties": {
+					"end": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"type": {
+						"type": "string",
+						"const": "TextPositionSelector"
+					},
+					"start": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"pageNumber": {
+						"type": "integer",
+						"description": "0-indexed page number in PDF",
+						"minimum": 0
+					},
+					"boundingRect": {
+						"type": "ref",
+						"description": "Bounding rectangle for visual positioning",
+						"ref": "#boundingRect"
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreiegwjklennurwwawzejpzmfy6ve3kip2s3l3aii43eeewqmc6h5p4",
+		"indexedAt": 1796622703957
+	},
+	"references": {
+		"main": [
+			"pub.chive.richtext.defs",
+			"pub.chive.richtext.facets"
+		],
+		"authorRef": [],
+		"authorLink": [],
+		"eprintLink": [],
+		"boundingRect": [],
+		"graphNodeLink": [],
+		"annotationView": [
+			"pub.chive.richtext.defs",
+			"pub.chive.richtext.facets"
+		],
+		"entityLinkView": [],
+		"externalIdLink": [],
+		"textSpanTarget": [],
+		"linkedEntityRef": [],
+		"textQuoteSelector": [],
+		"textPositionSelector": []
+	}
+}

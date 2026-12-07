@@ -1,0 +1,504 @@
+{
+	"authority": "did:plc:vciktevzoffubdvdaajz2yp3",
+	"schema": {
+		"lexicon": 1,
+		"id": "ai.newnal.mydata.defs",
+		"description": "The shared defs of the mydata-core Lexicons.",
+		"defs": {
+			"date": {
+				"type": "string",
+				"description": "A calendar date in YYYY-MM-DD form. Checked by the MyData domain validator, not by the Lexicon.",
+				"maxLength": 10
+			},
+			"money": {
+				"type": "object",
+				"description": "An amount of money, given as a currency and an amount.",
+				"properties": {
+					"amount": {
+						"type": "ref",
+						"description": "The amount of money.",
+						"ref": "ai.newnal.mydata.defs#decimal"
+					},
+					"currency": {
+						"type": "string",
+						"description": "The currency of the amount, as an ISO 4217 code (for example KRW).",
+						"maxLength": 640,
+						"maxGraphemes": 64
+					}
+				}
+			},
+			"coding": {
+				"type": "object",
+				"description": "A code from a standard classification, given next to the free-text value it classifies: the code system, the code and its display name.",
+				"properties": {
+					"code": {
+						"type": "string",
+						"description": "The code in that code system.",
+						"maxLength": 640,
+						"maxGraphemes": 64
+					},
+					"system": {
+						"type": "string",
+						"description": "The code system the code belongs to, as its URI or well-known name (for example http://snomed.info/sct, ICD-10, LOINC, RxNorm, ATC, ISCO-08, ISCED 2011).",
+						"maxLength": 2560,
+						"maxGraphemes": 256
+					},
+					"display": {
+						"type": "string",
+						"description": "The human-readable name of the code in that code system.",
+						"maxLength": 2560,
+						"maxGraphemes": 256
+					}
+				}
+			},
+			"decimal": {
+				"type": "string",
+				"description": "A canonical decimal string with no unnecessary leading zeros, no trailing zeros in the fraction, no exponent and no plus sign. `-0` is not allowed. Grammar `^(?!-0$)-?(0|[1-9][0-9]*)(\\.[0-9]*[1-9])?$`. Checked by the MyData domain validator, not by the Lexicon.",
+				"maxLength": 64
+			},
+			"weekday": {
+				"type": "string",
+				"description": "The weekday code a recurring time window applies to.",
+				"enum": [
+					"mon",
+					"tue",
+					"wed",
+					"thu",
+					"fri",
+					"sat",
+					"sun"
+				]
+			},
+			"localTime": {
+				"type": "string",
+				"description": "A time of day in 24-hour HH:MM form. Grammar `^([01][0-9]|2[0-3]):[0-5][0-9]$`. Checked by the MyData domain validator, not by the Lexicon.",
+				"maxLength": 5
+			},
+			"moneyRange": {
+				"type": "object",
+				"description": "A money range given as a currency and minimum and maximum amounts. When both the minimum and the maximum are present, the minimum is at most the maximum: checked by the MyData domain validator, not by the Lexicon.",
+				"properties": {
+					"max": {
+						"type": "ref",
+						"description": "The upper bound of the range. When min is also present, it cannot be less than min.",
+						"ref": "ai.newnal.mydata.defs#decimal"
+					},
+					"min": {
+						"type": "ref",
+						"description": "The lower bound of the range. When max is also present, it cannot be greater than max.",
+						"ref": "ai.newnal.mydata.defs#decimal"
+					},
+					"currency": {
+						"type": "string",
+						"description": "The currency of the amount, as an ISO 4217 code (for example KRW).",
+						"maxLength": 640,
+						"maxGraphemes": 64
+					}
+				}
+			},
+			"recordMeta": {
+				"type": "object",
+				"required": [
+					"createdAt"
+				],
+				"properties": {
+					"createdAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "The time this record was first created. The first value is kept when the record is updated."
+					}
+				}
+			},
+			"yearlyDate": {
+				"type": "object",
+				"description": "A date that comes round every year, given without a year: a month and a day on a calendar. Used for a day that is kept every year, such as a birthday kept by the lunar calendar.",
+				"properties": {
+					"day": {
+						"type": "integer",
+						"description": "The day of the month, from 1 to 31.",
+						"minimum": 1,
+						"maximum": 31
+					},
+					"month": {
+						"type": "integer",
+						"description": "The month, from 1 to 12.",
+						"minimum": 1,
+						"maximum": 12
+					},
+					"calendar": {
+						"type": "string",
+						"description": "The calendar the month and day are on: gregorian, chinese_lunar (the Chinese lunisolar calendar) or dangi (the Korean lunisolar calendar, which can differ from the Chinese one by a day or a month). When absent, the Gregorian calendar.",
+						"maxLength": 640,
+						"maxGraphemes": 64,
+						"knownValues": [
+							"gregorian",
+							"chinese_lunar",
+							"dangi"
+						]
+					},
+					"leapMonth": {
+						"type": "boolean",
+						"description": "Whether the month is a leap month of a lunar calendar."
+					}
+				}
+			},
+			"instantTime": {
+				"type": "object",
+				"description": "The time union variant for a single point in time.",
+				"required": [
+					"pointAt"
+				],
+				"properties": {
+					"pointAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "The date and time of the point in time."
+					},
+					"timezone": {
+						"type": "string",
+						"description": "The IANA time zone name (for example Asia/Seoul).",
+						"maxLength": 640,
+						"maxGraphemes": 64
+					},
+					"precision": {
+						"type": "string",
+						"description": "The precision of the time value.",
+						"maxLength": 640,
+						"maxGraphemes": 64,
+						"knownValues": [
+							"minute",
+							"day",
+							"month",
+							"year"
+						]
+					}
+				}
+			},
+			"addressEntry": {
+				"type": "object",
+				"description": "An address item that groups a purpose label, a postal address, tags and whether it is the primary one.",
+				"properties": {
+					"tags": {
+						"type": "array",
+						"description": "List of the tags for the meaning, traits or context the user gave to or adopted for this address. A tag itself does not decide visibility or access rights: disclosure is decided by a separate user permission policy.",
+						"items": {
+							"type": "string",
+							"description": "One item of the list of the tags for the meaning, traits or context the user gave to or adopted for this address.",
+							"maxLength": 640,
+							"maxGraphemes": 64,
+							"knownValues": [
+								"home",
+								"shipping",
+								"billing",
+								"official_mail"
+							]
+						},
+						"maxLength": 100
+					},
+					"label": {
+						"type": "string",
+						"description": "A label for what the address is used as.",
+						"maxLength": 640,
+						"maxGraphemes": 64,
+						"knownValues": [
+							"home",
+							"work",
+							"mailing",
+							"shipping",
+							"billing"
+						]
+					},
+					"address": {
+						"type": "ref",
+						"description": "The postal address.",
+						"ref": "ai.newnal.mydata.defs#postalAddress"
+					},
+					"primary": {
+						"type": "boolean",
+						"description": "Whether this is the item to use first among items of the same kind."
+					},
+					"coordinates": {
+						"type": "ref",
+						"description": "The coordinates of this address.",
+						"ref": "ai.newnal.mydata.defs#geoCoordinates"
+					}
+				}
+			},
+			"archiveEntry": {
+				"type": "object",
+				"description": "One archive record held in an archive section. It is made of a subtype, a title, an issuer, a time, tags and open content.",
+				"properties": {
+					"tags": {
+						"type": "array",
+						"description": "List of the tags for the meaning, traits or context the user gave to or adopted for this record. A tag itself does not decide visibility or access rights: disclosure is decided by a separate user permission policy.",
+						"items": {
+							"type": "string",
+							"description": "One item of the list of the tags for the meaning, traits or context the user gave to or adopted for this record.",
+							"maxLength": 640,
+							"maxGraphemes": 64,
+							"knownValues": [
+								"housing",
+								"tax",
+								"immigration",
+								"family",
+								"health",
+								"finance",
+								"business",
+								"travel"
+							]
+						},
+						"maxLength": 100
+					},
+					"time": {
+						"type": "union",
+						"description": "The point in time the record was issued or written, or the period it covers.",
+						"refs": [
+							"ai.newnal.mydata.defs#instantTime",
+							"ai.newnal.mydata.defs#intervalTime"
+						],
+						"closed": true
+					},
+					"title": {
+						"type": "string",
+						"description": "The title of the record.",
+						"maxLength": 2560,
+						"maxGraphemes": 256
+					},
+					"issuer": {
+						"type": "string",
+						"description": "The issuer or provider of the record. self when the user wrote it.",
+						"maxLength": 640,
+						"maxGraphemes": 64,
+						"knownValues": [
+							"self"
+						]
+					},
+					"content": {
+						"type": "unknown",
+						"description": "An open object for storage. It holds content that differs from record to record, such as text, JSON and nested blobs. A file or document is uploaded as a blob and placed inside content as a blob object (`$type` `blob`); a bare CID link (`$link`) does not attach the blob to the record. The top-level content itself cannot be a CID link (`$link`) or a blob. Checked by the MyData domain validator, not by the Lexicon."
+					},
+					"recordType": {
+						"type": "string",
+						"description": "The subtype of the archive record.",
+						"maxLength": 640,
+						"maxGraphemes": 64
+					}
+				}
+			},
+			"contactPoint": {
+				"type": "object",
+				"description": "An item for one contact point, such as an email address, a phone number or an account.",
+				"properties": {
+					"uri": {
+						"type": "string",
+						"format": "uri",
+						"description": "A URI form of the contact point, such as a mailto: or tel: URI or a profile URL."
+					},
+					"tags": {
+						"type": "array",
+						"description": "List of the tags for the meaning, traits or context the user gave to or adopted for this contact point. A tag itself does not decide visibility or access rights: disclosure is decided by a separate user permission policy.",
+						"items": {
+							"type": "string",
+							"description": "One item of the list of the tags for the meaning, traits or context the user gave to or adopted for this contact point.",
+							"maxLength": 640,
+							"maxGraphemes": 64,
+							"knownValues": [
+								"personal",
+								"work",
+								"billing"
+							]
+						},
+						"maxLength": 100
+					},
+					"type": {
+						"type": "string",
+						"description": "The type of contact point, such as email, phone or messaging.",
+						"maxLength": 640,
+						"maxGraphemes": 64,
+						"knownValues": [
+							"email",
+							"phone",
+							"messaging",
+							"social_account",
+							"did",
+							"wallet"
+						]
+					},
+					"label": {
+						"type": "string",
+						"description": "A display name for the contact point.",
+						"maxLength": 2560,
+						"maxGraphemes": 256
+					},
+					"primary": {
+						"type": "boolean",
+						"description": "Whether this is the item to use first among items of the same kind."
+					},
+					"provider": {
+						"type": "string",
+						"description": "The provider of the contact point, such as a mail service or a carrier.",
+						"maxLength": 2560,
+						"maxGraphemes": 256
+					},
+					"identifier": {
+						"type": "string",
+						"description": "The actual identifier of the contact point.",
+						"maxLength": 2560,
+						"maxGraphemes": 256
+					},
+					"identifierKind": {
+						"type": "string",
+						"description": "The kind of identifier, telling whether it is an address or an account handle.",
+						"maxLength": 640,
+						"maxGraphemes": 64,
+						"knownValues": [
+							"address",
+							"handle",
+							"number"
+						]
+					}
+				}
+			},
+			"intervalTime": {
+				"type": "object",
+				"description": "The time union variant for a period from a start time to an end time.",
+				"required": [
+					"startAt"
+				],
+				"properties": {
+					"endAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "The time the period ends. Omit the key when the period is ongoing or the end time is not stored."
+					},
+					"startAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "The date and time the period starts."
+					},
+					"timezone": {
+						"type": "string",
+						"description": "The IANA time zone name (for example Asia/Seoul).",
+						"maxLength": 640,
+						"maxGraphemes": 64
+					},
+					"precision": {
+						"type": "string",
+						"description": "The precision of the time value.",
+						"maxLength": 640,
+						"maxGraphemes": 64,
+						"knownValues": [
+							"minute",
+							"day",
+							"month",
+							"year"
+						]
+					}
+				}
+			},
+			"postalAddress": {
+				"type": "object",
+				"description": "A postal address made of a street address, city and administrative area, postal code and country.",
+				"properties": {
+					"country": {
+						"type": "string",
+						"description": "The country, as an ISO 3166-1 alpha-2 code (for example KR).",
+						"maxLength": 640,
+						"maxGraphemes": 64
+					},
+					"locality": {
+						"type": "string",
+						"description": "The city or locality of the address.",
+						"maxLength": 2560,
+						"maxGraphemes": 256
+					},
+					"adminArea": {
+						"type": "string",
+						"description": "The first-level administrative area below the country.",
+						"maxLength": 2560,
+						"maxGraphemes": 256
+					},
+					"postalCode": {
+						"type": "string",
+						"description": "The postal code.",
+						"maxLength": 2560,
+						"maxGraphemes": 256
+					},
+					"streetAddress": {
+						"type": "string",
+						"description": "The street address, including the street name, building number and the like.",
+						"maxLength": 2560,
+						"maxGraphemes": 256
+					}
+				}
+			},
+			"geoCoordinates": {
+				"type": "object",
+				"description": "A point given as WGS 84 latitude and longitude (decimal degrees) with an accuracy radius. Latitude and longitude are present together or absent together, and the accuracy cannot be present alone. The ranges and the pairing are checked by the MyData domain validator, not by the Lexicon.",
+				"properties": {
+					"accuracy": {
+						"type": "ref",
+						"description": "The accuracy radius of the coordinates (metres). It means the actual position is within this distance of the coordinates; for coordinates that stand for an area, such as the representative point of an administrative area, write the approximate radius of that area. Must be 0 or greater. When absent, the accuracy is unknown (it does not mean an exact point).",
+						"ref": "ai.newnal.mydata.defs#decimal"
+					},
+					"latitude": {
+						"type": "ref",
+						"description": "Latitude (decimal degrees, north positive). The range is from -90 to 90 (both ends inclusive).",
+						"ref": "ai.newnal.mydata.defs#decimal"
+					},
+					"longitude": {
+						"type": "ref",
+						"description": "Longitude (decimal degrees, east positive). The range is from -180 to 180 (both ends inclusive).",
+						"ref": "ai.newnal.mydata.defs#decimal"
+					}
+				}
+			},
+			"measuredAmount": {
+				"type": "object",
+				"description": "A measured quantity, given as an amount and a unit.",
+				"properties": {
+					"unit": {
+						"type": "string",
+						"description": "The unit of measurement.",
+						"maxLength": 640,
+						"maxGraphemes": 64,
+						"knownValues": [
+							"cm",
+							"kg",
+							"g"
+						]
+					},
+					"amount": {
+						"type": "ref",
+						"description": "The measured amount.",
+						"ref": "ai.newnal.mydata.defs#decimal"
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreidvzrszhfloetm4a5a5434vbemwy4avmvucml2zc2zjkp2pzmgyn4",
+		"indexedAt": 1796622703957
+	},
+	"references": {
+		"date": [],
+		"money": [],
+		"coding": [],
+		"decimal": [],
+		"weekday": [],
+		"localTime": [],
+		"moneyRange": [],
+		"recordMeta": [],
+		"yearlyDate": [],
+		"instantTime": [],
+		"addressEntry": [],
+		"archiveEntry": [],
+		"contactPoint": [],
+		"intervalTime": [],
+		"postalAddress": [],
+		"geoCoordinates": [],
+		"measuredAmount": []
+	}
+}

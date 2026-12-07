@@ -1,0 +1,228 @@
+{
+	"authority": "did:plc:egjghlwgts2hlcer2txilxeh",
+	"schema": {
+		"lexicon": 1,
+		"id": "pub.chive.eprint.updateSubmission",
+		"revision": 1,
+		"defs": {
+			"main": {
+				"type": "procedure",
+				"description": "Update an eprint submission with a new version",
+				"input": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"uri",
+							"versionBump"
+						],
+						"properties": {
+							"uri": {
+								"type": "string",
+								"format": "at-uri",
+								"description": "AT-URI of the eprint to update"
+							},
+							"title": {
+								"type": "string",
+								"description": "Updated title",
+								"maxLength": 500
+							},
+							"authors": {
+								"type": "array",
+								"description": "Updated authors with contributions, affiliations, and metadata",
+								"items": {
+									"type": "ref",
+									"ref": "pub.chive.eprint.authorContribution"
+								},
+								"minLength": 1,
+								"maxLength": 100
+							},
+							"funding": {
+								"type": "array",
+								"description": "Funding sources",
+								"items": {
+									"type": "ref",
+									"ref": "pub.chive.eprint.submission#fundingSource"
+								},
+								"maxLength": 20
+							},
+							"abstract": {
+								"type": "array",
+								"description": "Updated rich abstract",
+								"items": {
+									"type": "union",
+									"refs": [
+										"pub.chive.richtext.defs#textItem",
+										"pub.chive.richtext.defs#nodeRefItem"
+									]
+								},
+								"maxLength": 100
+							},
+							"document": {
+								"type": "blob",
+								"description": "Updated document (if replacing)",
+								"accept": [
+									"application/pdf",
+									"application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+									"text/html",
+									"text/markdown",
+									"text/x-markdown",
+									"text/x-tex",
+									"application/x-tex",
+									"application/x-ipynb+json",
+									"application/vnd.oasis.opendocument.text",
+									"application/rtf",
+									"application/epub+zip",
+									"text/plain"
+								],
+								"maxSize": 52428800
+							},
+							"keywords": {
+								"type": "array",
+								"description": "Updated keywords",
+								"items": {
+									"type": "string",
+									"maxLength": 100
+								},
+								"maxLength": 20
+							},
+							"changelog": {
+								"type": "ref",
+								"description": "Structured changelog for this update",
+								"ref": "#changelogInput"
+							},
+							"fieldUris": {
+								"type": "array",
+								"description": "Updated field node references",
+								"items": {
+									"type": "string",
+									"format": "at-uri"
+								},
+								"maxLength": 10
+							},
+							"externalIds": {
+								"type": "ref",
+								"description": "External identifiers (arXiv, PubMed, SSRN, etc.)",
+								"ref": "pub.chive.eprint.submission#externalIds"
+							},
+							"versionBump": {
+								"type": "string",
+								"description": "Type of version increment",
+								"knownValues": [
+									"major",
+									"minor",
+									"patch"
+								]
+							},
+							"repositories": {
+								"type": "ref",
+								"description": "Code, data, and other repositories",
+								"ref": "pub.chive.eprint.submission#repositories"
+							},
+							"publishedVersion": {
+								"type": "ref",
+								"description": "Published version metadata (journal, DOI, etc.)",
+								"ref": "pub.chive.eprint.submission#publishedVersion"
+							},
+							"conferencePresentation": {
+								"type": "ref",
+								"description": "Conference presentation metadata",
+								"ref": "pub.chive.eprint.submission#conferencePresentation"
+							}
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"uri",
+							"version",
+							"expectedCid"
+						],
+						"properties": {
+							"uri": {
+								"type": "string",
+								"format": "at-uri",
+								"description": "URI of the updated eprint"
+							},
+							"version": {
+								"type": "ref",
+								"description": "New semantic version",
+								"ref": "pub.chive.eprint.submission#semanticVersion"
+							},
+							"expectedCid": {
+								"type": "string",
+								"format": "cid",
+								"description": "CID of the current indexed version for optimistic concurrency control. The frontend should pass this to the PDS when updating; if the CID has changed, the PDS will reject the update to prevent race conditions."
+							},
+							"changelogUri": {
+								"type": "string",
+								"format": "at-uri",
+								"description": "URI of the created changelog record"
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "NotFound",
+						"description": "Eprint not found"
+					},
+					{
+						"name": "Unauthorized",
+						"description": "User is not authorized to update this eprint"
+					},
+					{
+						"name": "ValidationError",
+						"description": "Invalid update data"
+					}
+				]
+			},
+			"changelogInput": {
+				"type": "object",
+				"description": "Changelog input for update operation",
+				"properties": {
+					"summary": {
+						"type": "string",
+						"description": "One-line summary of changes",
+						"maxLength": 500
+					},
+					"sections": {
+						"type": "array",
+						"description": "Structured changelog sections",
+						"items": {
+							"type": "ref",
+							"ref": "pub.chive.eprint.changelog#changelogSection"
+						},
+						"maxLength": 20
+					},
+					"reviewerResponse": {
+						"type": "string",
+						"description": "Response to peer review feedback",
+						"maxLength": 10000
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreicivcyiqo2shaz7texeiqo4pjogpj4hi3w3lp67p32rlyecis5mza",
+		"indexedAt": 1796622703957
+	},
+	"references": {
+		"main": [
+			"pub.chive.defs",
+			"pub.chive.eprint.authorContribution",
+			"pub.chive.eprint.changelog",
+			"pub.chive.eprint.submission",
+			"pub.chive.richtext.defs",
+			"pub.chive.richtext.facets"
+		],
+		"changelogInput": [
+			"pub.chive.eprint.changelog"
+		]
+	}
+}

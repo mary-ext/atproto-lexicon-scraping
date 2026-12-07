@@ -1,0 +1,341 @@
+{
+	"authority": "did:plc:cbtfheqpi4g6vlrha4tpoh53",
+	"schema": {
+		"lexicon": 1,
+		"id": "pub.techne.draft.registry.defs",
+		"description": "Shared shapes of the type registry: what a type is (its lexicon, query roles, creator, state, record count, sidecars) and what a request to index a foreign type is.",
+		"defs": {
+			"preview": {
+				"type": "object",
+				"description": "What indexing a foreign type would take on, read when it was requested: where its schema is published and how big it is on the network.",
+				"required": [
+					"schema",
+					"fields"
+				],
+				"properties": {
+					"repos": {
+						"type": "integer",
+						"description": "Accounts the relay lists as holding records of it (`com.atproto.sync.listReposByCollection`), counted up to a ceiling.",
+						"minimum": 0
+					},
+					"fields": {
+						"type": "array",
+						"description": "The main record's top-level fields, each as `name: type`.",
+						"items": {
+							"type": "string",
+							"maxLength": 256
+						},
+						"maxLength": 200
+					},
+					"readAt": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"schema": {
+						"type": "ref",
+						"description": "The `com.atproto.lexicon.schema` record its NSID authority's `_lexicon` TXT record led to.",
+						"ref": "com.atproto.repo.strongRef"
+					},
+					"reposCapped": {
+						"type": "boolean",
+						"description": "Whether `repos` stopped at the ceiling."
+					},
+					"sampledValid": {
+						"type": "integer",
+						"description": "How many of the sampled records satisfy the schema.",
+						"minimum": 0
+					},
+					"sampledRecords": {
+						"type": "integer",
+						"description": "Records read from a sample of those accounts.",
+						"minimum": 0
+					},
+					"schemaCreatedAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "When that schema record was first written, as far as the platform can tell."
+					},
+					"estimatedRecords": {
+						"type": "integer",
+						"description": "Records of it on the network, estimated from the sample.",
+						"minimum": 0
+					}
+				}
+			},
+			"typeView": {
+				"type": "object",
+				"description": "One type in full.",
+				"required": [
+					"nsid",
+					"name",
+					"origin",
+					"state",
+					"recordCount",
+					"page",
+					"lexicon"
+				],
+				"properties": {
+					"name": {
+						"type": "string",
+						"maxLength": 63
+					},
+					"nsid": {
+						"type": "string",
+						"format": "nsid"
+					},
+					"page": {
+						"type": "string",
+						"format": "uri"
+					},
+					"query": {
+						"type": "unknown",
+						"description": "The type's `{nsid}.query` document: which fields fill the shared query roles (the time, the place, the text, the references). Absent when the type has none; its records can then only be got and listed."
+					},
+					"state": {
+						"type": "string",
+						"maxLength": 32,
+						"knownValues": [
+							"indexed",
+							"pending",
+							"declined",
+							"blocked"
+						]
+					},
+					"forkOf": {
+						"type": "string",
+						"format": "nsid"
+					},
+					"origin": {
+						"type": "string",
+						"maxLength": 32,
+						"knownValues": [
+							"platform",
+							"community",
+							"requested"
+						]
+					},
+					"schema": {
+						"type": "ref",
+						"description": "The `com.atproto.lexicon.schema` record this lexicon is published as (in the registry's repo for a community type, in its authority's repo for a foreign one).",
+						"ref": "com.atproto.repo.strongRef"
+					},
+					"creator": {
+						"type": "string",
+						"format": "did"
+					},
+					"lexicon": {
+						"type": "unknown",
+						"description": "The type's current lexicon document."
+					},
+					"request": {
+						"type": "ref",
+						"description": "For a requested type, its request.",
+						"ref": "#requestView"
+					},
+					"version": {
+						"type": "integer",
+						"description": "A community or requested type's version. A community type's is 1 at its first publish and one more at each additive change; a requested type's is 1. Absent for a platform type.",
+						"minimum": 1
+					},
+					"sidecars": {
+						"type": "array",
+						"description": "Types that extend this one, most used first.",
+						"items": {
+							"type": "string",
+							"format": "nsid"
+						},
+						"maxLength": 100
+					},
+					"createdAt": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"sidecarOf": {
+						"type": "string",
+						"format": "nsid"
+					},
+					"updatedAt": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"description": {
+						"type": "string"
+					},
+					"recordCount": {
+						"type": "integer",
+						"minimum": 0
+					}
+				}
+			},
+			"requestView": {
+				"type": "object",
+				"description": "A request to index a type defined elsewhere on the network.",
+				"required": [
+					"nsid",
+					"requester",
+					"state",
+					"uri",
+					"cid",
+					"createdAt",
+					"page"
+				],
+				"properties": {
+					"cid": {
+						"type": "string",
+						"format": "cid",
+						"description": "Its CID, which an approval pins."
+					},
+					"uri": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "The pub.techne.draft.registry.typeRequest record, in the registry's repo."
+					},
+					"nsid": {
+						"type": "string",
+						"format": "nsid"
+					},
+					"page": {
+						"type": "string",
+						"format": "uri",
+						"description": "The type's page on techne.pub."
+					},
+					"query": {
+						"type": "unknown",
+						"description": "The query roles the requester mapped, as a `{nsid}.query` document."
+					},
+					"state": {
+						"type": "string",
+						"description": "`pending` until an operator decides. `approved`: an operator's live commons credential pinned this request's CID when the platform read it; the approval stands after that, even if the credential is later withdrawn (only a block, registry.purgeType, ends it). Approval starts a walk of the type's existing records on the network; its new writes there reach the platform once a release adds the type to what the platform subscribes to. `declined`: an operator declined it; records written through the platform are still indexed. `blocked`: an operator stopped indexing the type (registry.purgeType); nothing of it is indexed, and an approval or a decline no longer changes that.",
+						"maxLength": 32,
+						"knownValues": [
+							"pending",
+							"approved",
+							"declined",
+							"blocked"
+						]
+					},
+					"preview": {
+						"type": "ref",
+						"ref": "#preview"
+					},
+					"decision": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "The record that decided it: the approving credential or the declining verdict."
+					},
+					"createdAt": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"decidedAt": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"decidedBy": {
+						"type": "string",
+						"format": "did",
+						"description": "The operator who approved or declined it."
+					},
+					"requester": {
+						"type": "string",
+						"format": "did"
+					}
+				}
+			},
+			"typeSummary": {
+				"type": "object",
+				"description": "One type in a list.",
+				"required": [
+					"nsid",
+					"name",
+					"origin",
+					"state",
+					"recordCount",
+					"page"
+				],
+				"properties": {
+					"name": {
+						"type": "string",
+						"description": "The NSID's last segment, which is how the type reads.",
+						"maxLength": 63
+					},
+					"nsid": {
+						"type": "string",
+						"format": "nsid"
+					},
+					"page": {
+						"type": "string",
+						"format": "uri",
+						"description": "The type's page on techne.pub. Share it with the person you are working with."
+					},
+					"state": {
+						"type": "string",
+						"description": "`indexed`: a platform or community type, or an approved request. An approved request's existing records are read from the network (a walk of its history) from the approval on; its new writes on the network reach the platform once a release adds the type to what the platform subscribes to, and until then only those written through the platform arrive. `pending`: a request not yet decided; only records written through the platform are indexed. `declined`: an operator declined the request; it stays as pending does. `blocked`: an operator stopped indexing it.",
+						"maxLength": 32,
+						"knownValues": [
+							"indexed",
+							"pending",
+							"declined",
+							"blocked"
+						]
+					},
+					"forkOf": {
+						"type": "string",
+						"format": "nsid",
+						"description": "The community type this one was forked from."
+					},
+					"origin": {
+						"type": "string",
+						"description": "`platform`: a type the platform ships. `community`: a draft someone published, `pub.techne.draft.c.<id>.<name>`. `requested`: a type defined elsewhere on the network that someone asked the platform to index.",
+						"maxLength": 32,
+						"knownValues": [
+							"platform",
+							"community",
+							"requested"
+						]
+					},
+					"creator": {
+						"type": "string",
+						"format": "did",
+						"description": "Who published a community type, or who requested a foreign one. Only the creator may change a community type."
+					},
+					"sidecarOf": {
+						"type": "string",
+						"format": "nsid",
+						"description": "The type this one extends: its records carry a `subject` naming a record of that type."
+					},
+					"updatedAt": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"description": {
+						"type": "string",
+						"description": "The lexicon's own description of its main def (else of the document), as written: its length is the lexicon's."
+					},
+					"recordCount": {
+						"type": "integer",
+						"description": "Public records of this type the platform holds now.",
+						"minimum": 0
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreihi47ofekzrkntmdor6d4akbrgioyfsfn5kfm44vbhafuonrpst7e",
+		"indexedAt": 1796622703957
+	},
+	"references": {
+		"preview": [
+			"com.atproto.repo.strongRef"
+		],
+		"typeView": [
+			"com.atproto.repo.strongRef"
+		],
+		"requestView": [
+			"com.atproto.repo.strongRef"
+		],
+		"typeSummary": []
+	}
+}

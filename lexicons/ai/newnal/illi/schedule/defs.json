@@ -1,0 +1,305 @@
+{
+	"authority": "did:plc:uztm7bi2ce42dez3uu3qafro",
+	"schema": {
+		"lexicon": 1,
+		"id": "ai.newnal.illi.schedule.defs",
+		"defs": {
+			"time": {
+				"type": "object",
+				"required": [
+					"pointAt"
+				],
+				"properties": {
+					"pointAt": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"timezone": {
+						"type": "string",
+						"maxLength": 64
+					},
+					"precision": {
+						"type": "string",
+						"description": "day for a date-only entry (birthday, anniversary); the reminders then fire at reminderTime.",
+						"knownValues": [
+							"minute",
+							"day"
+						]
+					}
+				}
+			},
+			"grade": {
+				"type": "string",
+				"knownValues": [
+					"priority",
+					"normal",
+					"none"
+				]
+			},
+			"category": {
+				"type": "string",
+				"description": "The platform's schedule category token for the seven ILLI entry types: medication 복약, birthday 생일, anniversary 기념일, family_event 가족행사, medical_visit 병원, appointment 기타 약속, routine 생활 알람.",
+				"knownValues": [
+					"medication",
+					"birthday",
+					"anniversary",
+					"family_event",
+					"medical_visit",
+					"appointment",
+					"routine"
+				]
+			},
+			"template": {
+				"type": "object",
+				"required": [
+					"category",
+					"blank"
+				],
+				"properties": {
+					"blank": {
+						"type": "string",
+						"maxLength": 600,
+						"maxGraphemes": 60
+					},
+					"category": {
+						"type": "ref",
+						"ref": "#category"
+					}
+				}
+			},
+			"alarmView": {
+				"type": "object",
+				"required": [
+					"alarmId",
+					"at",
+					"offset"
+				],
+				"properties": {
+					"at": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"offset": {
+						"type": "string",
+						"description": "The reminder's ISO 8601 duration before the start; PT0S is the start."
+					},
+					"alarmId": {
+						"type": "string"
+					},
+					"acknowledgedAt": {
+						"type": "string",
+						"format": "datetime"
+					}
+				}
+			},
+			"entryView": {
+				"type": "object",
+				"required": [
+					"rkey",
+					"slot",
+					"uri",
+					"cid",
+					"category",
+					"title",
+					"time",
+					"reminders",
+					"grade",
+					"template",
+					"nextOccurrences"
+				],
+				"properties": {
+					"cid": {
+						"type": "string",
+						"format": "cid"
+					},
+					"uri": {
+						"type": "string",
+						"format": "at-uri"
+					},
+					"rkey": {
+						"type": "string",
+						"format": "record-key"
+					},
+					"slot": {
+						"type": "integer",
+						"description": "The parent slot, 1 or 2.",
+						"minimum": 1,
+						"maximum": 2
+					},
+					"time": {
+						"type": "ref",
+						"ref": "#time"
+					},
+					"grade": {
+						"type": "ref",
+						"ref": "#grade"
+					},
+					"group": {
+						"type": "string"
+					},
+					"title": {
+						"type": "string",
+						"description": "The schedule entry's eventName, the completed sentence."
+					},
+					"category": {
+						"type": "ref",
+						"ref": "#category"
+					},
+					"imageUrl": {
+						"type": "string"
+					},
+					"location": {
+						"type": "string"
+					},
+					"template": {
+						"type": "ref",
+						"ref": "#template"
+					},
+					"reminders": {
+						"type": "array",
+						"description": "ISO 8601 durations before the start.",
+						"items": {
+							"type": "string"
+						}
+					},
+					"updatedAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "When the entry was last changed by the family app; later than listEntries.deviceSyncedAt means the device has not read it yet."
+					},
+					"description": {
+						"type": "string"
+					},
+					"reminderTime": {
+						"type": "string",
+						"maxLength": 5
+					},
+					"recurrenceRule": {
+						"type": "string"
+					},
+					"relatedRecords": {
+						"type": "array",
+						"items": {
+							"type": "string",
+							"format": "at-uri"
+						}
+					},
+					"nextOccurrences": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#occurrenceView"
+						}
+					}
+				}
+			},
+			"upcomingCard": {
+				"type": "object",
+				"required": [
+					"occurrenceId",
+					"alarmId",
+					"at",
+					"grade",
+					"category",
+					"title",
+					"slots"
+				],
+				"properties": {
+					"at": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"grade": {
+						"type": "ref",
+						"ref": "#grade"
+					},
+					"slots": {
+						"type": "array",
+						"description": "The parents the entry is for.",
+						"items": {
+							"type": "integer",
+							"description": "The parent slot, 1 or 2.",
+							"minimum": 1,
+							"maximum": 2
+						}
+					},
+					"title": {
+						"type": "string",
+						"description": "The card's title line for this alarm, composed by the Service Agent Node from the category's sentence, the blank and the reminder offset (feature spec A-E04-18, ILLI 표시): before the start \"혈압약 드실 시간까지 10분 남았어요\", at the start \"혈압약 드실 시간이에요\"."
+					},
+					"alarmId": {
+						"type": "string"
+					},
+					"category": {
+						"type": "ref",
+						"ref": "#category"
+					},
+					"dateLine": {
+						"type": "string"
+					},
+					"imageUrl": {
+						"type": "string"
+					},
+					"template": {
+						"type": "ref",
+						"description": "The category and the blank the guardian typed, for a device that composes its own wording.",
+						"ref": "#template"
+					},
+					"extraLines": {
+						"type": "array",
+						"description": "Place, note and guidance lines, only those entered.",
+						"items": {
+							"type": "string"
+						}
+					},
+					"occurrenceId": {
+						"type": "string"
+					},
+					"acknowledgedAt": {
+						"type": "string",
+						"format": "datetime"
+					}
+				}
+			},
+			"occurrenceView": {
+				"type": "object",
+				"required": [
+					"occurrenceId",
+					"startAt",
+					"alarms"
+				],
+				"properties": {
+					"alarms": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#alarmView"
+						}
+					},
+					"startAt": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"occurrenceId": {
+						"type": "string"
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreif764ex7h2wdqaynq2f4y2qlgzqas5lsvhcsrhx6eo7b7pxy24shy",
+		"indexedAt": 1796622703957
+	},
+	"references": {
+		"time": [],
+		"grade": [],
+		"category": [],
+		"template": [],
+		"alarmView": [],
+		"entryView": [],
+		"upcomingCard": [],
+		"occurrenceView": []
+	}
+}

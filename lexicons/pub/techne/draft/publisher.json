@@ -1,0 +1,143 @@
+{
+	"authority": "did:plc:cbtfheqpi4g6vlrha4tpoh53",
+	"schema": {
+		"lexicon": 1,
+		"id": "pub.techne.draft.publisher",
+		"description": "An account's own declaration of what it publishes and vouches for: its name, the code it runs (if any), the record collections it reads and writes, the labels it may assign, and the credentials it issues. Written by the account in its own repo at rkey `self`. A declaration grants nothing alone: a reader trusts it only while an admin writer the reader trusts holds a live pub.techne.draft.credential in the writer's own repo whose `subject` is this account, whose `record` is this record and whose `cid` is this record's current CID, and whose `revocation` is an address in that repo under pub.techne.draft.credentialRevocation at which no record exists. For the commons the admin writers are the commons root (COMMONS_ROOT_DID) and the operators it names (pub.techne.draft.provenancePolicy#vouchedWriter); the root can also revoke an operator's credential at the same rkey in its own repo. Editing the declaration changes its CID, so it is untrusted until an admin writer re-issues; revoking withdraws trust in everything the account published, past records included. Used by rules, mirrors, collectives and credential issuers alike. PUBLIC. Read by the rules runner, the curator, the commons and the AppView.",
+		"defs": {
+			"main": {
+				"type": "record",
+				"key": "literal:self",
+				"record": {
+					"type": "object",
+					"required": [
+						"name",
+						"writes",
+						"createdAt"
+					],
+					"properties": {
+						"name": {
+							"type": "string",
+							"description": "The account's short name (e.g. `geocode`).",
+							"minLength": 1,
+							"maxLength": 64
+						},
+						"reads": {
+							"type": "array",
+							"description": "The record collections a rule takes as input, generated from its code: the collections whose records trigger it, plus each one an extra input it needs pulls in. Its own records are never its inputs (a rule never reads what its own DID wrote). The curator reads this to know which rules a cluster depends on before it marks the cluster `complete`, for a rule it does not host; a cluster that depends on a rule the curator cannot observe stays `partial`.",
+							"items": {
+								"type": "string",
+								"format": "nsid"
+							},
+							"maxLength": 64
+						},
+						"stage": {
+							"type": "string",
+							"description": "When a rule runs: `source` on source records, before they are merged (geocode, venue, dedupe, and the curator that merges them), `curated` once on each curated record (features). A curated record is fully processed when every trusted rule at stage `curated` has written a pub.techne.draft.receipt for it. Absent: `source`.",
+							"maxLength": 32,
+							"knownValues": [
+								"source",
+								"curated"
+							]
+						},
+						"title": {
+							"type": "string",
+							"description": "What a person reading the pipeline calls it (e.g. `Place match`). Wording only: it grants nothing.",
+							"maxLength": 64
+						},
+						"commit": {
+							"type": "string",
+							"description": "The commit in `codeRepo` the account runs. Present iff `codeRepo` is.",
+							"minLength": 1,
+							"maxLength": 128
+						},
+						"issues": {
+							"type": "array",
+							"description": "The credentials the account issues about a holder's record. Its pub.techne.draft.credential counts only while an admin writer (the root, or an operator the root names) vouches for this declaration and the attested record is in an entry's `collection`, signed and stored by the subject, when the credential's `fields` are a subset of that entry's `fields` (a whole-record credential, by `cid`, only when that entry's `fields` is empty). Absent or empty: it issues none.",
+							"items": {
+								"type": "ref",
+								"ref": "#issue"
+							},
+							"maxLength": 32
+						},
+						"labels": {
+							"type": "array",
+							"description": "The label values (com.atproto.label.defs#label `val`, and pub.techne.draft.verdict `values`) the account may assign, for example `spam` and `obscene`. A reader honours a label or verdict from this DID only when its value is listed here. Absent: it labels nothing.",
+							"items": {
+								"type": "string",
+								"maxLength": 128
+							},
+							"maxLength": 32
+						},
+						"writes": {
+							"type": "array",
+							"description": "The record collections the account publishes. A reader ignores records of other collections from this DID. Writes that include pub.techne.draft.provenance mark a curator: it is not waited on for readiness, and its records are never any rule's input. Writes that include pub.techne.draft.verification mark a verification issuer: a reader counts its verifications. An empty list marks a label-only rule (it publishes labels, not records); a declaration with neither writes, labels nor issues grants nothing.",
+							"items": {
+								"type": "string",
+								"format": "nsid"
+							},
+							"maxLength": 64
+						},
+						"matches": {
+							"type": "array",
+							"description": "For an account that writes pub.techne.draft.sameAs or pub.techne.draft.distinctFrom: the record collections those pairs may join (a place matcher: places). A pair naming a record of any other collection is refused. Absent for an account that writes neither.",
+							"items": {
+								"type": "string",
+								"format": "nsid"
+							},
+							"maxLength": 16
+						},
+						"codeRepo": {
+							"type": "string",
+							"format": "uri",
+							"description": "Where the account's code is published. Absent for an account that runs no code of its own (a mirror, a collective, a credential issuer).",
+							"maxLength": 2048
+						},
+						"createdAt": {
+							"type": "string",
+							"format": "datetime"
+						},
+						"description": {
+							"type": "string",
+							"description": "One or two plain sentences on what the account does. Wording only: it grants nothing.",
+							"maxLength": 1000,
+							"maxGraphemes": 300
+						}
+					}
+				}
+			},
+			"issue": {
+				"type": "object",
+				"required": [
+					"collection",
+					"fields"
+				],
+				"properties": {
+					"fields": {
+						"type": "array",
+						"description": "The fields of that record the account may vouch for (a credential's `fields` must be a subset). Empty: only whole-record credentials (with `cid`, no `fields`) count.",
+						"items": {
+							"type": "string",
+							"maxLength": 64
+						},
+						"maxLength": 16
+					},
+					"collection": {
+						"type": "string",
+						"format": "nsid",
+						"description": "The collection of the holder's record the credentials attest."
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreicrhnplshaagoc6bb2vaqfz77ilkfffz6q2jgjsifksgzyulfonvm",
+		"indexedAt": 1796622703957
+	},
+	"references": {
+		"main": [],
+		"issue": []
+	}
+}

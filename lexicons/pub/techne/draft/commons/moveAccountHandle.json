@@ -1,0 +1,94 @@
+{
+	"authority": "did:plc:cbtfheqpi4g6vlrha4tpoh53",
+	"schema": {
+		"lexicon": 1,
+		"id": "pub.techne.draft.commons.moveAccountHandle",
+		"defs": {
+			"main": {
+				"type": "procedure",
+				"description": "Move a custodial account's handle to the deployment's current handle domain (handles move from *.scenius.social to the settled domain). Served by the AppView, operator-only: the caller's DID is one of OPERATOR_DIDS and the call carries the moderate scope. Keeps the account's label unless `label` is given; updates the handle on the PDS and in the AppView. An account has one valid handle at a time: the previous one is retired, never issued again, and links that carry it redirect to the account's DID route. Everything else already refers to the account by DID and does not change.",
+				"input": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"did"
+						],
+						"properties": {
+							"did": {
+								"type": "string",
+								"format": "did",
+								"description": "The account to move."
+							},
+							"label": {
+								"type": "string",
+								"description": "The new label; default: the current one.",
+								"maxLength": 63
+							}
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"did",
+							"handle"
+						],
+						"properties": {
+							"did": {
+								"type": "string",
+								"format": "did"
+							},
+							"handle": {
+								"type": "string",
+								"format": "handle",
+								"description": "The account's handle now."
+							},
+							"previousHandle": {
+								"type": "string",
+								"format": "handle",
+								"description": "The retired handle, when it changed."
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "AuthenticationRequired",
+						"description": "No signed-in caller."
+					},
+					{
+						"name": "NotAuthorized",
+						"description": "The caller is not an operator, or the call does not carry the moderate scope (HTTP 403)."
+					},
+					{
+						"name": "ProgramRefused",
+						"description": "The caller is a program's token: a program never reaches an operator method (HTTP 403)."
+					},
+					{
+						"name": "InvalidRequest",
+						"description": "`did` is not a DID; the account's keys are not held here (a BYOD account moves its own handle); the account has no handle and no `label` was given; the label is reserved or not a valid handle label; or the account has no claimed handle yet."
+					},
+					{
+						"name": "HandleTaken",
+						"description": "Another account holds the new handle, or it was retired and is never issued again (HTTP 409)."
+					},
+					{
+						"name": "UpstreamFailure",
+						"description": "The PDS refused the handle update (HTTP 502); nothing changed here."
+					}
+				]
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreicyn34rqkwsqhv2gqd5zhgwlfssfjvqfpbfno3rh6tiobitt2a5ym",
+		"indexedAt": 1796622703957
+	},
+	"references": {
+		"main": []
+	}
+}

@@ -1,0 +1,353 @@
+{
+	"authority": "did:plc:uztm7bi2ce42dez3uu3qafro",
+	"schema": {
+		"lexicon": 1,
+		"id": "ai.newnal.illi.content.defs",
+		"defs": {
+			"fileUrl": {
+				"type": "object",
+				"description": "A temporary download address of a content file. Fetch it again after expiresAt.",
+				"required": [
+					"url",
+					"expiresAt",
+					"mediaType"
+				],
+				"properties": {
+					"url": {
+						"type": "string",
+						"format": "uri"
+					},
+					"expiresAt": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"mediaType": {
+						"type": "string",
+						"minLength": 1
+					},
+					"durationMs": {
+						"type": "integer",
+						"description": "The video length; absent for the thumbnail.",
+						"minimum": 1,
+						"maximum": 1800000
+					}
+				}
+			},
+			"slotView": {
+				"type": "object",
+				"description": "One personalized content slot of a home: a send time on a home-local date and the content chosen for it. Slots without a content for the day are not listed.",
+				"required": [
+					"slotId",
+					"localDate",
+					"position",
+					"state",
+					"scheduledAt",
+					"lockAt",
+					"locked",
+					"revision"
+				],
+				"properties": {
+					"state": {
+						"type": "string",
+						"description": "preparing: the content is being chosen. scheduled: chosen and open to exclusion until lockAt. excluded: a root or main admin excluded it; it is not sent. locked: past lockAt, it will be sent. sent: offered to the home's devices. delivered: sent and received by at least one device. notSent: it could not be sent.",
+						"knownValues": [
+							"preparing",
+							"scheduled",
+							"excluded",
+							"locked",
+							"sent",
+							"delivered",
+							"notSent"
+						]
+					},
+					"lockAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "One hour before scheduledAt. From then on the slot cannot be excluded and does not change."
+					},
+					"locked": {
+						"type": "boolean",
+						"description": "Whether lockAt has passed by the server clock."
+					},
+					"slotId": {
+						"type": "string",
+						"maxLength": 64
+					},
+					"content": {
+						"type": "ref",
+						"ref": "#slotContent"
+					},
+					"position": {
+						"type": "integer",
+						"description": "Which send of the day, from 1.",
+						"minimum": 1,
+						"maximum": 2147483647
+					},
+					"revision": {
+						"type": "integer",
+						"description": "Increases with every change of the slot; send it as expectedRevision to excludeSlot.",
+						"minimum": 1,
+						"maximum": 2147483647
+					},
+					"localDate": {
+						"type": "string",
+						"description": "The send date in the home's time zone, YYYY-MM-DD.",
+						"maxLength": 10
+					},
+					"scheduledAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "The send time."
+					}
+				}
+			},
+			"seriesView": {
+				"type": "object",
+				"required": [
+					"title"
+				],
+				"properties": {
+					"title": {
+						"type": "string",
+						"minLength": 1,
+						"maxLength": 300,
+						"maxGraphemes": 30
+					},
+					"episodeNumber": {
+						"type": "integer",
+						"minimum": 1,
+						"maximum": 2147483647
+					}
+				}
+			},
+			"slotContent": {
+				"type": "object",
+				"description": "The chosen content as the content service described it when it was chosen. Absent while the slot is preparing.",
+				"required": [
+					"contentId",
+					"title",
+					"format"
+				],
+				"properties": {
+					"title": {
+						"type": "string",
+						"minLength": 1,
+						"maxLength": 300,
+						"maxGraphemes": 30
+					},
+					"format": {
+						"type": "string",
+						"knownValues": [
+							"video"
+						]
+					},
+					"series": {
+						"type": "ref",
+						"ref": "#seriesView"
+					},
+					"contentId": {
+						"type": "string",
+						"maxLength": 64
+					},
+					"durationMs": {
+						"type": "integer",
+						"minimum": 1,
+						"maximum": 1800000
+					},
+					"deviceMessage": {
+						"type": "string",
+						"description": "The message the device shows with the content, with the parents' honorifics filled in.",
+						"minLength": 1,
+						"maxLength": 1000,
+						"maxGraphemes": 100
+					},
+					"recommendReason": {
+						"type": "string",
+						"description": "Why the content was recommended, for the guardian.",
+						"minLength": 1,
+						"maxLength": 1000,
+						"maxGraphemes": 100
+					}
+				}
+			},
+			"deliveryView": {
+				"type": "object",
+				"required": [
+					"deliveryId",
+					"contentId",
+					"title",
+					"state",
+					"offeredAt",
+					"expiresAt"
+				],
+				"properties": {
+					"state": {
+						"type": "string",
+						"knownValues": [
+							"offered",
+							"failed",
+							"received",
+							"expired"
+						]
+					},
+					"title": {
+						"type": "string",
+						"minLength": 1,
+						"maxLength": 300,
+						"maxGraphemes": 30
+					},
+					"contentId": {
+						"type": "string",
+						"minLength": 1,
+						"maxLength": 64
+					},
+					"expiresAt": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"offeredAt": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"deliveryId": {
+						"type": "string",
+						"minLength": 1,
+						"maxLength": 64
+					},
+					"receivedAt": {
+						"type": "string",
+						"format": "datetime"
+					}
+				}
+			},
+			"manifestMedia": {
+				"type": "object",
+				"required": [
+					"url",
+					"urlExpiresAt",
+					"mediaType",
+					"byteSize"
+				],
+				"properties": {
+					"url": {
+						"type": "string",
+						"format": "uri"
+					},
+					"byteSize": {
+						"type": "integer",
+						"minimum": 1,
+						"maximum": 1073741824
+					},
+					"mediaType": {
+						"type": "string",
+						"minLength": 1
+					},
+					"urlExpiresAt": {
+						"type": "string",
+						"format": "datetime"
+					}
+				}
+			},
+			"homeContentView": {
+				"type": "object",
+				"required": [
+					"contentId",
+					"title",
+					"durationMs",
+					"receivedDate",
+					"saved",
+					"lastPositionMs"
+				],
+				"properties": {
+					"saved": {
+						"type": "boolean"
+					},
+					"title": {
+						"type": "string",
+						"minLength": 1,
+						"maxLength": 300,
+						"maxGraphemes": 30
+					},
+					"series": {
+						"type": "ref",
+						"ref": "#seriesView"
+					},
+					"savedAt": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"contentId": {
+						"type": "string",
+						"minLength": 1,
+						"maxLength": 64
+					},
+					"durationMs": {
+						"type": "integer",
+						"minimum": 1,
+						"maximum": 1800000
+					},
+					"receivedDate": {
+						"type": "string",
+						"description": "A home-local date, YYYY-MM-DD.",
+						"minLength": 10,
+						"maxLength": 10
+					},
+					"availableUntil": {
+						"type": "string",
+						"description": "A home-local date, YYYY-MM-DD.",
+						"minLength": 10,
+						"maxLength": 10
+					},
+					"lastPositionMs": {
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 1800000
+					}
+				}
+			},
+			"manifestThumbnail": {
+				"type": "object",
+				"required": [
+					"url",
+					"urlExpiresAt",
+					"mediaType",
+					"byteSize"
+				],
+				"properties": {
+					"url": {
+						"type": "string",
+						"format": "uri"
+					},
+					"byteSize": {
+						"type": "integer",
+						"minimum": 1,
+						"maximum": 26214400
+					},
+					"mediaType": {
+						"type": "string",
+						"minLength": 1
+					},
+					"urlExpiresAt": {
+						"type": "string",
+						"format": "datetime"
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreice6jir5ofduwbzlqqokexdnlw7n4bkfieboq2jiaj3mzt3ouwzzm",
+		"indexedAt": 1796622703957
+	},
+	"references": {
+		"fileUrl": [],
+		"slotView": [],
+		"seriesView": [],
+		"slotContent": [],
+		"deliveryView": [],
+		"manifestMedia": [],
+		"homeContentView": [],
+		"manifestThumbnail": []
+	}
+}
