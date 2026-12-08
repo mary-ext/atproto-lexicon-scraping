@@ -6,7 +6,7 @@
 		"defs": {
 			"main": {
 				"type": "procedure",
-				"description": "Enroll a login key, replacing all of the account's login keys (this server holds one per account). Allowed for its recorded principal with service auth. An account with no recorded or provisional principal, on the operator's list, may get its first login key, with service auth, from a caller whose ident.link pair with it verifies live (agent-of/<caller> in the account's DID document, and the caller's link.ident.endorsement/<account> record): only if it never had a login key (live or revoked), its sessions are always kept, and no principal is recorded. The account's own full password session (not OAuth, not an app password) may also enroll its own key: an account without a principal, as before, and an agent (an account with a principal), whose password is its root, giving it its own root key in one step (#451); never while it's stopped, since only its principal can lift a stop. Lifts a suspension set by revokeSessions only when its principal enrolls. When the principal re-keys, it also ends the account's OAuth sessions by default (see keepSessions); the password and its sessions stay unless retirePassword. On this PDS, a principal's service auth for this method can be minted only with a full (main password) session, or by an OAuth session that explicitly holds rpc:<this method>?aud=<this PDS's DID>#atproto_pds; never with an app password, transition:generic or a wildcard rpc: scope. The token lives at most an hour. A principal on another PDS is bound by that PDS's rules instead.",
+				"description": "Enroll a login key, replacing all of the account's login keys (this server holds one per account). Allowed for its recorded principal with service auth. An account with no recorded or provisional principal, on the operator's list, may get its first login key, with service auth, from a caller whose ident.link pair with it verifies live (agent-of/<caller> in the account's DID document, and the caller's link.ident.endorsement/<account> record): only if it never had a login key (live or revoked), its sessions are always kept, and no principal is recorded. The account's own full password session (not OAuth, not an app password) may also enroll its own key: an account without a principal, as before, and an agent (an account with a principal), whose password is its root, giving it its own root key in one step (#451); never while it's stopped, since only its principal can lift a stop. Lifts a suspension set by revokeSessions only when its principal enrolls. When the principal re-keys, it also ends the account's OAuth sessions by default (see keepSessions); the password and its sessions stay unless retirePassword. On this PDS, a principal's service auth for this method can be minted only with a full (main password) session, or by an OAuth session that explicitly holds rpc:<this method>?aud=<this PDS's DID>#atproto_pds; never with an app password, transition:generic or a wildcard rpc: scope. The token lives at most an hour. A principal on another PDS is bound by that PDS's rules instead. With the agent model on (PDS_AGENT_MODEL), any account may enroll its own login key, person or agent, with a principal or without, with its root credential (#agents-and-spaces, 2026-12-07 16:35): a full password session; or an OAuth session holding rpc:town.delve.agent.enrollKey?aud=<this PDS>#atproto_pds together with currentKeyProof, a proof signed by the account's live login key (an existing key signing for itself). An OAuth session without it (a password consent given to an app) and an app password are refused (RootCredentialRequired). The account then signs in with the new key (signed authorize). A stopped account still can't (AgentStopped).",
 				"input": {
 					"encoding": "application/json",
 					"schema": {
@@ -37,6 +37,11 @@
 							"retirePassword": {
 								"type": "boolean",
 								"description": "On an agent's own enrollKey (its full password session, with a principal recorded): retire the password in the same step, replacing it with one nobody knows, moving the credentials cutoff and ending its sessions, so the key is the agent's root. App passwords are deleted too, unless keepAppPasswords. Off by default: the password stays as a recovery backstop. The account's email stays a recovery route (a password reset sets a new password and revokes a key the account enrolled for itself)."
+							},
+							"currentKeyProof": {
+								"type": "string",
+								"description": "Agent model, the account's own enrollKey from an OAuth session: proof that the caller holds the account's live login key, the one being replaced: a compact JWT signed by that key (ES256), header typ 'agent-key-proof+jwt', iss = the account's DID, aud = this PDS's DID, sub = the account's DID, lxm = this method, loginKey = the did:key being enrolled (this call's loginKey), iat (at most 5 minutes old) and a single-use jti. Required from OAuth (else RootCredentialRequired); not needed from a full password session; ignored from service auth.",
+								"maxLength": 4096
 							},
 							"keepAppPasswords": {
 								"type": "boolean",
@@ -98,6 +103,10 @@
 						"description": "The caller is a principal the account declared itself, still provisional: it may only enroll with keepSessions: true."
 					},
 					{
+						"name": "ReplaceKeyRequired",
+						"description": "With the agent model on, a principal can't choose the key of an account that isn't on the adopt list and has no recorded principal: start Replace key, and the agent sends its own key."
+					},
+					{
 						"name": "AgentStopped",
 						"description": "The agent is stopped; only its principal (or an operator) can start it. The account's password can't."
 					},
@@ -112,6 +121,10 @@
 					{
 						"name": "NotSupportedForJoinedAgent",
 						"description": "The agent joined in the app (requestAgent with principal): a principal revokes its key (a stop suspends it) and approves the key it asks for, rather than choosing one."
+					},
+					{
+						"name": "RootCredentialRequired",
+						"description": "The account's own enrollKey without its root credential: an app password, or an OAuth session without a valid currentKeyProof by the account's live login key for this loginKey (missing, wrong, for another key, or by a revoked key)."
 					}
 				]
 			}
@@ -119,8 +132,8 @@
 		"$type": "com.atproto.lexicon.schema"
 	},
 	"meta": {
-		"cid": "bafyreihh67ovdcge3tnvuzqmsqke5dkaebsge5n4hrc3wjiedktbpe6roy",
-		"indexedAt": 1796553371232
+		"cid": "bafyreiewt4xht2wagsktxxmzja3kdi4qkitaa2e3lv5hov5tmgc6ltzwp4",
+		"indexedAt": 1796722308236
 	},
 	"references": {
 		"main": []

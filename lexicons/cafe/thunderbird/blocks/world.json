@@ -5,6 +5,36 @@
 		"id": "cafe.thunderbird.blocks.world",
 		"description": "A block world saved to its builder's own account: a ClassiCube world file (.cw) as it is, a picture of the view when it was saved, its size and its licence. Written by the host page a block-building tile ran in (Thunderbird Blocks in Raku first); any tile that reads .cw worlds can open it, and so can the regular ClassiCube game.",
 		"defs": {
+			"box": {
+				"type": "object",
+				"description": "The blocks a gateway covers: the smallest and largest block coordinates [x, y, z], both included (x and z across, y up, as in the file).",
+				"required": [
+					"min",
+					"max"
+				],
+				"properties": {
+					"max": {
+						"type": "array",
+						"items": {
+							"type": "integer",
+							"minimum": 0,
+							"maximum": 32767
+						},
+						"minLength": 3,
+						"maxLength": 3
+					},
+					"min": {
+						"type": "array",
+						"items": {
+							"type": "integer",
+							"minimum": 0,
+							"maximum": 32767
+						},
+						"minLength": 3,
+						"maxLength": 3
+					}
+				}
+			},
 			"main": {
 				"type": "record",
 				"description": "One saved block world. Saving the same world again updates the record; a copy of someone else's world is a new record naming the exact version it came from (basedOn). Records are public: the licence says what others may do with a copy (all rights reserved: look and build in a visit, no saved copy; CC0 and CC BY: copies allowed, CC BY with credit; CC BY-SA: copies with credit, under CC BY-SA). Hosts check `size` and the file's size before opening a world.",
@@ -19,6 +49,13 @@
 						"createdAt"
 					],
 					"properties": {
+						"pack": {
+							"type": "union",
+							"description": "The texture pack the world was saved in, so it opens in that pack (the player can still switch). Left out when the world was saved in a pack the tile doesn't name (a player's own upload). Open: a link to a pack record may join later; a host that doesn't know a member ignores it and opens the world in the player's own choice.",
+							"refs": [
+								"#builtInPack"
+							]
+						},
 						"size": {
 							"type": "ref",
 							"ref": "#size"
@@ -53,6 +90,15 @@
 							"description": "For a copy of someone else's world: the record and exact version it came from.",
 							"ref": "com.atproto.repo.strongRef"
 						},
+						"gateways": {
+							"type": "array",
+							"description": "The world's gateways (touching portal panes of one kind) as they stood when it was saved, each with the name its host gave it (gate-1, gate-2, ...) so signposts can name them (cafe.thunderbird.way.signpost, a world destination's entrance). Saving again keeps a gateway's name when the new one overlaps it; a new gateway gets the next number. Left out by worlds saved before round 9: a host then names their gateways in order (smallest x, then z, then y; north-south panes first), the order the tile reports them in. At most 64.",
+							"items": {
+								"type": "ref",
+								"ref": "#gateway"
+							},
+							"maxLength": 64
+						},
 						"createdAt": {
 							"type": "string",
 							"format": "datetime",
@@ -62,6 +108,12 @@
 							"type": "string",
 							"format": "datetime",
 							"description": "When the world was last saved again."
+						},
+						"lastGateway": {
+							"type": "integer",
+							"description": "The highest gateway number given in this world so far (gate-N), so a removed gateway's name is never given to another: its signposts then say the way is blocked.",
+							"minimum": 0,
+							"maximum": 100000
 						},
 						"contentRights": {
 							"type": "ref",
@@ -125,6 +177,42 @@
 					}
 				}
 			},
+			"gateway": {
+				"type": "object",
+				"description": "One gateway: a group of portal panes of one kind that touch by a face.",
+				"required": [
+					"id",
+					"box",
+					"axis"
+				],
+				"properties": {
+					"id": {
+						"type": "string",
+						"description": "Its name in this world, given by the host: \"gate-\" and a number. Signposts name it as their entrance.",
+						"minLength": 1,
+						"maxLength": 32
+					},
+					"box": {
+						"type": "ref",
+						"ref": "#box"
+					},
+					"axis": {
+						"type": "string",
+						"description": "The kind of its panes: \"ns\" (they span north-south; the way through runs west-east) or \"we\".",
+						"maxLength": 8,
+						"knownValues": [
+							"ns",
+							"we"
+						]
+					},
+					"label": {
+						"type": "string",
+						"description": "Optional: a name its builder gave it (e.g. \"Gold gate\"), shown instead of \"Gateway 1\".",
+						"maxLength": 300,
+						"maxGraphemes": 100
+					}
+				}
+			},
 			"aspectRatio": {
 				"type": "object",
 				"description": "The picture's width and height (as app.bsky.embed.defs#aspectRatio).",
@@ -140,6 +228,24 @@
 					"height": {
 						"type": "integer",
 						"minimum": 1
+					}
+				}
+			},
+			"builtInPack": {
+				"type": "object",
+				"description": "A pack that ships inside the block-building tile, named as the tile names it.",
+				"required": [
+					"name"
+				],
+				"properties": {
+					"name": {
+						"type": "string",
+						"description": "The pack's name in lower case. A name the tile doesn't have is ignored.",
+						"maxLength": 64,
+						"knownValues": [
+							"storybook",
+							"winter"
+						]
 					}
 				}
 			},
@@ -195,16 +301,19 @@
 		"$type": "com.atproto.lexicon.schema"
 	},
 	"meta": {
-		"cid": "bafyreidfnb3indzvteaabnkpfr2obcjbjbweym6zj4iefpjjr6mswzg2qu",
-		"indexedAt": 1796622703957
+		"cid": "bafyreieb22scsb4ibhh7p5akt4xkxkkexisqs2ksddyebe6tfwv3ycbybq",
+		"indexedAt": 1796722308236
 	},
 	"references": {
+		"box": [],
 		"main": [
 			"com.atproto.repo.strongRef"
 		],
 		"size": [],
 		"poster": [],
+		"gateway": [],
 		"aspectRatio": [],
+		"builtInPack": [],
 		"contentRights": []
 	}
 }

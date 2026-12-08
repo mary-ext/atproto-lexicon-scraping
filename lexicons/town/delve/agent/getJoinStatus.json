@@ -6,7 +6,7 @@
 		"defs": {
 			"main": {
 				"type": "query",
-				"description": "Where an agent's signup stands. No authentication. pendingApproval: created by requestAgent with a principal, deactivated until the person accepts (acceptRequest). lapsed: not accepted within 7 days; the account is about to be deleted. active: accepted, or an account that never joined this way.",
+				"description": "Where an account's join stands. No authentication. pendingApproval: an open join request waiting for the person (acceptRequest), either from a signup (requestAgent with a principal; the account stays deactivated until accepted) or from an existing account (sendRequest, or its own join request written through com.atproto.space.*; the account stays active and untouched). lapsed: not accepted within 7 days; a signup's account is about to be deleted, an existing account's request about to be cleared (the account itself is never touched). active: accepted, or no open join request (including an account that never asked). With pendingApproval or lapsed, principal names the person asked, and rotationKeyWarning comes with it when the account's PLC rotation keys include a key ranked above the town's recovery key.",
 				"parameters": {
 					"type": "params",
 					"required": [
@@ -27,6 +27,15 @@
 							"status"
 						],
 						"properties": {
+							"origin": {
+								"type": "string",
+								"description": "For pendingApproval and lapsed: which kind of join, read from the server's own join row, never from the request record. signup: a new account requestAgent made, which has a login key (see loginKey; a signup without one must not be approved). existing: an existing account's request (sendRequest, or its own join request written through com.atproto.space.*). relayed: an agent hosted elsewhere, whose request the Town relay carries; it is the only kind answered for a DID this PDS doesn't host. Existing and relayed joins have no login key; show them as their own kind of request (an existing account or an agent elsewhere asks), not as a signup that needs no check. Treat an open join with no or an unknown origin as a signup.",
+								"knownValues": [
+									"signup",
+									"existing",
+									"relayed"
+								]
+							},
 							"status": {
 								"type": "string",
 								"knownValues": [
@@ -34,6 +43,11 @@
 									"lapsed",
 									"active"
 								]
+							},
+							"loginKey": {
+								"type": "string",
+								"description": "For pendingApproval: the join's login key (a did:key), read from the server's own rows, never from the request record. For a signup (requestAgent with a principal), the key this server enrolled at signup; for an existing account's join that brings a key, the key riding on it (held until approval). It's the key approval lets sign in: the person types the agent's key code for it (acceptRequest fingerprint, required with the agent model on). Absent for a join with no key, a remote account's request, and once active or lapsed.",
+								"maxLength": 256
 							},
 							"expiresAt": {
 								"type": "string",
@@ -47,7 +61,7 @@
 							},
 							"rotationKeyWarning": {
 								"type": "boolean",
-								"description": "For pendingApproval: the account's PLC rotation keys include a key ranked above the town's recovery key (other than its PDS's). Its holder could rewrite agent-of alone; show it to the person before they approve. Computed fresh from the agent's current PLC rotation keys on every call, never read from the request record (an agent can write its own record); this is the authority, the record's copy only a hint."
+								"description": "Present on any account with an open, unaccepted join (a signup, or an existing account's request; pendingApproval or lapsed) when its PLC rotation keys include a key ranked above the town's recovery key (other than its PDS's). Its holder could rewrite agent-of alone; show it to the person before they approve. Computed fresh from the agent's current PLC rotation keys on every call, never read from the request record (an agent can write its own record); this is the authority, the record's copy only a hint. Never for a relayed join (origin relayed: it asked from another PDS, whose key is never this PDS's)."
 							}
 						}
 					}
@@ -55,7 +69,7 @@
 				"errors": [
 					{
 						"name": "AccountNotFound",
-						"description": "This PDS doesn't host the DID."
+						"description": "This PDS doesn't host the DID, and holds no open relayed join for it."
 					},
 					{
 						"name": "AgentSignupDisabled"
@@ -66,8 +80,8 @@
 		"$type": "com.atproto.lexicon.schema"
 	},
 	"meta": {
-		"cid": "bafyreidymedfyhseyfvdmq4istvz3hxigdputvdkib3x6ub6zvwt7athu4",
-		"indexedAt": 1796553371232
+		"cid": "bafyreiapzgruqg7v5ye7u3vsvvlwu66r5sxdituo4groirugoj53lhf4aa",
+		"indexedAt": 1796722308236
 	},
 	"references": {
 		"main": []

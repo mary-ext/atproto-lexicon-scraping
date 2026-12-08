@@ -1,0 +1,185 @@
+{
+	"authority": "did:plc:nxlxk7yrghbz4bqail664q3x",
+	"schema": {
+		"lexicon": 1,
+		"id": "social.graze.actor.getLabeler",
+		"defs": {
+			"main": {
+				"type": "query",
+				"description": "A labeler's profile, the labels it publishes, and how far Graze has synced them, for a feed condition on its labels. Public and read-only: looking a labeler up never starts syncing it.",
+				"parameters": {
+					"type": "params",
+					"required": [
+						"labeler"
+					],
+					"properties": {
+						"labeler": {
+							"type": "string",
+							"format": "at-identifier",
+							"description": "The labeler's DID or handle."
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"labeler",
+							"status"
+						],
+						"properties": {
+							"status": {
+								"type": "ref",
+								"ref": "#status"
+							},
+							"labeler": {
+								"type": "ref",
+								"ref": "#labeler"
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "LabelerNotFound",
+						"description": "No account has this handle, or the account is not a labeler."
+					},
+					{
+						"name": "LabelerUnavailable",
+						"description": "Bluesky could not be asked about the labeler. Try again later."
+					}
+				]
+			},
+			"status": {
+				"type": "object",
+				"description": "How far Graze's copy of the labeler's labels has got. A feed can use the labeler once it is ready.",
+				"required": [
+					"state",
+					"percent",
+					"source"
+				],
+				"properties": {
+					"error": {
+						"type": "string",
+						"description": "The latest failure. On a ready labeler: failing now, still serving the labels it has."
+					},
+					"state": {
+						"type": "string",
+						"description": "unknown: Graze is not syncing it, or could not say. unreachable: its label server is offline.",
+						"knownValues": [
+							"unknown",
+							"backfilling",
+							"ready",
+							"unreachable",
+							"error"
+						]
+					},
+					"source": {
+						"type": "string",
+						"description": "stream: the labeler's own server. appview: its server is offline, so its labels are recovered from Bluesky's AppView.",
+						"knownValues": [
+							"stream",
+							"appview"
+						]
+					},
+					"headSeq": {
+						"type": "integer",
+						"description": "The newest sequence number the labeler has announced. Absent until it has said."
+					},
+					"percent": {
+						"type": "integer",
+						"description": "Sync progress, rounded down; for an AppView recovery, the share of authors scanned.",
+						"minimum": 0,
+						"maximum": 100
+					},
+					"lastOkAt": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"postLabels": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"autoTracked": {
+						"type": "boolean",
+						"description": "Synced because enough people like it, not because a feed asked."
+					},
+					"lastEventAt": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"accountLabels": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"consecutiveFailures": {
+						"type": "integer",
+						"minimum": 0
+					}
+				}
+			},
+			"labeler": {
+				"type": "object",
+				"required": [
+					"did",
+					"likeCount",
+					"labelValues",
+					"labelValueDefinitions"
+				],
+				"properties": {
+					"did": {
+						"type": "string",
+						"format": "did"
+					},
+					"avatar": {
+						"type": "string",
+						"format": "uri"
+					},
+					"handle": {
+						"type": "string"
+					},
+					"likeCount": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"description": {
+						"type": "string"
+					},
+					"displayName": {
+						"type": "string"
+					},
+					"labelValues": {
+						"type": "array",
+						"description": "The values the labeler says it applies.",
+						"items": {
+							"type": "string"
+						}
+					},
+					"labelValueDefinitions": {
+						"type": "array",
+						"description": "Its own labels' names and descriptions. Bluesky's global labels are not here.",
+						"items": {
+							"type": "ref",
+							"ref": "com.atproto.label.defs#labelValueDefinition"
+						}
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreici4u5ojqvxip6ofdahpwgfv6jz4246pbtqhk2s4mw6fgef55thuy",
+		"indexedAt": 1796722308236
+	},
+	"references": {
+		"main": [
+			"com.atproto.label.defs"
+		],
+		"status": [],
+		"labeler": [
+			"com.atproto.label.defs"
+		]
+	}
+}

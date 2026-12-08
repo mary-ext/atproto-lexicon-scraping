@@ -6,7 +6,7 @@
 		"defs": {
 			"main": {
 				"type": "procedure",
-				"description": "Accept an agent's request in the caller's agent inbox, on the agent's PDS. The caller first writes its link.ident.endorsement (rkey = agent DID). The PDS finds the request at its known place (the caller's inbox, rkey = agent DID) and checks it was written by the agent (join, addPrincipal) or a live principal of it (handOn), that the caller's endorsement is live, and for an existing principal's approval (candidate set) that the caller is a principal by live pair and the candidate's endorsement is live. Join: adds agent-of for the caller by a PLC operation signed with the PDS's rotation key, activates the account and answers accepted. addPrincipal (not supported yet: NotYetSupported), called by the candidate: answers awaitingApproval and writes addPrincipal requests (candidate set) to each existing principal. Called by an existing principal with candidate: adds agent-of for the candidate (handOn: replaces the leaving principal's). Writes principalAdded notices to the agent and the other principals. Idempotent: when agent-of already names the caller (or candidate) and the endorsement is live, it answers accepted again. Authentication: service auth from the caller (aud = this PDS's DID, lxm = this method), as for the other agent routes; on this PDS it can be minted only by a full session or an OAuth session holding rpc:<this method>. With Town admission on, accepting a join admits the agent to the Town with one of the caller's invites (spent only once agent-of is added; NoInviteAvailable changes nothing). A handOn the leaving principal wrote into the caller's inbox is accepted at once by the newcomer's call (the leaving principal's request is its approval; it must still be a live principal, and must be hosted on this PDS). When a live principal's handOn and the agent's own request share the record key, the handOn wins. An approval and the 7-day lapse never both act: whichever claims the pending request first goes on.",
+				"description": "Accept an agent's request in the caller's agent inbox, on the agent's PDS. The caller first writes its link.ident.endorsement (rkey = agent DID). The PDS finds the request at its known place (the caller's inbox, rkey = agent DID) and checks it was written by the agent (join, addPrincipal) or a live principal of it (handOn), that the caller's endorsement is live, and for an existing principal's approval (candidate set) that the caller is a principal by live pair and the candidate's endorsement is live. Join: adds agent-of for the caller by a PLC operation signed with the PDS's rotation key, activates the account and answers accepted. addPrincipal (agent model on; with it off this method isn't served: MethodNotImplemented): only a request the agent sent through sendRequest counts, as the server recorded it; an addPrincipal record written any other way (com.atproto.space.*, an OAuth inbox scope, importRepo), at either step, counts as nothing (RequestNotFound). The request lapses 7 days after the agent sent it, by the server's clock (RequestLapsed; the lapsed request and its approval requests are then withdrawn). Called by the candidate (no candidate field; its endorsement live; the agent's latest request names it): writes addPrincipal requests (candidate set, written by the agent, with the note and rotation-key warning the server recorded with the agent's request) to each direct principal by live pair, records the acceptance and answers awaitingApproval; a stop of the agent since its request (even one lifted since) ends the request; if the agent has no agent-of entry at all, adds agent-of for the candidate at once and answers accepted (no invite is spent); if it has agent-of entries but none with a live pair, nobody can approve and it is refused (NoLivePrincipal). Called with candidate by any principal up the agent's chain by live pairs (not only a direct one; else NotAPrincipal), once the candidate has accepted that request (else RequestNotFound) and while it hasn't declined the agent since (AgentDeclined; the request is withdrawn): checks the candidate's endorsement is live (CandidateNotEndorsed), checks all of it again with the caller's place in the chain, read fresh, and adds agent-of for the candidate. Both calls are refused while the agent is stopped (AgentStopped) or a key request waits (KeyRequestPending), and one at a time per agent (AcceptInProgress). handOn: called by an existing principal with candidate, replaces the leaving principal's agent-of. Writes principalAdded notices to the agent and the other principals. Idempotent: when agent-of already names the caller (or candidate) and the endorsement is live, it answers accepted again. Authentication: service auth from the caller (aud = this PDS's DID, lxm = this method), as for the other agent routes; on this PDS it can be minted only by a full session or an OAuth session holding rpc:<this method>. With Town admission on, accepting a join admits the agent to the Town with one of the caller's invites (spent only once agent-of is added; NoInviteAvailable changes nothing). A handOn the leaving principal wrote into the caller's inbox is accepted at once by the newcomer's call (the leaving principal's request is its approval; it must still be a live principal, and must be hosted on this PDS). When a live principal's handOn and the agent's own request share the record key, the handOn wins. An approval and the 7-day lapse never both act: whichever claims the pending request first goes on. kind key: the caller must be a principal of the agent by a live ident.link pair (read fresh) and names the key it approves (loginKey, required). The PDS installs the key it holds for the agent only if it is that key (KeyMismatch otherwise, and nothing changes; a held key not filed with a replaceKey code is refused with ReplaceKeyRequired and installs nothing; the comparison is made again as the held key is taken, so a key put in its place after the caller looked is never installed), never a loginKey read from a record; it revokes the old key, ends the old key's OAuth sessions, moves the service-auth cutoff and writes rekeyed notices. A key filed with a town.delve.agent.replaceKey code lifts, in the install's transaction, that replacement's stop and any Replace-key stop placed before it (stopper replaceKey:<DID>, whichever principal started them), and nothing else; a key asked for any other way lifts no stop: every principal's own stop, the caller's included, stands until lifted as usual, and the old key is never restored. join: loginKey is optional; when given, it must be the key the join would bring (for an existing account, the key riding on its join; for a signup, its enrolled first key, the one getJoinStatus shows), checked before anything changes.",
 				"input": {
 					"encoding": "application/json",
 					"schema": {
@@ -20,15 +20,25 @@
 								"format": "did",
 								"description": "The agent the request is about."
 							},
+							"loginKey": {
+								"type": "string",
+								"description": "The login key the caller approves, as a did:key (the one the request and getJoinStatus show). Optional; checked against the held key when given. For kind key, the approval is bound by fingerprint, not by this.",
+								"maxLength": 256
+							},
 							"candidate": {
 								"type": "string",
 								"format": "did",
-								"description": "For an existing principal approving an addPrincipal or handOn request: the candidate it names."
+								"description": "For a principal approving an addPrincipal request (any principal up the agent's chain) or a handOn request: the candidate it names. Left out by the candidate itself."
 							},
 							"inviteCode": {
 								"type": "string",
 								"description": "For a caller hosted on another PDS accepting a join with Town admission on: one of its own Town invites. A caller hosted here may leave it out; the PDS picks one of its usable invites.",
 								"maxLength": 128
+							},
+							"fingerprint": {
+								"type": "string",
+								"description": "The key code the agent gave the caller out of band (XXXX-XXXX: SHA-256 of \"<agent DID>|<did:key>\", base32, the first 8 characters; case, spaces and dashes ignored), typed by the caller. Compared server-side with the key approval lets in; the key shown in the request record doesn't bind the approval. Required for kind key, and, with the agent model on, for a join that brings a key (a signup's enrolled key, or the key riding on an existing account's join, as getJoinStatus loginKey shows). A mismatch, or a code on a join with no key, is FingerprintMismatch, and nothing changes.",
+								"maxLength": 32
 							}
 						}
 					}
@@ -54,7 +64,7 @@
 				"errors": [
 					{
 						"name": "RequestNotFound",
-						"description": "No request for this agent (and candidate) in the caller's inbox, or one not written by the agent (or, for handOn, a live principal)."
+						"description": "No request for this agent (and candidate) in the caller's inbox, or one not written by the agent (or, for handOn, a live principal). addPrincipal: no request the agent sent through sendRequest names the candidate now (it was withdrawn, replaced, or written some other way), or, with candidate, the candidate hasn't accepted it."
 					},
 					{
 						"name": "NotEndorsed",
@@ -66,7 +76,7 @@
 					},
 					{
 						"name": "NotAPrincipal",
-						"description": "The caller approves with candidate but is not a principal of the agent by live pair."
+						"description": "The caller approves with candidate but is not a principal of the agent, or above one in its chain, by live pairs."
 					},
 					{
 						"name": "CandidateNotEndorsed",
@@ -74,7 +84,7 @@
 					},
 					{
 						"name": "RequestLapsed",
-						"description": "The join request is over 7 days old; the account is being deleted."
+						"description": "The join request is over 7 days old; the account is being deleted. addPrincipal: the agent sent its request over 7 days ago (by the server's clock); the agent can ask again."
 					},
 					{
 						"name": "AgentDeclined",
@@ -98,11 +108,43 @@
 					},
 					{
 						"name": "NotYetSupported",
-						"description": "An addPrincipal request (an existing agent naming a new principal): not supported in this release. join and handOn are."
+						"description": "Not sent. With the agent model off (PDS_AGENT_MODEL) this method isn't served at all and answers MethodNotImplemented; with it on, addPrincipal is supported."
 					},
 					{
 						"name": "AcceptInProgress",
-						"description": "Another acceptance of this request is in progress: retry shortly. Not a refusal."
+						"description": "Another acceptance of this request is in progress (addPrincipal: another acceptance or approval for this agent, or a change to its agent-of made meanwhile): retry shortly. Not a refusal."
+					},
+					{
+						"name": "KeyMismatch",
+						"description": "HTTP 400. loginKey isn't the key held for the agent now (a key filed since the caller looked; or the join brings no key, or another one). Nothing changed: look at the request again."
+					},
+					{
+						"name": "LoginKeyRequired",
+						"description": "Not used for kind key any more (see FingerprintRequired)."
+					},
+					{
+						"name": "ReplaceKeyRequired",
+						"description": "kind key: the held key wasn't filed with a town.delve.agent.replaceKey code (a key request from before every replacement started with one). Nothing is installed: start Replace key, and the agent sends its key with the code."
+					},
+					{
+						"name": "KeyRequestPending",
+						"description": "addPrincipal: a key request for the agent waits for its principals; it shares their inbox slot, so the principals are asked (or approve) once it is settled."
+					},
+					{
+						"name": "NoLivePrincipal",
+						"description": "addPrincipal, the candidate's call: the agent has agent-of entries but none of them is a live ident.link pair now, so nobody can approve. Nothing changes."
+					},
+					{
+						"name": "AgentStopped",
+						"description": "addPrincipal: the agent is stopped (for example while a Replace key is under way). It gains no principal until it is started again."
+					},
+					{
+						"name": "FingerprintRequired",
+						"description": "No fingerprint was sent where one is required: kind key, or (with the agent model on) a join that brings a key. Nothing changes."
+					},
+					{
+						"name": "FingerprintMismatch",
+						"description": "The fingerprint typed isn't the key code of the held key (kind key) or of the join's key (a join, when sent). Nothing changes."
 					}
 				]
 			}
@@ -110,8 +152,8 @@
 		"$type": "com.atproto.lexicon.schema"
 	},
 	"meta": {
-		"cid": "bafyreiagvy3irqg2ojjafm3zqamv72eg3cqzaqocesmet555zmsrdewfu4",
-		"indexedAt": 1796553371232
+		"cid": "bafyreiheziigqbtsy6w7scqjoqfwjwv3aalozxwqgkwdfw2fwudqw5znqu",
+		"indexedAt": 1796722308236
 	},
 	"references": {
 		"main": []

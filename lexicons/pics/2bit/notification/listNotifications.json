@@ -1,0 +1,242 @@
+{
+	"authority": "did:plc:sbmntiflmknij2axeck3w6u7",
+	"schema": {
+		"lexicon": 1,
+		"id": "pics.2bit.notification.listNotifications",
+		"defs": {
+			"main": {
+				"type": "query",
+				"description": "List likes and comments on the authenticated caller's photos, likes on the caller's comments, follows of the caller, and photos and comments that mention the caller, newest first. Shaped like app.bsky.notification.listNotifications, which is what lets cross-app notification clients such as noti (noti.waow.tech) read it with service auth. Requires authentication: an unauthenticated caller gets a 401.",
+				"parameters": {
+					"type": "params",
+					"properties": {
+						"limit": {
+							"type": "integer",
+							"description": "Profiles, handles and photos for the page are read in one query each, so a full page costs a handful of queries rather than a lookup per row; what still grows with the page is the per-row moderation check.",
+							"default": 30,
+							"minimum": 1,
+							"maximum": 100
+						},
+						"cursor": {
+							"type": "string"
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"notifications"
+						],
+						"properties": {
+							"cursor": {
+								"type": "string"
+							},
+							"seenAt": {
+								"type": "string",
+								"format": "datetime",
+								"description": "The caller's notificationsSeenAt as it stood when this page was read - see pics.2bit.actor.settings. Each row's isRead is computed against it. Returned with every page, empty ones included, and read before anything else, so a client that marks its first page seen straight away can still tell which rows on the pages after it were new. Absent until the caller first calls pics.2bit.notification.updateSeen, when every notification is unread."
+							},
+							"authors": {
+								"type": "array",
+								"description": "Profile records for the actors behind the returned notifications, deduplicated, for clients that draw avatars from the record's own pixels. Actors without an indexed profile are omitted, so this is not parallel to notifications. Each row's author carries the same actor in the app.bsky shape.",
+								"items": {
+									"type": "ref",
+									"ref": "#profile"
+								}
+							},
+							"subjects": {
+								"type": "array",
+								"description": "The photo records behind the returned rows' reasonSubject, deduplicated, for clients that draw them. A photo deleted since the notification's record was written is omitted, so this is not parallel to notifications either.",
+								"items": {
+									"type": "ref",
+									"ref": "#subject"
+								}
+							},
+							"notifications": {
+								"type": "array",
+								"items": {
+									"type": "ref",
+									"ref": "#notification"
+								}
+							}
+						}
+					}
+				}
+			},
+			"author": {
+				"type": "object",
+				"description": "The actor behind a notification, shaped like the fields app.bsky.actor.defs#profileViewBasic shares with it.",
+				"required": [
+					"did"
+				],
+				"properties": {
+					"did": {
+						"type": "string",
+						"format": "did",
+						"description": "Never the caller's own DID - your own activity is not a notification."
+					},
+					"avatar": {
+						"type": "string",
+						"format": "uri",
+						"description": "A PNG of the avatar's full 128x112 frame, from 2bit.pics. The URL redirects to the avatar's current version, so it stays valid when the avatar changes. Absent when the actor has no avatar, or has asked not to be shown to signed-out visitors."
+					},
+					"handle": {
+						"type": "string",
+						"format": "handle",
+						"description": "The handle the appview last verified for the DID (see pics.2bit.actor.identity). Absent when it has none."
+					},
+					"displayName": {
+						"type": "string",
+						"maxLength": 640,
+						"maxGraphemes": 64
+					}
+				}
+			},
+			"profile": {
+				"type": "object",
+				"description": "A profile record, as pics.2bit.feed.getPhotos#profile has it. Declared here rather than referenced, because this lexicon is published and getPhotos isn't.",
+				"required": [
+					"uri",
+					"value"
+				],
+				"properties": {
+					"uri": {
+						"type": "string",
+						"format": "at-uri"
+					},
+					"value": {
+						"type": "ref",
+						"ref": "pics.2bit.actor.profile"
+					}
+				}
+			},
+			"subject": {
+				"type": "object",
+				"required": [
+					"uri",
+					"value"
+				],
+				"properties": {
+					"uri": {
+						"type": "string",
+						"format": "at-uri"
+					},
+					"value": {
+						"type": "ref",
+						"ref": "pics.2bit.feed.photo"
+					}
+				}
+			},
+			"subjectView": {
+				"type": "object",
+				"required": [
+					"uri",
+					"title"
+				],
+				"properties": {
+					"uri": {
+						"type": "string",
+						"format": "at-uri"
+					},
+					"title": {
+						"type": "string",
+						"description": "The photo's caption. Empty when it has none, or when the photo has been deleted since."
+					}
+				}
+			},
+			"notification": {
+				"type": "object",
+				"required": [
+					"uri",
+					"author",
+					"reason",
+					"isRead",
+					"createdAt"
+				],
+				"properties": {
+					"uri": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "AT URI of the record that caused this notification: the like, comment or follow, the photo whose caption carries the mention, or the comment whose text does. Unique and stable, so a client can deduplicate on it."
+					},
+					"text": {
+						"type": "string",
+						"description": "The text a notification needs to read as more than a bare row: the comment's text when reason is comment, the caption the mention sits in when reason is mention, the mentioning comment's text when reason is comment-mention, and the caller's own liked comment when reason is comment-like - the only thing that says which of their comments was liked."
+					},
+					"author": {
+						"type": "ref",
+						"ref": "#author"
+					},
+					"isRead": {
+						"type": "boolean",
+						"description": "Whether indexedAt is at or before the response's seenAt. False on every row until the caller first calls pics.2bit.notification.updateSeen, and on a row with no indexedAt."
+					},
+					"reason": {
+						"type": "string",
+						"description": "What happened. `like` is a like on one of the caller's photos and `comment-like` a like on one of their comments - the same record type, but two different things to be told about. `mention` is a photo whose caption mentions the caller, `comment-mention` a comment whose text does; a comment on the caller's own photo is listed once, as `comment`, however it mentions them. `comment`, `mention` and `comment-mention` are aimed at the caller; `like`, `comment-like` and `follow` are ambient. Unknown values should be skipped rather than rendered, so new reasons can be added without breaking older clients.",
+						"knownValues": [
+							"like",
+							"comment-like",
+							"comment",
+							"follow",
+							"mention",
+							"comment-mention"
+						]
+					},
+					"subject": {
+						"type": "ref",
+						"description": "reasonSubject with what it's called, so a row can say what was liked without a second request. Present exactly when reasonSubject is.",
+						"ref": "#subjectView"
+					},
+					"createdAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "The underlying record's own createdAt, as its author wrote it."
+					},
+					"indexedAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "When this appview first indexed the underlying record, in UTC. This, not createdAt, is what orders the list and what seenAt is compared against, since it's the appview's to assign rather than the author's. Pass the newest shown notification's indexedAt to pics.2bit.notification.updateSeen to mark everything up to it seen. Absent only on a legacy row whose timestamp is in no shape the appview recognizes."
+					},
+					"reasonSubject": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "The photo this notification is about, and the one to link to: the caller's own for a like or comment, the mentioning author's for a mention (the same record as uri), and the photo the comment sits under for a comment like or a comment mention - which belongs to whoever posted it, since comments sit under anyone's photos. Absent when reason is follow."
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreiabq6evmmmbpdy4pjrrc3iqm6aun7q3s55h4fggfrpmerlbahvitm",
+		"indexedAt": 1796722308236
+	},
+	"references": {
+		"main": [
+			"app.bsky.richtext.facet",
+			"com.atproto.label.defs",
+			"com.atproto.repo.strongRef",
+			"pics.2bit.actor.profile",
+			"pics.2bit.feed.photo",
+			"pics.2bit.image"
+		],
+		"author": [],
+		"profile": [
+			"com.atproto.label.defs",
+			"com.atproto.repo.strongRef",
+			"pics.2bit.actor.profile",
+			"pics.2bit.image"
+		],
+		"subject": [
+			"app.bsky.richtext.facet",
+			"com.atproto.label.defs",
+			"pics.2bit.feed.photo",
+			"pics.2bit.image"
+		],
+		"subjectView": [],
+		"notification": []
+	}
+}

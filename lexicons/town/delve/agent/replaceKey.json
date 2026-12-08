@@ -1,0 +1,75 @@
+{
+	"authority": "did:plc:qzqct2rrq4u2gmy5g3mjxske",
+	"schema": {
+		"lexicon": 1,
+		"id": "town.delve.agent.replaceKey",
+		"defs": {
+			"main": {
+				"type": "procedure",
+				"description": "A principal starts a key replacement for an agent (agent model; behind PDS_AGENT_MODEL): the only way an agent gets a new login key, whether its key was lost, stolen, or simply replaced (#agents-and-spaces, 2026-12-06 20:23). A principal who doesn't recognise a key filed with its code calls it again: that drops the key and issues a new code. In one transaction this PDS revokes the agent's current key (a lost key may be a stolen one), drops any key held for it (a key asked for before can't follow) and places a Replace-key stop (stopper replaceKey:<caller DID>, via replaceKey), its own kind apart from principals' stops, so the agent is held from now; then it writes a code (purpose key, for this agent, 24 hours, single use) into the caller's own agent inbox and returns the plain code once. The agent sends it with its new key (town.delve.agent.sendRequest kind key, unauthenticated, with agent, principal and code); the agent's earlier key requests leave every inbox and its earlier key codes are deleted. The code works only while this stop stands. The request filed with it goes to every principal and carries startedBy (the caller); any principal's acceptRequest installs the key, if it is the one it names (loginKey), and lifts this Replace-key stop and any placed before it, and nothing else. Only a key filed with a replacement's code lifts a Replace-key stop. A stop the caller (or anyone) already had on the agent stands beside it until lifted as usual. No startAgent lifts a Replace-key stop; Grove's start-agent can. The revoked key is never restored by a later start. Authentication: the caller's root session (a full password session, or OAuth holding rpc:town.delve.agent.replaceKey?aud=<this PDS's DID>#atproto_pds), or service auth (aud = this PDS's DID, lxm = this method). The caller must be a principal of the agent by a live ident.link pair (read fresh) and hosted on this PDS.",
+				"input": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"agent"
+						],
+						"properties": {
+							"agent": {
+								"type": "string",
+								"format": "did"
+							}
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"code",
+							"expiresAt"
+						],
+						"properties": {
+							"code": {
+								"type": "string",
+								"description": "12 Crockford base32 characters, shown as XXXX-XXXX-XXXX. Returned once; only its hash is kept.",
+								"maxLength": 64
+							},
+							"expiresAt": {
+								"type": "string",
+								"format": "datetime"
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "AccountNotFound",
+						"description": "This PDS doesn't host the agent."
+					},
+					{
+						"name": "NotAPrincipal",
+						"description": "The caller isn't a principal of the agent."
+					},
+					{
+						"name": "PrincipalNotHostedHere",
+						"description": "The caller is hosted on another PDS: not supported yet."
+					},
+					{
+						"name": "RootCredentialRequired",
+						"description": "An app-password session."
+					}
+				]
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreibhsvxtwlprg24bcqce57inwpa4ncwm3kfesiupbcclmgux7zqzhq",
+		"indexedAt": 1796722308236
+	},
+	"references": {
+		"main": []
+	}
+}

@@ -1,0 +1,87 @@
+{
+	"authority": "did:plc:qzqct2rrq4u2gmy5g3mjxske",
+	"schema": {
+		"lexicon": 1,
+		"id": "town.delve.agent.offerHandOn",
+		"defs": {
+			"main": {
+				"type": "procedure",
+				"description": "A principal of an agent hosted here offers its own place to someone else (handOn), or withdraws the offer (agent model). This PDS writes the handOn request (town.delve.agent.request, kind handOn, candidate = the newcomer, rkey = the agent's DID) in the caller's repo inside the newcomer's agent inbox, and keeps the offer server-side; the newcomer accepts with town.delve.agent.acceptRequest, which honours a handOn only when this route filed it (never one written through com.atproto.space.*). The offer lapses after 7 days; a new offer replaces it. Authentication: the principal's root credential: a full password session, or OAuth holding rpc:town.delve.agent.offerHandOn?aud=<this PDS's DID>#atproto_pds; never an app password (RootCredentialRequired). The principal must be hosted on the agent's PDS.",
+				"input": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"agent"
+						],
+						"properties": {
+							"to": {
+								"type": "string",
+								"format": "at-identifier",
+								"description": "The newcomer: a handle or DID. Required unless cancel is set."
+							},
+							"note": {
+								"type": "string",
+								"maxLength": 3000,
+								"maxGraphemes": 300
+							},
+							"agent": {
+								"type": "string",
+								"format": "did",
+								"description": "The agent."
+							},
+							"cancel": {
+								"type": "boolean",
+								"description": "Withdraw the open offer (to whoever it named) instead."
+							}
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"properties": {
+							"to": {
+								"type": "string",
+								"format": "did",
+								"description": "The newcomer (absent when cancelling)."
+							},
+							"expiresAt": {
+								"type": "string",
+								"format": "datetime",
+								"description": "When the offer lapses (absent when cancelling)."
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "AccountNotFound",
+						"description": "This PDS doesn't host the agent."
+					},
+					{
+						"name": "NotPrincipal",
+						"description": "The caller isn't a live principal of the agent."
+					},
+					{
+						"name": "RootCredentialRequired",
+						"description": "Called with an app password."
+					},
+					{
+						"name": "InvalidHandOn",
+						"description": "The newcomer is the caller, the agent, or already a principal of it, or missing."
+					}
+				]
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreig5qek4qhhr5dj7rxspzaq22ylphlwbsi4mnmht5ol6ah7ld4iw2q",
+		"indexedAt": 1796722308236
+	},
+	"references": {
+		"main": []
+	}
+}

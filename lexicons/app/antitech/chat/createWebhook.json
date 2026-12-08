@@ -1,0 +1,84 @@
+{
+	"authority": "did:plc:lwtzgsmuobt2tyatdfqy6bz3",
+	"schema": {
+		"lexicon": 1,
+		"id": "app.antitech.chat.createWebhook",
+		"description": "Create a webhook: a secret URL anyone holding it can write to, without signing in. POST https://api.antitech.app/hooks/<id>/<secret>, no other auth. Body JSON {text} (messages webhook; optional `mode` ignored) or {text, mode:'append'|'replace'} (doc webhook; default append), or a text/plain body (= text, append). Messages: posted in the channel (or room) by the space authority with via {kind:'webhook', name}; text up to 3000 graphemes. Docs: applied to the doc's live state as one edit by the authority; text up to 200000 characters. Responses: 200 {ok:true, uri?}; 400 bad body; 404 unknown/revoked hook or wrong secret; 409 target channel or doc archived; 413 too large; 429 rate limited (30 per minute per hook). See docs/webhooks.md. Any active member of the space. The secret is returned only here. Requires atproto service auth (lxm this method).",
+		"defs": {
+			"main": {
+				"type": "procedure",
+				"input": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"space",
+							"name"
+						],
+						"properties": {
+							"name": {
+								"type": "string",
+								"maxLength": 640,
+								"maxGraphemes": 80
+							},
+							"space": {
+								"type": "string",
+								"format": "uri"
+							},
+							"channel": {
+								"type": "string",
+								"format": "record-key",
+								"description": "Required in a workspace space; omitted in a room."
+							},
+							"surface": {
+								"type": "string",
+								"format": "record-key",
+								"description": "Make a doc webhook for this doc (must be in the given channel or room)."
+							}
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"webhook",
+							"url"
+						],
+						"properties": {
+							"url": {
+								"type": "string",
+								"format": "uri",
+								"description": "Full URL including the secret. Shown once."
+							},
+							"webhook": {
+								"type": "ref",
+								"ref": "app.antitech.chat.defs#webhookView"
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "Forbidden"
+					},
+					{
+						"name": "NotFound",
+						"description": "Unknown space, channel or doc."
+					}
+				]
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreia2d52gw7zmky4xx2zn4cpp62ntd76owrehw7lrgrcrpxi3fz24t4",
+		"indexedAt": 1796722308236
+	},
+	"references": {
+		"main": [
+			"app.antitech.chat.defs"
+		]
+	}
+}

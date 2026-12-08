@@ -1,0 +1,219 @@
+{
+	"authority": "did:plc:c43zvm2dyxz5v3bhers2ax4i",
+	"schema": {
+		"lexicon": 1,
+		"id": "space.for-my.defs",
+		"description": "BETA v1. Shared types and definitions for space.for-my.* lexicons.",
+		"defs": {
+			"lap": {
+				"type": "object",
+				"description": "Lap, split, or pool length segment.",
+				"required": [
+					"elapsedTimeMs"
+				],
+				"properties": {
+					"lengths": {
+						"type": "integer",
+						"description": "Pool lengths completed (0 = rest interval).",
+						"minimum": 0
+					},
+					"strokes": {
+						"type": "integer",
+						"description": "Total stroke cycles in the lap (for swimming: one left+right cycle for freestyle/backstroke, one pull for breaststroke/butterfly, matching FIT total_strokes and SWOLF).",
+						"minimum": 0
+					},
+					"distance": {
+						"type": "string",
+						"description": "Lap distance in metres as decimal string.",
+						"maxLength": 64
+					},
+					"swimStroke": {
+						"type": "string",
+						"description": "Dominant swim stroke.",
+						"minLength": 1,
+						"maxLength": 32,
+						"knownValues": [
+							"freestyle",
+							"backstroke",
+							"breaststroke",
+							"butterfly",
+							"im",
+							"drill",
+							"mixed"
+						]
+					},
+					"avgHeartRate": {
+						"type": "integer",
+						"description": "Average heart rate during lap.",
+						"minimum": 0
+					},
+					"movingTimeMs": {
+						"type": "integer",
+						"description": "Moving duration of lap in milliseconds.",
+						"minimum": 0
+					},
+					"elapsedTimeMs": {
+						"type": "integer",
+						"description": "Elapsed duration of lap in milliseconds.",
+						"minimum": 0
+					},
+					"elevationGain": {
+						"type": "string",
+						"description": "Lap elevation gain in metres as decimal string.",
+						"maxLength": 64
+					},
+					"startOffsetMs": {
+						"type": "integer",
+						"description": "Offset from activity start in milliseconds.",
+						"minimum": 0
+					}
+				}
+			},
+			"client": {
+				"type": "object",
+				"description": "An app that wrote a record. Not where the data came from: that is source.",
+				"required": [
+					"clientId"
+				],
+				"properties": {
+					"clientId": {
+						"type": "string",
+						"format": "uri",
+						"description": "The app's AT Protocol OAuth client_id: the https:// URL of its client metadata document. Readers can fetch it for client_name, client_uri, logo_uri, and an optional space.for-my.activity_url_template (e.g. https://treeline.world/activity/{did}/{rkey}) to link back to the record. Readers MUST validate the https:// scheme, guard against SSRF, verify metadata client_id matches, and ensure any rendered link is https:// on a matching origin.",
+						"maxLength": 2048
+					}
+				}
+			},
+			"device": {
+				"type": "object",
+				"description": "Hardware device details.",
+				"properties": {
+					"model": {
+						"type": "string",
+						"description": "Device model name.",
+						"maxLength": 128
+					},
+					"manufacturer": {
+						"type": "string",
+						"description": "Device manufacturer.",
+						"maxLength": 128
+					}
+				}
+			},
+			"source": {
+				"type": "object",
+				"description": "External sync service or original file provenance.",
+				"required": [
+					"service"
+				],
+				"properties": {
+					"id": {
+						"type": "string",
+						"description": "Identifier on the originating service. Publishing it may link the athlete's public DID to an external account or private data (for example, a Strava activity URL).",
+						"maxLength": 256
+					},
+					"file": {
+						"type": "blob",
+						"description": "Raw or athlete-trimmed uncompressed telemetry file (.fit, .gpx, .tcx).",
+						"accept": [
+							"application/vnd.ant.fit",
+							"application/gpx+xml",
+							"application/vnd.garmin.tcx+xml",
+							"application/octet-stream",
+							"application/xml",
+							"text/xml"
+						],
+						"maxSize": 52428800
+					},
+					"sport": {
+						"type": "string",
+						"description": "Raw sport or workout code from originating service.",
+						"maxLength": 128
+					},
+					"service": {
+						"type": "string",
+						"description": "Originating ecosystem, sync service, or upload method (where the underlying data came from, not which AT Protocol app wrote this record — see createdWith). Open string; an app name may still be used when recorded natively in-app or when upstream provenance is redacted.",
+						"minLength": 1,
+						"maxLength": 128,
+						"knownValues": [
+							"file",
+							"garmin",
+							"strava",
+							"wahoo",
+							"polar",
+							"suunto",
+							"coros",
+							"apple_health",
+							"zwift",
+							"manual"
+						]
+					},
+					"originalFileSha256": {
+						"type": "string",
+						"description": "Lower-case hex SHA-256 of the original recorded file prior to any edits, for cross-app deduplication.",
+						"minLength": 64,
+						"maxLength": 64
+					}
+				}
+			},
+			"metrics": {
+				"type": "object",
+				"description": "Summary sensor metrics.",
+				"properties": {
+					"avgPower": {
+						"type": "integer",
+						"description": "Average athlete power in watts.",
+						"minimum": 0
+					},
+					"calories": {
+						"type": "integer",
+						"description": "Total energy expended in kcal.",
+						"minimum": 0
+					},
+					"maxPower": {
+						"type": "integer",
+						"description": "Maximum athlete power in watts.",
+						"minimum": 0
+					},
+					"totalWork": {
+						"type": "integer",
+						"description": "Mechanical work in kJ.",
+						"minimum": 0
+					},
+					"avgCadence": {
+						"type": "string",
+						"description": "Average cadence in cycles per minute, as a decimal string. Ride: crank revolutions. Run, walk, hike: one cycle is two steps, so 170 steps/min is '85'. Swim: stroke cycles (one left+right cycle for freestyle/backstroke, one pull for breaststroke/butterfly, matching FIT/SWOLF). Rowing: strokes.",
+						"maxLength": 32
+					},
+					"avgHeartRate": {
+						"type": "integer",
+						"description": "Average heart rate in bpm.",
+						"minimum": 0
+					},
+					"maxHeartRate": {
+						"type": "integer",
+						"description": "Maximum heart rate in bpm.",
+						"minimum": 0
+					},
+					"weightedAvgPower": {
+						"type": "integer",
+						"description": "Normalized/weighted average power in watts.",
+						"minimum": 0
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreifxil3x7t63le23q3vqso3dwncbccwl47noyrr4e52y6we5jst7h4",
+		"indexedAt": 1796722308236
+	},
+	"references": {
+		"lap": [],
+		"client": [],
+		"device": [],
+		"source": [],
+		"metrics": []
+	}
+}

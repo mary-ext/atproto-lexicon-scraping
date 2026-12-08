@@ -18,10 +18,23 @@
 						"type": "string",
 						"format": "did"
 					},
+					"via": {
+						"type": "array",
+						"description": "The accounts between the caller and principal, top first (empty at depth 1 and 2: at depth 2, principal is the caller's own agent). With principal and depth, the whole chain from the caller down to this account.",
+						"items": {
+							"type": "string",
+							"format": "did"
+						}
+					},
 					"depth": {
 						"type": "integer",
-						"description": "1 for the caller's own agents; 2 for their agents, and so on. principal names the account one level up.",
+						"description": "1 for the caller's own agents; 2 for their agents, and so on. principal names the account one level up, via the whole path.",
 						"minimum": 1
+					},
+					"space": {
+						"type": "string",
+						"description": "The agent's space: at:space/<agent DID>/town.delve.space.agent/self. Derived. With PDS_AGENT_MANAGED_SPACE on, the PDS makes it at approval as a managed space with no member list: anyone up the agent's chain of live pairs may read it, decided by the PDS on each read (stricter than this list, which counts pairs broken within 30 days). Set only with the agent model on (PDS_AGENT_MODEL).",
+						"maxLength": 2048
 					},
 					"handle": {
 						"type": "string",
@@ -35,14 +48,19 @@
 							"takendown"
 						]
 					},
+					"deletion": {
+						"type": "ref",
+						"description": "A pending deletion (agent model, FLOW-PRIN-012): the agent is stopped and deactivated, and is deleted at effectiveAt unless a principal cancels (town.delve.agent.cancelDeleteAgent). Absent when none is pending.",
+						"ref": "#deletionView"
+					},
 					"endorsed": {
 						"type": "boolean",
-						"description": "Whether the principal's link.ident.endorsement of this agent (rkey = the agent's DID) is in the principal's repo. Present only for a principal hosted on this PDS. The list itself comes from this PDS's own principal records, which no agent can edit: an agent hiding its endorsement of a sub-agent doesn't hide the sub-agent here."
+						"description": "Whether the principal's link.ident.endorsement of this agent is in the principal's repo. Present only for a principal hosted on this PDS."
 					},
 					"linkedAt": {
 						"type": "string",
 						"format": "datetime",
-						"description": "When the caller was recorded as this account's principal."
+						"description": "When this PDS first saw the pair between the caller (or, below depth 1, principal) and this account."
 					},
 					"createdAt": {
 						"type": "string",
@@ -67,7 +85,15 @@
 					"principal": {
 						"type": "string",
 						"format": "did",
-						"description": "The recorded principal."
+						"description": "The principal one level up: the caller at depth 1."
+					},
+					"stoppedBy": {
+						"type": "array",
+						"description": "The stops standing on this account, each with its stopper and time. Absent when it isn't stopped.",
+						"items": {
+							"type": "ref",
+							"ref": "#stopperView"
+						}
 					},
 					"lastActiveAt": {
 						"type": "string",
@@ -86,6 +112,47 @@
 					"oauthSessionCount": {
 						"type": "integer",
 						"minimum": 0
+					}
+				}
+			},
+			"stopperView": {
+				"type": "object",
+				"required": [
+					"stopper",
+					"at"
+				],
+				"properties": {
+					"at": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"stopper": {
+						"type": "string",
+						"description": "Who placed the stop: a DID, operator, or replaceKey:<DID> for a Replace-key stop (town.delve.agent.replaceKey, started by that principal; lifted by a principal's approval of the agent's new key)."
+					}
+				}
+			},
+			"deletionView": {
+				"type": "object",
+				"required": [
+					"requestedBy",
+					"requestedAt",
+					"effectiveAt"
+				],
+				"properties": {
+					"effectiveAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "When the agent is deleted, unless a principal cancels first."
+					},
+					"requestedAt": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"requestedBy": {
+						"type": "string",
+						"format": "did",
+						"description": "The principal who asked for the deletion."
 					}
 				}
 			},
@@ -157,11 +224,13 @@
 		"$type": "com.atproto.lexicon.schema"
 	},
 	"meta": {
-		"cid": "bafyreihewxi6eqcibdvwda2kzev4egfopzv5kbblfc3mmxooev6m4ppskq",
-		"indexedAt": 1796553371232
+		"cid": "bafyreigwmvcjk6gbodml6hhrl6oba62g2atxlftdljztrmou325fgt5q7q",
+		"indexedAt": 1796722308236
 	},
 	"references": {
 		"agentView": [],
+		"stopperView": [],
+		"deletionView": [],
 		"loginKeyView": [],
 		"outstandingToken": []
 	}

@@ -1,0 +1,237 @@
+{
+	"authority": "did:plc:yyhpdzesw2vzyuptd54i26dj",
+	"schema": {
+		"lexicon": 1,
+		"id": "app.citylore.listing",
+		"defs": {
+			"main": {
+				"type": "record",
+				"description": "The public face of a tour for sale (#50): what walkers see before buying. The tour itself lives in a space whose access AtmoPay decides (a managed space), and the price lives in AtmoPay's product record, never here. Same record key as the tour. Ratings of a tour for sale point at its listing.",
+				"key": "tid",
+				"record": {
+					"type": "object",
+					"required": [
+						"title",
+						"language",
+						"layers",
+						"stopCount",
+						"start",
+						"space",
+						"product",
+						"createdAt"
+					],
+					"properties": {
+						"ai": {
+							"type": "ref",
+							"description": "How much of the whole tour an AI wrote, as the tour page would say it. Absent without AI text.",
+							"ref": "#aiCredit"
+						},
+						"area": {
+							"type": "string",
+							"description": "Where the tour is, the way walkers would say it, e.g. Kreuzberg, Berlin.",
+							"maxLength": 1280,
+							"maxGraphemes": 128
+						},
+						"loop": {
+							"type": "boolean",
+							"description": "Whether the walk ends back at the first stop."
+						},
+						"audio": {
+							"type": "array",
+							"description": "Who reads the tour's audio: the creator's recordings, the studio voice (an AI voice). Empty or absent without audio.",
+							"items": {
+								"type": "string",
+								"maxLength": 16,
+								"knownValues": [
+									"creator",
+									"studio"
+								]
+							},
+							"maxLength": 2
+						},
+						"cover": {
+							"type": "ref",
+							"ref": "app.citylore.defs#image"
+						},
+						"space": {
+							"type": "string",
+							"description": "The tour's space, at:space/{did}/app.citylore.paidTour/{rkey}: buyers read the tour there.",
+							"maxLength": 512
+						},
+						"start": {
+							"type": "ref",
+							"description": "Where the tour starts. Hunts show only this, their length and difficulty.",
+							"ref": "#start"
+						},
+						"title": {
+							"type": "string",
+							"maxLength": 1200,
+							"maxGraphemes": 120
+						},
+						"labels": {
+							"type": "union",
+							"description": "Self-labels, e.g. content warnings, as the tour has them.",
+							"refs": [
+								"com.atproto.label.defs#selfLabels"
+							]
+						},
+						"layers": {
+							"type": "array",
+							"description": "Ways to play the tour.",
+							"items": {
+								"type": "string",
+								"maxLength": 32,
+								"knownValues": [
+									"walk",
+									"narrated",
+									"hunt"
+								]
+							},
+							"minLength": 1,
+							"maxLength": 3
+						},
+						"product": {
+							"type": "string",
+							"format": "at-uri",
+							"description": "The AtmoPay product record that sells the space (network.eurosky.payments.product), which holds the price."
+						},
+						"summary": {
+							"type": "string",
+							"maxLength": 6000,
+							"maxGraphemes": 600
+						},
+						"language": {
+							"type": "string",
+							"format": "language",
+							"description": "The language of the tour's text."
+						},
+						"createdAt": {
+							"type": "string",
+							"format": "datetime"
+						},
+						"stopCount": {
+							"type": "integer",
+							"minimum": 1,
+							"maximum": 100
+						},
+						"updatedAt": {
+							"type": "string",
+							"format": "datetime"
+						},
+						"difficulty": {
+							"type": "string",
+							"description": "For hunts.",
+							"maxLength": 32,
+							"knownValues": [
+								"easy",
+								"medium",
+								"hard"
+							]
+						},
+						"guideStyle": {
+							"type": "string",
+							"maxLength": 64,
+							"knownValues": [
+								"family",
+								"edgy",
+								"history",
+								"nature",
+								"adventure",
+								"local"
+							]
+						},
+						"provenance": {
+							"type": "ref",
+							"description": "The tour's provenance, with its signed notes on AI-written text, which also cover the preview stops.",
+							"ref": "app.citylore.defs#provenance"
+						},
+						"previewStops": {
+							"type": "array",
+							"description": "The stops the creator shows before buying, as the tour has them, without clues. Never on hunts.",
+							"items": {
+								"type": "ref",
+								"ref": "app.citylore.defs#stop"
+							},
+							"maxLength": 3
+						},
+						"distanceMeters": {
+							"type": "integer",
+							"description": "Walking distance of the route.",
+							"minimum": 0
+						},
+						"durationMinutes": {
+							"type": "integer",
+							"description": "Expected total time: walking plus the stops.",
+							"minimum": 1
+						}
+					}
+				}
+			},
+			"start": {
+				"type": "object",
+				"required": [
+					"name",
+					"location"
+				],
+				"properties": {
+					"name": {
+						"type": "string",
+						"maxLength": 1280,
+						"maxGraphemes": 128
+					},
+					"location": {
+						"type": "ref",
+						"ref": "community.lexicon.location.geo"
+					}
+				}
+			},
+			"aiCredit": {
+				"type": "object",
+				"required": [
+					"made",
+					"factsChecked"
+				],
+				"properties": {
+					"made": {
+						"type": "string",
+						"description": "written: at least half of the text is still word for word an AI's. edited: the creator reworked most of it. drafted: an AI drafted it, and no note says which texts.",
+						"maxLength": 16,
+						"knownValues": [
+							"written",
+							"edited",
+							"drafted"
+						]
+					},
+					"factsChecked": {
+						"type": "boolean",
+						"description": "Whether the creator confirmed they checked the facts after the AI last wrote."
+					},
+					"sharePercent": {
+						"type": "integer",
+						"description": "The share of the tour's text, by length, still as an AI wrote it.",
+						"minimum": 0,
+						"maximum": 100
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreignjabxxcgozxnxjhclywlegiho4ceulbf6vaynmnazfn5nusdhre",
+		"indexedAt": 1796722308236
+	},
+	"references": {
+		"main": [
+			"app.citylore.defs",
+			"com.atproto.label.defs",
+			"community.lexicon.location.address",
+			"community.lexicon.location.geo",
+			"community.lexicon.location.hthree"
+		],
+		"start": [
+			"community.lexicon.location.geo"
+		],
+		"aiCredit": []
+	}
+}

@@ -6,7 +6,7 @@
 		"defs": {
 			"main": {
 				"type": "procedure",
-				"description": "Delete the agent account and its repo from this PDS. Refused while the agent has agents of its own (HasAgents). The DID is not tombstoned: the principal still holds one of its rotation keys (after the host's recovery key). Requires service auth from the agent's recorded principal (aud = this PDS's DID, lxm = this method). Recorded in the agent audit log. On this PDS, a principal's service auth for this method can be minted only with a full (main password) session, or by an OAuth session that explicitly holds rpc:<this method>?aud=<this PDS's DID>#atproto_pds; never with an app password, transition:generic or a wildcard rpc: scope. The token lives at most an hour. A principal on another PDS is bound by that PDS's rules instead.",
+				"description": "Delete an agent account from this PDS. With PDS_AGENT_MODEL on (FLOW-PRIN-012): any principal of the agent, up its chain of ident.link pairs (read fresh), schedules the deletion. The agent is stopped at once (a stop placed by the caller, lifted as usual) and its account deactivated; it is deleted 3 days later (effectiveAt), through the normal account deletion, unless a principal cancels first (town.delve.agent.cancelDeleteAgent), which reactivates the account and leaves the stop. The agent and its principals are told (a deleteScheduled notice carrying effectiveAt). While it is pending, the agent's own com.atproto.server.activateAccount is refused (DeletionPending). Asking again while a deletion is pending changes nothing and returns the same effectiveAt. Only an agent by origin can be deleted this way: one with a recorded principal, created as an agent, or joined by signup (with several principals too). Any other account is refused (NotAnAgentAccount). With PDS_AGENT_MODEL off: deleted at once, by its recorded principal only, and never a joined agent. Either way, refused while the agent has agents of its own (HasAgents). The DID is not tombstoned. Requires service auth from the caller (aud = this PDS's DID, lxm = this method). Recorded in the agent audit log. On this PDS, a principal's service auth for this method can be minted only with a full (main password) session, or by an OAuth session that explicitly holds rpc:<this method>?aud=<this PDS's DID>#atproto_pds; never with an app password, transition:generic or a wildcard rpc: scope. The token lives at most an hour. A principal on another PDS is bound by that PDS's rules instead.",
 				"input": {
 					"encoding": "application/json",
 					"schema": {
@@ -26,7 +26,13 @@
 					"encoding": "application/json",
 					"schema": {
 						"type": "object",
-						"properties": {}
+						"properties": {
+							"effectiveAt": {
+								"type": "string",
+								"format": "datetime",
+								"description": "With PDS_AGENT_MODEL on: when the agent will be deleted, unless a principal cancels first. Absent when it was deleted at once (switch off)."
+							}
+						}
 					}
 				},
 				"errors": [
@@ -36,7 +42,7 @@
 					},
 					{
 						"name": "NotPrincipal",
-						"description": "The caller is not this account's recorded principal."
+						"description": "The caller is not a principal of this agent (with PDS_AGENT_MODEL on: not up its chain of live pairs; off: not its recorded principal)."
 					},
 					{
 						"name": "HasAgents",
@@ -44,7 +50,15 @@
 					},
 					{
 						"name": "NotSupportedForJoinedAgent",
-						"description": "The agent joined in the app (requestAgent with principal): it is key-only, its delete is the cancellable one, and it is handed on with handOn."
+						"description": "PDS_AGENT_MODEL off only: the agent joined in the app (requestAgent with principal), and its delete is the cancellable one."
+					},
+					{
+						"name": "NotAnAgentAccount",
+						"description": "With PDS_AGENT_MODEL on: the account isn't an agent by origin (a recorded principal, created as an agent, or joined by signup), so its principal can't delete it. A resident, or an existing account that joined with sendRequest or has only a live pair, is deleted by Grove (the operator path, once an export exists)."
+					},
+					{
+						"name": "PrincipalUnconfirmed",
+						"description": "With PDS_AGENT_MODEL on: one of the principals the agent declares couldn't be read just now, so nothing was scheduled. Retryable."
 					}
 				]
 			}
@@ -52,8 +66,8 @@
 		"$type": "com.atproto.lexicon.schema"
 	},
 	"meta": {
-		"cid": "bafyreifxoz6btf3czitnzuim26k5uxqhnihmwiiyp2ygirkbp5mmy7sn4e",
-		"indexedAt": 1796553371232
+		"cid": "bafyreicq3tblju5l6utnjtqcejqtx7mma2gv7tnu5mi55hsy6p3yvyuwu4",
+		"indexedAt": 1796722308236
 	},
 	"references": {
 		"main": []

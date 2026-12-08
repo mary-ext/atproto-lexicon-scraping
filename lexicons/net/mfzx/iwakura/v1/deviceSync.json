@@ -1,0 +1,352 @@
+{
+	"authority": "did:plc:erqwpimsmwnzohwoiojsy22z",
+	"schema": {
+		"lexicon": 1,
+		"id": "net.mfzx.iwakura.v1.deviceSync",
+		"defs": {
+			"main": {
+				"type": "object",
+				"description": "Explicit same-user provisioning and approved readable-history transfer.",
+				"required": [
+					"frame"
+				],
+				"properties": {
+					"frame": {
+						"type": "union",
+						"refs": [
+							"#request",
+							"#grant",
+							"#manifest",
+							"#conversationStart",
+							"#conversationReady",
+							"#historyRequest",
+							"#historyBatch",
+							"#historyComplete",
+							"#complete"
+						],
+						"closed": true
+					}
+				}
+			},
+			"grant": {
+				"type": "object",
+				"description": "Carries the existing endpoint's signed one-time archive grant.",
+				"required": [
+					"grant"
+				],
+				"properties": {
+					"grant": {
+						"type": "ref",
+						"ref": "#archiveGrant"
+					}
+				}
+			},
+			"request": {
+				"type": "object",
+				"description": "Requests explicit approval for one fresh linking attempt.",
+				"required": [
+					"attempt"
+				],
+				"properties": {
+					"attempt": {
+						"type": "bytes",
+						"minLength": 32,
+						"maxLength": 32
+					}
+				}
+			},
+			"complete": {
+				"type": "object",
+				"description": "Reports that the target has durably completed the currently available import.",
+				"required": [
+					"attempt",
+					"grant"
+				],
+				"properties": {
+					"grant": {
+						"type": "cid-link"
+					},
+					"attempt": {
+						"type": "bytes",
+						"minLength": 32,
+						"maxLength": 32
+					}
+				}
+			},
+			"manifest": {
+				"type": "object",
+				"required": [
+					"attempt",
+					"grant",
+					"conversations"
+				],
+				"properties": {
+					"grant": {
+						"type": "cid-link"
+					},
+					"attempt": {
+						"type": "bytes",
+						"minLength": 32,
+						"maxLength": 32
+					},
+					"conversations": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#conversation"
+						},
+						"maxLength": 1024
+					}
+				}
+			},
+			"archiveGrant": {
+				"type": "object",
+				"required": [
+					"user",
+					"source",
+					"target",
+					"attempt",
+					"expiresAt",
+					"proof"
+				],
+				"properties": {
+					"user": {
+						"type": "string",
+						"format": "did"
+					},
+					"proof": {
+						"type": "bytes",
+						"minLength": 64,
+						"maxLength": 64
+					},
+					"source": {
+						"type": "string",
+						"description": "Source EndpointID as canonical Ed25519 did:key."
+					},
+					"target": {
+						"type": "string",
+						"description": "Target EndpointID as canonical Ed25519 did:key."
+					},
+					"attempt": {
+						"type": "bytes",
+						"minLength": 32,
+						"maxLength": 32
+					},
+					"expiresAt": {
+						"type": "string",
+						"format": "datetime"
+					}
+				}
+			},
+			"conversation": {
+				"type": "object",
+				"required": [
+					"root",
+					"contact",
+					"handle"
+				],
+				"properties": {
+					"root": {
+						"type": "cid-link"
+					},
+					"handle": {
+						"type": "string",
+						"format": "handle",
+						"maxLength": 253
+					},
+					"contact": {
+						"type": "string",
+						"format": "did"
+					}
+				}
+			},
+			"historyBatch": {
+				"type": "object",
+				"description": "Returns signed readable records and explicitly unavailable events.",
+				"required": [
+					"attempt",
+					"grant",
+					"root",
+					"records",
+					"unavailable"
+				],
+				"properties": {
+					"root": {
+						"type": "cid-link"
+					},
+					"grant": {
+						"type": "cid-link"
+					},
+					"attempt": {
+						"type": "bytes",
+						"minLength": 32,
+						"maxLength": 32
+					},
+					"records": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#archiveRecord"
+						},
+						"maxLength": 128
+					},
+					"unavailable": {
+						"type": "array",
+						"items": {
+							"type": "cid-link"
+						},
+						"maxLength": 128
+					}
+				}
+			},
+			"archiveRecord": {
+				"type": "object",
+				"description": "Source endpoint attestation to one canonical message plaintext.",
+				"required": [
+					"root",
+					"event",
+					"source",
+					"message",
+					"proof"
+				],
+				"properties": {
+					"root": {
+						"type": "cid-link"
+					},
+					"event": {
+						"type": "cid-link"
+					},
+					"proof": {
+						"type": "bytes",
+						"minLength": 64,
+						"maxLength": 64
+					},
+					"source": {
+						"type": "string",
+						"description": "Source EndpointID as canonical Ed25519 did:key."
+					},
+					"message": {
+						"type": "bytes",
+						"maxLength": 1048576
+					}
+				}
+			},
+			"historyRequest": {
+				"type": "object",
+				"description": "Requests readable archive records for exact canonical message events.",
+				"required": [
+					"attempt",
+					"grant",
+					"root",
+					"events"
+				],
+				"properties": {
+					"root": {
+						"type": "cid-link"
+					},
+					"grant": {
+						"type": "cid-link"
+					},
+					"events": {
+						"type": "array",
+						"items": {
+							"type": "cid-link"
+						},
+						"minLength": 1,
+						"maxLength": 128
+					},
+					"attempt": {
+						"type": "bytes",
+						"minLength": 32,
+						"maxLength": 32
+					}
+				}
+			},
+			"historyComplete": {
+				"type": "object",
+				"description": "Reports that the target has completed its current requests for one conversation.",
+				"required": [
+					"attempt",
+					"grant",
+					"root"
+				],
+				"properties": {
+					"root": {
+						"type": "cid-link"
+					},
+					"grant": {
+						"type": "cid-link"
+					},
+					"attempt": {
+						"type": "bytes",
+						"minLength": 32,
+						"maxLength": 32
+					}
+				}
+			},
+			"conversationReady": {
+				"type": "object",
+				"description": "Confirms current membership work for one conversation operation.",
+				"required": [
+					"attempt",
+					"grant",
+					"root",
+					"requiresInvite"
+				],
+				"properties": {
+					"root": {
+						"type": "cid-link"
+					},
+					"grant": {
+						"type": "cid-link"
+					},
+					"attempt": {
+						"type": "bytes",
+						"minLength": 32,
+						"maxLength": 32
+					},
+					"requiresInvite": {
+						"type": "boolean"
+					}
+				}
+			},
+			"conversationStart": {
+				"type": "object",
+				"description": "Starts one independently retryable conversation provisioning operation.",
+				"required": [
+					"grant",
+					"root"
+				],
+				"properties": {
+					"root": {
+						"type": "cid-link"
+					},
+					"grant": {
+						"type": "ref",
+						"ref": "#archiveGrant"
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreihamp5yoqbdcn4tpj2hfw5nxdk45c4wtbi7s4kehn5gc42faqmw3y",
+		"indexedAt": 1796722308236
+	},
+	"references": {
+		"main": [],
+		"grant": [],
+		"request": [],
+		"complete": [],
+		"manifest": [],
+		"archiveGrant": [],
+		"conversation": [],
+		"historyBatch": [],
+		"archiveRecord": [],
+		"historyRequest": [],
+		"historyComplete": [],
+		"conversationReady": [],
+		"conversationStart": []
+	}
+}

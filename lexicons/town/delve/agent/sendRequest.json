@@ -6,27 +6,28 @@
 		"defs": {
 			"main": {
 				"type": "procedure",
-				"description": "An account with no principal asks a person to be its principal (agent model step 1). An agent hosted here: authenticated by its root credential: a full password session, or OAuth (signed in with the password or the account's own key) holding rpc:town.delve.agent.sendRequest?aud=<this PDS's DID>#atproto_pds; never an app password (RootCredentialRequired); this PDS writes the join request (town.delve.agent.request, kind join, rkey = the caller's DID) in the caller's own repo inside the person's agent inbox, as for a pending signup, and opens the join: unaccepted after 7 days, the request lapses (the account itself is never touched). An agent hosted elsewhere: service auth with iss = its DID, aud = this PDS's DID, lxm = this method; the person must be hosted here, and the request is written by this PDS's relay account (PDS_AGENT_REQUEST_RELAY_DID) in its repo inside the person's inbox, with agent = the remote DID and rkey = that DID. Readers accept a join request whose writer is the agent or the relay. The person's approval of a remote agent is their endorsement; the agent's own host writes agent-of (acceptRequest here answers AccountNotFound). Calling again replaces the open request (one sent to another person is withdrawn). A request an account hosted here writes itself through com.atproto.space.* (full or OAuth sessions) is accepted the same way.",
+				"description": "An account with no principal asks a person to be its principal (agent model step 1). With the agent model on, an account that has principals asks a person to become another (kind addPrincipal): the request (kind addPrincipal, rkey = the caller's DID) is written in the caller's own repo in the candidate's inbox, replacing any earlier addPrincipal request (one candidate at a time; the earlier request, its acceptance and its approval requests are withdrawn). The server records the request when it writes it, and acceptRequest honours only a request it recorded (an addPrincipal record written through com.atproto.space.*, an OAuth inbox scope or importRepo counts as nothing). It lapses 7 days after it was sent, by the server's clock, whether or not the candidate accepted. A stop of the agent (a principal's, or a Replace key's), a Replace key and a key request each end an open request, accepted or not; the agent asks again once its key is settled. The note and the rotation-key warning the principals are shown are the ones the server recorded with the request, not the inbox record's. The answer is {principal: the candidate, status: pendingApproval}. Refused with KeyRequestPending while a key request waits (they share the principals' inbox slot). Then the candidate endorses and calls acceptRequest {agent}, and a principal approves with acceptRequest {agent, candidate}. An agent hosted here: authenticated by its root credential: a full password session, or OAuth (signed in with the password or the account's own key) holding rpc:town.delve.agent.sendRequest?aud=<this PDS's DID>#atproto_pds; never an app password (RootCredentialRequired); this PDS writes the join request (town.delve.agent.request, kind join, rkey = the caller's DID) in the caller's own repo inside the person's agent inbox, as for a pending signup, and opens the join: unaccepted after 7 days, the request lapses (the account itself is never touched). An agent hosted elsewhere: service auth with iss = its DID, aud = this PDS's DID, lxm = this method; the person must be hosted here, and the request is written by this PDS's relay account (PDS_AGENT_REQUEST_RELAY_DID) in its repo inside the person's inbox, with agent = the remote DID and rkey = that DID. Readers accept a join request whose writer is the agent or the relay. The person's approval of a remote agent is their endorsement; the agent's own host writes agent-of (acceptRequest here answers AccountNotFound). Calling again replaces the open request (one sent to another person is withdrawn). A request an account hosted here writes itself through com.atproto.space.* (full or OAuth sessions) is accepted the same way. kind key: every key replacement starts with a principal's town.delve.agent.replaceKey (#agents-and-spaces, 2026-12-06 20:23); a key request is sent only with its code, unauthenticated, and from any session it is refused (ReplaceKeyRequired). A key may also ride on a join, installed when the join is accepted. A held key is never replaced by asking again (KeyRequestPending). Unauthenticated (no session) only for kind key with agent, principal, code, loginKey and loginKeyProof: the agent sends the code a principal got from town.delve.agent.replaceKey with its new key. The PDS checks the code (that principal's latest for this agent, unexpired, its replacement still under way, spent here), the proof (sub = agent) and that the principal is still a principal, then holds the key, linked to that replacement. The code is spent only once the request reaches at least one principal's inbox: if none takes it, nothing is kept, the code still works, and the answer is DeliveryFailed (retry with the same code). The request (with the did:key and startedBy) goes into every principal's inbox; one principal's acceptRequest installs the key and lifts the replacement's stop. Per-address limits as for signup.",
 				"input": {
 					"encoding": "application/json",
 					"schema": {
 						"type": "object",
 						"required": [
-							"principal",
 							"kind"
 						],
 						"properties": {
 							"code": {
 								"type": "string",
-								"description": "A code from the person's 'Create an agent'; case, spaces and dashes are ignored. Waives stranger limits when the person is hosted on this PDS.",
+								"description": "A code from the person's 'Create an agent'; case, spaces and dashes are ignored. Waives stranger limits when the person is hosted on this PDS. kind key: the code the principal got from replaceKey for this agent (single use, 24 hours, spent once the request is filed); required.",
 								"maxLength": 64
 							},
 							"kind": {
 								"type": "string",
-								"description": "Only join for now.",
+								"description": "join: become an agent of principal. key: a new login key, sent with a principal's replaceKey code (unauthenticated) and approved by one of the account's principals. addPrincipal (agent model on; with it off this method isn't served: MethodNotImplemented): an account with a principal asks principal (the candidate) to become another one. From its root credential on its own PDS (never service auth: RemoteRequestsUnsupported), with no loginKey (a key change for an account with principals starts with a principal's replaceKey: ReplaceKeyRequired). An account with no live pair sending addPrincipal is treated as join (a key may ride on it then). Only a request this method recorded counts: an addPrincipal record written any other way (com.atproto.space.*, an OAuth inbox scope, importRepo) is never honoured.",
 								"maxLength": 64,
 								"knownValues": [
-									"join"
+									"join",
+									"addPrincipal",
+									"key"
 								]
 							},
 							"note": {
@@ -34,10 +35,25 @@
 								"maxLength": 3000,
 								"maxGraphemes": 300
 							},
+							"agent": {
+								"type": "string",
+								"format": "did",
+								"description": "kind key: the agent whose key is being replaced."
+							},
+							"loginKey": {
+								"type": "string",
+								"description": "A new login key (P-256 did:key). Required for key (with a replaceKey code); optional for join, installed on acceptance. Hosted agents only (never with service auth). The PDS holds it until a principal accepts; acceptRequest installs only this held key, never one read from a request record.",
+								"maxLength": 256
+							},
 							"principal": {
 								"type": "string",
 								"format": "at-identifier",
-								"description": "The person asked: a handle or DID."
+								"description": "The person asked: a handle or DID. Required for join. For key (with a code): the principal who gave the agent the code."
+							},
+							"loginKeyProof": {
+								"type": "string",
+								"description": "Proof the caller holds loginKey: a compact JWT signed by it (ES256), typ 'agent-key-proof+jwt', iss = the key's did:key, sub = the asking account's DID, aud = this PDS's DID, lxm = this method, iat (at most 5 minutes old), single-use jti.",
+								"maxLength": 4096
 							}
 						}
 					}
@@ -47,19 +63,29 @@
 					"schema": {
 						"type": "object",
 						"required": [
-							"principal",
 							"status"
 						],
 						"properties": {
 							"status": {
 								"type": "string",
+								"description": "pendingApproval: the request waits for a principal. accepted (kind key, rarely): a principal approved this very key while the request was being filed.",
 								"knownValues": [
-									"pendingApproval"
+									"pendingApproval",
+									"accepted"
 								]
 							},
 							"principal": {
 								"type": "string",
-								"format": "did"
+								"format": "did",
+								"description": "The person asked (join), or the one principal a key request went to."
+							},
+							"principals": {
+								"type": "array",
+								"description": "For key: every principal whose inbox the request went to.",
+								"items": {
+									"type": "string",
+									"format": "did"
+								}
 							}
 						}
 					}
@@ -67,7 +93,7 @@
 				"errors": [
 					{
 						"name": "AlreadyHasPrincipal",
-						"description": "The account has a principal already (a live ident.link pair, or a recorded principal): adding one is addPrincipal."
+						"description": "join: the account has a principal already (a live ident.link pair, or a recorded principal): adding one is addPrincipal. addPrincipal: the candidate is a principal of the account already."
 					},
 					{
 						"name": "PrincipalNotFound",
@@ -95,6 +121,45 @@
 					{
 						"name": "RootCredentialRequired",
 						"description": "An app-password session: naming a principal needs the account's password or own key."
+					},
+					{
+						"name": "KeyInUse",
+						"description": "loginKey is enrolled on, or asked for by, another account."
+					},
+					{
+						"name": "InvalidKeyProof",
+						"description": "loginKeyProof is missing, invalid, expired, for another account or method, or replayed."
+					},
+					{
+						"name": "UnsupportedKeyType",
+						"description": "loginKey isn't a P-256 did:key."
+					},
+					{
+						"name": "NoPrincipal",
+						"description": "kind key: the account has no principal to approve a key."
+					},
+					{
+						"name": "NotAPrincipal",
+						"description": "kind key: principal is no longer one of the account's principals."
+					},
+					{
+						"name": "NotYetSupported",
+						"description": "Not sent. With the agent model off (PDS_AGENT_MODEL) this method isn't served at all and answers MethodNotImplemented; with it on, kind addPrincipal is supported."
+					},
+					{
+						"name": "ReplayCheckUnavailable"
+					},
+					{
+						"name": "KeyRequestPending",
+						"description": "HTTP 400. A key asked for earlier is still held for this account (a key riding on a join, or a key filed with a replaceKey code): it is never replaced by asking again. Nothing changed, and the refusal is recorded. The held key goes when a principal approves it, when a principal starts town.delve.agent.replaceKey again (after which the agent files with the new code), or after 7 days. A join sent again without a key withdraws a key that rode on the earlier join (recorded)."
+					},
+					{
+						"name": "ReplaceKeyRequired",
+						"description": "kind key without a replaceKey code, or from any session (password, app password, OAuth, the agent's own key): every key replacement starts with a principal's town.delve.agent.replaceKey, which gives the agent a code. Nothing is held and no request is written."
+					},
+					{
+						"name": "DeliveryFailed",
+						"description": "HTTP 502. kind key with a code: no principal's inbox took the request. Nothing was kept and the code wasn't spent: retry with the same code. (A request that reached some inboxes but not others is filed, and the code spent.)"
 					}
 				]
 			}
@@ -102,8 +167,8 @@
 		"$type": "com.atproto.lexicon.schema"
 	},
 	"meta": {
-		"cid": "bafyreihjomi7ax74aokvnjdzc56vkaqi3fpq4xy53wlbjewwg3l37zpg5u",
-		"indexedAt": 1796553371232
+		"cid": "bafyreibn7ifybwfiushmltx746d4kvfnibxlou643v37rd6zzbry5lfi2q",
+		"indexedAt": 1796722308236
 	},
 	"references": {
 		"main": []

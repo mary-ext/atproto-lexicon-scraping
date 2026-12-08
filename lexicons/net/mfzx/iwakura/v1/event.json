@@ -1,0 +1,353 @@
+{
+	"authority": "did:plc:erqwpimsmwnzohwoiojsy22z",
+	"schema": {
+		"lexicon": 1,
+		"id": "net.mfzx.iwakura.v1.event",
+		"defs": {
+			"main": {
+				"type": "object",
+				"description": "A signed, content-addressed event in an Iwakura group's causal history. Non-genesis events name the genesis event CID as root and their immediate causal predecessors as prev.",
+				"required": [
+					"root",
+					"prev",
+					"author",
+					"body",
+					"signature"
+				],
+				"nullable": [
+					"root"
+				],
+				"properties": {
+					"body": {
+						"type": "union",
+						"refs": [
+							"#groupCreate",
+							"#message",
+							"#userAdd",
+							"#endpointAdd",
+							"#endpointRemove",
+							"#userRemove",
+							"#adminGrant",
+							"#adminRevoke",
+							"#adminTransfer"
+						],
+						"closed": true
+					},
+					"prev": {
+						"type": "array",
+						"description": "Immediate causal predecessor event CIDs.",
+						"items": {
+							"type": "cid-link"
+						},
+						"maxLength": 64
+					},
+					"root": {
+						"type": "cid-link",
+						"description": "CID of the unique groupCreate genesis event. Null only on that genesis event itself."
+					},
+					"author": {
+						"type": "ref",
+						"ref": "net.mfzx.iwakura.v1.identity#principal"
+					},
+					"signature": {
+						"type": "bytes",
+						"description": "Ed25519 signature by author.endpoint over the domain-separated canonical event fields excluding this signature.",
+						"minLength": 64,
+						"maxLength": 64
+					}
+				}
+			},
+			"message": {
+				"type": "object",
+				"required": [
+					"encrypted"
+				],
+				"properties": {
+					"encrypted": {
+						"type": "ref",
+						"ref": "#encryptedMessage"
+					}
+				}
+			},
+			"userAdd": {
+				"type": "object",
+				"required": [
+					"user",
+					"endpoint",
+					"authorization",
+					"operations"
+				],
+				"properties": {
+					"user": {
+						"type": "string",
+						"format": "did"
+					},
+					"endpoint": {
+						"type": "string",
+						"maxLength": 256
+					},
+					"operations": {
+						"type": "array",
+						"items": {
+							"type": "bytes",
+							"maxLength": 1048576
+						},
+						"minLength": 1,
+						"maxLength": 1
+					},
+					"authorization": {
+						"type": "cid-link",
+						"description": "CIDv1 raw+BLAKE3 identity of the exact signed join authorization consumed by this membership transition."
+					}
+				}
+			},
+			"adminGrant": {
+				"type": "object",
+				"required": [
+					"user"
+				],
+				"properties": {
+					"user": {
+						"type": "string",
+						"format": "did"
+					}
+				}
+			},
+			"userRemove": {
+				"type": "object",
+				"required": [
+					"user",
+					"operations"
+				],
+				"properties": {
+					"user": {
+						"type": "string",
+						"format": "did"
+					},
+					"operations": {
+						"type": "array",
+						"description": "One BeeKEM removal per current endpoint belonging to the removed user.",
+						"items": {
+							"type": "bytes",
+							"maxLength": 1048576
+						},
+						"minLength": 1,
+						"maxLength": 1024
+					}
+				}
+			},
+			"adminRevoke": {
+				"type": "object",
+				"required": [
+					"user"
+				],
+				"properties": {
+					"user": {
+						"type": "string",
+						"format": "did"
+					}
+				}
+			},
+			"endpointAdd": {
+				"type": "object",
+				"required": [
+					"user",
+					"endpoint",
+					"authorization",
+					"operations"
+				],
+				"properties": {
+					"user": {
+						"type": "string",
+						"format": "did"
+					},
+					"endpoint": {
+						"type": "string",
+						"maxLength": 256
+					},
+					"operations": {
+						"type": "array",
+						"items": {
+							"type": "bytes",
+							"maxLength": 1048576
+						},
+						"minLength": 1,
+						"maxLength": 1
+					},
+					"authorization": {
+						"type": "cid-link",
+						"description": "CIDv1 raw+BLAKE3 identity of the exact signed join authorization consumed by this membership transition."
+					}
+				}
+			},
+			"groupCreate": {
+				"type": "object",
+				"required": [
+					"creator",
+					"fixed",
+					"users",
+					"members",
+					"treeId",
+					"operations"
+				],
+				"properties": {
+					"fixed": {
+						"type": "boolean",
+						"description": "Whether the declared user set is permanently closed to other users. Endpoint membership may still change."
+					},
+					"users": {
+						"type": "array",
+						"description": "Canonical sorted user DIDs. For a fixed conversation this is the permanent allowed set; otherwise it is the initial user set.",
+						"items": {
+							"type": "string",
+							"format": "did"
+						},
+						"minLength": 1,
+						"maxLength": 1024
+					},
+					"treeId": {
+						"type": "bytes",
+						"description": "Ed25519 public key used as both the Iwakura group identifier and the BeeKEM tree identifier.",
+						"minLength": 32,
+						"maxLength": 32
+					},
+					"creator": {
+						"type": "string",
+						"format": "did"
+					},
+					"members": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "net.mfzx.iwakura.v1.identity#principal"
+						},
+						"maxLength": 1024
+					},
+					"operations": {
+						"type": "array",
+						"description": "One authenticated BeeKEM operation per initial endpoint, encoded as a canonical Keyhive signed frame.",
+						"items": {
+							"type": "bytes",
+							"maxLength": 1048576
+						},
+						"minLength": 1,
+						"maxLength": 1024
+					}
+				}
+			},
+			"adminTransfer": {
+				"type": "object",
+				"required": [
+					"from",
+					"to"
+				],
+				"properties": {
+					"to": {
+						"type": "string",
+						"format": "did"
+					},
+					"from": {
+						"type": "string",
+						"format": "did"
+					}
+				}
+			},
+			"endpointRemove": {
+				"type": "object",
+				"required": [
+					"user",
+					"endpoint",
+					"operations"
+				],
+				"properties": {
+					"user": {
+						"type": "string",
+						"format": "did"
+					},
+					"endpoint": {
+						"type": "string",
+						"maxLength": 256
+					},
+					"operations": {
+						"type": "array",
+						"items": {
+							"type": "bytes",
+							"maxLength": 1048576
+						},
+						"minLength": 1,
+						"maxLength": 1
+					}
+				}
+			},
+			"encryptedMessage": {
+				"type": "object",
+				"required": [
+					"operations",
+					"reference",
+					"predecessors",
+					"payload",
+					"payloadLength"
+				],
+				"properties": {
+					"payload": {
+						"type": "cid-link",
+						"description": "CIDv1 raw+BLAKE3 identity of the detached Iwakura v1 BeeKEM encrypted payload bytes."
+					},
+					"reference": {
+						"type": "bytes",
+						"description": "Fresh random application-message reference authenticated by this event.",
+						"minLength": 32,
+						"maxLength": 32
+					},
+					"operations": {
+						"type": "array",
+						"description": "An optional BeeKEM key rotation that must be applied before decrypting the detached payload.",
+						"items": {
+							"type": "bytes",
+							"maxLength": 1048576
+						},
+						"maxLength": 1
+					},
+					"predecessors": {
+						"type": "array",
+						"description": "Ordered references of causally maximal prior message events visible from this event's prev frontier.",
+						"items": {
+							"type": "bytes",
+							"minLength": 32,
+							"maxLength": 32
+						},
+						"maxLength": 64
+					},
+					"payloadLength": {
+						"type": "integer",
+						"description": "Exact byte length of the detached encrypted payload.",
+						"minimum": 1,
+						"maximum": 1048576
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreia766ig253pusk7qjolw5z74tkovwzmtt2m7nr4splk4kcmpv57rq",
+		"indexedAt": 1796722308236
+	},
+	"references": {
+		"main": [
+			"net.mfzx.iwakura.v1.identity"
+		],
+		"message": [],
+		"userAdd": [],
+		"adminGrant": [],
+		"userRemove": [],
+		"adminRevoke": [],
+		"endpointAdd": [],
+		"groupCreate": [
+			"net.mfzx.iwakura.v1.identity"
+		],
+		"adminTransfer": [],
+		"endpointRemove": [],
+		"encryptedMessage": []
+	}
+}

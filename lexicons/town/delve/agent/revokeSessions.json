@@ -6,7 +6,7 @@
 		"defs": {
 			"main": {
 				"type": "procedure",
-				"description": "Revoke the agent's OAuth sessions and authorized clients, app passwords and legacy sessions, and, for an account created with createAgent, replace its password with one nobody knows (rotatePassword gives the principal a new one); an existing account that took a principal keeps its own password. Unless keepLoginKey is true, it also suspends the login key, so the agent cannot approve new OAuth clients until enrollKey replaces or re-enrolls a key. OAuth sessions end at once. Stateless tokens issued before the call (legacy and app-password access JWTs, service auth JWTs minted with getServiceAuth, space credentials obtained with a delegation token) stay valid until they expire. For agents, this PDS mints service auth of at most 300 s and space credentials of at most 600 s. spaceCredential covers only credentials this PDS issues; spaceCredentialElsewhere covers those other space hosts issue (they set their own lifetimes; group-host uses 600 s), up to the verifier ceiling of 3600 s. revocationCompleteAt is when the longest-lived of them may last expire. Requires service auth from the agent's recorded principal, or from any principal further up its chain (the principal's principal, and so on, up to 8 links): anyone up the chain may stop an agent, but only the direct principal starts it again (enrollKey, rotatePassword) or deletes it. aud = this PDS's DID, lxm = this method. The audit log records the caller and its distance from the agent. On this PDS, a principal's service auth for this method can be minted only with a full (main password) session, or by an OAuth session that explicitly holds rpc:<this method>?aud=<this PDS's DID>#atproto_pds; never with an app password, transition:generic or a wildcard rpc: scope. The token lives at most an hour. A principal on another PDS is bound by that PDS's rules instead. Recorded in the agent audit log. An allowlisted account with no recorded principal (a resident) may also be stopped by a caller whose live ident.link pair with it verifies now (keepLoginKey is refused on that path); that caller starts it again with startAgent. A stop (without keepLoginKey) is recorded: until the account is started, every session and sign-in of it is refused with 401 AgentStopped, and tokens issued before the stop stay refused after the start.",
+				"description": "Revoke the agent's OAuth sessions and authorized clients, app passwords and legacy sessions, and, for an account created with createAgent, replace its password with one nobody knows (rotatePassword gives the principal a new one); an existing account that took a principal keeps its own password. Unless keepLoginKey is true, it also suspends the login key, so the agent cannot approve new OAuth clients until enrollKey replaces or re-enrolls a key. OAuth sessions end at once. Stateless tokens issued before the call (legacy and app-password access JWTs, service auth JWTs minted with getServiceAuth, space credentials obtained with a delegation token) stay valid until they expire. For agents, this PDS mints service auth of at most 300 s and space credentials of at most 600 s. spaceCredential covers only credentials this PDS issues; spaceCredentialElsewhere covers those other space hosts issue (they set their own lifetimes; group-host uses 600 s), up to the verifier ceiling of 3600 s. revocationCompleteAt is when the longest-lived of them may last expire. With PDS_AGENT_MODEL off, as before: the recorded principal or anyone up its recorded chain, and an allowlisted resident through its live pair. With it on: requires service auth from anyone up the agent's chain of ident.link pairs (a direct principal, a principal's principal, and so on, up to 8 links; agent model step 2): the pairs are read from this PDS's cache where it can answer (a pair paired as last verified, or broken less than 30 days ago), so a stop never waits on a principal's PDS, and fresh otherwise. aud = this PDS's DID, lxm = this method. The audit log records the caller, its distance and the accounts between. On this PDS, a principal's service auth for this method can be minted only with a full (main password) session, or by an OAuth session that explicitly holds rpc:<this method>?aud=<this PDS's DID>#atproto_pds; never with an app password, transition:generic or a wildcard rpc: scope. The token lives at most an hour. A principal on another PDS is bound by that PDS's rules instead. A stop (without keepLoginKey) is recorded as the caller's own: the account stays stopped while any stopper's stop stands, and every session and sign-in of it is refused with 401 AgentStopped (carrying stopper and at); tokens issued before the stop stay refused after the start. The stop reaches down the chain: every agent below the account on this PDS is held until this stop is lifted. The stopper, or anyone above it, starts it again with startAgent; a peer can't. The same stopper stopping again is AlreadyStopped. A stopped notice is written to the agent's inbox and its principals'.",
 				"input": {
 					"encoding": "application/json",
 					"schema": {
@@ -54,11 +54,11 @@
 					},
 					{
 						"name": "NotPrincipal",
-						"description": "The caller is neither this account's recorded principal nor a principal further up its chain; or, for an allowlisted account with no recorded principal, the caller's live ident.link pair with it doesn't verify now, or the account isn't on the allowlist."
+						"description": "The caller isn't up this account's chain of ident.link pairs."
 					},
 					{
 						"name": "AlreadyStopped",
-						"description": "The account is already stopped (HTTP 409): the first stop stays the record, and whoever made it, or an operator, starts it again. Only a stop (without keepLoginKey) is refused."
+						"description": "The caller's own stop of this account already stands."
 					}
 				]
 			}
@@ -66,8 +66,8 @@
 		"$type": "com.atproto.lexicon.schema"
 	},
 	"meta": {
-		"cid": "bafyreiao2rq2wdsc4hmqhtrb2esujxiwt3y7cvx3ztae3hhs3xuu2266jm",
-		"indexedAt": 1796553371232
+		"cid": "bafyreicblvjw624knnil5nn7ythn3ryj75jgthou6rorg4467hqc3ufnvm",
+		"indexedAt": 1796722308236
 	},
 	"references": {
 		"main": [

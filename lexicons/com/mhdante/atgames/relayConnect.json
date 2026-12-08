@@ -1,0 +1,158 @@
+{
+	"authority": "did:plc:zhvy3uuljec4ivdasgujzujw",
+	"schema": {
+		"lexicon": 1,
+		"id": "com.mhdante.atgames.relayConnect",
+		"defs": {
+			"main": {
+				"type": "subscription",
+				"description": "Relay a lobby's realtime datagrams between its players, who never see each other's addresses. Browsers connect with a WebSocket to the service's #atmosphere_relay endpoint, launchers over UDP to #atmosphere_relay_udp. The first message is a hello: JSON {type: 'hello', token, lobby} over the WebSocket, or [u8 16][the same JSON] over UDP, where token is a service auth token for this method, used once. Binary frames are [u8 kind][u16 LE relay peer id][sealed datagram]: kind 1 sends to that peer (0 for every other player), kind 2 arrives from it. Over UDP, [u8 3][f64 time][u16 peers version] pings are answered by [u8 4][f64 time], and JSON messages arrive as [u8 17][JSON].",
+				"message": {
+					"schema": {
+						"type": "union",
+						"refs": [
+							"#welcome",
+							"#peers",
+							"#error"
+						]
+					}
+				},
+				"errors": [
+					{
+						"name": "AuthRequired"
+					},
+					{
+						"name": "NotMember"
+					},
+					{
+						"name": "RateLimited"
+					},
+					{
+						"name": "RelayFull"
+					},
+					{
+						"name": "LobbyFull"
+					},
+					{
+						"name": "Replaced"
+					},
+					{
+						"name": "TimedOut"
+					}
+				]
+			},
+			"peer": {
+				"type": "object",
+				"required": [
+					"id",
+					"did"
+				],
+				"properties": {
+					"id": {
+						"type": "integer"
+					},
+					"did": {
+						"type": "string",
+						"format": "did"
+					}
+				}
+			},
+			"error": {
+				"type": "object",
+				"description": "The relay refused or dropped the connection.",
+				"required": [
+					"type",
+					"error"
+				],
+				"properties": {
+					"type": {
+						"type": "string",
+						"const": "error"
+					},
+					"error": {
+						"type": "string"
+					},
+					"message": {
+						"type": "string"
+					}
+				}
+			},
+			"peers": {
+				"type": "object",
+				"description": "The players on the relay in this lobby, sent when they change.",
+				"required": [
+					"type",
+					"version",
+					"peers"
+				],
+				"properties": {
+					"type": {
+						"type": "string",
+						"const": "peers"
+					},
+					"peers": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#peer"
+						}
+					},
+					"version": {
+						"type": "integer"
+					}
+				}
+			},
+			"welcome": {
+				"type": "object",
+				"required": [
+					"type",
+					"did",
+					"id",
+					"maxPayload",
+					"version",
+					"peers"
+				],
+				"properties": {
+					"id": {
+						"type": "integer",
+						"description": "This player's relay peer id."
+					},
+					"did": {
+						"type": "string",
+						"format": "did"
+					},
+					"type": {
+						"type": "string",
+						"const": "welcome"
+					},
+					"peers": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#peer"
+						}
+					},
+					"version": {
+						"type": "integer"
+					},
+					"maxPayload": {
+						"type": "integer",
+						"description": "The largest sealed datagram the relay forwards."
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreihl4ytot34gl66rhdys35jmc62gvjb4npyax3ojjvhd27rtnkzlmm",
+		"indexedAt": 1796722308236
+	},
+	"references": {
+		"main": [],
+		"peer": [],
+		"error": [],
+		"peers": [],
+		"welcome": []
+	}
+}
