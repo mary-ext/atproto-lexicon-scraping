@@ -1,0 +1,997 @@
+{
+	"authority": "did:plc:mn45tewwnse5btfftvd3powc",
+	"schema": {
+		"lexicon": 1,
+		"id": "party.whey.writeproxy.defs",
+		"description": "Shared shapes for the write delegation proxy control plane. The NSID authority is a placeholder.",
+		"defs": {
+			"queue": {
+				"type": "object",
+				"properties": {
+					"spaces": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"pending": {
+						"type": "integer",
+						"minimum": 0
+					}
+				}
+			},
+			"usage": {
+				"type": "object",
+				"description": "Usage counters for a caller or delegation in the current window.",
+				"properties": {
+					"blobsToday": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"bytesToday": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"writesToday": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"writesThisMinute": {
+						"type": "integer",
+						"minimum": 0
+					}
+				}
+			},
+			"counts": {
+				"type": "object",
+				"properties": {
+					"blocked": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"callers": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"delegations": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"registrations": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"pendingRequests": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"activeDelegations": {
+						"type": "integer",
+						"minimum": 0
+					}
+				}
+			},
+			"limits": {
+				"type": "object",
+				"description": "Effective limits for a service, caller, or delegation scope. Values are integers; units are in the property name or description.",
+				"properties": {
+					"maxBlobBytes": {
+						"type": "integer",
+						"minimum": 1
+					},
+					"maxBodyBytes": {
+						"type": "integer",
+						"minimum": 1
+					},
+					"writesPerDay": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"maxBatchWrites": {
+						"type": "integer",
+						"minimum": 1
+					},
+					"maxRecordBytes": {
+						"type": "integer",
+						"minimum": 1
+					},
+					"writesPerMinute": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"controlPerMinute": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"auditRetentionDays": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"oauthStartsPerHour": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"maxBlobUploadsPerDay": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"idempotencyTtlSeconds": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"maxDelegationsPerRepo": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"rateLimitWindowSeconds": {
+						"type": "integer",
+						"minimum": 1
+					},
+					"maxCallersPerDelegation": {
+						"type": "integer",
+						"minimum": 0
+					}
+				}
+			},
+			"quotas": {
+				"type": "object",
+				"properties": {
+					"concurrent": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"blobsPerDay": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"bytesPerDay": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"writesPerDay": {
+						"type": "integer",
+						"minimum": 0
+					}
+				}
+			},
+			"remaining": {
+				"type": "object",
+				"description": "Remaining counters for a caller or delegation in the current window.",
+				"properties": {
+					"blobsToday": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"bytesToday": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"writesToday": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"writesThisMinute": {
+						"type": "integer",
+						"minimum": 0
+					}
+				}
+			},
+			"auditEntry": {
+				"type": "object",
+				"required": [
+					"id",
+					"ts",
+					"actor",
+					"role",
+					"event",
+					"status"
+				],
+				"properties": {
+					"id": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"ts": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"via": {
+						"type": "string",
+						"enum": [
+							"xrpc",
+							"rest"
+						]
+					},
+					"role": {
+						"type": "string",
+						"enum": [
+							"delegator",
+							"caller",
+							"operator",
+							"system",
+							"legacy"
+						]
+					},
+					"actor": {
+						"type": "string",
+						"format": "did"
+					},
+					"error": {
+						"type": "string",
+						"maxLength": 128
+					},
+					"event": {
+						"type": "string",
+						"maxLength": 64
+					},
+					"space": {
+						"type": "string",
+						"format": "space-ref"
+					},
+					"caller": {
+						"type": "string",
+						"format": "did"
+					},
+					"reason": {
+						"type": "string",
+						"maxLength": 256
+					},
+					"status": {
+						"type": "integer",
+						"minimum": 100,
+						"maximum": 599
+					},
+					"delegation": {
+						"type": "string",
+						"maxLength": 128
+					}
+				}
+			},
+			"blobPolicy": {
+				"type": "object",
+				"description": "The delegation's blob upload policy.",
+				"required": [
+					"allowed"
+				],
+				"properties": {
+					"accept": {
+						"type": "array",
+						"description": "Allowed MIME types or globs. Omit to use the profile/service default.",
+						"items": {
+							"type": "string",
+							"maxLength": 255
+						},
+						"maxLength": 20
+					},
+					"allowed": {
+						"type": "boolean"
+					},
+					"maxBytes": {
+						"type": "integer",
+						"description": "Maximum bytes per blob for this delegation.",
+						"minimum": 1
+					}
+				}
+			},
+			"delegation": {
+				"type": "object",
+				"description": "One write delegation. It binds exactly one (space, repo) pair and has an immutable scope.",
+				"required": [
+					"id",
+					"status",
+					"space",
+					"spaceAuthority",
+					"spaceType",
+					"skey",
+					"repoDID",
+					"collections",
+					"actions",
+					"callerCount",
+					"callerRevision",
+					"revision",
+					"createdAt",
+					"updatedAt"
+				],
+				"properties": {
+					"id": {
+						"type": "string",
+						"maxLength": 128
+					},
+					"blob": {
+						"type": "ref",
+						"ref": "#blobPolicy"
+					},
+					"skey": {
+						"type": "string",
+						"format": "record-key"
+					},
+					"label": {
+						"type": "string",
+						"maxLength": 128
+					},
+					"space": {
+						"type": "string",
+						"format": "space-ref"
+					},
+					"status": {
+						"type": "string",
+						"enum": [
+							"pending",
+							"active",
+							"degraded",
+							"suspended",
+							"revoked",
+							"expired"
+						]
+					},
+					"actions": {
+						"type": "array",
+						"items": {
+							"type": "string",
+							"enum": [
+								"create",
+								"update",
+								"delete"
+							]
+						},
+						"minLength": 1,
+						"maxLength": 3
+					},
+					"repoDID": {
+						"type": "string",
+						"format": "did",
+						"description": "The repo owner and OAuth subject. Equal to the delegator DID."
+					},
+					"returnTo": {
+						"type": "string",
+						"format": "uri",
+						"maxLength": 2048
+					},
+					"revision": {
+						"type": "integer",
+						"description": "Compare-and-swap token for delegation metadata.",
+						"minimum": 0
+					},
+					"createdAt": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"revokedAt": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"spaceType": {
+						"type": "string",
+						"format": "nsid"
+					},
+					"updatedAt": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"activatedAt": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"callerCount": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"collections": {
+						"type": "array",
+						"items": {
+							"type": "string",
+							"format": "nsid"
+						},
+						"minLength": 1,
+						"maxLength": 100
+					},
+					"callerRevision": {
+						"type": "integer",
+						"description": "Compare-and-swap token for the caller allowlist.",
+						"minimum": 0
+					},
+					"spaceAuthority": {
+						"type": "string",
+						"format": "did"
+					}
+				}
+			},
+			"limitsView": {
+				"type": "object",
+				"required": [
+					"scope",
+					"limits"
+				],
+				"properties": {
+					"scope": {
+						"type": "string",
+						"enum": [
+							"service",
+							"caller",
+							"delegation"
+						]
+					},
+					"usage": {
+						"type": "ref",
+						"ref": "#usage"
+					},
+					"limits": {
+						"type": "ref",
+						"ref": "#limits"
+					},
+					"resetAt": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"remaining": {
+						"type": "ref",
+						"ref": "#remaining"
+					}
+				}
+			},
+			"writeAudit": {
+				"type": "object",
+				"required": [
+					"id",
+					"ts",
+					"caller",
+					"action",
+					"status"
+				],
+				"properties": {
+					"id": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"ts": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"cid": {
+						"type": "string",
+						"maxLength": 128
+					},
+					"rkey": {
+						"type": "string",
+						"format": "record-key"
+					},
+					"size": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"error": {
+						"type": "string",
+						"maxLength": 128
+					},
+					"action": {
+						"type": "string",
+						"enum": [
+							"create",
+							"update",
+							"delete"
+						]
+					},
+					"caller": {
+						"type": "string",
+						"format": "did"
+					},
+					"status": {
+						"type": "integer",
+						"minimum": 100,
+						"maximum": 599
+					},
+					"latencyMs": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"collection": {
+						"type": "string",
+						"format": "nsid"
+					}
+				}
+			},
+			"serviceMode": {
+				"type": "object",
+				"required": [
+					"delegatorOnboarding",
+					"callerRegistration",
+					"writesEnabled"
+				],
+				"properties": {
+					"writesEnabled": {
+						"type": "boolean"
+					},
+					"callerRegistration": {
+						"type": "ref",
+						"ref": "#callerRegistration"
+					},
+					"delegatorOnboarding": {
+						"type": "ref",
+						"ref": "#delegatorOnboarding"
+					}
+				}
+			},
+			"registration": {
+				"type": "object",
+				"required": [
+					"did",
+					"role",
+					"status",
+					"createdAt"
+				],
+				"properties": {
+					"did": {
+						"type": "string",
+						"format": "did"
+					},
+					"role": {
+						"type": "string",
+						"enum": [
+							"delegator",
+							"caller"
+						]
+					},
+					"handle": {
+						"type": "string",
+						"maxLength": 253
+					},
+					"pdsUrl": {
+						"type": "string",
+						"format": "uri"
+					},
+					"quotas": {
+						"type": "ref",
+						"ref": "#quotas"
+					},
+					"reason": {
+						"type": "string",
+						"maxLength": 256
+					},
+					"status": {
+						"type": "string",
+						"enum": [
+							"pending",
+							"approved",
+							"rejected",
+							"suspended"
+						]
+					},
+					"createdAt": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"approvedAt": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"approvedBy": {
+						"type": "string",
+						"format": "did"
+					},
+					"trustLevel": {
+						"type": "string",
+						"maxLength": 64
+					}
+				}
+			},
+			"callerRequest": {
+				"type": "object",
+				"required": [
+					"id",
+					"delegation",
+					"caller",
+					"status",
+					"createdAt"
+				],
+				"properties": {
+					"id": {
+						"type": "string",
+						"maxLength": 128
+					},
+					"caller": {
+						"type": "string",
+						"format": "did"
+					},
+					"status": {
+						"type": "string",
+						"enum": [
+							"pending",
+							"approved",
+							"rejected"
+						]
+					},
+					"message": {
+						"type": "string",
+						"maxLength": 1000
+					},
+					"createdAt": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"delegation": {
+						"type": "string",
+						"maxLength": 128
+					},
+					"resolvedAt": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"resolvedBy": {
+						"type": "string",
+						"format": "did"
+					}
+				}
+			},
+			"serviceStatus": {
+				"type": "object",
+				"required": [
+					"service",
+					"version",
+					"did",
+					"endpoint",
+					"uptimeMs",
+					"delegatorOnboarding",
+					"callerRegistration",
+					"counts",
+					"limits",
+					"updatedAt"
+				],
+				"properties": {
+					"did": {
+						"type": "string",
+						"format": "did"
+					},
+					"queue": {
+						"type": "ref",
+						"ref": "#queue"
+					},
+					"counts": {
+						"type": "ref",
+						"ref": "#counts"
+					},
+					"limits": {
+						"type": "ref",
+						"ref": "#limits"
+					},
+					"service": {
+						"type": "string",
+						"maxLength": 128
+					},
+					"version": {
+						"type": "string",
+						"maxLength": 64
+					},
+					"endpoint": {
+						"type": "string",
+						"format": "uri"
+					},
+					"uptimeMs": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"updatedAt": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"writesEnabled": {
+						"type": "boolean"
+					},
+					"callerRegistration": {
+						"type": "ref",
+						"ref": "#callerRegistration"
+					},
+					"delegatorOnboarding": {
+						"type": "ref",
+						"ref": "#delegatorOnboarding"
+					}
+				}
+			},
+			"blocklistEntry": {
+				"type": "object",
+				"required": [
+					"kind",
+					"value",
+					"createdAt"
+				],
+				"properties": {
+					"kind": {
+						"type": "string",
+						"enum": [
+							"did",
+							"pds",
+							"ip",
+							"cidr",
+							"asn",
+							"domain",
+							"nsid"
+						]
+					},
+					"value": {
+						"type": "string",
+						"maxLength": 512
+					},
+					"reason": {
+						"type": "string",
+						"maxLength": 256
+					},
+					"createdAt": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"createdBy": {
+						"type": "string",
+						"format": "did"
+					},
+					"expiresAt": {
+						"type": "string",
+						"format": "datetime"
+					}
+				}
+			},
+			"callerDelegation": {
+				"type": "object",
+				"description": "A delegation as seen by an authorized caller, with effective limits.",
+				"required": [
+					"delegation",
+					"space",
+					"repoDID",
+					"collections",
+					"actions"
+				],
+				"properties": {
+					"blob": {
+						"type": "ref",
+						"ref": "#blobPolicy"
+					},
+					"space": {
+						"type": "string",
+						"format": "space-ref"
+					},
+					"usage": {
+						"type": "ref",
+						"ref": "#usage"
+					},
+					"limits": {
+						"type": "ref",
+						"ref": "#limits"
+					},
+					"actions": {
+						"type": "array",
+						"items": {
+							"type": "string",
+							"enum": [
+								"create",
+								"update",
+								"delete"
+							]
+						},
+						"minLength": 1
+					},
+					"repoDID": {
+						"type": "string",
+						"format": "did"
+					},
+					"resetAt": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"remaining": {
+						"type": "ref",
+						"ref": "#remaining"
+					},
+					"delegation": {
+						"type": "string",
+						"maxLength": 128
+					},
+					"collections": {
+						"type": "array",
+						"items": {
+							"type": "string",
+							"format": "nsid"
+						},
+						"minLength": 1
+					}
+				}
+			},
+			"credentialHealth": {
+				"type": "object",
+				"required": [
+					"delegation",
+					"repoDID",
+					"refreshState"
+				],
+				"properties": {
+					"mode": {
+						"type": "string",
+						"enum": [
+							"oauth"
+						]
+					},
+					"space": {
+						"type": "string",
+						"format": "space-ref"
+					},
+					"pdsUrl": {
+						"type": "string",
+						"format": "uri"
+					},
+					"repoDID": {
+						"type": "string",
+						"format": "did"
+					},
+					"expiresAt": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"lastError": {
+						"type": "string",
+						"maxLength": 256
+					},
+					"delegation": {
+						"type": "string",
+						"maxLength": 128
+					},
+					"refreshState": {
+						"type": "string",
+						"enum": [
+							"pending",
+							"ok",
+							"refreshing",
+							"failed"
+						]
+					},
+					"lastRefreshAt": {
+						"type": "string",
+						"format": "datetime"
+					}
+				}
+			},
+			"credentialStatus": {
+				"type": "object",
+				"description": "Credential health for a delegation. Never contains tokens or DPoP keys.",
+				"required": [
+					"mode",
+					"refreshState"
+				],
+				"properties": {
+					"mode": {
+						"type": "string",
+						"enum": [
+							"oauth"
+						]
+					},
+					"pdsUrl": {
+						"type": "string",
+						"format": "uri"
+					},
+					"expiresAt": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"lastError": {
+						"type": "string",
+						"maxLength": 256
+					},
+					"refreshState": {
+						"type": "string",
+						"enum": [
+							"pending",
+							"ok",
+							"refreshing",
+							"failed"
+						]
+					},
+					"lastRefreshAt": {
+						"type": "string",
+						"format": "datetime"
+					}
+				}
+			},
+			"callerRegistration": {
+				"type": "object",
+				"required": [
+					"mode"
+				],
+				"properties": {
+					"mode": {
+						"type": "string",
+						"enum": [
+							"none",
+							"open",
+							"approval",
+							"allowlist",
+							"closed"
+						]
+					},
+					"allowlistCount": {
+						"type": "integer",
+						"minimum": 0
+					}
+				}
+			},
+			"delegatorOnboarding": {
+				"type": "object",
+				"required": [
+					"mode"
+				],
+				"properties": {
+					"mode": {
+						"type": "string",
+						"enum": [
+							"open",
+							"approval",
+							"allowlist",
+							"closed",
+							"disabled"
+						]
+					},
+					"allowlistCount": {
+						"type": "integer",
+						"minimum": 0
+					}
+				}
+			},
+			"oauthClientMetadata": {
+				"type": "object",
+				"required": [
+					"mode"
+				],
+				"properties": {
+					"mode": {
+						"type": "string",
+						"description": "v0 MUST use per-delegation. shared is reserved for a post-v0 revision.",
+						"enum": [
+							"per-delegation",
+							"shared"
+						]
+					},
+					"baseUrl": {
+						"type": "string",
+						"format": "uri"
+					},
+					"jwksUrl": {
+						"type": "string",
+						"format": "uri"
+					},
+					"template": {
+						"type": "string",
+						"description": "Template for the per-delegation client metadata URL. The {delegation} placeholder is replaced with the delegation ID.",
+						"maxLength": 512
+					},
+					"sharedClientId": {
+						"type": "string",
+						"format": "uri",
+						"description": "Only for mode=shared; not used in v0."
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreign3iqagao5uiengf5i7ivhvzd632ktw375xxayx2y3sp36k4ucv4",
+		"indexedAt": 1796800930575
+	},
+	"references": {
+		"queue": [],
+		"usage": [],
+		"counts": [],
+		"limits": [],
+		"quotas": [],
+		"remaining": [],
+		"auditEntry": [],
+		"blobPolicy": [],
+		"delegation": [],
+		"limitsView": [],
+		"writeAudit": [],
+		"serviceMode": [],
+		"registration": [],
+		"callerRequest": [],
+		"serviceStatus": [],
+		"blocklistEntry": [],
+		"callerDelegation": [],
+		"credentialHealth": [],
+		"credentialStatus": [],
+		"callerRegistration": [],
+		"delegatorOnboarding": [],
+		"oauthClientMetadata": []
+	}
+}

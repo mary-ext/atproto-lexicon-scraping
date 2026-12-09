@@ -1,0 +1,249 @@
+{
+	"authority": "did:plc:nxlxk7yrghbz4bqail664q3x",
+	"schema": {
+		"lexicon": 1,
+		"id": "social.graze.algorithm.listFeeds",
+		"defs": {
+			"tag": {
+				"type": "object",
+				"required": [
+					"id",
+					"displayName"
+				],
+				"properties": {
+					"id": {
+						"type": "integer"
+					},
+					"color": {
+						"type": "string"
+					},
+					"displayName": {
+						"type": "string"
+					}
+				}
+			},
+			"main": {
+				"type": "query",
+				"description": "Feeds the viewer owns or collaborates on. The viewer is the issuer of the service-auth token (lxm this method); there is no parameter naming them. A feed someone else owns is listed only while the viewer holds at least one capability on it.",
+				"parameters": {
+					"type": "params",
+					"properties": {
+						"q": {
+							"type": "string",
+							"description": "Only feeds whose name or description matches: as English full-text words, or as a case-insensitive substring of either."
+						},
+						"tag": {
+							"type": "array",
+							"description": "Only feeds carrying at least one of these tags, by the ids in #feedView `tags`.",
+							"items": {
+								"type": "integer",
+								"minimum": 1
+							}
+						},
+						"sort": {
+							"type": "string",
+							"description": "What to order by. Ties are broken by Graze's feed id, in the same direction, so a feed never appears on two pages or on none while the list is unchanged.",
+							"default": "createdAt",
+							"enum": [
+								"createdAt",
+								"updatedAt",
+								"name",
+								"pageRenders",
+								"uniqueUsers",
+								"postRenders",
+								"postCount",
+								"public",
+								"monetized"
+							]
+						},
+						"limit": {
+							"type": "integer",
+							"default": 10,
+							"minimum": 1,
+							"maximum": 100
+						},
+						"order": {
+							"type": "string",
+							"description": "`desc` puts feeds with no value for the sort key last; `asc` puts them first.",
+							"default": "desc",
+							"enum": [
+								"asc",
+								"desc"
+							]
+						},
+						"access": {
+							"type": "string",
+							"description": "`owned`: feeds the viewer owns. `shared`: feeds someone else owns that the viewer collaborates on. `all`: both, in one list.",
+							"default": "owned",
+							"enum": [
+								"owned",
+								"shared",
+								"all"
+							]
+						},
+						"cursor": {
+							"type": "string",
+							"description": "From the previous page's output. Opaque."
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"feeds",
+							"total"
+						],
+						"properties": {
+							"feeds": {
+								"type": "array",
+								"items": {
+									"type": "ref",
+									"ref": "#feedView"
+								}
+							},
+							"total": {
+								"type": "integer",
+								"description": "How many feeds match, across all pages.",
+								"minimum": 0
+							},
+							"cursor": {
+								"type": "string",
+								"description": "Absent on the last page."
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "FeedsUnavailable",
+						"description": "The feed list could not be read. Retry later."
+					}
+				]
+			},
+			"stats": {
+				"type": "object",
+				"description": "Counts from Graze's periodic statistics job; 0 until it has counted the feed.",
+				"required": [
+					"uniqueUsers",
+					"pageRenders",
+					"postRenders"
+				],
+				"properties": {
+					"pageRenders": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"postRenders": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"uniqueUsers": {
+						"type": "integer",
+						"minimum": 0
+					}
+				}
+			},
+			"feedView": {
+				"type": "object",
+				"required": [
+					"id",
+					"viewer",
+					"stats",
+					"monetizationAvailable",
+					"published",
+					"draftPending",
+					"tags"
+				],
+				"properties": {
+					"id": {
+						"type": "integer",
+						"description": "Graze's internal id, for links into the Graze web app only. No method accepts it: name a feed by `uri`."
+					},
+					"uri": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "The feed generator record. Absent for a feed never published to Bluesky."
+					},
+					"tags": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#tag"
+						}
+					},
+					"stats": {
+						"type": "ref",
+						"ref": "#stats"
+					},
+					"avatar": {
+						"type": "string",
+						"description": "The avatar image URL, as stored."
+					},
+					"viewer": {
+						"type": "ref",
+						"ref": "#viewerState"
+					},
+					"published": {
+						"type": "boolean",
+						"description": "The feed has a live manifest."
+					},
+					"displayName": {
+						"type": "string"
+					},
+					"draftPending": {
+						"type": "boolean",
+						"description": "The saved draft is not the live manifest: there are changes not yet published."
+					},
+					"monetizationAvailable": {
+						"type": "boolean"
+					}
+				}
+			},
+			"viewerState": {
+				"type": "object",
+				"required": [
+					"owner",
+					"capabilities"
+				],
+				"properties": {
+					"owner": {
+						"type": "boolean"
+					},
+					"capabilities": {
+						"type": "array",
+						"description": "What the viewer may do on this feed as a collaborator, implied capabilities included, in a fixed order. Empty for a feed the viewer owns and does not also collaborate on: an owner may do everything.",
+						"items": {
+							"type": "string",
+							"knownValues": [
+								"suggest_posts",
+								"add_posts_organic",
+								"add_posts_promoted",
+								"remove_posts",
+								"manage_sticky_posts",
+								"trigger_backfill",
+								"edit_feed_logic",
+								"apply_feed_logic",
+								"edit_feed_appearance",
+								"manage_collaborators"
+							]
+						}
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreiewheleh74oiwsyhtzhzfgbydg6vlaqzs6k5fl7nwndygd3xfltq4",
+		"indexedAt": 1796800930575
+	},
+	"references": {
+		"tag": [],
+		"main": [],
+		"stats": [],
+		"feedView": [],
+		"viewerState": []
+	}
+}

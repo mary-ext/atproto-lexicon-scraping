@@ -1,0 +1,192 @@
+{
+	"authority": "did:plc:t732otzqvkch7zz5d37537ry",
+	"schema": {
+		"lexicon": 1,
+		"id": "at.todos.defs",
+		"description": "Definitions shared by attodo records. See SPEC.md.",
+		"defs": {
+			"repeat": {
+				"type": "object",
+				"description": "Makes a to-do or project a repeating template (SPEC.md §7).",
+				"required": [
+					"rule",
+					"anchor"
+				],
+				"properties": {
+					"mode": {
+						"type": "string",
+						"description": "'schedule': occurrences follow the rule from anchor. 'afterCompletion': the next occurrence is FREQ x INTERVAL after the previous instance was completed; only FREQ and INTERVAL apply.",
+						"default": "schedule",
+						"knownValues": [
+							"schedule",
+							"afterCompletion"
+						]
+					},
+					"rule": {
+						"type": "string",
+						"description": "An RFC 5545 RRULE value without the 'RRULE:' prefix, limited to FREQ, INTERVAL, BYDAY, BYMONTHDAY, BYMONTH, BYSETPOS, COUNT and date-form UNTIL. Example: FREQ=WEEKLY;INTERVAL=1;BYDAY=MO,TH",
+						"maxLength": 512
+					},
+					"anchor": {
+						"type": "ref",
+						"description": "The first occurrence (DTSTART).",
+						"ref": "#localDate"
+					},
+					"paused": {
+						"type": "boolean"
+					},
+					"deadlineOffsetDays": {
+						"type": "integer",
+						"description": "If set, each instance gets deadline = occurrence date + this many days.",
+						"minimum": 0,
+						"maximum": 3650
+					}
+				}
+			},
+			"status": {
+				"type": "object",
+				"required": [
+					"state"
+				],
+				"properties": {
+					"at": {
+						"type": "string",
+						"format": "datetime",
+						"description": "When the item was completed or canceled. Absent while open."
+					},
+					"by": {
+						"type": "string",
+						"format": "did",
+						"description": "Who completed or canceled it."
+					},
+					"state": {
+						"type": "string",
+						"description": "Unknown values are treated as open.",
+						"knownValues": [
+							"open",
+							"completed",
+							"canceled"
+						]
+					}
+				}
+			},
+			"deletion": {
+				"type": "object",
+				"description": "Permanent tombstone. Once any overlay carries one, the object is gone (SPEC.md §5.6).",
+				"required": [
+					"at"
+				],
+				"properties": {
+					"at": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"movedTo": {
+						"type": "ref",
+						"description": "Set when the object was moved to another space; points at the copy.",
+						"ref": "#objectRef"
+					}
+				}
+			},
+			"position": {
+				"type": "string",
+				"description": "Order key. Siblings sort by comparing positions as byte strings, ties broken by id. Generate with any fractional-indexing algorithm (SPEC.md §4.2).",
+				"maxLength": 256
+			},
+			"schedule": {
+				"type": "object",
+				"description": "When to work on something. If date is set it decides the view and start is ignored; otherwise start decides (SPEC.md §6).",
+				"required": [
+					"start"
+				],
+				"properties": {
+					"date": {
+						"type": "ref",
+						"ref": "#localDate"
+					},
+					"start": {
+						"type": "string",
+						"description": "'inbox' only has meaning in the personal space; elsewhere it is treated as 'anytime'. Unknown values are treated as 'anytime'.",
+						"knownValues": [
+							"inbox",
+							"anytime",
+							"someday"
+						]
+					},
+					"evening": {
+						"type": "boolean",
+						"description": "Show in the This Evening part of Today."
+					}
+				}
+			},
+			"localDate": {
+				"type": "string",
+				"description": "A floating calendar date, YYYY-MM-DD, with no time zone. 'Today' is always the viewer's local date.",
+				"minLength": 10,
+				"maxLength": 10
+			},
+			"localTime": {
+				"type": "string",
+				"description": "A floating 24-hour wall-clock time, HH:MM, with no time zone.",
+				"minLength": 5,
+				"maxLength": 5
+			},
+			"objectRef": {
+				"type": "object",
+				"description": "Identifies a logical attodo object: the merge of every author's overlay with this collection and record key in this space (SPEC.md §5). With collection and id omitted, identifies the space itself.",
+				"required": [
+					"space"
+				],
+				"properties": {
+					"id": {
+						"type": "string",
+						"format": "record-key"
+					},
+					"space": {
+						"type": "string",
+						"format": "space-ref"
+					},
+					"collection": {
+						"type": "string",
+						"format": "nsid"
+					}
+				}
+			},
+			"instanceOf": {
+				"type": "object",
+				"description": "Marks an object as the instance of a repeating template for one occurrence.",
+				"required": [
+					"template",
+					"date"
+				],
+				"properties": {
+					"date": {
+						"type": "ref",
+						"ref": "#localDate"
+					},
+					"template": {
+						"type": "string",
+						"format": "record-key",
+						"description": "Id of the template, in the same space and collection."
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreic2ca2j5fy6pe7a3vixba67d2dum3sn4qb35fyjohrvihvkwfyld4",
+		"indexedAt": 1796800930575
+	},
+	"references": {
+		"repeat": [],
+		"status": [],
+		"deletion": [],
+		"position": [],
+		"schedule": [],
+		"localDate": [],
+		"localTime": [],
+		"objectRef": [],
+		"instanceOf": []
+	}
+}

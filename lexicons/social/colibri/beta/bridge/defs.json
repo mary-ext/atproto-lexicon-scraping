@@ -1,0 +1,480 @@
+{
+	"authority": "did:plc:mprdjqjluoswa7awzggaggj3",
+	"schema": {
+		"lexicon": 1,
+		"id": "social.colibri.beta.bridge.defs",
+		"defs": {
+			"link": {
+				"type": "object",
+				"description": "A Colibri channel kept in sync with a room on another service.",
+				"required": [
+					"channel",
+					"remoteRoom",
+					"remoteName"
+				],
+				"properties": {
+					"channel": {
+						"type": "string",
+						"format": "space-ref",
+						"description": "The Colibri channel."
+					},
+					"backfill": {
+						"type": "ref",
+						"description": "The latest history import an admin asked for.",
+						"ref": "#backfill"
+					},
+					"remoteName": {
+						"type": "string",
+						"description": "The room's name on the other service when the link was made.",
+						"maxLength": 128
+					},
+					"remoteRoom": {
+						"type": "string",
+						"description": "The id of the room on the other service.",
+						"maxLength": 256
+					}
+				}
+			},
+			"backfill": {
+				"type": "object",
+				"description": "A request to import a linked room's earlier messages.",
+				"required": [
+					"requestedAt"
+				],
+				"properties": {
+					"since": {
+						"type": "string",
+						"format": "datetime",
+						"description": "The oldest message to import. Absent imports the room's whole history."
+					},
+					"requestedAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "When an admin asked for the import. Messages after this were relayed live."
+					}
+				}
+			},
+			"remoteRoom": {
+				"type": "object",
+				"description": "A room a bridge can see on the other service, offered to admins when linking channels.",
+				"required": [
+					"id",
+					"name"
+				],
+				"properties": {
+					"id": {
+						"type": "string",
+						"description": "The room's id on the other service.",
+						"maxLength": 256
+					},
+					"kind": {
+						"type": "string",
+						"description": "What sort of room it is.",
+						"knownValues": [
+							"text",
+							"voice",
+							"announcement",
+							"forum",
+							"other"
+						]
+					},
+					"name": {
+						"type": "string",
+						"description": "The room's name.",
+						"maxLength": 128
+					},
+					"access": {
+						"type": "string",
+						"description": "Set when the bridge lacks permissions in the room. noAccess: it can't see the room. noHistory: it can see the room but can't read its earlier messages.",
+						"knownValues": [
+							"noAccess",
+							"noHistory"
+						]
+					},
+					"parent": {
+						"type": "string",
+						"description": "Name of the group or category the room sits in, if any.",
+						"maxLength": 128
+					}
+				}
+			},
+			"attribution": {
+				"type": "object",
+				"description": "Who wrote a record on another service. The community writes every bridged record, and the AppView honours this attribution only on records the community itself wrote.",
+				"required": [
+					"registration",
+					"platform",
+					"remoteId",
+					"name"
+				],
+				"properties": {
+					"name": {
+						"type": "string",
+						"description": "The author's display name on the other service when the record was written.",
+						"maxLength": 128
+					},
+					"avatar": {
+						"type": "blob",
+						"description": "The author's avatar, uploaded to the community's repo.",
+						"accept": [
+							"image/png",
+							"image/jpeg",
+							"image/gif",
+							"image/webp"
+						],
+						"maxSize": 1000000
+					},
+					"imported": {
+						"type": "boolean",
+						"description": "Set on messages a bridge imported from the room's earlier history. The AppView sends no notifications for them, and marks their live events as imported."
+					},
+					"platform": {
+						"type": "string",
+						"description": "The service the author is on, as its bridge names it.",
+						"maxLength": 64
+					},
+					"remoteId": {
+						"type": "string",
+						"description": "The author's id on the other service. Opaque to Colibri.",
+						"maxLength": 256
+					},
+					"registration": {
+						"type": "string",
+						"format": "tid",
+						"description": "Record key of the registration the record was written for."
+					},
+					"remoteMessage": {
+						"type": "string",
+						"description": "The id of the message on the other service, which lets a bridge find its own records again.",
+						"maxLength": 256
+					}
+				}
+			},
+			"pairingView": {
+				"type": "object",
+				"description": "A pending pairing, shown to an admin before they confirm it.",
+				"required": [
+					"bridge",
+					"platform",
+					"remoteSpace",
+					"remoteSpaceName",
+					"expiresAt"
+				],
+				"properties": {
+					"bridge": {
+						"type": "string",
+						"format": "did",
+						"description": "The bridge that asked to pair."
+					},
+					"platform": {
+						"type": "string",
+						"description": "The service the bridge connects to.",
+						"maxLength": 64
+					},
+					"expiresAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "When the code stops working."
+					},
+					"remoteSpace": {
+						"type": "string",
+						"description": "The id of the server, workspace or network on the other service.",
+						"maxLength": 256
+					},
+					"bridgeHandle": {
+						"type": "string",
+						"format": "handle",
+						"description": "The bridge's handle, when it resolves."
+					},
+					"remoteSpaceName": {
+						"type": "string",
+						"description": "Its name on the other service.",
+						"maxLength": 128
+					}
+				}
+			},
+			"bridgedActor": {
+				"type": "object",
+				"description": "Marks a profile view as someone on another service whose messages a bridge relays.",
+				"required": [
+					"registration",
+					"platform",
+					"remoteId"
+				],
+				"properties": {
+					"platform": {
+						"type": "string",
+						"description": "The service the person is on.",
+						"maxLength": 64
+					},
+					"remoteId": {
+						"type": "string",
+						"description": "Their id on that service.",
+						"maxLength": 256
+					},
+					"registration": {
+						"type": "string",
+						"format": "tid",
+						"description": "Record key of the registration the record was written for."
+					}
+				}
+			},
+			"remoteAuthor": {
+				"type": "object",
+				"description": "The person on the other service a bridge is writing for.",
+				"required": [
+					"id",
+					"name"
+				],
+				"properties": {
+					"id": {
+						"type": "string",
+						"description": "The author's id on the other service.",
+						"maxLength": 256
+					},
+					"name": {
+						"type": "string",
+						"description": "The author's display name on the other service.",
+						"maxLength": 128
+					},
+					"avatar": {
+						"type": "blob",
+						"description": "An avatar uploaded earlier with uploadBlob.",
+						"accept": [
+							"image/png",
+							"image/jpeg",
+							"image/gif",
+							"image/webp"
+						],
+						"maxSize": 1000000
+					}
+				}
+			},
+			"backfillStatus": {
+				"type": "object",
+				"description": "Progress of a history import, as the bridge last reported it.",
+				"required": [
+					"channel",
+					"requestedAt",
+					"state",
+					"imported",
+					"from",
+					"until",
+					"updatedAt"
+				],
+				"properties": {
+					"from": {
+						"type": "string",
+						"format": "datetime",
+						"description": "The start of the time range being imported."
+					},
+					"state": {
+						"type": "string",
+						"description": "How far the import is.",
+						"knownValues": [
+							"queued",
+							"running",
+							"done",
+							"failed"
+						]
+					},
+					"until": {
+						"type": "string",
+						"format": "datetime",
+						"description": "The end of the time range being imported."
+					},
+					"channel": {
+						"type": "string",
+						"format": "space-ref",
+						"description": "The linked channel being filled."
+					},
+					"failure": {
+						"type": "string",
+						"description": "Why a failed import stopped, when the bridge knows. noAccess: the bridge can't see the room. noHistory: it can't read the room's earlier messages.",
+						"knownValues": [
+							"noAccess",
+							"noHistory"
+						]
+					},
+					"reached": {
+						"type": "string",
+						"format": "datetime",
+						"description": "When the newest imported message in the channel was sent."
+					},
+					"imported": {
+						"type": "integer",
+						"description": "How many messages the bridge has imported so far.",
+						"minimum": 0
+					},
+					"updatedAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "When the bridge last reported."
+					},
+					"requestedAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "The request this status belongs to."
+					}
+				}
+			},
+			"bridgedReactor": {
+				"type": "object",
+				"description": "Someone on another service who reacted to a message through a bridge.",
+				"required": [
+					"registration",
+					"platform",
+					"remoteId",
+					"name"
+				],
+				"properties": {
+					"name": {
+						"type": "string",
+						"description": "Their display name on that service when they reacted.",
+						"maxLength": 128
+					},
+					"platform": {
+						"type": "string",
+						"description": "The service the person is on.",
+						"maxLength": 64
+					},
+					"remoteId": {
+						"type": "string",
+						"description": "Their id on that service.",
+						"maxLength": 256
+					},
+					"registration": {
+						"type": "string",
+						"format": "tid",
+						"description": "Record key of the registration the reaction was written for."
+					}
+				}
+			},
+			"registrationView": {
+				"type": "object",
+				"description": "A bridge registered with a community.",
+				"required": [
+					"id",
+					"community",
+					"bridge",
+					"platform",
+					"remoteSpace",
+					"remoteSpaceName",
+					"links",
+					"enabled",
+					"createdBy",
+					"createdAt"
+				],
+				"properties": {
+					"id": {
+						"type": "string",
+						"format": "tid",
+						"description": "Record key of the registration."
+					},
+					"links": {
+						"type": "array",
+						"description": "Channels kept in sync.",
+						"items": {
+							"type": "ref",
+							"description": "A linked channel.",
+							"ref": "#link"
+						}
+					},
+					"bridge": {
+						"type": "string",
+						"format": "did",
+						"description": "The bridge's DID."
+					},
+					"enabled": {
+						"type": "boolean",
+						"description": "Whether the bridge may currently write."
+					},
+					"channels": {
+						"type": "array",
+						"description": "Channels the bridge may read and post in without a room on the other service.",
+						"items": {
+							"type": "string",
+							"format": "space-ref",
+							"description": "An open channel."
+						}
+					},
+					"platform": {
+						"type": "string",
+						"description": "The service the bridge connects to.",
+						"maxLength": 64
+					},
+					"backfills": {
+						"type": "array",
+						"description": "Progress of each linked channel's latest history import.",
+						"items": {
+							"type": "ref",
+							"description": "A history import.",
+							"ref": "#backfillStatus"
+						}
+					},
+					"community": {
+						"type": "string",
+						"format": "did",
+						"description": "The community the registration belongs to."
+					},
+					"createdAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "When the bridge was paired."
+					},
+					"createdBy": {
+						"type": "string",
+						"format": "did",
+						"description": "The admin who paired the bridge."
+					},
+					"updatedAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "When the registration last changed."
+					},
+					"remoteSpace": {
+						"type": "string",
+						"description": "The id of the server, workspace or network on the other service.",
+						"maxLength": 256
+					},
+					"bridgeHandle": {
+						"type": "string",
+						"format": "handle",
+						"description": "The bridge's handle, when it resolves."
+					},
+					"communityName": {
+						"type": "string",
+						"description": "The community's name, when the AppView knows it.",
+						"maxLength": 32
+					},
+					"remoteSpaceName": {
+						"type": "string",
+						"description": "Its name on the other service.",
+						"maxLength": 128
+					},
+					"mirrorModeration": {
+						"type": "boolean",
+						"description": "Whether moderation crosses the bridge. When on, hiding a bridged message removes its original on the other service, and a moderator removing a relayed message there hides it here."
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreic7v4k377bofikwxg2xt2fmx6iti4pc3i4ucyr27ovehqrkt4khsm",
+		"indexedAt": 1796800930575
+	},
+	"references": {
+		"link": [],
+		"backfill": [],
+		"remoteRoom": [],
+		"attribution": [],
+		"pairingView": [],
+		"bridgedActor": [],
+		"remoteAuthor": [],
+		"backfillStatus": [],
+		"bridgedReactor": [],
+		"registrationView": []
+	}
+}

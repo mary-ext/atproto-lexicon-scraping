@@ -1,0 +1,819 @@
+{
+	"authority": "did:plc:mprdjqjluoswa7awzggaggj3",
+	"schema": {
+		"lexicon": 1,
+		"id": "social.colibri.beta.actor.defs",
+		"defs": {
+			"mute": {
+				"type": "object",
+				"description": "A muted subject.",
+				"required": [
+					"subject",
+					"createdAt"
+				],
+				"properties": {
+					"subject": {
+						"type": "union",
+						"description": "What is muted. A user or a community is named by DID, a channel or a thread by its space.",
+						"refs": [
+							"#mutedActor",
+							"#mutedChannel",
+							"#mutedThread"
+						],
+						"closed": true
+					},
+					"createdAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "When the mute was created."
+					}
+				}
+			},
+			"block": {
+				"type": "object",
+				"description": "A blocked user.",
+				"required": [
+					"subject",
+					"createdAt"
+				],
+				"properties": {
+					"subject": {
+						"type": "string",
+						"format": "did",
+						"description": "The blocked user."
+					},
+					"createdAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "When the block was created."
+					}
+				}
+			},
+			"status": {
+				"type": "object",
+				"description": "A user's status line. It carries text, an emoji, or both.",
+				"properties": {
+					"text": {
+						"type": "string",
+						"description": "The status text. Absent for an emoji-only status.",
+						"maxLength": 64
+					},
+					"emoji": {
+						"type": "string",
+						"description": "A Unicode emoji shown beside the status."
+					},
+					"expiresAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "When the status clears. The AppView stops returning the status once this time passes. Absent means it never expires."
+					},
+					"customEmoji": {
+						"type": "ref",
+						"description": "A custom emoji shown beside the status. Takes the place of emoji when both are present.",
+						"ref": "social.colibri.beta.richtext.facet#customEmoji"
+					},
+					"showWhileOffline": {
+						"type": "boolean",
+						"description": "Whether a client shows the status while the user is offline.",
+						"default": false
+					}
+				}
+			},
+			"activity": {
+				"type": "object",
+				"description": "Something the user is doing right now, read from another service they publish to. A client renders it beside their presence.",
+				"required": [
+					"kind",
+					"title",
+					"source"
+				],
+				"properties": {
+					"kind": {
+						"type": "string",
+						"description": "What sort of activity this is. A client that does not know a kind falls back to naming the source.",
+						"knownValues": [
+							"listening",
+							"playing",
+							"streaming"
+						]
+					},
+					"title": {
+						"type": "string",
+						"description": "The main line: a track, a game, or a stream title.",
+						"maxLength": 256
+					},
+					"detail": {
+						"type": "string",
+						"description": "A third line naming where the title sits, such as the album.",
+						"maxLength": 256
+					},
+					"endsAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "After this the activity is no longer current. The AppView clears it and says so, and a client treats a lapsed activity as absent."
+					},
+					"source": {
+						"type": "string",
+						"description": "The service the activity was read from, such as 'teal.fm'.",
+						"maxLength": 64
+					},
+					"linkUri": {
+						"type": "string",
+						"format": "uri",
+						"description": "Where the activity points, such as the track's page on the service it was played from."
+					},
+					"imageUri": {
+						"type": "string",
+						"format": "uri",
+						"description": "Artwork for the activity, served by this AppView. Absent when none could be resolved."
+					},
+					"subtitle": {
+						"type": "string",
+						"description": "The second line, such as the artist.",
+						"maxLength": 256
+					},
+					"startedAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "When the activity began."
+					}
+				}
+			},
+			"controls": {
+				"type": "object",
+				"description": "Touch gestures in a channel.",
+				"properties": {
+					"doubleTapAction": {
+						"type": "string",
+						"description": "What double tapping a message does.",
+						"knownValues": [
+							"react",
+							"editOrReply"
+						]
+					},
+					"swipeLeftAction": {
+						"type": "string",
+						"description": "What swiping left on a message does.",
+						"knownValues": [
+							"members",
+							"reply"
+						]
+					},
+					"doubleTapEnabled": {
+						"type": "boolean",
+						"description": "Whether double tapping a message does anything."
+					},
+					"doubleTapReactionEmoji": {
+						"type": "string",
+						"description": "The emoji a double tap reacts with.",
+						"maxLength": 64,
+						"maxGraphemes": 1
+					},
+					"doubleTapReactionCustomEmoji": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "The custom emoji a double tap reacts with. A client falls back to doubleTapReactionEmoji where the custom emoji can't be used."
+					}
+				}
+			},
+			"emojiUse": {
+				"type": "object",
+				"description": "How often and how recently the user picked one emoji.",
+				"required": [
+					"emoji",
+					"count",
+					"lastUsed"
+				],
+				"properties": {
+					"count": {
+						"type": "integer",
+						"description": "How many times the user picked it.",
+						"minimum": 1
+					},
+					"emoji": {
+						"type": "string",
+						"description": "A Unicode emoji, or a custom emoji's AT URI.",
+						"maxLength": 512
+					},
+					"lastUsed": {
+						"type": "string",
+						"format": "datetime",
+						"description": "When the user last picked it."
+					}
+				}
+			},
+			"presence": {
+				"type": "object",
+				"description": "A user's live, off-protocol state.",
+				"required": [
+					"onlineState"
+				],
+				"properties": {
+					"voice": {
+						"type": "ref",
+						"description": "Where the user is connected for voice, if anywhere.",
+						"ref": "#voiceState"
+					},
+					"status": {
+						"type": "ref",
+						"description": "The user's status line.",
+						"ref": "#status"
+					},
+					"activities": {
+						"type": "array",
+						"description": "What the user is doing right now, one entry per service they share from. Empty when the AppView has nothing current for them.",
+						"items": {
+							"type": "ref",
+							"ref": "#activity"
+						}
+					},
+					"onlineState": {
+						"type": "string",
+						"description": "Derived online state.",
+						"knownValues": [
+							"online",
+							"away",
+							"dnd",
+							"offline"
+						]
+					}
+				}
+			},
+			"voiceView": {
+				"type": "object",
+				"description": "Options for voice channels.",
+				"properties": {
+					"confirmJoin": {
+						"type": "boolean",
+						"description": "Whether opening a voice channel waits for the user to press join."
+					},
+					"showOwnCamera": {
+						"type": "boolean",
+						"description": "Whether the call grid shows the user's own camera."
+					},
+					"showNonVideoParticipants": {
+						"type": "boolean",
+						"description": "Whether the call grid shows participants without video."
+					}
+				}
+			},
+			"leftThread": {
+				"type": "object",
+				"description": "A thread the user left. The user stays out of the thread's audience until someone pings them in it, they follow it again or they post in it.",
+				"required": [
+					"thread",
+					"leftAt"
+				],
+				"properties": {
+					"leftAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "When the user left the thread."
+					},
+					"thread": {
+						"type": "string",
+						"format": "space-ref",
+						"description": "The left thread's space."
+					}
+				}
+			},
+			"mutedActor": {
+				"type": "object",
+				"description": "A muted user or community.",
+				"required": [
+					"did"
+				],
+				"properties": {
+					"did": {
+						"type": "string",
+						"format": "did",
+						"description": "The muted user or community."
+					}
+				}
+			},
+			"voiceState": {
+				"type": "object",
+				"description": "A user's voice connection.",
+				"required": [
+					"channel"
+				],
+				"properties": {
+					"muted": {
+						"type": "boolean",
+						"description": "Whether the user's microphone is muted, for any reason."
+					},
+					"camera": {
+						"type": "boolean",
+						"description": "Whether the user is sharing their camera."
+					},
+					"screen": {
+						"type": "boolean",
+						"description": "Whether the user is sharing their screen."
+					},
+					"channel": {
+						"type": "string",
+						"format": "space-ref",
+						"description": "The voice channel the user is connected to."
+					},
+					"deafened": {
+						"type": "boolean",
+						"description": "Whether the user has incoming audio silenced, for any reason."
+					},
+					"serverMuted": {
+						"type": "boolean",
+						"description": "Whether a moderator muted them. When this is true they cannot unmute themselves, and a client must not offer them the control."
+					},
+					"serverDeafened": {
+						"type": "boolean",
+						"description": "Whether a moderator deafened them. When this is true they cannot undeafen themselves."
+					}
+				}
+			},
+			"mutedThread": {
+				"type": "object",
+				"description": "A muted thread. Muting a thread silences it without leaving the channel it sits beside.",
+				"required": [
+					"thread"
+				],
+				"properties": {
+					"thread": {
+						"type": "string",
+						"format": "space-ref",
+						"description": "The muted thread's space."
+					}
+				}
+			},
+			"preferences": {
+				"type": "object",
+				"description": "The authenticated user's own settings, as the AppView currently holds them.",
+				"required": [
+					"notificationLevel",
+					"communityOrder",
+					"mutes",
+					"gifFavorites"
+				],
+				"properties": {
+					"mutes": {
+						"type": "array",
+						"description": "Subjects the user has muted.",
+						"items": {
+							"type": "ref",
+							"ref": "#mute"
+						}
+					},
+					"blocks": {
+						"type": "array",
+						"description": "Users the user blocked.",
+						"items": {
+							"type": "ref",
+							"ref": "#block"
+						}
+					},
+					"leftThreads": {
+						"type": "array",
+						"description": "Threads the user left. A ping in a thread after leftAt brings the user back and removes its entry.",
+						"items": {
+							"type": "ref",
+							"ref": "#leftThread"
+						}
+					},
+					"gifFavorites": {
+						"type": "array",
+						"description": "GIFs saved from the picker, stored whole.",
+						"items": {
+							"type": "ref",
+							"ref": "social.colibri.beta.embed.defs#gifView"
+						}
+					},
+					"composerState": {
+						"type": "ref",
+						"description": "Emoji usage, skin tone and recent GIFs.",
+						"ref": "#composerState"
+					},
+					"shareActivity": {
+						"type": "boolean",
+						"description": "Whether the AppView may read what the user is listening to and show it to others."
+					},
+					"communityOrder": {
+						"type": "array",
+						"description": "Communities in preferred sidebar order.",
+						"items": {
+							"type": "string",
+							"format": "did",
+							"description": "A community."
+						}
+					},
+					"listeningSource": {
+						"type": "string",
+						"description": "Which listening activities others see. all shows every live one. A source shows only one, preferring that source.",
+						"knownValues": [
+							"all",
+							"teal.fm",
+							"rocksky.app",
+							"atradio.fm"
+						]
+					},
+					"spaceModerations": {
+						"type": "array",
+						"description": "Moderation view options the user set for single communities. A community without an entry follows clientPreferences.",
+						"items": {
+							"type": "ref",
+							"ref": "#spaceModeration"
+						}
+					},
+					"clientPreferences": {
+						"type": "ref",
+						"description": "Client settings that follow the user across devices.",
+						"ref": "#clientPreferences"
+					},
+					"notificationLevel": {
+						"type": "string",
+						"description": "Which messages produce a notification.",
+						"knownValues": [
+							"all",
+							"mentionsAndReplies",
+							"nothing"
+						]
+					},
+					"spaceNotifications": {
+						"type": "array",
+						"description": "Notification levels the user set for single communities. A community without an entry follows notificationLevel.",
+						"items": {
+							"type": "ref",
+							"ref": "#spaceNotification"
+						}
+					}
+				}
+			},
+			"profileView": {
+				"type": "object",
+				"description": "A Colibri user as the AppView serves them: identity, resolved profile, and presence.",
+				"required": [
+					"did",
+					"handle",
+					"displayName",
+					"isBot",
+					"syncBluesky"
+				],
+				"properties": {
+					"did": {
+						"type": "string",
+						"format": "did",
+						"description": "The user's DID."
+					},
+					"isBot": {
+						"type": "boolean",
+						"description": "Whether the account is labelled as an automated account."
+					},
+					"theme": {
+						"type": "ref",
+						"description": "Colibri-only profile theming, read from the profile record even when the mirrored fields come from Bluesky.",
+						"ref": "social.colibri.beta.actor.profile#theme"
+					},
+					"avatar": {
+						"type": "string",
+						"format": "uri",
+						"description": "URL of the user's avatar, served by this AppView's blob proxy."
+					},
+					"banner": {
+						"type": "string",
+						"format": "uri",
+						"description": "URL of the user's profile banner, served by this AppView's blob proxy."
+					},
+					"bridge": {
+						"type": "ref",
+						"description": "Present when this is someone on another service whose messages a bridge relays. They have no Colibri account of their own.",
+						"ref": "social.colibri.beta.bridge.defs#bridgedActor"
+					},
+					"handle": {
+						"type": "string",
+						"format": "handle",
+						"description": "The user's handle, or 'handle.invalid' when it does not resolve."
+					},
+					"presence": {
+						"type": "ref",
+						"description": "Live presence, when the AppView is tracking any.",
+						"ref": "#presence"
+					},
+					"pronouns": {
+						"type": "string",
+						"description": "Resolved pronouns, taken from the profile record, or from Bluesky when the user syncs with Bluesky and set none here."
+					},
+					"description": {
+						"type": "string",
+						"description": "Resolved bio."
+					},
+					"displayName": {
+						"type": "string",
+						"description": "Resolved display name, falling back to the handle."
+					},
+					"syncBluesky": {
+						"type": "boolean",
+						"description": "Whether the mirrored profile fields come from app.bsky.actor.profile."
+					},
+					"preferredBadge": {
+						"type": "string",
+						"description": "Label value of the badge the user chose to display."
+					}
+				}
+			},
+			"mutedChannel": {
+				"type": "object",
+				"description": "A muted channel. Muting a channel silences it without leaving the community it belongs to.",
+				"required": [
+					"channel"
+				],
+				"properties": {
+					"channel": {
+						"type": "string",
+						"format": "space-ref",
+						"description": "The muted channel's space."
+					}
+				}
+			},
+			"soundVolumes": {
+				"type": "object",
+				"description": "In-app sound effect volumes in percent, one per group. A client applies its own default for an absent group.",
+				"properties": {
+					"mic": {
+						"type": "integer",
+						"description": "Muting, unmuting, deafening and undeafening. Absent means soundVolume, or 100 without it.",
+						"minimum": 0,
+						"maximum": 100
+					},
+					"ping": {
+						"type": "integer",
+						"description": "The notification ping. Absent means 50.",
+						"minimum": 0,
+						"maximum": 100
+					},
+					"video": {
+						"type": "integer",
+						"description": "Cameras and screen shares turning on or off. Absent means soundVolume, or 100 without it.",
+						"minimum": 0,
+						"maximum": 100
+					},
+					"presence": {
+						"type": "integer",
+						"description": "Someone joining or leaving a call. Absent means soundVolume, or 100 without it.",
+						"minimum": 0,
+						"maximum": 100
+					}
+				}
+			},
+			"composerState": {
+				"type": "object",
+				"description": "Emoji usage, skin tone and recent GIFs.",
+				"properties": {
+					"skinTone": {
+						"type": "integer",
+						"description": "The skin tone for emoji that support one. 0 is the default yellow.",
+						"minimum": 0,
+						"maximum": 5
+					},
+					"emojiUsage": {
+						"type": "array",
+						"description": "The emoji the user picks most, with counts.",
+						"items": {
+							"type": "ref",
+							"ref": "#emojiUse"
+						},
+						"maxLength": 50
+					},
+					"recentGifs": {
+						"type": "array",
+						"description": "The GIFs the user sent last, newest first, stored whole.",
+						"items": {
+							"type": "ref",
+							"ref": "social.colibri.beta.embed.defs#gifView"
+						},
+						"maxLength": 24
+					}
+				}
+			},
+			"spaceModeration": {
+				"type": "object",
+				"description": "Moderation view options for one community.",
+				"required": [
+					"community",
+					"hideModeratedMessages"
+				],
+				"properties": {
+					"community": {
+						"type": "string",
+						"format": "did",
+						"description": "The community."
+					},
+					"hideModeratedMessages": {
+						"type": "boolean",
+						"description": "Whether messages a moderator hid stay out of view in this community."
+					}
+				}
+			},
+			"clientPreferences": {
+				"type": "object",
+				"description": "Client settings that follow the user across devices. Every field is optional and a client applies its own default for an absent one.",
+				"properties": {
+					"theme": {
+						"type": "string",
+						"description": "The color theme. system follows the operating system.",
+						"knownValues": [
+							"system",
+							"dark",
+							"light"
+						]
+					},
+					"controls": {
+						"type": "ref",
+						"description": "Touch gestures in a channel.",
+						"ref": "#controls"
+					},
+					"voiceView": {
+						"type": "ref",
+						"description": "Options for voice channels.",
+						"ref": "#voiceView"
+					},
+					"experiments": {
+						"type": "array",
+						"description": "The experiments the user turned on.",
+						"items": {
+							"type": "string",
+							"description": "An experiment id.",
+							"maxLength": 64
+						},
+						"maxLength": 64
+					},
+					"soundVolume": {
+						"type": "integer",
+						"description": "The volume of in-app sound effects such as message pings and call sounds, in percent. Absent means 100. A client that reads soundVolumes uses this only for the presence, mic and video groups that soundVolumes leaves out.",
+						"minimum": 0,
+						"maximum": 100
+					},
+					"autoplayGifs": {
+						"type": "boolean",
+						"description": "Whether animated images play on their own: GIFs, custom emoji, avatars, banners and role badges. Absent means they do."
+					},
+					"errorReports": {
+						"type": "boolean",
+						"description": "Whether the client sends crash and error reports. Absent means it does."
+					},
+					"gifLoopLimit": {
+						"type": "integer",
+						"description": "How many times an animated image plays before it pauses. Absent means no limit.",
+						"minimum": 1,
+						"maximum": 5
+					},
+					"reduceMotion": {
+						"type": "string",
+						"description": "Whether the app reduces motion. system follows the operating system. Absent means system.",
+						"knownValues": [
+							"system",
+							"on",
+							"off"
+						]
+					},
+					"soundVolumes": {
+						"type": "ref",
+						"description": "The volume of each group of in-app sound effects.",
+						"ref": "#soundVolumes"
+					},
+					"blueskyClient": {
+						"type": "string",
+						"description": "The client that Bluesky posts and profiles open in.",
+						"maxLength": 64,
+						"knownValues": [
+							"anisota",
+							"blacksky",
+							"bluesky",
+							"deer",
+							"mu",
+							"northsky",
+							"witchsky",
+							"custom"
+						]
+					},
+					"developerMode": {
+						"type": "boolean",
+						"description": "Whether the client shows identifiers and links to inspect records."
+					},
+					"recordExplorer": {
+						"type": "string",
+						"description": "The site that developer mode links open records and identifiers in. Absent means pdsls.",
+						"maxLength": 32,
+						"knownValues": [
+							"pdsls",
+							"atprotoAt"
+						]
+					},
+					"messagePreviews": {
+						"type": "boolean",
+						"description": "Whether the channel list shows the latest message under each channel name."
+					},
+					"quietLargeSpaces": {
+						"type": "boolean",
+						"description": "Whether joining a Space with more than 75 members sets its notifications to mentions and replies. Absent means it does."
+					},
+					"inboxPresentation": {
+						"type": "string",
+						"description": "How the inbox opens on desktop. popover anchors it to the inbox button, modal opens it in a large dialog.",
+						"maxLength": 32,
+						"knownValues": [
+							"popover",
+							"modal"
+						]
+					},
+					"linkEmbedsByDefault": {
+						"type": "boolean",
+						"description": "Whether a link in a new message gets a preview by default."
+					},
+					"warnOnExternalLinks": {
+						"type": "boolean",
+						"description": "Whether opening a link to another site asks for confirmation first."
+					},
+					"hideModeratedMessages": {
+						"type": "boolean",
+						"description": "Whether messages a moderator hid stay out of view for a user who could otherwise see them. A community can override this with an entry in spaceModerations."
+					},
+					"customBlueskyClientBase": {
+						"type": "string",
+						"description": "The domain of the client used when blueskyClient is custom.",
+						"maxLength": 253
+					},
+					"dismissedLegacyCommunities": {
+						"type": "array",
+						"description": "Legacy communities that cannot move onto spaces and that the user removed from their sidebar.",
+						"items": {
+							"type": "string",
+							"format": "did",
+							"description": "A legacy community DID."
+						},
+						"maxLength": 256
+					}
+				}
+			},
+			"spaceNotification": {
+				"type": "object",
+				"description": "A notification level for one community.",
+				"required": [
+					"community",
+					"level"
+				],
+				"properties": {
+					"level": {
+						"type": "string",
+						"description": "Which messages in this community produce a notification.",
+						"knownValues": [
+							"all",
+							"mentionsAndReplies",
+							"nothing"
+						]
+					},
+					"community": {
+						"type": "string",
+						"format": "did",
+						"description": "The community."
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreibx2kyc37rktgybyoycyqz3dks63u57sdq6mw5luq65x7fg5lbs7a",
+		"indexedAt": 1796800930575
+	},
+	"references": {
+		"mute": [],
+		"block": [],
+		"status": [
+			"social.colibri.beta.richtext.facet"
+		],
+		"activity": [],
+		"controls": [],
+		"emojiUse": [],
+		"presence": [
+			"social.colibri.beta.richtext.facet"
+		],
+		"voiceView": [],
+		"leftThread": [],
+		"mutedActor": [],
+		"voiceState": [],
+		"mutedThread": [],
+		"preferences": [
+			"social.colibri.beta.embed.defs"
+		],
+		"profileView": [
+			"social.colibri.beta.actor.profile",
+			"social.colibri.beta.bridge.defs",
+			"social.colibri.beta.richtext.facet"
+		],
+		"mutedChannel": [],
+		"soundVolumes": [],
+		"composerState": [
+			"social.colibri.beta.embed.defs"
+		],
+		"spaceModeration": [],
+		"clientPreferences": [],
+		"spaceNotification": []
+	}
+}

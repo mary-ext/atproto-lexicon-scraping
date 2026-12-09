@@ -1,0 +1,95 @@
+{
+	"authority": "did:plc:u6c3rhoqg4ggaintjgbuahc7",
+	"schema": {
+		"lexicon": 1,
+		"id": "social.bspoke.auth.signInWithApple",
+		"defs": {
+			"main": {
+				"type": "procedure",
+				"description": "Sign in with an Apple identity token. No service auth: this is how Apple users get an account. The backend verifies the token, creates the user's account on the bspoke PDS on first sign-in, and returns a session on that PDS. Creating an account needs a valid invite code (bspoke is invite-only); existing accounts sign in without one.",
+				"input": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"identityToken"
+						],
+						"properties": {
+							"givenName": {
+								"type": "string",
+								"description": "The user's first name. Apple shares it with the app only on the first sign-in, and never in the token; used to suggest a handle.",
+								"maxLength": 640,
+								"maxGraphemes": 64
+							},
+							"inviteCode": {
+								"type": "string",
+								"description": "The code from the invite link the user is joining with. Required only when this sign-in would create the account.",
+								"maxLength": 64
+							},
+							"identityToken": {
+								"type": "string",
+								"description": "The identity token from Sign in with Apple, issued for the bspoke app (audience: its bundle ID).",
+								"maxLength": 8192
+							}
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"did",
+							"handle",
+							"accessJwt",
+							"refreshJwt",
+							"created"
+						],
+						"properties": {
+							"did": {
+								"type": "string",
+								"format": "did"
+							},
+							"handle": {
+								"type": "string",
+								"format": "handle"
+							},
+							"created": {
+								"type": "boolean",
+								"description": "True if this sign-in created the account."
+							},
+							"accessJwt": {
+								"type": "string"
+							},
+							"refreshJwt": {
+								"type": "string"
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "InvalidToken",
+						"description": "The identity token is missing, expired, or not for bspoke."
+					},
+					{
+						"name": "InviteRequired",
+						"description": "No account exists for this Apple user and no invite code was given."
+					},
+					{
+						"name": "InvalidInvite",
+						"description": "No account exists for this Apple user and the invite code is unknown or was reset."
+					}
+				]
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreibiz4ejyxzrtucwye5v6xwvqsgeuq7tmwhtd6dckpqdy52pihrxme",
+		"indexedAt": 1796800930575
+	},
+	"references": {
+		"main": []
+	}
+}

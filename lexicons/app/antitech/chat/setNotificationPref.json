@@ -3,19 +3,37 @@
 	"schema": {
 		"lexicon": 1,
 		"id": "app.antitech.chat.setNotificationPref",
-		"description": "Sets the caller's notification level for a space or channel (mirror of the notificationPref record, read by the push sender). Requires atproto service auth.",
+		"description": "Sets the caller's notification level for a space or channel (mirror of the notificationPref record, read by the push sender), or, with dnd, the caller's global Do Not Disturb. Requires atproto service auth.",
 		"defs": {
+			"dnd": {
+				"type": "object",
+				"description": "Do Not Disturb: no Web Push (and notify false on the user stream) while active. Active until `until`, and inside the schedule.",
+				"properties": {
+					"until": {
+						"type": "string",
+						"format": "datetime",
+						"description": "Paused until this time."
+					},
+					"schedule": {
+						"type": "ref",
+						"ref": "#schedule"
+					}
+				}
+			},
 			"main": {
 				"type": "procedure",
 				"input": {
 					"encoding": "application/json",
 					"schema": {
 						"type": "object",
-						"required": [
-							"space",
-							"level"
-						],
+						"description": "Either space and level (with an optional channel), or dnd.",
+						"required": [],
 						"properties": {
+							"dnd": {
+								"type": "ref",
+								"description": "Replaces the caller's Do Not Disturb. An empty object turns it off.",
+								"ref": "#dnd"
+							},
 							"level": {
 								"type": "string",
 								"description": "default removes the override.",
@@ -44,15 +62,55 @@
 						"properties": {}
 					}
 				}
+			},
+			"schedule": {
+				"type": "object",
+				"description": "A weekly quiet window in a time zone. A window whose end is not after its start runs past midnight into the next day.",
+				"required": [
+					"days",
+					"start",
+					"end",
+					"tz"
+				],
+				"properties": {
+					"tz": {
+						"type": "string",
+						"description": "IANA time zone.",
+						"maxLength": 64
+					},
+					"end": {
+						"type": "string",
+						"description": "HH:MM (24 h).",
+						"maxLength": 5
+					},
+					"days": {
+						"type": "array",
+						"description": "Days the window starts on, 0 = Sunday.",
+						"items": {
+							"type": "integer",
+							"minimum": 0,
+							"maximum": 6
+						},
+						"minLength": 1,
+						"maxLength": 7
+					},
+					"start": {
+						"type": "string",
+						"description": "HH:MM (24 h).",
+						"maxLength": 5
+					}
+				}
 			}
 		},
 		"$type": "com.atproto.lexicon.schema"
 	},
 	"meta": {
-		"cid": "bafyreiarxgexkqygybm2to526lu7v46zj5bvc2vif2gxknl73apq6lqway",
-		"indexedAt": 1796553371232
+		"cid": "bafyreid6znwjtid4u4pu7v6xndsycghcfwfdkh5wnchulkjugj35g2gav4",
+		"indexedAt": 1796800930575
 	},
 	"references": {
-		"main": []
+		"dnd": [],
+		"main": [],
+		"schedule": []
 	}
 }

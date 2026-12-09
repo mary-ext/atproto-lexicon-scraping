@@ -19,15 +19,23 @@
 					},
 					"kind": {
 						"type": "string",
+						"description": "webhook / agent: posted for one. system: posted by atChat itself (the doc link reply of promoteThread).",
 						"knownValues": [
-							"webhook"
+							"webhook",
+							"agent",
+							"system"
 						]
 					},
 					"name": {
 						"type": "string",
-						"description": "Display name of the webhook (e.g. the agent's name).",
+						"description": "Display name of the webhook or agent.",
 						"maxLength": 640,
 						"maxGraphemes": 80
+					},
+					"agent": {
+						"type": "string",
+						"description": "Agent id (kind agent).",
+						"maxLength": 64
 					}
 				}
 			},
@@ -63,7 +71,7 @@
 					"properties": {
 						"via": {
 							"type": "ref",
-							"description": "Set when the authority posts on behalf of a webhook. Records from any other writer with via are invalid.",
+							"description": "Set when the authority posts on behalf of a webhook or an agent. Records from any other writer with via are invalid.",
 							"ref": "#via"
 						},
 						"body": {
@@ -77,7 +85,8 @@
 							"type": "union",
 							"refs": [
 								"#images",
-								"#files"
+								"#files",
+								"#proposal"
 							]
 						},
 						"reply": {
@@ -118,6 +127,15 @@
 							"format": "did"
 						},
 						"maxLength": 50
+					},
+					"agentMentions": {
+						"type": "array",
+						"description": "Ids of agents mentioned. Each mentioned agent with a read grant on the channel gets an inbox item.",
+						"items": {
+							"type": "string",
+							"maxLength": 64
+						},
+						"maxLength": 20
 					}
 				}
 			},
@@ -181,6 +199,44 @@
 					}
 				}
 			},
+			"proposal": {
+				"type": "object",
+				"description": "A proposal card: an agent asks the channel before it acts. Only on authority-written messages with via kind agent. One channel member decides it (decideProposal), which rewrites this record with the status; the decision is final. atChat executes nothing.",
+				"required": [
+					"title",
+					"summary",
+					"status"
+				],
+				"properties": {
+					"title": {
+						"type": "string",
+						"maxLength": 2000,
+						"maxGraphemes": 200
+					},
+					"status": {
+						"type": "string",
+						"knownValues": [
+							"pending",
+							"approved",
+							"declined"
+						]
+					},
+					"summary": {
+						"type": "string",
+						"maxLength": 20000,
+						"maxGraphemes": 2000
+					},
+					"decidedAt": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"decidedBy": {
+						"type": "string",
+						"format": "did",
+						"description": "The member who approved or declined it."
+					}
+				}
+			},
 			"replyRef": {
 				"type": "object",
 				"description": "Thread reply. Both refs point into the same space.",
@@ -221,8 +277,8 @@
 		"$type": "com.atproto.lexicon.schema"
 	},
 	"meta": {
-		"cid": "bafyreidttdgi76sn7sezuqbj2vb76xz6fxubbz35mamcdm3oic74bnmloy",
-		"indexedAt": 1796722308236
+		"cid": "bafyreihryoi7jfvv2fpdukh6astcwy2mn7oazhv37pa5rvnd2ve6xnfzwe",
+		"indexedAt": 1796800930575
 	},
 	"references": {
 		"via": [],
@@ -232,6 +288,7 @@
 		"files": [],
 		"image": [],
 		"images": [],
+		"proposal": [],
 		"replyRef": [],
 		"spaceRef": []
 	}
