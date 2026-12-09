@@ -1,6 +1,5 @@
 import { appendFile } from 'node:fs/promises';
 
-import '@atcute/atproto';
 import { Client, ClientResponseError, ok, simpleFetchHandler } from '@atcute/client';
 import { type DidDocument, getPdsEndpoint, isAtprotoDid } from '@atcute/identity';
 import { DidDocumentResolutionError } from '@atcute/identity-resolver';
@@ -19,8 +18,14 @@ import {
 	nsidToLookupDomain,
 	type ResolvedSchema,
 } from '@atcute/lexicon-resolver';
-import { parseCanonicalResourceUri } from '@atcute/lexicons';
-import { type AtprotoDid, type Cid, isCid, isNsid, type Nsid } from '@atcute/lexicons/syntax';
+import {
+	type AtprotoDid,
+	type Cid,
+	isCid,
+	isNsid,
+	type Nsid,
+	parseCanonicalResourceUri,
+} from '@atcute/lexicons/syntax';
 import { differenceInDays } from 'date-fns/differenceInDays';
 import { dequal } from 'dequal';
 import * as v from 'valibot';
