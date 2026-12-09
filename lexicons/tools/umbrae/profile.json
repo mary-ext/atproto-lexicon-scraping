@@ -1,0 +1,250 @@
+{
+	"authority": "did:plc:656sqbhftme2qbyjtcc2q6jk",
+	"schema": {
+		"lexicon": 1,
+		"id": "tools.umbrae.profile",
+		"defs": {
+			"link": {
+				"type": "object",
+				"required": [
+					"url"
+				],
+				"properties": {
+					"url": {
+						"type": "string",
+						"format": "uri",
+						"description": "An https URL.",
+						"maxLength": 2048
+					},
+					"icon": {
+						"type": "blob",
+						"description": "The site's icon, fetched through space getBlob.",
+						"accept": [
+							"image/png",
+							"image/jpeg",
+							"image/webp"
+						],
+						"maxSize": 1000000
+					},
+					"title": {
+						"type": "string",
+						"minLength": 1,
+						"maxLength": 300,
+						"maxGraphemes": 30
+					}
+				}
+			},
+			"main": {
+				"type": "record",
+				"description": "An account's hidden profile: one record, at key self in the owner's profile space (key profile, a memberspace with no members), listing the audiences that may see it. Only the owner and the apps it delegates to read the record: its serving app, and the app of each community audience. They show it, and serve its blobs, to anyone in a listed audience they serve, and never show the audience list to anyone but the owner and moderation. Others read it through tools.umbrae.actor.getProfile and getProfileBlob. The profile space's policy must pass the group rules (members published, not public) and its member list must be empty, or the profile shows to nobody. Clients keep audience entries they don't recognise when editing. A reader may also accept a copy at self in the owner's followers, group or everyone space, without audiences, while the owner has no profile space and has never deleted one. Blobs are fetched through space getBlob, never publicly.",
+				"key": "literal:self",
+				"record": {
+					"type": "object",
+					"required": [
+						"createdAt"
+					],
+					"properties": {
+						"links": {
+							"type": "array",
+							"description": "Profile links, as on the public profile. Readers hide duplicates and general-purpose URL shorteners.",
+							"items": {
+								"type": "ref",
+								"ref": "#link"
+							},
+							"maxLength": 10
+						},
+						"avatar": {
+							"type": "blob",
+							"accept": [
+								"image/png",
+								"image/jpeg",
+								"image/webp"
+							],
+							"maxSize": 1000000
+						},
+						"banner": {
+							"type": "blob",
+							"accept": [
+								"image/png",
+								"image/jpeg",
+								"image/webp"
+							],
+							"maxSize": 1000000
+						},
+						"labels": {
+							"type": "union",
+							"description": "Self-label values on the hidden profile, as on app.bsky.actor.profile.",
+							"refs": [
+								"com.atproto.label.defs#selfLabels"
+							]
+						},
+						"website": {
+							"type": "string",
+							"format": "uri",
+							"description": "An https URL."
+						},
+						"pronouns": {
+							"type": "string",
+							"description": "The short form, for readers that don't show sets. Kept in step with pronounSets.",
+							"maxLength": 200,
+							"maxGraphemes": 20
+						},
+						"audiences": {
+							"type": "array",
+							"description": "Who may see the profile. Required in the profile space and forbidden elsewhere. Empty: the owner alone. Unknown types grant nothing.",
+							"items": {
+								"type": "union",
+								"refs": [
+									"#followersAudience",
+									"#groupAudience",
+									"#communityAudience",
+									"#everyoneAudience",
+									"#privateAudience"
+								]
+							},
+							"maxLength": 100
+						},
+						"avatarAlt": {
+							"type": "string",
+							"description": "Alt text for the avatar.",
+							"minLength": 1,
+							"maxLength": 20000,
+							"maxGraphemes": 2000
+						},
+						"bannerAlt": {
+							"type": "string",
+							"description": "Alt text for the banner.",
+							"minLength": 1,
+							"maxLength": 20000,
+							"maxGraphemes": 2000
+						},
+						"createdAt": {
+							"type": "string",
+							"format": "datetime"
+						},
+						"updatedAt": {
+							"type": "string",
+							"format": "datetime",
+							"description": "When the record last changed."
+						},
+						"pinnedPost": {
+							"type": "ref",
+							"description": "A post to pin: a public app.bsky.feed.post, a tools.umbrae.post of the owner's in one of its own tools.umbrae.space spaces, or the owner's own app.bsky.feed.post in its private space (by its at:space URI or its public alias). Readers show it only to a viewer who may see that post, and nothing otherwise. Naming a post in a group shows the group's key to every app that reads the profile.",
+							"ref": "com.atproto.repo.strongRef"
+						},
+						"description": {
+							"type": "string",
+							"maxLength": 2560,
+							"maxGraphemes": 256
+						},
+						"displayName": {
+							"type": "string",
+							"maxLength": 640,
+							"maxGraphemes": 64
+						},
+						"pronounSets": {
+							"type": "array",
+							"description": "The full pronoun sets, as in app.nearhorizon.actor.pronouns. Empty shows nothing, and hides the short form too.",
+							"items": {
+								"type": "ref",
+								"ref": "#pronounSet"
+							},
+							"maxLength": 10
+						},
+						"pronounDisplayMode": {
+							"type": "string",
+							"description": "Absent or unknown reads as all.",
+							"maxLength": 64,
+							"knownValues": [
+								"all",
+								"firstOnly"
+							]
+						}
+					}
+				}
+			},
+			"pronounSet": {
+				"type": "object",
+				"required": [
+					"forms"
+				],
+				"properties": {
+					"forms": {
+						"type": "array",
+						"items": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 64,
+							"maxGraphemes": 24
+						},
+						"minLength": 1,
+						"maxLength": 12
+					}
+				}
+			},
+			"groupAudience": {
+				"type": "object",
+				"description": "Members of one of the owner's own groups.",
+				"required": [
+					"space"
+				],
+				"properties": {
+					"space": {
+						"type": "string",
+						"format": "space-ref",
+						"description": "The group's space, in the at:space/ form."
+					}
+				}
+			},
+			"privateAudience": {
+				"type": "object",
+				"description": "Whoever passes the owner's private-account rules (tools.umbrae.private.rules). Served only by the serving app of the owner's private space.",
+				"properties": {}
+			},
+			"everyoneAudience": {
+				"type": "object",
+				"description": "Anyone the serving app admits.",
+				"properties": {}
+			},
+			"communityAudience": {
+				"type": "object",
+				"description": "Members of a community, readers and writers, while the owner is still a member. Served only by the community's own app, which the owner hands the profile with tools.umbrae.space.putDelegations. That app reads the whole record, this list included.",
+				"required": [
+					"community"
+				],
+				"properties": {
+					"community": {
+						"type": "ref",
+						"ref": "tools.umbrae.community.defs#communityRef"
+					}
+				}
+			},
+			"followersAudience": {
+				"type": "object",
+				"description": "The owner's approved followers: members of its followers space.",
+				"properties": {}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreidohsm7eblnfuprrembrrifmlw26fvfmw2rcesjf3ovbrlqzktmu4",
+		"indexedAt": 1796807494757
+	},
+	"references": {
+		"link": [],
+		"main": [
+			"com.atproto.label.defs",
+			"com.atproto.repo.strongRef",
+			"tools.umbrae.community.defs"
+		],
+		"pronounSet": [],
+		"groupAudience": [],
+		"privateAudience": [],
+		"everyoneAudience": [],
+		"communityAudience": [
+			"tools.umbrae.community.defs"
+		],
+		"followersAudience": []
+	}
+}

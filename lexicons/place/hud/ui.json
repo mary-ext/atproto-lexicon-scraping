@@ -1058,6 +1058,38 @@
 					}
 				}
 			},
+			"slideBox": {
+				"type": "object",
+				"description": "Where on a slide's picture a link is, in thousandths of its width and height from its top left.",
+				"required": [
+					"x",
+					"y",
+					"width",
+					"height"
+				],
+				"properties": {
+					"x": {
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 1000
+					},
+					"y": {
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 1000
+					},
+					"width": {
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 1000
+					},
+					"height": {
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 1000
+					}
+				}
+			},
 			"treeItem": {
 				"type": "object",
 				"description": "A Tree's or a Chain's item, or a post a FeedContext shows: what it opens, its children drawn with it, and, in a Tree, its own items nested under it.",
@@ -1614,6 +1646,15 @@
 						"description": "The label covering it until shown (hide, warn-content or warn-media), by its app file's definitions; absent where none does.",
 						"ref": "#label"
 					},
+					"links": {
+						"type": "array",
+						"description": "Since 0.46.0: what places on its picture link to (a story's mentions, galleries and places); absent where it has none, and for a kit before 0.46.0. The web draws them; iOS and Android ignore them.",
+						"items": {
+							"type": "ref",
+							"ref": "#slideLink"
+						},
+						"maxLength": 20
+					},
 					"place": {
 						"type": "string",
 						"description": "Where.",
@@ -1638,6 +1679,36 @@
 						"type": "string",
 						"description": "Its ThumbHash, base64 with padding, where its view binds one: drawn under its own shape while it loads. Absent where there is none.",
 						"maxLength": 100
+					}
+				}
+			},
+			"slideLink": {
+				"type": "object",
+				"description": "A place on a slide's picture that links somewhere: a hit area the keyboard reaches. A tap on it shows a tip above it (View profile for an account, else its label), and a tap on the tip opens open.",
+				"required": [
+					"box",
+					"open",
+					"label"
+				],
+				"properties": {
+					"box": {
+						"type": "ref",
+						"ref": "#slideBox"
+					},
+					"open": {
+						"type": "ref",
+						"description": "What it opens: an account, a record, or a page on the app's origins.",
+						"ref": "#open"
+					},
+					"label": {
+						"type": "string",
+						"description": "What it links to, one line (@handle, a gallery's title, a place's name): its tip's words, and what it is read aloud as.",
+						"maxLength": 1000,
+						"maxGraphemes": 100
+					},
+					"profile": {
+						"type": "boolean",
+						"description": "It opens an account: its tip says View profile. Present only when true."
 					}
 				}
 			},
@@ -3215,6 +3286,15 @@
 						"maxLength": 400,
 						"maxGraphemes": 40
 					},
+					"offer": {
+						"type": "array",
+						"description": "Photos: pictures to pick besides the person's own, in the data's order (a story's recent gallery photos), each on the view's origins; one picked is sent as { url, alt }, as upload's picture is. Left out where there are none; a kit before 0.46.0 is sent the field without it.",
+						"items": {
+							"type": "ref",
+							"ref": "#composeOffer"
+						},
+						"maxLength": 60
+					},
 					"round": {
 						"type": "boolean",
 						"description": "Photos: drawn round, as an avatar: the picture it opens showing and the one picked."
@@ -3239,6 +3319,10 @@
 					"facets": {
 						"type": "boolean",
 						"description": "Text: its links, mentions and tags are marked as written."
+					},
+					"places": {
+						"type": "boolean",
+						"description": "Photos (a story's): its location sticker is offered, a place found by name or from the photo's GPS, as a place field finds one. Present only when true; a kit before 0.46.0 is sent the field without it."
 					},
 					"upload": {
 						"type": "boolean",
@@ -3265,7 +3349,7 @@
 					},
 					"suggest": {
 						"type": "unknown",
-						"description": "Text or line: the accounts suggested as it is typed in, a text's for an @ and what follows it, a line's for all it holds (one picked shown as @handle, its DID sent): { accounts: true }, HUD's own search of accounts (the search_actors tool), or a query whose answers hold them, { method, service?, param, params?, items, did, handle, name?, avatar? }."
+						"description": "Text or line: the accounts suggested as it is typed in, a text's for an @ and what follows it, a line's for all it holds (one picked shown as @handle, its DID sent); photos (a story's, since 0.46.0): the accounts its mention sticker suggests. { accounts: true }, HUD's own search of accounts (the search_actors tool), or a query whose answers hold them, { method, service?, param, params?, items, did, handle, name?, avatar? }."
 					},
 					"maxBytes": {
 						"type": "integer",
@@ -3279,6 +3363,24 @@
 					"required": {
 						"type": "boolean"
 					},
+					"warnings": {
+						"type": "array",
+						"description": "Photos (a story's): the content warnings each story may carry, beside none; the one chosen's value is sent as the story's labels. Left out where none reads any words; a kit before 0.46.0 is sent the field without it.",
+						"items": {
+							"type": "ref",
+							"ref": "#composeWarning"
+						},
+						"maxLength": 6
+					},
+					"galleries": {
+						"type": "array",
+						"description": "Photos (a story's): the galleries its gallery sticker links to, in the data's order. Left out where there are none; a kit before 0.46.0 is sent the field without it.",
+						"items": {
+							"type": "ref",
+							"ref": "#composeGallery"
+						},
+						"maxLength": 20
+					},
 					"pictureAlt": {
 						"type": "string",
 						"description": "Photos, with upload: the alt text its picture opens holding.",
@@ -3289,6 +3391,37 @@
 						"type": "string",
 						"description": "Text or line: shown while it is empty.",
 						"maxLength": 800,
+						"maxGraphemes": 80
+					}
+				}
+			},
+			"composeOffer": {
+				"type": "object",
+				"description": "A picture a photos field offers to pick.",
+				"required": [
+					"src"
+				],
+				"properties": {
+					"alt": {
+						"type": "string",
+						"description": "Its alt text, sent with it when picked unless the person writes another.",
+						"maxLength": 8000,
+						"maxGraphemes": 2000
+					},
+					"src": {
+						"type": "string",
+						"format": "uri",
+						"description": "An https URL on the view's origins: what is drawn, and sent as url when picked."
+					},
+					"exif": {
+						"type": "ref",
+						"description": "The camera settings it was taken with, as the view gives them (Grain's exifView), for a story's camera sticker and sent with the story. Left out where it gives none.",
+						"ref": "#composeOfferExif"
+					},
+					"group": {
+						"type": "string",
+						"description": "The heading it is gathered under (a gallery's title).",
+						"maxLength": 400,
 						"maxGraphemes": 80
 					}
 				}
@@ -3317,10 +3450,11 @@
 					},
 					"form": {
 						"type": "string",
-						"description": "photo: drawn as a photo app's review of the one photo it takes (a story): its first field's photo, once picked, full-bleed, a place field from it a chip over the photo's foot.",
+						"description": "photo: drawn as a photo app's review of the one photo it takes (a story): its first field's photo, once picked, full-bleed, a place field from it a chip over the photo's foot. story: a photo app's story composer, its first field's photos picked from the camera, the library or its offer, each shown one at a time, the rest of the fields where it is shared (the web; iOS and Android draw a plain form). A kit before 0.46.0 is sent photo for story.",
 						"maxLength": 16,
 						"knownValues": [
-							"photo"
+							"photo",
+							"story"
 						]
 					},
 					"icon": {
@@ -3899,6 +4033,106 @@
 					}
 				}
 			},
+			"composeGallery": {
+				"type": "object",
+				"description": "A gallery a story's gallery sticker may link to.",
+				"required": [
+					"uri",
+					"title"
+				],
+				"properties": {
+					"uri": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "The gallery's record: what the sticker links to."
+					},
+					"cover": {
+						"type": "string",
+						"format": "uri",
+						"description": "An https URL on the view's origins: its cover, drawn small. Absent where it has none there."
+					},
+					"title": {
+						"type": "string",
+						"description": "Its title, one line: what the sticker says.",
+						"maxLength": 1000,
+						"maxGraphemes": 100
+					}
+				}
+			},
+			"composeWarning": {
+				"type": "object",
+				"description": "A content warning a story may carry. Its value, what is sent as the story's labels when it is chosen, is any JSON value (Grain's a selfLabels object), so not declared here.",
+				"required": [
+					"label"
+				],
+				"properties": {
+					"label": {
+						"type": "string",
+						"description": "Its words, one line.",
+						"maxLength": 400,
+						"maxGraphemes": 40
+					}
+				}
+			},
+			"composeOfferExif": {
+				"type": "object",
+				"description": "An offered picture's camera settings, as words to show (social.grain.photo.defs#exifView): only these keys, each one line. A number the view gave fNumber, exposureTime or focalLengthIn35mmFormat is written as words.",
+				"properties": {
+					"iSO": {
+						"type": "integer",
+						"minimum": 1
+					},
+					"make": {
+						"type": "string",
+						"maxLength": 640,
+						"maxGraphemes": 64
+					},
+					"flash": {
+						"type": "string",
+						"maxLength": 640,
+						"maxGraphemes": 64
+					},
+					"model": {
+						"type": "string",
+						"maxLength": 640,
+						"maxGraphemes": 64
+					},
+					"fNumber": {
+						"type": "string",
+						"description": "Its aperture, as f/2.0.",
+						"maxLength": 640,
+						"maxGraphemes": 64
+					},
+					"lensMake": {
+						"type": "string",
+						"maxLength": 640,
+						"maxGraphemes": 64
+					},
+					"lensModel": {
+						"type": "string",
+						"maxLength": 640,
+						"maxGraphemes": 64
+					},
+					"exposureTime": {
+						"type": "string",
+						"description": "Its shutter speed, as 1/250s.",
+						"maxLength": 640,
+						"maxGraphemes": 64
+					},
+					"dateTimeOriginal": {
+						"type": "string",
+						"description": "When it was taken, as 2024-06-01T18:42:10 or 2024:06:01 18:42:10, in the camera's own time.",
+						"maxLength": 640,
+						"maxGraphemes": 64
+					},
+					"focalLengthIn35mmFormat": {
+						"type": "string",
+						"description": "Its focal length in 35mm terms, as 35mm.",
+						"maxLength": 640,
+						"maxGraphemes": 64
+					}
+				}
+			},
 			"feedContextProps": {
 				"type": "object",
 				"description": "What a feed item's post comes with: above it, why it is in the feed (reason) and the posts it replies to (thread); or, under its author, what it replied to (replyTo).",
@@ -3974,8 +4208,8 @@
 		"$type": "com.atproto.lexicon.schema"
 	},
 	"meta": {
-		"cid": "bafyreienl7e3l6ntooyct4cpkskicdmgwjeg7cei3jxsx5dojasyucysku",
-		"indexedAt": 1796800930575
+		"cid": "bafyreiguzatr3pqwxu65a4hzjbjpmmadl775nqmxidrnv6dnog24wyp5ke",
+		"indexedAt": 1796807494757
 	},
 	"references": {
 		"run": [],
@@ -4007,6 +4241,7 @@
 		"listItem": [],
 		"mapProps": [],
 		"rowProps": [],
+		"slideBox": [],
 		"treeItem": [],
 		"blockItem": [],
 		"countNoun": [],
@@ -4020,6 +4255,7 @@
 		"menuProps": [],
 		"paneProps": [],
 		"slideItem": [],
+		"slideLink": [],
 		"statProps": [],
 		"tabsProps": [],
 		"textProps": [],
@@ -4064,6 +4300,7 @@
 		"actionDelete": [],
 		"choiceOption": [],
 		"composeField": [],
+		"composeOffer": [],
 		"composeProps": [],
 		"composeWrite": [],
 		"coversSelect": [],
@@ -4079,6 +4316,9 @@
 		"procedureCall": [],
 		"richTextProps": [],
 		"composeDeletes": [],
+		"composeGallery": [],
+		"composeWarning": [],
+		"composeOfferExif": [],
 		"feedContextProps": [],
 		"actionInteraction": [],
 		"contentWarningProps": []
