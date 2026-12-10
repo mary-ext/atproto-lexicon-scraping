@@ -1,0 +1,166 @@
+{
+	"authority": "did:plc:6ayddqghxhciedbaofoxkcbs",
+	"schema": {
+		"lexicon": 1,
+		"id": "garden.lexicon.climbing-tanager-323194.writer",
+		"defs": {
+			"ref": {
+				"type": "object",
+				"description": "One field filled by a service: the lens's staged value (an object) supplies the procedure's input, and the first {uri, cid} of the result becomes the field's strong reference.",
+				"required": [
+					"field",
+					"service",
+					"procedure",
+					"input",
+					"result",
+					"expect"
+				],
+				"properties": {
+					"keep": {
+						"type": "array",
+						"description": "Fields of the staged value kept beside uri and cid in the reference (e.g. a display title).",
+						"items": {
+							"type": "string",
+							"maxLength": 64
+						},
+						"maxLength": 16
+					},
+					"field": {
+						"type": "string",
+						"description": "Top-level field of the record holding the staged value, and then the reference.",
+						"maxLength": 64
+					},
+					"input": {
+						"type": "array",
+						"description": "The procedure's input, each property taken from a field of the staged value.",
+						"items": {
+							"type": "ref",
+							"ref": "#inputField"
+						},
+						"maxLength": 16
+					},
+					"expect": {
+						"type": "ref",
+						"description": "What the returned reference must point at. Anything else is not used and the item is skipped, so a service can't put arbitrary links in the person's records.",
+						"ref": "#expect"
+					},
+					"result": {
+						"type": "string",
+						"description": "The output property holding a list of {uri, cid}; the first is used. An empty list skips the item.",
+						"maxLength": 64
+					},
+					"pending": {
+						"type": "string",
+						"description": "An output property listing references the service is still publishing: if it is non-empty and the result is empty, the item is skipped for now, to be converted on a later run.",
+						"maxLength": 64
+					},
+					"service": {
+						"type": "string",
+						"description": "The service to call, as a DID with a service fragment, e.g. did:web:api.example.com#example_appview (the atproto-proxy target and the rpc: scope's aud).",
+						"maxLength": 512
+					},
+					"procedure": {
+						"type": "string",
+						"format": "nsid",
+						"description": "The XRPC procedure called."
+					}
+				}
+			},
+			"main": {
+				"type": "record",
+				"description": "How to write records of one collection whose fields must point at records only a service can publish, such as a reading app's catalog editions. A lens targeting the collection writes a staged value in each such field; before validating and writing the record, Atomizer calls the named service procedure through the person's PDS (atproto-proxy, authorized by an rpc: OAuth scope) and puts the reference it returns in the field's place. Readers are the read side of a service; writers are the write side, and as data neither needs service-specific code. Because a writer makes a call as the person, Atomizer uses one only after the person approves exactly what it calls and sends (a changed writer needs approving again), never calls com.atproto, app.bsky, chat.bsky or tools.ozone procedures, and asks for only approved writers' rpc: scopes.",
+				"key": "tid",
+				"record": {
+					"type": "object",
+					"required": [
+						"collection",
+						"refs",
+						"createdAt"
+					],
+					"properties": {
+						"refs": {
+							"type": "array",
+							"items": {
+								"type": "ref",
+								"ref": "#ref"
+							},
+							"minLength": 1,
+							"maxLength": 8
+						},
+						"unique": {
+							"type": "array",
+							"description": "Dotted paths that identify a record of the collection once its references are filled, e.g. 'book.uri', or 'shelf' and 'book.uri'. An item whose record matches one already in the person's repo (written by the app itself, say) is skipped rather than written again.",
+							"items": {
+								"type": "string",
+								"maxLength": 256
+							},
+							"minLength": 1,
+							"maxLength": 4
+						},
+						"createdAt": {
+							"type": "string",
+							"format": "datetime"
+						},
+						"collection": {
+							"type": "string",
+							"format": "nsid",
+							"description": "The record collection this writer is for."
+						},
+						"description": {
+							"type": "string",
+							"maxLength": 2000
+						}
+					}
+				}
+			},
+			"expect": {
+				"type": "object",
+				"required": [
+					"collection"
+				],
+				"properties": {
+					"repo": {
+						"type": "string",
+						"format": "did",
+						"description": "The one repo that publishes those records (e.g. the service's catalog account), if there is one."
+					},
+					"collection": {
+						"type": "string",
+						"format": "nsid",
+						"description": "The collection the reference must point into."
+					}
+				}
+			},
+			"inputField": {
+				"type": "object",
+				"required": [
+					"name",
+					"from"
+				],
+				"properties": {
+					"from": {
+						"type": "string",
+						"description": "The staged value's field it takes.",
+						"maxLength": 64
+					},
+					"name": {
+						"type": "string",
+						"description": "The input property.",
+						"maxLength": 64
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreiasn7epy3vafbcszmkp72l3mo67tmggbnk6mp5mli43hux3myov2a",
+		"indexedAt": 1796906271504
+	},
+	"references": {
+		"ref": [],
+		"main": [],
+		"expect": [],
+		"inputField": []
+	}
+}

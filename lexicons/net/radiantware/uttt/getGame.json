@@ -1,0 +1,230 @@
+{
+	"authority": "did:plc:7gtpob5mekvb4vyfz4qjld2n",
+	"schema": {
+		"lexicon": 1,
+		"id": "net.radiantware.uttt.getGame",
+		"description": "Read one game: the derived position, its legal moves, and its derived status.",
+		"defs": {
+			"main": {
+				"type": "query",
+				"parameters": {
+					"type": "params",
+					"required": [
+						"game"
+					],
+					"properties": {
+						"game": {
+							"type": "string",
+							"format": "at-uri"
+						},
+						"viewer": {
+							"type": "string",
+							"format": "at-identifier",
+							"description": "Optional: whose turn and legal moves to report. Reads are public, so identity comes from this parameter rather than from auth."
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"game",
+							"state",
+							"legal"
+						],
+						"properties": {
+							"game": {
+								"type": "ref",
+								"ref": "#gameView"
+							},
+							"legal": {
+								"type": "array",
+								"items": {
+									"type": "ref",
+									"ref": "#move"
+								}
+							},
+							"state": {
+								"type": "ref",
+								"ref": "#state"
+							},
+							"yourTurn": {
+								"type": "boolean"
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "GameNotFound",
+						"description": "No game record at that AT-URI."
+					},
+					{
+						"name": "ChainBroken",
+						"description": "A move's prev does not resolve to the record it should."
+					},
+					{
+						"name": "ChainDisputed",
+						"description": "The chain forks or was tampered with; the game is frozen."
+					}
+				]
+			},
+			"move": {
+				"type": "object",
+				"required": [
+					"board",
+					"cell"
+				],
+				"properties": {
+					"cell": {
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 8
+					},
+					"board": {
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 8
+					}
+				}
+			},
+			"state": {
+				"type": "object",
+				"description": "The derived position. Everything here is computed from the move chain on read; none of it is stored.",
+				"required": [
+					"cells",
+					"won",
+					"turn",
+					"next",
+					"result"
+				],
+				"properties": {
+					"won": {
+						"type": "string",
+						"description": "9 characters, one per sub-board: 'X', 'O' or '.'.",
+						"minLength": 9,
+						"maxLength": 9
+					},
+					"next": {
+						"type": "union",
+						"refs": [
+							"#freeMove",
+							"#forcedMove"
+						],
+						"closed": true
+					},
+					"turn": {
+						"type": "string",
+						"knownValues": [
+							"X",
+							"O"
+						]
+					},
+					"cells": {
+						"type": "string",
+						"description": "81 characters, board-major then row-major: 'X', 'O' or '.'.",
+						"minLength": 81,
+						"maxLength": 81
+					},
+					"result": {
+						"type": "string",
+						"knownValues": [
+							"ongoing",
+							"xWins",
+							"oWins",
+							"draw"
+						]
+					}
+				}
+			},
+			"freeMove": {
+				"type": "object",
+				"description": "The player may choose any open sub-board.",
+				"required": [
+					"any"
+				],
+				"properties": {
+					"any": {
+						"type": "boolean",
+						"const": true
+					}
+				}
+			},
+			"gameView": {
+				"type": "object",
+				"required": [
+					"uri",
+					"challenger",
+					"opponent",
+					"createdAt",
+					"status",
+					"moveCount"
+				],
+				"properties": {
+					"uri": {
+						"type": "string",
+						"format": "at-uri"
+					},
+					"status": {
+						"type": "string",
+						"description": "Derived: macro win or draw, no move for seven days, or a fork/tampered chain.",
+						"knownValues": [
+							"open",
+							"finished",
+							"abandoned",
+							"disputed"
+						]
+					},
+					"opponent": {
+						"type": "string",
+						"format": "did"
+					},
+					"createdAt": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"moveCount": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"challenger": {
+						"type": "string",
+						"format": "did"
+					},
+					"lastMoveAt": {
+						"type": "string",
+						"format": "datetime"
+					}
+				}
+			},
+			"forcedMove": {
+				"type": "object",
+				"description": "The player must play in this sub-board.",
+				"required": [
+					"board"
+				],
+				"properties": {
+					"board": {
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 8
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreifjxf2aj7i6sfjluxc2ot6p4eogt2mmkjrq6sr6gtvbn27mlkd2jm",
+		"indexedAt": 1796906271504
+	},
+	"references": {
+		"main": [],
+		"move": [],
+		"state": [],
+		"freeMove": [],
+		"gameView": [],
+		"forcedMove": []
+	}
+}

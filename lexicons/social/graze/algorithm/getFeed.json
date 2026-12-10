@@ -4,9 +4,27 @@
 		"lexicon": 1,
 		"id": "social.graze.algorithm.getFeed",
 		"defs": {
+			"tag": {
+				"type": "object",
+				"required": [
+					"id",
+					"displayName"
+				],
+				"properties": {
+					"id": {
+						"type": "integer"
+					},
+					"color": {
+						"type": "string"
+					},
+					"displayName": {
+						"type": "string"
+					}
+				}
+			},
 			"main": {
 				"type": "query",
-				"description": "A public feed, as its public page shows it: name, owner link, daily statistics for the last 30 days, and the saved draft of its logic. No authentication. A feed that is private, deleted or unknown is FeedNotFound, so a private feed's existence is not revealed.",
+				"description": "A feed as its public page shows it: name, owner link, daily statistics for the last 30 days, and the saved draft of its logic. No authentication is needed. With a service-auth token from the feed's owner, a collaborator holding any capability on it, or a Graze admin, the answer adds `manage`, what the feed's management pages show, and a private feed can be read. For anyone else a feed that is private, deleted or unknown is FeedNotFound, so a private feed's existence is not revealed.",
 				"parameters": {
 					"type": "params",
 					"required": [
@@ -38,7 +56,7 @@
 				"errors": [
 					{
 						"name": "FeedNotFound",
-						"description": "No public feed has this URI."
+						"description": "No feed this viewer may see has this URI."
 					},
 					{
 						"name": "FeedUnavailable",
@@ -123,6 +141,11 @@
 						"type": "string",
 						"description": "The avatar image URL, as stored."
 					},
+					"manage": {
+						"type": "ref",
+						"description": "What the feed's management pages show. Present only for a viewer who may manage the feed.",
+						"ref": "#manageView"
+					},
 					"ownerId": {
 						"type": "integer",
 						"description": "Graze's internal id for the feed's owner, for links into the Graze web app only."
@@ -132,6 +155,87 @@
 					},
 					"displayName": {
 						"type": "string"
+					}
+				}
+			},
+			"manageView": {
+				"type": "object",
+				"required": [
+					"public",
+					"contrails",
+					"published",
+					"draftPending",
+					"tags",
+					"monetizationAvailable",
+					"subscriberLists"
+				],
+				"properties": {
+					"bio": {
+						"type": "string",
+						"description": "The feed's bio, as stored."
+					},
+					"live": {
+						"type": "ref",
+						"description": "The logic the feed serves, in the same shape as `draft`. Absent when the feed has never been published.",
+						"ref": "#draft"
+					},
+					"tags": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#tag"
+						}
+					},
+					"public": {
+						"type": "boolean",
+						"description": "Listed publicly on Graze."
+					},
+					"status": {
+						"type": "string",
+						"description": "The feed's state in Graze, as stored: for example `published`, or a migration state."
+					},
+					"cpmCents": {
+						"type": "integer"
+					},
+					"settings": {
+						"type": "unknown",
+						"description": "The feed's settings as stored, limited to the keys the management pages read: `show_nsfw`, `feed_gym_enabled`, `feed_gym_share`, `feed_pulse_enabled`, `exclude_owner_blockers`, `editor_mode`, `test_posts`, `banned_post` and `members_only_post`. Absent when the feed has no settings."
+					},
+					"contrails": {
+						"type": "boolean"
+					},
+					"createdAt": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"published": {
+						"type": "boolean",
+						"description": "The feed has a live manifest."
+					},
+					"updatedAt": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"recordName": {
+						"type": "string",
+						"description": "The feed generator record's key, as stored."
+					},
+					"draftPending": {
+						"type": "boolean",
+						"description": "The saved draft is not the live manifest: there are changes not yet published."
+					},
+					"subscriberLists": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#subscriberList"
+						}
+					},
+					"monetizationAvailable": {
+						"type": "boolean"
+					},
+					"sponsorshipSaturationRate": {
+						"type": "integer"
 					}
 				}
 			},
@@ -166,18 +270,39 @@
 						"minimum": 0
 					}
 				}
+			},
+			"subscriberList": {
+				"type": "object",
+				"required": [
+					"id"
+				],
+				"properties": {
+					"id": {
+						"type": "integer",
+						"description": "Graze's internal id, for the Graze web app's own requests only."
+					},
+					"listType": {
+						"type": "string"
+					},
+					"displayName": {
+						"type": "string"
+					}
+				}
 			}
 		},
 		"$type": "com.atproto.lexicon.schema"
 	},
 	"meta": {
-		"cid": "bafyreibpabhx7lp35uwlnf2v7q6yy5n3hklqlafhulto7c6hb3a5qeetfu",
-		"indexedAt": 1796800930575
+		"cid": "bafyreidzo3yax3ttgiwrh2i7ybwml5vysj2pv7t33ahluapkbnhth5mboy",
+		"indexedAt": 1796906271504
 	},
 	"references": {
+		"tag": [],
 		"main": [],
 		"draft": [],
 		"feedDetail": [],
-		"dayStatistics": []
+		"manageView": [],
+		"dayStatistics": [],
+		"subscriberList": []
 	}
 }

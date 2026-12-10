@@ -24,16 +24,43 @@
 						},
 						"paths": {
 							"type": "array",
-							"description": "Globs over export paths: '*' matches within one path segment, '**' across segments.",
+							"description": "Globs over export paths: '*' matches within one path segment, '**' across segments. Empty for a reader of live records only (see collections).",
 							"items": {
 								"type": "string"
 							},
 							"maxLength": 64
 						},
+						"params": {
+							"type": "array",
+							"description": "Values the person supplies when converting (convert --param name=value), seen by the items expression as __context__.params.<name>. An item lacking a field a param fills is skipped.",
+							"items": {
+								"type": "ref",
+								"ref": "#param"
+							},
+							"maxLength": 16
+						},
 						"schema": {
 							"type": "string",
 							"format": "at-uri",
 							"description": "The dev.panproto.schema.schema the items conform to."
+						},
+						"lookups": {
+							"type": "array",
+							"description": "Collections in the person's own repo the items expression can consult (repo readers): every record of each, as {uri, cid, value}, is __context__.lookups.<name>, e.g. their lists, to put an item on the one of the right type.",
+							"items": {
+								"type": "ref",
+								"ref": "#lookup"
+							},
+							"maxLength": 16
+						},
+						"resolve": {
+							"type": "array",
+							"description": "Linked records to fetch before the items expression runs (repo readers): for each listed record, the public record whose AT-URI is at `path` in its value is fetched and set on the listed record as resolved.<as>, e.g. a reading-status record's catalog edition. A link that can't be fetched leaves resolved.<as> absent.",
+							"items": {
+								"type": "ref",
+								"ref": "#resolve"
+							},
+							"maxLength": 16
 						},
 						"createdAt": {
 							"type": "string",
@@ -47,6 +74,15 @@
 								"ref": "#sensitivePath"
 							},
 							"maxLength": 128
+						},
+						"collections": {
+							"type": "array",
+							"description": "Record collections this reader reads live from the person's own repo (com.atproto.repo.listRecords), for conversions between atproto records with no export involved. Each listed record is {uri, cid, value}; __value__ is a list of them. An item may set atomizer_source to the record's uri, which Atomizer keeps as its provenance and removes before the lens runs.",
+							"items": {
+								"type": "string",
+								"format": "nsid"
+							},
+							"maxLength": 64
 						},
 						"description": {
 							"type": "string",
@@ -73,6 +109,80 @@
 					}
 				}
 			},
+			"param": {
+				"type": "object",
+				"required": [
+					"name"
+				],
+				"properties": {
+					"name": {
+						"type": "string",
+						"description": "The parameter's name, e.g. 'list'.",
+						"maxLength": 64
+					},
+					"values": {
+						"type": "array",
+						"description": "If set, the only values the parameter takes (offered as a choice).",
+						"items": {
+							"type": "string",
+							"maxLength": 128
+						},
+						"maxLength": 32
+					},
+					"nameField": {
+						"type": "string",
+						"description": "The field of a `collection` record that names it, e.g. 'name'.",
+						"maxLength": 64
+					},
+					"collection": {
+						"type": "string",
+						"format": "nsid",
+						"description": "If set, the value is an AT-URI of a record in this collection, and may be given instead by the record's name (see nameField), looked up in the person's repo."
+					},
+					"description": {
+						"type": "string",
+						"maxLength": 512
+					}
+				}
+			},
+			"lookup": {
+				"type": "object",
+				"required": [
+					"name",
+					"collection"
+				],
+				"properties": {
+					"name": {
+						"type": "string",
+						"description": "The key under __context__.lookups.",
+						"maxLength": 64
+					},
+					"collection": {
+						"type": "string",
+						"format": "nsid",
+						"description": "The collection read from the person's repo."
+					}
+				}
+			},
+			"resolve": {
+				"type": "object",
+				"required": [
+					"path",
+					"as"
+				],
+				"properties": {
+					"as": {
+						"type": "string",
+						"description": "The name the fetched record's value is set under (resolved.<as>).",
+						"maxLength": 64
+					},
+					"path": {
+						"type": "string",
+						"description": "Dotted path in the record's value to an AT-URI string, e.g. 'book.uri' or 'listUri'.",
+						"maxLength": 256
+					}
+				}
+			},
 			"sensitivePath": {
 				"type": "object",
 				"required": [
@@ -95,11 +205,14 @@
 		"$type": "com.atproto.lexicon.schema"
 	},
 	"meta": {
-		"cid": "bafyreihhezmcc652gt6znp73nti7rn7amecq6oyq6uinf5c3xlmvk65n7u",
-		"indexedAt": 1796553371232
+		"cid": "bafyreiei4e6q7odfbgusz4czbtu4f5bezzohow7ishytosmgherss7at6i",
+		"indexedAt": 1796906271504
 	},
 	"references": {
 		"main": [],
+		"param": [],
+		"lookup": [],
+		"resolve": [],
 		"sensitivePath": []
 	}
 }

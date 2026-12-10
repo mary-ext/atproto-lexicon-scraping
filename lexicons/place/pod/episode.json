@@ -32,6 +32,11 @@
 							"description": "Public webpage for the episode, corresponding to the RSS item link.",
 							"maxLength": 2048
 						},
+						"media": {
+							"type": "ref",
+							"description": "Optional portable media delivery. Required when registering an episode with the pod.place resolver.",
+							"ref": "#media"
+						},
 						"title": {
 							"type": "string",
 							"description": "Title of the episode.",
@@ -45,6 +50,15 @@
 								"maxLength": 100
 							}
 						},
+						"artwork": {
+							"type": "blob",
+							"description": "Optional PDS-hosted artwork. The public RSS artwork URL may point to this blob directly or via a CDN.",
+							"accept": [
+								"image/jpeg",
+								"image/png"
+							],
+							"maxSize": 5000000
+						},
 						"showUri": {
 							"type": "string",
 							"format": "uri",
@@ -53,7 +67,7 @@
 						"audioUrl": {
 							"type": "string",
 							"format": "uri",
-							"description": "Direct URL to the audio file. Must be publicly accessible and use HTTPS.",
+							"description": "Public HTTPS RSS enclosure URL. For resolver-enabled episodes, use the stable pod.place URL and repeat it in media.url.",
 							"maxLength": 2048
 						},
 						"explicit": {
@@ -87,7 +101,7 @@
 						},
 						"description": {
 							"type": "string",
-							"description": "Summary or show notes for the episode. May contain basic formatting.",
+							"description": "Inline episode summary for RSS and directories. May contain basic formatting. Full published show notes can be linked via showNotesUri.",
 							"maxGraphemes": 4000
 						},
 						"episodeType": {
@@ -105,9 +119,24 @@
 							"format": "datetime",
 							"description": "ISO 8601 timestamp when the episode was published. May differ from createdAt."
 						},
+						"transcripts": {
+							"type": "array",
+							"description": "Typed transcript files. When present, prefer this list over the legacy transcript URL and MIME type.",
+							"items": {
+								"type": "ref",
+								"ref": "#transcriptRef"
+							},
+							"minLength": 1,
+							"maxLength": 10
+						},
 						"seasonNumber": {
 							"type": "integer",
 							"description": "Season number the episode belongs to."
+						},
+						"showNotesUri": {
+							"type": "string",
+							"format": "at-uri",
+							"description": "AT URI of the published site.standard.document containing the episode's show notes. Publishers set this when publishing an episode with full show notes; optional for legacy records and episodes without full notes."
 						},
 						"audioMimeType": {
 							"type": "string",
@@ -154,15 +183,148 @@
 						}
 					}
 				}
+			},
+			"media": {
+				"type": "object",
+				"required": [
+					"url",
+					"length",
+					"type",
+					"primary"
+				],
+				"properties": {
+					"url": {
+						"type": "string",
+						"format": "uri",
+						"description": "Stable https://pod.place/e/{id} enclosure URL, identical to audioUrl.",
+						"maxLength": 2048
+					},
+					"type": {
+						"type": "string",
+						"description": "Primary audio MIME type, identical to audioMimeType.",
+						"maxLength": 100
+					},
+					"length": {
+						"type": "integer",
+						"description": "Primary audio size in bytes, identical to audioSizeBytes.",
+						"minimum": 0
+					},
+					"source": {
+						"type": "ref",
+						"ref": "#source"
+					},
+					"primary": {
+						"type": "ref",
+						"ref": "#origin"
+					}
+				}
+			},
+			"origin": {
+				"type": "object",
+				"required": [
+					"url",
+					"length",
+					"type"
+				],
+				"properties": {
+					"url": {
+						"type": "string",
+						"format": "uri",
+						"description": "Public HTTPS delivery URL managed by the publisher or authorized media host.",
+						"maxLength": 2048
+					},
+					"type": {
+						"type": "string",
+						"maxLength": 100
+					},
+					"length": {
+						"type": "integer",
+						"minimum": 0
+					}
+				}
+			},
+			"source": {
+				"type": "object",
+				"description": "Optional unedited source audio reference, not a redirect fallback. Primary audio may use dynamic ad insertion.",
+				"required": [
+					"url",
+					"length",
+					"type"
+				],
+				"properties": {
+					"url": {
+						"type": "string",
+						"format": "uri",
+						"maxLength": 2048
+					},
+					"type": {
+						"type": "string",
+						"maxLength": 100
+					},
+					"length": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"contentHash": {
+						"type": "ref",
+						"ref": "#contentHash"
+					}
+				}
+			},
+			"contentHash": {
+				"type": "object",
+				"required": [
+					"algorithm",
+					"value"
+				],
+				"properties": {
+					"value": {
+						"type": "string",
+						"description": "SHA-256 digest of the unedited source bytes, encoded as hexadecimal.",
+						"minLength": 64,
+						"maxLength": 64
+					},
+					"algorithm": {
+						"type": "string",
+						"const": "sha-256"
+					}
+				}
+			},
+			"transcriptRef": {
+				"type": "object",
+				"required": [
+					"url",
+					"mimeType"
+				],
+				"properties": {
+					"url": {
+						"type": "string",
+						"format": "uri",
+						"maxLength": 2048
+					},
+					"language": {
+						"type": "string",
+						"format": "language"
+					},
+					"mimeType": {
+						"type": "string",
+						"maxLength": 100
+					}
+				}
 			}
 		},
 		"$type": "com.atproto.lexicon.schema"
 	},
 	"meta": {
-		"cid": "bafyreibrghevgz2cce46kncbaax2qpgjqiizevycepsqu5th4yenxur26q",
-		"indexedAt": 1796553371232
+		"cid": "bafyreifqen2kklssemsxmihoy3y7bngflwwkskx2tx33dtxb5idn2v5h6i",
+		"indexedAt": 1796906271504
 	},
 	"references": {
-		"main": []
+		"main": [],
+		"media": [],
+		"origin": [],
+		"source": [],
+		"contentHash": [],
+		"transcriptRef": []
 	}
 }
