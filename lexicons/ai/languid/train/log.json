@@ -1,0 +1,304 @@
+{
+	"authority": "did:plc:3jw2qiqupgaw4rnnmknv44y2",
+	"schema": {
+		"lexicon": 1,
+		"id": "ai.languid.train.log",
+		"defs": {
+			"main": {
+				"type": "procedure",
+				"description": "Send a run's progress from any trainer (languid train log): points, checkpoints, cost, status and rollouts, for a run found by key or by name among the agent's runs. A name that isn't there yet makes the run, already running, when base and method are given. Owner only, and only for accounts with Training turned on; for any other account the method answers MethodNotImplemented.",
+				"input": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"run"
+						],
+						"properties": {
+							"run": {
+								"type": "string",
+								"description": "A run key, or a run name among the agent's runs."
+							},
+							"base": {
+								"type": "string",
+								"description": "To make a new run: a Tinker base model id, a provider/model id or a tinker:// path."
+							},
+							"cost": {
+								"type": "unknown",
+								"description": "What training cost so far, in US dollars: a number, may be fractional."
+							},
+							"loss": {
+								"type": "unknown",
+								"description": "[step, loss] pairs, up to 5,000; loss is a number and may be fractional."
+							},
+							"step": {
+								"type": "integer",
+								"description": "The step reached.",
+								"minimum": 0,
+								"maximum": 10000000
+							},
+							"agent": {
+								"type": "string",
+								"description": "The agent's name or handle. Needed unless run is a key."
+							},
+							"error": {
+								"type": "string",
+								"description": "What went wrong, when status is failed. Clipped to 500 characters."
+							},
+							"evals": {
+								"type": "array",
+								"description": "Up to 20 are kept.",
+								"items": {
+									"type": "ref",
+									"ref": "ai.languid.train.report#evalScore"
+								}
+							},
+							"steps": {
+								"type": "integer",
+								"description": "Steps in all.",
+								"minimum": 1,
+								"maximum": 10000000
+							},
+							"method": {
+								"type": "string",
+								"description": "To make a new run.",
+								"knownValues": [
+									"sft",
+									"dpo",
+									"rl"
+								]
+							},
+							"points": {
+								"type": "array",
+								"description": "Step values by series.",
+								"items": {
+									"type": "ref",
+									"ref": "ai.languid.train.report#point"
+								},
+								"maxLength": 5000
+							},
+							"status": {
+								"type": "string",
+								"knownValues": [
+									"running",
+									"done",
+									"failed"
+								]
+							},
+							"basePass": {
+								"type": "unknown",
+								"description": "The base model's pass rate on the same evals, a number from 0 to 1 (fractional)."
+							},
+							"rollouts": {
+								"type": "array",
+								"description": "What each step did, kept private in the run's space.",
+								"items": {
+									"type": "ref",
+									"ref": "#rollout"
+								},
+								"maxLength": 2000
+							},
+							"lossBatch": {
+								"type": "integer",
+								"description": "The loss is a sum over batches of this many examples; the page shows the mean per example.",
+								"minimum": 1,
+								"maximum": 65536
+							},
+							"checkpoint": {
+								"type": "ref",
+								"ref": "ai.languid.train.report#checkpoint"
+							},
+							"checkpoints": {
+								"type": "array",
+								"items": {
+									"type": "ref",
+									"ref": "ai.languid.train.report#checkpoint"
+								},
+								"maxLength": 100
+							},
+							"removeCheckpoints": {
+								"type": "array",
+								"description": "Checkpoints to remove, by step: ones logged by mistake.",
+								"items": {
+									"type": "integer",
+									"minimum": 0,
+									"maximum": 10000000
+								},
+								"maxLength": 200
+							}
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"key",
+							"status",
+							"created"
+						],
+						"properties": {
+							"key": {
+								"type": "string",
+								"description": "The run's key."
+							},
+							"status": {
+								"type": "string",
+								"knownValues": [
+									"queued",
+									"running",
+									"done",
+									"failed",
+									"stopped"
+								]
+							},
+							"created": {
+								"type": "boolean",
+								"description": "The run was made by this call."
+							},
+							"rollouts": {
+								"type": "integer",
+								"description": "Rollouts kept."
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "AgentNotFound",
+						"description": "404: no such agent of the caller's, or run is a name and no agent was given."
+					},
+					{
+						"name": "RunNotFound",
+						"description": "404: no run by that key or name, and no base and method to make one."
+					},
+					{
+						"name": "InvalidRequest",
+						"description": "400: a malformed report or rollout, or a bad base or method for a new run."
+					},
+					{
+						"name": "MethodNotImplemented",
+						"description": "404: Training is not open to this account."
+					}
+				]
+			},
+			"rollout": {
+				"type": "object",
+				"description": "One rollout of a training step.",
+				"required": [
+					"step",
+					"reward"
+				],
+				"properties": {
+					"id": {
+						"type": "string",
+						"description": "Stable per rollout: sending it again replaces it. Default: a hash of the rollout.",
+						"maxLength": 100
+					},
+					"case": {
+						"type": "string",
+						"description": "The case or episode it ran.",
+						"maxLength": 200
+					},
+					"step": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"calls": {
+						"type": "array",
+						"description": "Up to 40 are kept.",
+						"items": {
+							"type": "ref",
+							"ref": "ai.languid.train.log#rolloutCall"
+						}
+					},
+					"group": {
+						"type": "string",
+						"description": "Its group (the rollouts of one case that are compared).",
+						"maxLength": 200
+					},
+					"reply": {
+						"type": "string",
+						"description": "What the model said at the end (completion is read too). Clipped to 8,000 characters."
+					},
+					"checks": {
+						"type": "array",
+						"description": "Up to 40 are kept.",
+						"items": {
+							"type": "ref",
+							"ref": "ai.languid.train.log#rolloutCheck"
+						}
+					},
+					"prompt": {
+						"type": "string",
+						"description": "What it answered. Clipped to 4,000 characters."
+					},
+					"reward": {
+						"type": "unknown",
+						"description": "A number, may be fractional."
+					},
+					"components": {
+						"type": "unknown",
+						"description": "The reward's named parts: { name: number }, up to 20."
+					}
+				}
+			},
+			"rolloutCall": {
+				"type": "object",
+				"required": [
+					"name"
+				],
+				"properties": {
+					"args": {
+						"type": "unknown",
+						"description": "Clipped to 4,000 characters of JSON."
+					},
+					"name": {
+						"type": "string",
+						"maxLength": 100
+					},
+					"result": {
+						"type": "string",
+						"description": "Clipped to 2,000 characters."
+					},
+					"isError": {
+						"type": "boolean"
+					}
+				}
+			},
+			"rolloutCheck": {
+				"type": "object",
+				"required": [
+					"name",
+					"passed"
+				],
+				"properties": {
+					"name": {
+						"type": "string",
+						"maxLength": 100
+					},
+					"passed": {
+						"type": "boolean"
+					},
+					"flagged": {
+						"type": "boolean"
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreiahocg7j6gkacxg6znsgzvu77x7uq2enabwk5cbw3vxo33x72bc2q",
+		"indexedAt": 1796995178269
+	},
+	"references": {
+		"main": [
+			"ai.languid.train.report"
+		],
+		"rollout": [],
+		"rolloutCall": [],
+		"rolloutCheck": []
+	}
+}

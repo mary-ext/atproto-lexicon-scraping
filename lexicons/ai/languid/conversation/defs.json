@@ -1,0 +1,155 @@
+{
+	"authority": "did:plc:3jw2qiqupgaw4rnnmknv44y2",
+	"schema": {
+		"lexicon": 1,
+		"id": "ai.languid.conversation.defs",
+		"description": "Shared types for Languid's conversation and tool records. Numbers are whole numbers: the atproto data model has no fractions.",
+		"defs": {
+			"part": {
+				"type": "object",
+				"description": "One piece of a message or tool output. `type` says which: text has `text`; thinking (the model's reasoning before it answered) has `thinking` and maybe `signature` and `redacted`; image has `mimeType`, `size`, and `image` or, on older images, `sha256`. Parts carry `type` rather than $type, so this is one object, not a union.",
+				"required": [
+					"type"
+				],
+				"properties": {
+					"size": {
+						"type": "integer",
+						"description": "image: its size in bytes.",
+						"minimum": 0
+					},
+					"text": {
+						"type": "string",
+						"description": "text: the text."
+					},
+					"type": {
+						"type": "string",
+						"knownValues": [
+							"text",
+							"thinking",
+							"image"
+						]
+					},
+					"image": {
+						"type": "blob",
+						"description": "image: the image. A blob only this private record points to, so it's as private as the space (read it with com.atproto.space.getBlob).",
+						"accept": [
+							"image/*"
+						]
+					},
+					"sha256": {
+						"type": "string",
+						"description": "image, older records: the hex SHA-256 of bytes the Languid service kept itself, instead of a blob."
+					},
+					"mimeType": {
+						"type": "string",
+						"description": "image: its media type.",
+						"maxLength": 128
+					},
+					"redacted": {
+						"type": "boolean",
+						"description": "thinking: the provider hid the reasoning; `signature` holds it in encrypted form."
+					},
+					"thinking": {
+						"type": "string",
+						"description": "thinking: the reasoning. Empty when the provider hid it."
+					},
+					"signature": {
+						"type": "string",
+						"description": "thinking: the provider's signature over the reasoning, sent back with later turns so it can check them."
+					}
+				}
+			},
+			"model": {
+				"type": "object",
+				"description": "A model, by provider and id.",
+				"required": [
+					"provider",
+					"id"
+				],
+				"properties": {
+					"id": {
+						"type": "string",
+						"maxLength": 512
+					},
+					"provider": {
+						"type": "string",
+						"maxLength": 256
+					},
+					"reasoning": {
+						"type": "string",
+						"description": "How hard it reasons: off, minimal, low, medium, high or xhigh.",
+						"knownValues": [
+							"off",
+							"minimal",
+							"low",
+							"medium",
+							"high",
+							"xhigh"
+						]
+					}
+				}
+			},
+			"usage": {
+				"type": "object",
+				"description": "Tokens a model call used.",
+				"required": [
+					"input",
+					"output",
+					"cacheRead",
+					"cacheWrite"
+				],
+				"properties": {
+					"input": {
+						"type": "integer",
+						"description": "Input tokens not read from the cache.",
+						"minimum": 0
+					},
+					"output": {
+						"type": "integer",
+						"description": "Output tokens, reasoning included.",
+						"minimum": 0
+					},
+					"cacheRead": {
+						"type": "integer",
+						"description": "Input tokens read from the prompt cache.",
+						"minimum": 0
+					},
+					"cacheWrite": {
+						"type": "integer",
+						"description": "Input tokens written to the prompt cache.",
+						"minimum": 0
+					}
+				}
+			},
+			"spaceRef": {
+				"type": "object",
+				"description": "A record in a private space, at one version. Like com.atproto.repo.strongRef, but a space record's URI (at://<authority DID>/space/<type>/<key>/<member DID>/<collection>/<rkey>) isn't a valid at-uri, so strongRef can't hold it.",
+				"required": [
+					"uri",
+					"cid"
+				],
+				"properties": {
+					"cid": {
+						"type": "string",
+						"format": "cid"
+					},
+					"uri": {
+						"type": "string",
+						"format": "uri"
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreig2fdkb63h5eyynqzeyamipwpccod2jeohti6hyqi2zmqeb6dgxuu",
+		"indexedAt": 1796995178269
+	},
+	"references": {
+		"part": [],
+		"model": [],
+		"usage": [],
+		"spaceRef": []
+	}
+}

@@ -1,0 +1,343 @@
+{
+	"authority": "did:plc:3jw2qiqupgaw4rnnmknv44y2",
+	"schema": {
+		"lexicon": 1,
+		"id": "ai.languid.agent.getImport",
+		"defs": {
+			"main": {
+				"type": "query",
+				"description": "One of the caller's transcript imports (ai.languid.agent.importTranscripts), or without job, the caller's latest 20, newest first.",
+				"parameters": {
+					"type": "params",
+					"properties": {
+						"job": {
+							"type": "string",
+							"description": "The import. Leave it out for the latest ones."
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"description": "With job: that import's fields. Without: imports.",
+						"properties": {
+							"id": {
+								"type": "string",
+								"description": "The import: the job other import methods take."
+							},
+							"agent": {
+								"type": "string",
+								"description": "The agent's name."
+							},
+							"bytes": {
+								"type": "integer",
+								"description": "Characters uploaded."
+							},
+							"error": {
+								"type": "string",
+								"description": "Why it failed."
+							},
+							"chunks": {
+								"type": "integer",
+								"description": "Upload calls taken."
+							},
+							"counts": {
+								"type": "ref",
+								"ref": "ai.languid.agent.getImport#counts"
+							},
+							"dryRun": {
+								"type": "boolean",
+								"description": "Read and counted only: nothing is written."
+							},
+							"errors": {
+								"type": "array",
+								"description": "At most 50 are kept.",
+								"items": {
+									"type": "ref",
+									"ref": "ai.languid.agent.getImport#importError"
+								}
+							},
+							"source": {
+								"type": "string",
+								"knownValues": [
+									"chatgpt",
+									"claude-code",
+									"codex",
+									"opencode",
+									"pi",
+									"letta",
+									"letta-code",
+									"atif"
+								]
+							},
+							"status": {
+								"type": "string",
+								"description": "cancelled: by the owner. abandoned: its upload stopped, with no call for an hour.",
+								"knownValues": [
+									"uploading",
+									"queued",
+									"running",
+									"done",
+									"failed",
+									"cancelled",
+									"abandoned"
+								]
+							},
+							"stream": {
+								"type": "boolean",
+								"description": "Written as it uploads."
+							},
+							"endedAt": {
+								"type": "string",
+								"format": "datetime"
+							},
+							"imports": {
+								"type": "array",
+								"description": "Without job: the caller's latest imports, newest first.",
+								"items": {
+									"type": "ref",
+									"ref": "#importView"
+								}
+							},
+							"movedAt": {
+								"type": "string",
+								"format": "datetime",
+								"description": "The last time it wrote a record or moved past a transcript."
+							},
+							"skipped": {
+								"type": "unknown",
+								"description": "Things left out, counted by kind."
+							},
+							"restarts": {
+								"type": "integer",
+								"description": "Times a restart or a failed write began it again."
+							},
+							"createdAt": {
+								"type": "string",
+								"format": "datetime"
+							},
+							"startedAt": {
+								"type": "string",
+								"format": "datetime"
+							},
+							"updatedAt": {
+								"type": "string",
+								"format": "datetime"
+							},
+							"pausedUntil": {
+								"type": "string",
+								"format": "datetime",
+								"description": "Waiting for the account's PDS write budget until then."
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "ImportNotFound",
+						"description": "404: no such import of the caller's."
+					}
+				]
+			},
+			"counts": {
+				"type": "object",
+				"required": [
+					"transcripts",
+					"sessions",
+					"threads",
+					"messages",
+					"calls",
+					"results",
+					"summaries",
+					"written",
+					"unchanged"
+				],
+				"properties": {
+					"calls": {
+						"type": "integer"
+					},
+					"records": {
+						"type": "integer",
+						"description": "Records the conversations make."
+					},
+					"results": {
+						"type": "integer"
+					},
+					"threads": {
+						"type": "integer"
+					},
+					"written": {
+						"type": "integer",
+						"description": "Records written, new or changed."
+					},
+					"messages": {
+						"type": "integer"
+					},
+					"sessions": {
+						"type": "integer",
+						"description": "Conversations: threads and subagent runs."
+					},
+					"subagents": {
+						"type": "integer",
+						"description": "Subagent runs, kept inside their parent's thread."
+					},
+					"summaries": {
+						"type": "integer"
+					},
+					"unchanged": {
+						"type": "integer",
+						"description": "Records already there as they are, left alone."
+					},
+					"transcripts": {
+						"type": "integer"
+					}
+				}
+			},
+			"importView": {
+				"type": "object",
+				"required": [
+					"id",
+					"agent",
+					"source",
+					"status",
+					"chunks",
+					"bytes",
+					"counts",
+					"skipped",
+					"errors",
+					"createdAt",
+					"updatedAt"
+				],
+				"properties": {
+					"id": {
+						"type": "string",
+						"description": "The import: the job other import methods take."
+					},
+					"agent": {
+						"type": "string",
+						"description": "The agent's name."
+					},
+					"bytes": {
+						"type": "integer",
+						"description": "Characters uploaded."
+					},
+					"error": {
+						"type": "string",
+						"description": "Why it failed."
+					},
+					"chunks": {
+						"type": "integer",
+						"description": "Upload calls taken."
+					},
+					"counts": {
+						"type": "ref",
+						"ref": "ai.languid.agent.getImport#counts"
+					},
+					"dryRun": {
+						"type": "boolean",
+						"description": "Read and counted only: nothing is written."
+					},
+					"errors": {
+						"type": "array",
+						"description": "At most 50 are kept.",
+						"items": {
+							"type": "ref",
+							"ref": "ai.languid.agent.getImport#importError"
+						}
+					},
+					"source": {
+						"type": "string",
+						"knownValues": [
+							"chatgpt",
+							"claude-code",
+							"codex",
+							"opencode",
+							"pi",
+							"letta",
+							"letta-code",
+							"atif"
+						]
+					},
+					"status": {
+						"type": "string",
+						"description": "cancelled: by the owner. abandoned: its upload stopped, with no call for an hour.",
+						"knownValues": [
+							"uploading",
+							"queued",
+							"running",
+							"done",
+							"failed",
+							"cancelled",
+							"abandoned"
+						]
+					},
+					"stream": {
+						"type": "boolean",
+						"description": "Written as it uploads."
+					},
+					"endedAt": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"movedAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "The last time it wrote a record or moved past a transcript."
+					},
+					"skipped": {
+						"type": "unknown",
+						"description": "Things left out, counted by kind."
+					},
+					"restarts": {
+						"type": "integer",
+						"description": "Times a restart or a failed write began it again."
+					},
+					"createdAt": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"startedAt": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"updatedAt": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"pausedUntil": {
+						"type": "string",
+						"format": "datetime",
+						"description": "Waiting for the account's PDS write budget until then."
+					}
+				}
+			},
+			"importError": {
+				"type": "object",
+				"required": [
+					"transcript",
+					"error"
+				],
+				"properties": {
+					"error": {
+						"type": "string"
+					},
+					"transcript": {
+						"type": "string"
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreibzibiegt75vsiiikevsqdgrolb2rnbbwh4w3fpk4jtvo34ntklou",
+		"indexedAt": 1796995178269
+	},
+	"references": {
+		"main": [],
+		"counts": [],
+		"importView": [],
+		"importError": []
+	}
+}

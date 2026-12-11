@@ -1,0 +1,113 @@
+{
+	"authority": "did:plc:3jw2qiqupgaw4rnnmknv44y2",
+	"schema": {
+		"lexicon": 1,
+		"id": "ai.languid.train.evaluate",
+		"defs": {
+			"main": {
+				"type": "procedure",
+				"description": "Score a training run's checkpoints (all, or some steps) on the agent's held-out evals and episodes, and the agent's current model when asked. Starts a job that survives restarts, capped at maxCost; ai.languid.train.getRun shows how it goes. Owner only, and only for accounts with Training turned on; for any other account the method answers MethodNotImplemented.",
+				"input": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"key"
+						],
+						"properties": {
+							"key": {
+								"type": "string",
+								"description": "The run's key."
+							},
+							"full": {
+								"type": "boolean",
+								"description": "Score every held-out case and episode, not the fixed sample."
+							},
+							"force": {
+								"type": "boolean",
+								"description": "With current: score it even when its scores could be reused."
+							},
+							"steps": {
+								"type": "array",
+								"description": "Only these checkpoints, by step.",
+								"items": {
+									"type": "integer"
+								}
+							},
+							"trials": {
+								"type": "integer",
+								"description": "Trials per case (default 4).",
+								"minimum": 1,
+								"maximum": 8
+							},
+							"current": {
+								"type": "boolean",
+								"description": "Also score the agent's current model, unless its scores are for this model and these episodes already. It spends the owner's credit, so never by default."
+							},
+							"maxCost": {
+								"type": "string",
+								"description": "The spending cap in US dollars, more than 0 and at most 100 (default 2), such as \"0.5\"; a JSON number works too."
+							}
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"checkpoints",
+							"current",
+							"reused",
+							"maxCost"
+						],
+						"properties": {
+							"reused": {
+								"type": "boolean",
+								"description": "current was asked, and its earlier scores are reused."
+							},
+							"current": {
+								"type": "boolean",
+								"description": "The current model will be scored."
+							},
+							"maxCost": {
+								"type": "unknown",
+								"description": "The cap, in US dollars: a number, may be fractional."
+							},
+							"estimate": {
+								"type": "string",
+								"description": "What it will likely cost, in words."
+							},
+							"checkpoints": {
+								"type": "integer",
+								"description": "Checkpoints to score."
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "RunNotFound",
+						"description": "404: no such training run of the caller's."
+					},
+					{
+						"name": "InvalidRequest",
+						"description": "400: trials or maxCost out of range, the run is being evaluated already, its agent isn't the caller's any more, or the agent has no held-out evals or episodes."
+					},
+					{
+						"name": "MethodNotImplemented",
+						"description": "404: Training is not open to this account."
+					}
+				]
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreifzr5weonej3g5ypynnasew2p4pfzznffgm4pabxqudky2hvpttri",
+		"indexedAt": 1796995178269
+	},
+	"references": {
+		"main": []
+	}
+}

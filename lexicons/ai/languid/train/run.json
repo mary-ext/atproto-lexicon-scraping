@@ -1,0 +1,355 @@
+{
+	"authority": "did:plc:3jw2qiqupgaw4rnnmknv44y2",
+	"schema": {
+		"lexicon": 1,
+		"id": "ai.languid.train.run",
+		"defs": {
+			"data": {
+				"type": "object",
+				"description": "Where the training examples come from.",
+				"properties": {
+					"file": {
+						"type": "string",
+						"description": "A JSONL file of chat examples on the computer that trains."
+					},
+					"from": {
+						"type": "array",
+						"description": "The rollout results the examples came from, each in one of the owner's training spaces, never held-out data.",
+						"items": {
+							"type": "ref",
+							"ref": "ai.languid.conversation.defs#spaceRef"
+						}
+					},
+					"source": {
+						"type": "string",
+						"description": "history: Languid builds the examples from the agent's own threads, into the run's space. file: the computer's file.",
+						"knownValues": [
+							"history",
+							"file"
+						]
+					},
+					"dataset": {
+						"type": "ref",
+						"ref": "#dataset"
+					}
+				}
+			},
+			"main": {
+				"type": "record",
+				"description": "One training run for an agent: its base model, method, data, settings and progress, in the run's own space on the installation's PDS (ai.languid.space.train), under Languid's training account. The Languid service writes it when the owner starts the run, and updates it as a computer trains. The owner can read it.",
+				"key": "literal:self",
+				"record": {
+					"type": "object",
+					"required": [
+						"owner",
+						"agent",
+						"name",
+						"base",
+						"method",
+						"data",
+						"settings",
+						"checkEvery",
+						"status",
+						"createdAt",
+						"updatedAt"
+					],
+					"properties": {
+						"base": {
+							"type": "string",
+							"description": "The base model's id at the trainer, or a tinker:// sampler path to continue from."
+						},
+						"cost": {
+							"type": "string",
+							"description": "What training cost so far, in US dollars, as the trainer reports it, as a decimal string."
+						},
+						"data": {
+							"type": "ref",
+							"ref": "#data"
+						},
+						"name": {
+							"type": "string",
+							"description": "The run's name."
+						},
+						"step": {
+							"type": "integer",
+							"description": "The step the trainer last reported.",
+							"minimum": 0
+						},
+						"agent": {
+							"type": "string",
+							"description": "The agent the run is for, by name."
+						},
+						"error": {
+							"type": "string"
+						},
+						"evals": {
+							"type": "array",
+							"description": "Eval runs of this run's model.",
+							"items": {
+								"type": "ref",
+								"ref": "#evalPass"
+							}
+						},
+						"owner": {
+							"type": "string",
+							"format": "did",
+							"description": "The owner who started the run."
+						},
+						"steps": {
+							"type": "integer",
+							"description": "How many steps the run has in all.",
+							"minimum": 0
+						},
+						"method": {
+							"type": "string",
+							"description": "sft: copy good replies. dpo: prefer the better of two replies. rl: learn from eval scores.",
+							"knownValues": [
+								"sft",
+								"dpo",
+								"rl"
+							]
+						},
+						"status": {
+							"type": "string",
+							"knownValues": [
+								"queued",
+								"running",
+								"done",
+								"failed",
+								"stopped"
+							]
+						},
+						"worker": {
+							"type": "string",
+							"description": "Name of the computer that claimed the run."
+						},
+						"current": {
+							"type": "ref",
+							"description": "The agent's current model, scored the way checkpoints are: what a checkpoint must match.",
+							"ref": "ai.languid.train.checkpoint#scores"
+						},
+						"sampler": {
+							"type": "string",
+							"description": "The last checkpoint's sampler path, once there is one."
+						},
+						"agentDid": {
+							"type": "string",
+							"format": "did"
+						},
+						"basePass": {
+							"type": "string",
+							"description": "The base model's pass rate on the same evals, from 0 to 1, as a decimal string."
+						},
+						"rollouts": {
+							"type": "array",
+							"description": "The rollouts of the most recent steps.",
+							"items": {
+								"type": "ref",
+								"ref": "#rolloutStep"
+							}
+						},
+						"settings": {
+							"type": "ref",
+							"ref": "#settings"
+						},
+						"createdAt": {
+							"type": "string",
+							"format": "datetime"
+						},
+						"lossBatch": {
+							"type": "integer",
+							"description": "The trainer's loss is a sum over a batch of this many examples. The page divides by it to show the mean loss per example. Absent: shown as reported.",
+							"minimum": 1
+						},
+						"updatedAt": {
+							"type": "string",
+							"format": "datetime"
+						},
+						"checkEvery": {
+							"type": "integer",
+							"description": "Probe the evals every this many steps. 0: only at the end.",
+							"minimum": 0
+						},
+						"currentAttempt": {
+							"type": "ref",
+							"description": "A later scoring of the current model that didn't finish.",
+							"ref": "ai.languid.train.checkpoint#scores"
+						}
+					}
+				}
+			},
+			"dataset": {
+				"type": "object",
+				"description": "The examples built from the agent's history, and what went in and was left out. A computer can claim a history run only once this is set.",
+				"required": [
+					"blobs",
+					"threads",
+					"examples",
+					"turns",
+					"heldOut",
+					"tokens",
+					"excluded",
+					"builtAt"
+				],
+				"properties": {
+					"blobs": {
+						"type": "array",
+						"description": "The examples, as JSON, split across blobs.",
+						"items": {
+							"type": "blob"
+						}
+					},
+					"turns": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"tokens": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"builtAt": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"heldOut": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"threads": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"examples": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"excluded": {
+						"type": "unknown",
+						"description": "How many turns were left out, by reason."
+					}
+				}
+			},
+			"evalPass": {
+				"type": "object",
+				"required": [
+					"label",
+					"pass"
+				],
+				"properties": {
+					"run": {
+						"type": "string",
+						"description": "The eval run."
+					},
+					"pass": {
+						"type": "string",
+						"description": "The pass rate, from 0 to 1, as a decimal string."
+					},
+					"cases": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"label": {
+						"type": "string",
+						"description": "The eval set."
+					}
+				}
+			},
+			"settings": {
+				"type": "object",
+				"required": [
+					"rank",
+					"batch",
+					"learningRate",
+					"epochs"
+				],
+				"properties": {
+					"rank": {
+						"type": "integer",
+						"description": "The LoRA rank.",
+						"minimum": 1
+					},
+					"batch": {
+						"type": "integer",
+						"minimum": 1
+					},
+					"epochs": {
+						"type": "integer",
+						"minimum": 1
+					},
+					"learningRate": {
+						"type": "string",
+						"description": "A decimal string (records hold no floats)."
+					}
+				}
+			},
+			"rolloutStep": {
+				"type": "object",
+				"description": "One step's rollouts: their numbers, and the blob that holds them.",
+				"required": [
+					"step",
+					"count",
+					"groups",
+					"flat",
+					"mean",
+					"best",
+					"worst",
+					"blob"
+				],
+				"properties": {
+					"best": {
+						"type": "string",
+						"description": "The best reward, as a decimal string."
+					},
+					"blob": {
+						"type": "blob",
+						"description": "JSON with the step's rollouts."
+					},
+					"flat": {
+						"type": "integer",
+						"description": "Groups whose rollouts all scored the same, so they teach nothing.",
+						"minimum": 0
+					},
+					"mean": {
+						"type": "string",
+						"description": "The mean reward, as a decimal string."
+					},
+					"step": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"count": {
+						"type": "integer",
+						"description": "Rollouts in the step.",
+						"minimum": 0
+					},
+					"worst": {
+						"type": "string",
+						"description": "The worst reward, as a decimal string."
+					},
+					"groups": {
+						"type": "integer",
+						"minimum": 0
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreiagugeme3mgl57e34hdbuxuyo7mpk72uzfi5vl2rfwc5rzj5gxa5i",
+		"indexedAt": 1796995178269
+	},
+	"references": {
+		"data": [
+			"ai.languid.conversation.defs"
+		],
+		"main": [
+			"ai.languid.conversation.defs",
+			"ai.languid.train.checkpoint"
+		],
+		"dataset": [],
+		"evalPass": [],
+		"settings": [],
+		"rolloutStep": []
+	}
+}

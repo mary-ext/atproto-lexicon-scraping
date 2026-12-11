@@ -1,0 +1,120 @@
+{
+	"authority": "did:plc:3jw2qiqupgaw4rnnmknv44y2",
+	"schema": {
+		"lexicon": 1,
+		"id": "ai.languid.train.putEpisodes",
+		"defs": {
+			"main": {
+				"type": "procedure",
+				"description": "Make the agent's episodes, kept private in its holdout space: cut from its own threads (generate, a job followed with ai.languid.train.getJob), or a hand-made JSONL file under one ATIF file's prompt and tools (import, answered at once). Calls no model. Owner only, and only for accounts with Training turned on; for any other account the method answers MethodNotImplemented.",
+				"input": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"agent"
+						],
+						"properties": {
+							"mode": {
+								"type": "string",
+								"description": "generate (the default) or import.",
+								"knownValues": [
+									"generate",
+									"import"
+								]
+							},
+							"agent": {
+								"type": "string",
+								"description": "The agent's name or handle."
+							},
+							"cases": {
+								"type": "string",
+								"description": "import: the cases, as JSONL text, up to 8 MB."
+							},
+							"label": {
+								"type": "string",
+								"description": "import: a name for the set. Clipped to 80 characters."
+							},
+							"context": {
+								"type": "unknown",
+								"description": "import: an ATIF trajectory whose first step holds the system prompt and whose tool definitions the cases run under."
+							},
+							"channels": {
+								"type": "array",
+								"description": "generate: only these channels. Without it, every channel.",
+								"items": {
+									"type": "string",
+									"knownValues": [
+										"colibri",
+										"bluesky",
+										"discord",
+										"telegram",
+										"group",
+										"chat",
+										"other"
+									]
+								}
+							},
+							"maxSteps": {
+								"type": "integer",
+								"description": "import: model calls an episode may take.",
+								"minimum": 1,
+								"maximum": 20
+							}
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"properties": {
+							"job": {
+								"type": "string",
+								"description": "generate: follow it with ai.languid.train.getJob. Its result is { count, holdout, kinds, channels }."
+							},
+							"count": {
+								"type": "integer",
+								"description": "import: episodes in the set."
+							},
+							"kinds": {
+								"type": "unknown",
+								"description": "import: episodes by kind: { kind: count }."
+							},
+							"holdout": {
+								"type": "integer",
+								"description": "import: episodes held out."
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "AgentNotFound",
+						"description": "404: no such agent of the caller's."
+					},
+					{
+						"name": "InvalidRequest",
+						"description": "400: import without cases, more than 8 MB, a bad line or a context without a system prompt."
+					},
+					{
+						"name": "SignInNeeded",
+						"description": "403: the owner's sign-in doesn't yet let Languid write training records in the agent's private space. Sign in again, then retry."
+					},
+					{
+						"name": "MethodNotImplemented",
+						"description": "404: Training is not open to this account."
+					}
+				]
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreiaroavjb53lv5q4hgs6myxlqhgan2g3xlpv5xr4ajczbqiycl4jle",
+		"indexedAt": 1796995178269
+	},
+	"references": {
+		"main": []
+	}
+}

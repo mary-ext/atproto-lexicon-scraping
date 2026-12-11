@@ -1,0 +1,153 @@
+{
+	"authority": "did:plc:3jw2qiqupgaw4rnnmknv44y2",
+	"schema": {
+		"lexicon": 1,
+		"id": "ai.languid.train.create",
+		"defs": {
+			"main": {
+				"type": "procedure",
+				"description": "Make a training run for one of the owner's agents, queued for a computer that trains: from the agent's history (built on the service) or a file on that computer. Owner only, and only for accounts with Training turned on; for any other account the method answers MethodNotImplemented.",
+				"input": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"agent",
+							"base",
+							"method"
+						],
+						"properties": {
+							"lr": {
+								"type": "string",
+								"description": "Learning rate, a decimal between 0 and 1 such as 0.0001 (the default); a JSON number works too."
+							},
+							"base": {
+								"type": "string",
+								"description": "The model to start from: a Tinker base model id Languid offers, or a tinker:// path to continue from."
+							},
+							"data": {
+								"type": "string",
+								"description": "history (the default): built from the agent's own threads. file: a JSONL file on the computer that trains.",
+								"knownValues": [
+									"history",
+									"file"
+								]
+							},
+							"file": {
+								"type": "string",
+								"description": "With data file: the path of the training file on the computer that trains.",
+								"maxLength": 500
+							},
+							"from": {
+								"type": "array",
+								"description": "Rollout results the examples came from, each in one of the owner's training runs; never held-out results.",
+								"items": {
+									"type": "ref",
+									"ref": "ai.languid.train.create#resultRef"
+								},
+								"maxLength": 5000
+							},
+							"name": {
+								"type": "string",
+								"description": "The run's name (default <agent>-<date>). Clipped to 60 characters."
+							},
+							"rank": {
+								"type": "integer",
+								"description": "LoRA rank: 8, 16, 32, 64 or 128 (default 16).",
+								"enum": [
+									8,
+									16,
+									32,
+									64,
+									128
+								]
+							},
+							"agent": {
+								"type": "string",
+								"description": "The agent's name (not its handle)."
+							},
+							"batch": {
+								"type": "integer",
+								"description": "Default 16.",
+								"minimum": 1,
+								"maximum": 512
+							},
+							"every": {
+								"type": "integer",
+								"description": "Probe the evals every this many steps; 0 for only at the end (default 50).",
+								"minimum": 0,
+								"maximum": 100000
+							},
+							"epochs": {
+								"type": "integer",
+								"description": "Default 1.",
+								"minimum": 1,
+								"maximum": 20
+							},
+							"method": {
+								"type": "string",
+								"description": "Only sft can run for now.",
+								"knownValues": [
+									"sft",
+									"dpo",
+									"rl"
+								]
+							}
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"key"
+						],
+						"properties": {
+							"key": {
+								"type": "string",
+								"description": "The new run's key."
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "InvalidRequest",
+						"description": "400: a setting out of range, an unknown agent or base, a method that can't run yet, or a source that isn't a rollout of the owner's."
+					},
+					{
+						"name": "MethodNotImplemented",
+						"description": "404: Training is not open to this account."
+					}
+				]
+			},
+			"resultRef": {
+				"type": "object",
+				"required": [
+					"uri",
+					"cid"
+				],
+				"properties": {
+					"cid": {
+						"type": "string",
+						"maxLength": 100
+					},
+					"uri": {
+						"type": "string",
+						"description": "An ai.languid.eval.result in one of the owner's training run spaces."
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreiae7qswelbfam26mmghi7nug7uty2k42wo5jibd3uzluq4arpggiy",
+		"indexedAt": 1796995178269
+	},
+	"references": {
+		"main": [],
+		"resultRef": []
+	}
+}

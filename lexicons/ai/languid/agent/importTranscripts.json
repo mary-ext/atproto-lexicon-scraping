@@ -1,0 +1,183 @@
+{
+	"authority": "did:plc:3jw2qiqupgaw4rnnmknv44y2",
+	"schema": {
+		"lexicon": 1,
+		"id": "ai.languid.agent.importTranscripts",
+		"defs": {
+			"item": {
+				"type": "object",
+				"required": [
+					"transcript",
+					"file",
+					"text"
+				],
+				"properties": {
+					"file": {
+						"type": "string",
+						"description": "The file's name within it.",
+						"maxLength": 1000
+					},
+					"text": {
+						"type": "string",
+						"description": "The piece's text."
+					},
+					"transcript": {
+						"type": "string",
+						"description": "The transcript's name.",
+						"maxLength": 1000
+					}
+				}
+			},
+			"main": {
+				"type": "procedure",
+				"description": "Upload transcripts from another tool into an agent's history, in calls of up to 500 items. The first call (no job) starts an import and gives its job; each call adds its items as the next chunk; done: true queues it. The answer comes at once; follow it with ai.languid.agent.getImport. Owner only, at most 2 imports going at a time.",
+				"input": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"properties": {
+							"job": {
+								"type": "string",
+								"description": "The import from the first call's answer. Leave it out to start one."
+							},
+							"done": {
+								"type": "boolean",
+								"description": "Everything is uploaded: queue the import."
+							},
+							"agent": {
+								"type": "string",
+								"description": "The agent's name. Needed on the first call."
+							},
+							"chunk": {
+								"type": "integer",
+								"description": "This call's chunk number, from 0. A chunk sent again is taken once, so a retry is safe. Defaults to the next one.",
+								"minimum": 0
+							},
+							"items": {
+								"type": "array",
+								"description": "Pieces of files. Consecutive items with the same transcript are one transcript; pieces of one file join in order.",
+								"items": {
+									"type": "ref",
+									"ref": "#item"
+								},
+								"maxLength": 500
+							},
+							"dryRun": {
+								"type": "boolean",
+								"description": "First call only: read and count, write nothing."
+							},
+							"source": {
+								"type": "string",
+								"description": "The tool the transcripts come from. Needed on the first call.",
+								"knownValues": [
+									"chatgpt",
+									"claude-code",
+									"codex",
+									"opencode",
+									"pi",
+									"letta",
+									"letta-code",
+									"atif"
+								]
+							},
+							"stream": {
+								"type": "boolean",
+								"description": "First call only: write transcripts as they arrive, instead of after done."
+							}
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"job",
+							"status",
+							"chunks"
+						],
+						"properties": {
+							"job": {
+								"type": "string"
+							},
+							"chunks": {
+								"type": "integer",
+								"description": "Chunks taken so far."
+							},
+							"status": {
+								"type": "string",
+								"knownValues": [
+									"uploading",
+									"queued",
+									"running",
+									"done",
+									"failed",
+									"cancelled",
+									"abandoned"
+								]
+							},
+							"stream": {
+								"type": "boolean"
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "InvalidRequest",
+						"description": "400: an unknown source, or malformed items or chunk."
+					},
+					{
+						"name": "AgentNotFound",
+						"description": "404: the caller has no agent of that name."
+					},
+					{
+						"name": "ImportNotFound",
+						"description": "404: no such import of the caller's."
+					},
+					{
+						"name": "TooManyImports",
+						"description": "429: 2 imports are going already."
+					},
+					{
+						"name": "ImportStopped",
+						"description": "409: the import was cancelled or given up."
+					},
+					{
+						"name": "ImportStarted",
+						"description": "409: the import is queued or running; start a new one to add more."
+					},
+					{
+						"name": "ChunkGap",
+						"description": "409: a chunk was skipped; the message says which comes next."
+					},
+					{
+						"name": "ImportBusy",
+						"description": "429: a streamed import is still writing what came; send the same chunk again after Retry-After."
+					},
+					{
+						"name": "ImportTooLarge",
+						"description": "413: over the import's size limit, or over what the service keeps of the caller's uploads at once."
+					},
+					{
+						"name": "ImportSpaceFull",
+						"description": "413: the service has no room for more imports right now."
+					},
+					{
+						"name": "PayloadTooLarge",
+						"description": "413: the request itself is too big."
+					}
+				]
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreifehpwjuj36y6iiu4tvbzzjooyrwlz65oskv533kva2wxeitf2zzq",
+		"indexedAt": 1796995178269
+	},
+	"references": {
+		"item": [],
+		"main": []
+	}
+}

@@ -1,0 +1,245 @@
+{
+	"authority": "did:plc:3jw2qiqupgaw4rnnmknv44y2",
+	"schema": {
+		"lexicon": 1,
+		"id": "ai.languid.ops.listErrors",
+		"defs": {
+			"main": {
+				"type": "query",
+				"description": "Errors on this installation, grouped by signature, newest first. Installation owner or an admin only, signed in on the web or with languid login (not an API key).",
+				"parameters": {
+					"type": "params",
+					"properties": {
+						"code": {
+							"type": "string",
+							"description": "Only groups whose code contains this."
+						},
+						"warn": {
+							"type": "boolean",
+							"description": "Include warnings. Default true."
+						},
+						"limit": {
+							"type": "integer",
+							"description": "Default 50.",
+							"minimum": 1,
+							"maximum": 500
+						},
+						"since": {
+							"type": "string",
+							"description": "Groups last seen since: an ISO time, a number of hours, or a length like 24h or 7d. Default 7 days."
+						},
+						"source": {
+							"type": "string",
+							"knownValues": [
+								"service",
+								"xrpc",
+								"run",
+								"job",
+								"cli",
+								"browser",
+								"computer",
+								"integration"
+							]
+						},
+						"status": {
+							"type": "string",
+							"description": "Default: every group but resolved ones.",
+							"knownValues": [
+								"open",
+								"acknowledged",
+								"resolved",
+								"regressed",
+								"all"
+							]
+						},
+						"subject": {
+							"type": "string",
+							"description": "Only groups that concerned this agent name, handle or owner DID."
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"groups",
+							"total",
+							"since",
+							"fromMemory"
+						],
+						"properties": {
+							"since": {
+								"type": "string",
+								"format": "datetime",
+								"description": "Where the window began."
+							},
+							"total": {
+								"type": "integer",
+								"description": "Groups that match, before limit.",
+								"minimum": 0
+							},
+							"groups": {
+								"type": "array",
+								"items": {
+									"type": "ref",
+									"ref": "#errorGroup"
+								}
+							},
+							"fromMemory": {
+								"type": "boolean",
+								"description": "The ops log could not be read, so only this process's recent events are counted."
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "Forbidden",
+						"description": "403: the caller is not the installation owner or an admin."
+					},
+					{
+						"name": "BrowserSessionRequired",
+						"description": "403: an API key made the call."
+					}
+				]
+			},
+			"errorGroup": {
+				"type": "object",
+				"required": [
+					"signature",
+					"source",
+					"code",
+					"kind",
+					"level",
+					"title",
+					"sample",
+					"count",
+					"recent",
+					"firstSeen",
+					"lastSeen",
+					"subjects",
+					"subjectCount",
+					"methods",
+					"status"
+				],
+				"properties": {
+					"code": {
+						"type": "string"
+					},
+					"kind": {
+						"type": "string",
+						"description": "The kind of its latest occurrence."
+					},
+					"count": {
+						"type": "integer",
+						"description": "Occurrences over the 90 days kept.",
+						"minimum": 0
+					},
+					"level": {
+						"type": "string",
+						"knownValues": [
+							"error",
+							"warn",
+							"info"
+						]
+					},
+					"title": {
+						"type": "string",
+						"description": "The message the signature is made from, with ids and numbers taken out."
+					},
+					"recent": {
+						"type": "integer",
+						"description": "Occurrences since the window began.",
+						"minimum": 0
+					},
+					"sample": {
+						"type": "string",
+						"description": "The latest occurrence's message."
+					},
+					"source": {
+						"type": "string",
+						"knownValues": [
+							"service",
+							"xrpc",
+							"run",
+							"job",
+							"cli",
+							"browser",
+							"computer",
+							"integration"
+						]
+					},
+					"status": {
+						"type": "string",
+						"description": "regressed: resolved, then seen again on a newer version.",
+						"knownValues": [
+							"open",
+							"acknowledged",
+							"resolved",
+							"regressed"
+						]
+					},
+					"clients": {
+						"type": "array",
+						"description": "Client versions seen, newest last.",
+						"items": {
+							"type": "string"
+						}
+					},
+					"methods": {
+						"type": "array",
+						"items": {
+							"type": "string"
+						}
+					},
+					"lastSeen": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"statusAt": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"subjects": {
+						"type": "array",
+						"description": "Agents or owners the errors concerned, at most 20.",
+						"items": {
+							"type": "string"
+						}
+					},
+					"firstSeen": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"signature": {
+						"type": "string",
+						"description": "12 hex characters naming the group."
+					},
+					"statusNote": {
+						"type": "string"
+					},
+					"lastVersion": {
+						"type": "string"
+					},
+					"firstVersion": {
+						"type": "string"
+					},
+					"subjectCount": {
+						"type": "integer",
+						"minimum": 0
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreibxi5txwoudiahs7oi7sncpmgl6fkw2mmsiuj2dwlu5kzyhn4bnku",
+		"indexedAt": 1796995178269
+	},
+	"references": {
+		"main": [],
+		"errorGroup": []
+	}
+}

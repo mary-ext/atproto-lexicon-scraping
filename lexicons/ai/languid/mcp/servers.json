@@ -1,0 +1,120 @@
+{
+	"authority": "did:plc:3jw2qiqupgaw4rnnmknv44y2",
+	"schema": {
+		"lexicon": 1,
+		"id": "ai.languid.mcp.servers",
+		"defs": {
+			"main": {
+				"type": "record",
+				"description": "The agent's MCP servers and what each of their tools may do, in the agent's private space. Only the Languid service writes it, signed for this owner and agent. A record whose signature is missing or wrong counts as no record, so the agent gets no MCP tools from it.",
+				"key": "literal:self",
+				"record": {
+					"type": "object",
+					"required": [
+						"servers",
+						"updatedAt"
+					],
+					"properties": {
+						"servers": {
+							"type": "array",
+							"items": {
+								"type": "ref",
+								"ref": "#server"
+							},
+							"maxLength": 20
+						},
+						"signature": {
+							"type": "string",
+							"description": "The Languid service's signature over the owner, the agent and servers, made with a key only the service holds. Other apps can't make a valid one."
+						},
+						"updatedAt": {
+							"type": "string",
+							"format": "datetime"
+						}
+					}
+				}
+			},
+			"server": {
+				"type": "object",
+				"description": "One MCP server: a remote one the Languid service calls at url, or a local one started on one of the owner's computers.",
+				"required": [
+					"slug",
+					"tools"
+				],
+				"properties": {
+					"url": {
+						"type": "string",
+						"format": "uri",
+						"description": "A remote server's https URL."
+					},
+					"slug": {
+						"type": "string",
+						"description": "The prefix of the server's tool names, unique per agent: letters, digits, _ and -."
+					},
+					"tools": {
+						"type": "unknown",
+						"description": "By tool name: { mode, hash }. mode is ask, always or never. hash is a hash of the tool's name, description and input schema when the owner chose the mode. When the server changes the tool, the hash no longer matches and the tool asks again."
+					},
+					"server": {
+						"type": "string",
+						"description": "A local server: its name in that file."
+					},
+					"account": {
+						"type": "string",
+						"description": "Whose account a remote server acts as. agent: the agent's own, with a sign-in kept for this agent alone. Absent: the owner's, with one sign-in for all their agents.",
+						"knownValues": [
+							"agent"
+						]
+					},
+					"computer": {
+						"type": "string",
+						"description": "A local server: the computer whose ~/.languid/mcp.json starts it."
+					},
+					"connected": {
+						"type": "ref",
+						"ref": "#connection"
+					}
+				}
+			},
+			"connection": {
+				"type": "object",
+				"description": "A sign-in as the agent, kept as the audit trail: who connected it and when, the app and what it was granted. The sign-in itself isn't in this record.",
+				"required": [
+					"by",
+					"at"
+				],
+				"properties": {
+					"at": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"by": {
+						"type": "string",
+						"format": "did",
+						"description": "Who connected it."
+					},
+					"scope": {
+						"type": "string",
+						"description": "What the sign-in was granted, as the server named it.",
+						"maxGraphemes": 2000
+					},
+					"client": {
+						"type": "string",
+						"description": "The OAuth client id of the app the agent signed in to.",
+						"maxGraphemes": 500
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreibqrygnbmr25wetw3cl7q7v5k2tyi6odv3lwomumfxruzeropoxxy",
+		"indexedAt": 1796995178269
+	},
+	"references": {
+		"main": [],
+		"server": [],
+		"connection": []
+	}
+}

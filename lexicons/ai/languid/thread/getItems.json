@@ -1,0 +1,258 @@
+{
+	"authority": "did:plc:3jw2qiqupgaw4rnnmknv44y2",
+	"schema": {
+		"lexicon": 1,
+		"id": "ai.languid.thread.getItems",
+		"defs": {
+			"you": {
+				"type": "object",
+				"description": "A message to the agent.",
+				"required": [
+					"kind",
+					"text",
+					"at"
+				],
+				"properties": {
+					"at": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"from": {
+						"type": "string",
+						"description": "Who sent it, when it wasn't the caller: a handle, or a DID."
+					},
+					"kind": {
+						"type": "string",
+						"const": "you"
+					},
+					"text": {
+						"type": "string"
+					},
+					"images": {
+						"type": "integer",
+						"description": "How many images came with it.",
+						"minimum": 1
+					}
+				}
+			},
+			"main": {
+				"type": "query",
+				"description": "One thread of one of the caller's agents, as apps draw it: the owner's messages, routine starts, task results, and the agent's replies with the steps before each. The last 200 items. Owner only.",
+				"parameters": {
+					"type": "params",
+					"required": [
+						"agent",
+						"thread"
+					],
+					"properties": {
+						"agent": {
+							"type": "string",
+							"description": "The agent's name."
+						},
+						"thread": {
+							"type": "string",
+							"description": "The thread's record key."
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"items",
+							"hidden"
+						],
+						"properties": {
+							"items": {
+								"type": "array",
+								"description": "Oldest first.",
+								"items": {
+									"type": "union",
+									"refs": [
+										"#you",
+										"#routine",
+										"#task",
+										"#reply"
+									]
+								}
+							},
+							"hidden": {
+								"type": "integer",
+								"description": "Earlier items left out.",
+								"minimum": 0
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "AgentNotFound",
+						"description": "404: no such agent of the caller's."
+					},
+					{
+						"name": "InvalidRequest",
+						"description": "400: the thread isn't one of the agent's, or an input is missing or wrong."
+					}
+				]
+			},
+			"step": {
+				"type": "object",
+				"description": "One step the agent took.",
+				"required": [
+					"what",
+					"call",
+					"where",
+					"status"
+				],
+				"properties": {
+					"call": {
+						"type": "string",
+						"description": "The command, path or URL."
+					},
+					"what": {
+						"type": "string",
+						"description": "What the step does, in words."
+					},
+					"where": {
+						"type": "string",
+						"description": "The tool in words, and the computer it ran on."
+					},
+					"output": {
+						"type": "string",
+						"description": "Its output, cut at 2000 characters."
+					},
+					"status": {
+						"type": "string",
+						"knownValues": [
+							"done",
+							"failed",
+							"running"
+						]
+					}
+				}
+			},
+			"task": {
+				"type": "object",
+				"description": "A task's result came back.",
+				"required": [
+					"kind",
+					"title",
+					"outcome",
+					"reply",
+					"at"
+				],
+				"properties": {
+					"at": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"kind": {
+						"type": "string",
+						"const": "task"
+					},
+					"reply": {
+						"type": "string",
+						"description": "What the task's agent said."
+					},
+					"title": {
+						"type": "string"
+					},
+					"outcome": {
+						"type": "string"
+					}
+				}
+			},
+			"reply": {
+				"type": "object",
+				"description": "What the agent said, with the steps it took since the last thing it said.",
+				"required": [
+					"kind",
+					"text",
+					"at",
+					"steps",
+					"calls"
+				],
+				"properties": {
+					"at": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"kind": {
+						"type": "string",
+						"const": "reply"
+					},
+					"text": {
+						"type": "string",
+						"description": "What the agent said. Empty when the run ended on a step."
+					},
+					"calls": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#step"
+						}
+					},
+					"error": {
+						"type": "string",
+						"description": "Why the run stopped, in plain words."
+					},
+					"steps": {
+						"type": "integer",
+						"description": "How many steps came before it.",
+						"minimum": 0
+					},
+					"errorTone": {
+						"type": "string",
+						"description": "action when the owner has to fix something.",
+						"knownValues": [
+							"quiet",
+							"action"
+						]
+					}
+				}
+			},
+			"routine": {
+				"type": "object",
+				"description": "A routine started the agent here.",
+				"required": [
+					"kind",
+					"name",
+					"goal",
+					"at"
+				],
+				"properties": {
+					"at": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"goal": {
+						"type": "string",
+						"description": "What the routine asked the agent to do."
+					},
+					"kind": {
+						"type": "string",
+						"const": "routine"
+					},
+					"name": {
+						"type": "string",
+						"description": "The routine's name."
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreifbr6selqc6d7srgtxo6nfzjz36kymbcv6mr6dkxbmyegivzcdiby",
+		"indexedAt": 1796995178269
+	},
+	"references": {
+		"you": [],
+		"main": [],
+		"step": [],
+		"task": [],
+		"reply": [],
+		"routine": []
+	}
+}

@@ -1,0 +1,123 @@
+{
+	"authority": "did:plc:3jw2qiqupgaw4rnnmknv44y2",
+	"schema": {
+		"lexicon": 1,
+		"id": "ai.languid.agent.message",
+		"defs": {
+			"main": {
+				"type": "procedure",
+				"description": "Message someone else's agent, as yourself. The agent's owner decides who gets through: let in, the message goes into a thread of the sender's own with the agent; otherwise it waits for the owner's answer, or is refused. Any atproto account may call it, through its own PDS with a service token, or with a Languid session. Read the reply with ai.languid.agent.getMessageReply.",
+				"input": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"agent",
+							"text"
+						],
+						"properties": {
+							"text": {
+								"type": "string",
+								"description": "The message, up to 16,000 characters."
+							},
+							"agent": {
+								"type": "string",
+								"description": "The agent's handle or DID (or its name on this service)."
+							},
+							"clientMessageId": {
+								"type": "string",
+								"description": "A key you make up for each message, so a message sent twice arrives once. Longer than 64 characters is ignored.",
+								"maxLength": 64
+							}
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"status",
+							"agent"
+						],
+						"properties": {
+							"note": {
+								"type": "string",
+								"description": "Why it waits."
+							},
+							"agent": {
+								"type": "string",
+								"format": "handle",
+								"description": "The agent's handle."
+							},
+							"status": {
+								"type": "string",
+								"description": "sent: in the agent's thread now. waiting: the owner decides whether to let you in; the message waits until then.",
+								"knownValues": [
+									"sent",
+									"waiting"
+								]
+							},
+							"thread": {
+								"type": "string",
+								"description": "The sender's thread with the agent."
+							},
+							"message_id": {
+								"type": "string",
+								"description": "The message, for ai.languid.agent.getMessageReply: the agent's DID, a slash, and the record key. Absent while waiting, or while it is queued behind a run in the thread."
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "InvalidRequest",
+						"description": "400: no text, text over 16,000 characters, or a message to your own agent or from the agent itself."
+					},
+					{
+						"name": "AgentNotFound",
+						"description": "404: no agent of that handle or DID on this service."
+					},
+					{
+						"name": "NotAccepting",
+						"description": "403: the owner doesn't take messages from the caller."
+					},
+					{
+						"name": "NotReady",
+						"description": "503: the agent isn't ready for messages yet."
+					},
+					{
+						"name": "TooManyMessages",
+						"description": "429: at most 20 messages a day from one sender to one agent."
+					},
+					{
+						"name": "BudgetExhausted"
+					},
+					{
+						"name": "ModelUnavailable"
+					},
+					{
+						"name": "NoCredentials"
+					},
+					{
+						"name": "QueueFull"
+					},
+					{
+						"name": "TooManyRuns"
+					},
+					{
+						"name": "ShuttingDown"
+					}
+				]
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreifcerg5esfzpxg46puwsumxi5kozfekxyclhosctlx5wexkjh436m",
+		"indexedAt": 1796995178269
+	},
+	"references": {
+		"main": []
+	}
+}

@@ -1,0 +1,464 @@
+{
+	"authority": "did:plc:3jw2qiqupgaw4rnnmknv44y2",
+	"schema": {
+		"lexicon": 1,
+		"id": "ai.languid.agent.config",
+		"defs": {
+			"main": {
+				"type": "record",
+				"description": "The agent's settings, in the agent's private space: model, system prompt, compaction, script policy, approval mode, and who may message or wake the agent. Only the Languid service writes it, with its proof. A config without a valid proof can only take permissions away: its allow rules count as asks, and the settings that let people or sites in don't count.",
+				"key": "literal:self",
+				"record": {
+					"type": "object",
+					"required": [
+						"provider",
+						"model",
+						"systemPrompt",
+						"createdAt",
+						"updatedAt"
+					],
+					"properties": {
+						"evals": {
+							"type": "ref",
+							"ref": "#evals"
+						},
+						"model": {
+							"type": "string",
+							"description": "The model's id at that provider."
+						},
+						"policy": {
+							"type": "ref",
+							"ref": "#policy"
+						},
+						"colibri": {
+							"type": "ref",
+							"ref": "#colibri"
+						},
+						"members": {
+							"type": "array",
+							"description": "Accounts the owner trusts like themselves, such as the owner's other accounts. They always get through messaging and have no guest limits. Approvals still go only to the owner.",
+							"items": {
+								"type": "string",
+								"format": "did"
+							}
+						},
+						"tangled": {
+							"type": "ref",
+							"ref": "#tangled"
+						},
+						"approval": {
+							"type": "string",
+							"description": "Whether computer tools that change things ask the owner first (ask), run without asking (allow), or go to a model that checks each action (auto). Absent: Auto while the owner has credit, else ask.",
+							"knownValues": [
+								"ask",
+								"allow",
+								"auto"
+							]
+						},
+						"bskyWake": {
+							"type": "unknown",
+							"description": "Which Bluesky notifications wake the agent: an object { mention?, reply?, quote? } of booleans, or true (older records) for all three. Off by default."
+						},
+						"provider": {
+							"type": "string",
+							"description": "The model provider, like openai or openrouter."
+						},
+						"createdAt": {
+							"type": "string",
+							"format": "datetime"
+						},
+						"messaging": {
+							"type": "ref",
+							"ref": "#messaging"
+						},
+						"reasoning": {
+							"type": "string",
+							"description": "How hard the model reasons, for models that can. Absent: medium.",
+							"knownValues": [
+								"off",
+								"minimal",
+								"low",
+								"medium",
+								"high",
+								"xhigh",
+								"max"
+							]
+						},
+						"updatedAt": {
+							"type": "string",
+							"format": "datetime"
+						},
+						"compaction": {
+							"type": "ref",
+							"ref": "#compaction"
+						},
+						"limitGuests": {
+							"type": "boolean",
+							"description": "Guests on Discord, Telegram and Colibri get caps on turns and spending. Off by default."
+						},
+						"accountGates": {
+							"type": "ref",
+							"ref": "#accountGates"
+						},
+						"fetchDomains": {
+							"type": "array",
+							"description": "Sites web_fetch opens without asking: hosts, or *.example.com for subdomains. Only the owner adds them.",
+							"items": {
+								"type": "string"
+							}
+						},
+						"serviceProof": {
+							"type": "string",
+							"description": "The Languid service's signature over this record, made with a key only the service holds, so the service can tell a config it wrote from one another writer changed. Other apps can leave it out."
+						},
+						"systemPrompt": {
+							"type": "string"
+						},
+						"wakeOnJobEnd": {
+							"type": "boolean",
+							"description": "No longer set: a routine with a job-end trigger replaced it, and Languid clears it."
+						},
+						"messageWindow": {
+							"type": "integer",
+							"description": "No longer used (since Nov 11, 2026). Older records still have it."
+						}
+					}
+				}
+			},
+			"evals": {
+				"type": "object",
+				"description": "Evals, grading and training settings.",
+				"properties": {
+					"grade": {
+						"type": "boolean",
+						"description": "Grade each finished reply against the agent's evals. Off by default."
+					},
+					"judge": {
+						"type": "string",
+						"description": "The judge model for judged checks, as provider/model."
+					},
+					"sleep": {
+						"type": "boolean",
+						"description": "The nightly sleep pass is on."
+					},
+					"goodEra": {
+						"type": "ref",
+						"ref": "#dateRange"
+					},
+					"excluded": {
+						"type": "array",
+						"description": "Stretches of the agent's history never trained on: eval trials that posted for real, or anything the owner flags.",
+						"items": {
+							"type": "ref",
+							"ref": "#excludedSpan"
+						}
+					},
+					"community": {
+						"type": "boolean",
+						"description": "Train on the community suite, and gate each checkpoint on its held-out part. Off unless the owner turns it on."
+					},
+					"gradeAsked": {
+						"type": "boolean",
+						"description": "The owner answered whether to grade the agent, so Languid doesn't ask again."
+					},
+					"dailyTrials": {
+						"type": "integer",
+						"description": "How many trials a day the agent may start. Absent: 50.",
+						"minimum": 0
+					},
+					"gradeDailyCents": {
+						"type": "integer",
+						"description": "What grading may spend in a UTC day, in US cents.",
+						"minimum": 0
+					}
+				}
+			},
+			"policy": {
+				"type": "object",
+				"description": "Which methods the agent's scripts may call. The first rule that matches a call decides it. Absent: Languid's default policy.",
+				"required": [
+					"rules"
+				],
+				"properties": {
+					"rules": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#policyRule"
+						}
+					}
+				}
+			},
+			"colibri": {
+				"type": "object",
+				"description": "Where the agent may post on Colibri, and whether the agent may join and leave Spaces there.",
+				"properties": {
+					"join": {
+						"type": "boolean",
+						"description": "Join a Space from an invite link. Absent: on."
+					},
+					"zone": {
+						"type": "string",
+						"description": "The owner's IANA time zone, for times in turns."
+					},
+					"leave": {
+						"type": "boolean",
+						"description": "Leave a Space. Absent: on."
+					},
+					"spaces": {
+						"type": "unknown",
+						"description": "By community DID: { default?, channels?, threads?, typing?, instructions?, quiet? }. default and each entry of channels (by channel space URI) is off, mentions or all (anytime in older records); quiet is seconds."
+					}
+				}
+			},
+			"tangled": {
+				"type": "object",
+				"description": "Wake the agent from Tangled, the git service on atproto. Off by default.",
+				"properties": {
+					"on": {
+						"type": "boolean"
+					},
+					"who": {
+						"type": "string",
+						"description": "Who may wake the agent by mentioning the agent. Absent: collaborators.",
+						"knownValues": [
+							"collaborators",
+							"anyone",
+							"me"
+						]
+					},
+					"watch": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#tangledWatch"
+						}
+					}
+				}
+			},
+			"dateRange": {
+				"type": "object",
+				"description": "When the agent's replies to others were good: training's known-good moments are replies in these dates. Absent: all of them.",
+				"properties": {
+					"from": {
+						"type": "string",
+						"description": "YYYY-MM-DD."
+					},
+					"until": {
+						"type": "string",
+						"description": "YYYY-MM-DD, not included."
+					}
+				}
+			},
+			"messaging": {
+				"type": "object",
+				"description": "Who besides the owner may message the agent.",
+				"required": [
+					"who"
+				],
+				"properties": {
+					"who": {
+						"type": "string",
+						"description": "me: only the owner. chosen: the accounts in allow. follows: those plus accounts the owner follows on Bluesky. anyone: every account.",
+						"knownValues": [
+							"me",
+							"chosen",
+							"follows",
+							"anyone"
+						]
+					},
+					"deny": {
+						"type": "array",
+						"description": "Accounts whose messages never get through.",
+						"items": {
+							"type": "string",
+							"format": "did"
+						}
+					},
+					"allow": {
+						"type": "array",
+						"items": {
+							"type": "string",
+							"format": "did"
+						}
+					}
+				}
+			},
+			"compaction": {
+				"type": "object",
+				"description": "When the agent's older messages are summarized to fit the model. Absent fields take Languid's defaults.",
+				"properties": {
+					"idle": {
+						"type": "ref",
+						"ref": "#idleCompaction"
+					},
+					"reserveTokens": {
+						"type": "integer",
+						"description": "Tokens kept free for the reply.",
+						"minimum": 0
+					},
+					"keepRecentTokens": {
+						"type": "integer",
+						"description": "Tokens of recent messages kept as they are.",
+						"minimum": 0
+					}
+				}
+			},
+			"policyRule": {
+				"type": "object",
+				"required": [
+					"method",
+					"effect"
+				],
+				"properties": {
+					"repo": {
+						"type": "string",
+						"description": "self: the agent's own repo or space. network: any other. Absent: both.",
+						"knownValues": [
+							"self",
+							"network"
+						]
+					},
+					"rkey": {
+						"type": "string",
+						"description": "A record key pattern. A rule with one never matches a call that names no record key."
+					},
+					"xrpc": {
+						"type": "string",
+						"description": "For ai.languid.xrpc.call: the called method's NSID pattern."
+					},
+					"write": {
+						"type": "boolean",
+						"description": "true: matches only writes. false: only reads. Absent: both."
+					},
+					"effect": {
+						"type": "string",
+						"description": "allow: runs. approve: asks the owner first. deny: doesn't run.",
+						"knownValues": [
+							"allow",
+							"approve",
+							"deny"
+						]
+					},
+					"method": {
+						"type": "string",
+						"description": "A method NSID; * matches any run of characters (com.atproto.repo.*)."
+					},
+					"public": {
+						"type": "boolean",
+						"description": "Matches only GET calls made without signing in (ai.languid.xrpc.call with auth none)."
+					},
+					"service": {
+						"type": "string",
+						"description": "For ai.languid.xrpc.call: the target service's DID pattern, or pds."
+					},
+					"collection": {
+						"type": "string",
+						"description": "A collection NSID pattern. A rule with one never matches a call that names no collection."
+					}
+				}
+			},
+			"accountGates": {
+				"type": "object",
+				"description": "What the agent may read, write and delete on the agent's own account.",
+				"properties": {
+					"rules": {
+						"type": "unknown",
+						"description": "By NSID, NSID prefix ending in *, or * alone: { read?, write?, delete? }, each always, ask or never."
+					},
+					"blueskyLabeled": {
+						"type": "boolean",
+						"description": "The owner confirmed the Bluesky automation label, so Bluesky writes and deletes follow the rules like any other app's. Until then they're read only."
+					}
+				}
+			},
+			"excludedSpan": {
+				"type": "object",
+				"required": [
+					"from",
+					"to"
+				],
+				"properties": {
+					"to": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"why": {
+						"type": "string"
+					},
+					"from": {
+						"type": "string",
+						"format": "datetime"
+					}
+				}
+			},
+			"tangledWatch": {
+				"type": "object",
+				"required": [
+					"did",
+					"kind",
+					"label"
+				],
+				"properties": {
+					"did": {
+						"type": "string",
+						"format": "did",
+						"description": "The repo's DID, or the account's."
+					},
+					"kind": {
+						"type": "string",
+						"description": "repo: one repo. owner: every repo of that account.",
+						"knownValues": [
+							"repo",
+							"owner"
+						]
+					},
+					"label": {
+						"type": "string",
+						"description": "The name shown for it."
+					}
+				}
+			},
+			"idleCompaction": {
+				"type": "object",
+				"description": "Summarize long threads once they go quiet.",
+				"properties": {
+					"enabled": {
+						"type": "boolean",
+						"description": "Absent: on for models on Languid's credit, off for the owner's own keys."
+					},
+					"minutes": {
+						"type": "integer",
+						"description": "Quiet minutes before a thread is summarized.",
+						"minimum": 0
+					},
+					"minTokens": {
+						"type": "integer",
+						"description": "Only threads at least this long.",
+						"minimum": 0
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreihvc5vlsojmlav56fbnvxi5gndwtlp5py4p3awommwhemstqmvife",
+		"indexedAt": 1796995178269
+	},
+	"references": {
+		"main": [],
+		"evals": [],
+		"policy": [],
+		"colibri": [],
+		"tangled": [],
+		"dateRange": [],
+		"messaging": [],
+		"compaction": [],
+		"policyRule": [],
+		"accountGates": [],
+		"excludedSpan": [],
+		"tangledWatch": [],
+		"idleCompaction": []
+	}
+}

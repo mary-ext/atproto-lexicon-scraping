@@ -1,0 +1,182 @@
+{
+	"authority": "did:plc:3jw2qiqupgaw4rnnmknv44y2",
+	"schema": {
+		"lexicon": 1,
+		"id": "ai.languid.routines.create",
+		"defs": {
+			"main": {
+				"type": "procedure",
+				"description": "Set up a routine on one of the caller's agents: when it runs, its message arrives in a thread of its own and the agent works on it as in any conversation. Owner only. (The agent's own ai.languid.routines.create script method asks the owner first.)",
+				"input": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"agent",
+							"name",
+							"goal",
+							"trigger"
+						],
+						"nullable": [
+							"permissions"
+						],
+						"properties": {
+							"goal": {
+								"type": "string",
+								"description": "The message the agent gets each time the routine runs: 1 to 8000 bytes of UTF-8.",
+								"minLength": 1,
+								"maxLength": 8000
+							},
+							"name": {
+								"type": "string",
+								"description": "A short name, 1 to 200 characters.",
+								"minLength": 1,
+								"maxLength": 200
+							},
+							"agent": {
+								"type": "string",
+								"description": "The agent's name."
+							},
+							"model": {
+								"type": "ref",
+								"description": "The model runs use, one the owner can run in the chat. Leave it out for the agent's own model.",
+								"ref": "ai.languid.machine#modelRef"
+							},
+							"enabled": {
+								"type": "boolean",
+								"description": "Off: the routine keeps its settings and doesn't run. Default on."
+							},
+							"trigger": {
+								"type": "ref",
+								"ref": "ai.languid.routines.create#trigger"
+							},
+							"dailyRuns": {
+								"type": "integer",
+								"description": "Most runs the routine starts per UTC day. Default 50.",
+								"minimum": 1,
+								"maximum": 1000
+							},
+							"permissions": {
+								"type": "ref",
+								"description": "Rules that narrow what a run may do. Leave it out, or send null, and a run may do what the agent may in a chat. At most 100 rules.",
+								"ref": "ai.languid.machine#permissions"
+							}
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"properties": {
+							"machine": {
+								"type": "ref",
+								"description": "The routine as saved.",
+								"ref": "ai.languid.routines.create#routineRecord"
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "AgentNotFound",
+						"description": "404: no such agent of the caller's."
+					}
+				]
+			},
+			"trigger": {
+				"type": "object",
+				"description": "When the routine runs. schedule: once at startsAt, or every intervalSeconds from it. recordWritten: when a new record of collection lands in the agent's space. webhook: when another service calls the routine's secret link. threadSettled: when a conversation goes quiet. jobEnd: when a background job finishes.",
+				"required": [
+					"type"
+				],
+				"properties": {
+					"type": {
+						"type": "string",
+						"knownValues": [
+							"schedule",
+							"recordWritten",
+							"webhook",
+							"threadSettled",
+							"jobEnd"
+						]
+					},
+					"match": {
+						"type": "unknown",
+						"description": "recordWritten: up to 4 top-level field names, each with the text (1 to 200 characters) the new record's field must equal."
+					},
+					"startsAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "schedule: the first run. Must include a timezone."
+					},
+					"collection": {
+						"type": "string",
+						"format": "nsid",
+						"description": "recordWritten: the collection to watch for new records.",
+						"maxLength": 200
+					},
+					"quietMinutes": {
+						"type": "integer",
+						"description": "recordWritten: run once for a burst of new records, after this many minutes with none new (1 to 1440). threadSettled: minutes a conversation stays quiet first (1 to 10080, default 30).",
+						"minimum": 1,
+						"maximum": 10080
+					},
+					"includeAwaiting": {
+						"type": "boolean",
+						"description": "threadSettled: also run on conversations waiting on the owner."
+					},
+					"intervalSeconds": {
+						"type": "integer",
+						"description": "schedule: seconds between runs. Leave it out to run once.",
+						"minimum": 60,
+						"maximum": 31622400
+					}
+				}
+			},
+			"routineRecord": {
+				"type": "object",
+				"required": [
+					"uri",
+					"cid",
+					"collection",
+					"rkey",
+					"value"
+				],
+				"properties": {
+					"cid": {
+						"type": "string",
+						"format": "cid"
+					},
+					"uri": {
+						"type": "string",
+						"format": "uri"
+					},
+					"rkey": {
+						"type": "string"
+					},
+					"value": {
+						"type": "unknown",
+						"description": "An ai.languid.machine record."
+					},
+					"collection": {
+						"type": "string",
+						"format": "nsid"
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreiaudv4vsuayum7re6rrhvgzj27pydbbjhmm2baxxmt4foimfyw5je",
+		"indexedAt": 1796995178269
+	},
+	"references": {
+		"main": [
+			"ai.languid.machine"
+		],
+		"trigger": [],
+		"routineRecord": []
+	}
+}

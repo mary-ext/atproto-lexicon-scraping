@@ -1,0 +1,178 @@
+{
+	"authority": "did:plc:3jw2qiqupgaw4rnnmknv44y2",
+	"schema": {
+		"lexicon": 1,
+		"id": "ai.languid.message.record",
+		"defs": {
+			"auto": {
+				"type": "object",
+				"description": "What the client's approval mode decided: allow, or Languid's check under auto.",
+				"required": [
+					"approved",
+					"reason"
+				],
+				"properties": {
+					"rule": {
+						"type": "string",
+						"description": "The rule that sent it to the owner."
+					},
+					"reason": {
+						"type": "string"
+					},
+					"approved": {
+						"type": "boolean"
+					}
+				}
+			},
+			"call": {
+				"type": "object",
+				"required": [
+					"callId",
+					"tool",
+					"needsApproval"
+				],
+				"properties": {
+					"ref": {
+						"type": "ref",
+						"description": "The tool call's record, for a tool that asks for methods.",
+						"ref": "ai.languid.approval.request#strongRef"
+					},
+					"auto": {
+						"type": "ref",
+						"ref": "#auto"
+					},
+					"tool": {
+						"type": "string"
+					},
+					"callId": {
+						"type": "string"
+					},
+					"blocked": {
+						"type": "string",
+						"description": "Why the call can't run."
+					},
+					"machine": {
+						"type": "string",
+						"description": "The same as computer, for older clients."
+					},
+					"computer": {
+						"type": "string",
+						"description": "Where the call runs."
+					},
+					"needsApproval": {
+						"type": "boolean",
+						"description": "Ask the owner before running it with ai.languid.tool.execute."
+					}
+				}
+			},
+			"main": {
+				"type": "procedure",
+				"description": "Save one finished message in a thread, for a client that runs the model itself (such as pi). For a reply, also saves its tool calls and says where each runs and whether it needs the owner's OK. The same message sent again is saved once. Owner only; apps signed in through the owner's account may use approval ask only.",
+				"input": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"agent",
+							"thread",
+							"message"
+						],
+						"properties": {
+							"cwd": {
+								"type": "string",
+								"description": "The folder on that computer the commands start in."
+							},
+							"via": {
+								"type": "string",
+								"description": "The client's name, a short lowercase label such as discord."
+							},
+							"agent": {
+								"type": "string",
+								"description": "The agent's name."
+							},
+							"thread": {
+								"type": "string",
+								"description": "The thread's record key."
+							},
+							"message": {
+								"type": "unknown",
+								"description": "The message: { role: user | assistant | toolResult, ... }, in the pi-ai message shape. A user message's content is text or a list, with at most 4 images."
+							},
+							"approval": {
+								"type": "string",
+								"description": "The client's permissions mode for calls that would ask: ask leaves them to the owner, auto runs Languid's check on each, allow lets them run. Leave it out to ask.",
+								"knownValues": [
+									"ask",
+									"auto",
+									"allow"
+								]
+							},
+							"computer": {
+								"type": "string",
+								"description": "The computer the reply's tool calls run on."
+							},
+							"clientMessageId": {
+								"type": "string",
+								"description": "A key you make up for a user message, so it is saved once however often it is sent.",
+								"minLength": 1,
+								"maxLength": 128
+							}
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"properties": {
+							"calls": {
+								"type": "array",
+								"description": "For a reply: its tool calls.",
+								"items": {
+									"type": "ref",
+									"ref": "#call"
+								}
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "InvalidRequest",
+						"description": "400: an unknown thread, no message, an unknown role, or bad images."
+					},
+					{
+						"name": "OwnerSessionRequired",
+						"description": "403: an app sent approval auto or allow."
+					},
+					{
+						"name": "AgentNotFound",
+						"description": "404: the caller has no agent of that name."
+					},
+					{
+						"name": "ThreadBusy",
+						"description": "409: a run is going in the thread."
+					},
+					{
+						"name": "UnknownComputer",
+						"description": "400: the agent has no computer of that name."
+					}
+				]
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreihiysjy5ekgpwc6v5djl4e3jisxb5xko4de7ax5esborquoswmbzi",
+		"indexedAt": 1796995178269
+	},
+	"references": {
+		"auto": [],
+		"call": [
+			"ai.languid.approval.request"
+		],
+		"main": [
+			"ai.languid.approval.request"
+		]
+	}
+}

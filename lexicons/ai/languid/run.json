@@ -1,0 +1,216 @@
+{
+	"authority": "did:plc:3jw2qiqupgaw4rnnmknv44y2",
+	"schema": {
+		"lexicon": 1,
+		"id": "ai.languid.run",
+		"defs": {
+			"main": {
+				"type": "record",
+				"description": "One run the agent made (a chat turn, a helper for a task, a routine run or a wakeup) and how it went, in the agent's private space. It holds what started the run, the model, time, tokens, cost, tool and approval counts, and never the run's content: that stays in the thread's records. Only the Languid service writes it, when the run ends. Apps read them with ai.languid.run.listRuns.",
+				"key": "tid",
+				"record": {
+					"type": "object",
+					"required": [
+						"kind",
+						"thread",
+						"model",
+						"status",
+						"startedAt",
+						"finishedAt",
+						"durationMs",
+						"modelCalls",
+						"inputTokens",
+						"outputTokens",
+						"cachedTokens",
+						"costUsdMicros",
+						"chargedUsdMicros",
+						"toolCalls",
+						"approvals",
+						"createdAt"
+					],
+					"properties": {
+						"via": {
+							"type": "string",
+							"description": "The app that started the run: web, discord, cli, api, mcp, memory, agent and so on."
+						},
+						"kind": {
+							"type": "string",
+							"description": "chat: a message from a person. helper: the agent's own helper for a task. machine: a routine run. wakeup: a wakeup, such as a finished background job.",
+							"knownValues": [
+								"chat",
+								"helper",
+								"machine",
+								"wakeup"
+							]
+						},
+						"error": {
+							"type": "string",
+							"description": "Why it failed, with keys and home folders taken out.",
+							"maxGraphemes": 500
+						},
+						"model": {
+							"type": "string",
+							"description": "provider/id of the run's last model."
+						},
+						"sends": {
+							"type": "integer",
+							"description": "Messages sent to people outside Languid: posts, channel messages, replies a chat app relays.",
+							"minimum": 0
+						},
+						"events": {
+							"type": "array",
+							"description": "The run's first 50 events. The counts keep going past them.",
+							"items": {
+								"type": "ref",
+								"ref": "#event"
+							},
+							"maxLength": 50
+						},
+						"ownKey": {
+							"type": "boolean",
+							"description": "Some of the run's model calls used the owner's own key or plan."
+						},
+						"status": {
+							"type": "string",
+							"description": "done: finished. error: failed. stopped: the owner stopped it. waiting: paused for the owner's answer.",
+							"knownValues": [
+								"done",
+								"error",
+								"stopped",
+								"waiting"
+							]
+						},
+						"thread": {
+							"type": "string",
+							"description": "Record key of the ai.languid.conversation.thread."
+						},
+						"machine": {
+							"type": "string",
+							"description": "For a routine run: record key of the ai.languid.machine."
+						},
+						"approvals": {
+							"type": "ref",
+							"ref": "#approvals"
+						},
+						"createdAt": {
+							"type": "string",
+							"format": "datetime"
+						},
+						"startedAt": {
+							"type": "string",
+							"format": "datetime"
+						},
+						"toolCalls": {
+							"type": "integer",
+							"minimum": 0
+						},
+						"durationMs": {
+							"type": "integer",
+							"minimum": 0
+						},
+						"finishedAt": {
+							"type": "string",
+							"format": "datetime"
+						},
+						"modelCalls": {
+							"type": "integer",
+							"minimum": 0
+						},
+						"inputTokens": {
+							"type": "integer",
+							"minimum": 0
+						},
+						"cachedTokens": {
+							"type": "integer",
+							"minimum": 0
+						},
+						"outputTokens": {
+							"type": "integer",
+							"minimum": 0
+						},
+						"costUsdMicros": {
+							"type": "integer",
+							"description": "What the model provider charged, in millionths of a US dollar.",
+							"minimum": 0
+						},
+						"chargedUsdMicros": {
+							"type": "integer",
+							"description": "What the owner paid Languid, in millionths of a US dollar: 0 on the owner's own key.",
+							"minimum": 0
+						}
+					}
+				}
+			},
+			"event": {
+				"type": "object",
+				"required": [
+					"type",
+					"at"
+				],
+				"properties": {
+					"at": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"tool": {
+						"type": "string",
+						"description": "The tool an approval was about. Never its arguments."
+					},
+					"type": {
+						"type": "string",
+						"knownValues": [
+							"retry",
+							"asked",
+							"approved",
+							"denied",
+							"auto",
+							"no_answer",
+							"stopped"
+						]
+					}
+				}
+			},
+			"approvals": {
+				"type": "object",
+				"required": [
+					"asked",
+					"approved",
+					"denied",
+					"auto"
+				],
+				"properties": {
+					"auto": {
+						"type": "integer",
+						"description": "Actions that Auto let run.",
+						"minimum": 0
+					},
+					"asked": {
+						"type": "integer",
+						"description": "Actions that asked the owner.",
+						"minimum": 0
+					},
+					"denied": {
+						"type": "integer",
+						"description": "Asked actions that got a no.",
+						"minimum": 0
+					},
+					"approved": {
+						"type": "integer",
+						"description": "Asked actions that got a yes.",
+						"minimum": 0
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreifap3faqhfzdqmezquqo6i54sdvgnarfjklsm3vaar5jyc2jigeti",
+		"indexedAt": 1796995178269
+	},
+	"references": {
+		"main": [],
+		"event": [],
+		"approvals": []
+	}
+}

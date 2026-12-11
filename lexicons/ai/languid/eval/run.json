@@ -1,0 +1,234 @@
+{
+	"authority": "did:plc:3jw2qiqupgaw4rnnmknv44y2",
+	"schema": {
+		"lexicon": 1,
+		"id": "ai.languid.eval.run",
+		"defs": {
+			"main": {
+				"type": "record",
+				"description": "One invocation of the runner: what was tested, against which suite or cases, how many trials each. Written when the run starts (status `running`) and updated with the summary when it ends, in the repo of whoever started it (the owner or the agent) in the agent's space. Each trial is an ai.languid.eval.result pointing back here by URI, the way replies point at their root; each trial ran in a scratch fork of the agent that is deleted afterwards.",
+				"key": "tid",
+				"record": {
+					"type": "object",
+					"required": [
+						"target",
+						"trials",
+						"status",
+						"createdAt"
+					],
+					"properties": {
+						"gate": {
+							"type": "boolean",
+							"description": "A gate run: only the owner's gated cases and the held-out cases count, and summary.passed says whether both passed in full.",
+							"default": false
+						},
+						"cases": {
+							"type": "array",
+							"description": "Cases run without a suite.",
+							"items": {
+								"type": "union",
+								"refs": [
+									"com.atproto.repo.strongRef",
+									"ai.languid.eval.defs#spaceRef"
+								]
+							},
+							"maxLength": 500
+						},
+						"error": {
+							"type": "string",
+							"maxLength": 5000
+						},
+						"suite": {
+							"type": "union",
+							"refs": [
+								"com.atproto.repo.strongRef",
+								"ai.languid.eval.defs#spaceRef"
+							]
+						},
+						"status": {
+							"type": "string",
+							"description": "`completed`: every trial of every case wrote a result, whatever its status. A run that stays `running` was interrupted; its missing trials count as failed.",
+							"knownValues": [
+								"running",
+								"completed",
+								"error"
+							]
+						},
+						"target": {
+							"type": "ref",
+							"ref": "ai.languid.eval.defs#target"
+						},
+						"trials": {
+							"type": "integer",
+							"description": "Trials per case.",
+							"minimum": 1,
+							"maximum": 100
+						},
+						"changes": {
+							"type": "ref",
+							"ref": "#changes"
+						},
+						"holdout": {
+							"type": "ref",
+							"description": "Held-out cases, summarised only: their results are in the owner's holdout space, which the agent can't read.",
+							"ref": "#summary"
+						},
+						"summary": {
+							"type": "ref",
+							"ref": "#summary"
+						},
+						"verdict": {
+							"type": "string",
+							"description": "Outcome once completed: `pass`/`fail` for baseline runs, `candidate-pass`/`candidate-fail` for runs testing proposed changes or another model.",
+							"knownValues": [
+								"pass",
+								"fail",
+								"candidate-pass",
+								"candidate-fail"
+							]
+						},
+						"createdAt": {
+							"type": "string",
+							"format": "datetime"
+						},
+						"finishedAt": {
+							"type": "string",
+							"format": "datetime"
+						}
+					}
+				}
+			},
+			"changes": {
+				"type": "object",
+				"description": "Changes tried on each fork, not on the agent: what a proposed change would do.",
+				"properties": {
+					"blocks": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#blockChange"
+						},
+						"maxLength": 50
+					},
+					"machines": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#machineChange"
+						},
+						"maxLength": 50
+					},
+					"reasoning": {
+						"type": "string",
+						"maxLength": 32
+					},
+					"systemPrompt": {
+						"type": "string",
+						"maxLength": 100000
+					}
+				}
+			},
+			"summary": {
+				"type": "object",
+				"description": "Per mille of cases. Missing trials count as failed.",
+				"required": [
+					"cases",
+					"passAll",
+					"passAny",
+					"mean"
+				],
+				"properties": {
+					"mean": {
+						"type": "integer",
+						"description": "Mean of trial pass rates across cases.",
+						"minimum": 0,
+						"maximum": 1000
+					},
+					"cases": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"passed": {
+						"type": "boolean",
+						"description": "Whether the suite's pass rule held, if run as a suite."
+					},
+					"passAll": {
+						"type": "integer",
+						"description": "Cases where every trial passed (pass^k).",
+						"minimum": 0,
+						"maximum": 1000
+					},
+					"passAny": {
+						"type": "integer",
+						"description": "Cases where at least one trial passed (pass@k).",
+						"minimum": 0,
+						"maximum": 1000
+					}
+				}
+			},
+			"blockChange": {
+				"type": "object",
+				"required": [
+					"label",
+					"value"
+				],
+				"properties": {
+					"label": {
+						"type": "string",
+						"maxLength": 512
+					},
+					"value": {
+						"type": "string",
+						"maxLength": 100000
+					},
+					"pinned": {
+						"type": "boolean"
+					},
+					"description": {
+						"type": "string",
+						"maxLength": 2000
+					}
+				}
+			},
+			"machineChange": {
+				"type": "object",
+				"required": [
+					"rkey"
+				],
+				"properties": {
+					"goal": {
+						"type": "string",
+						"maxLength": 8000
+					},
+					"rkey": {
+						"type": "string",
+						"format": "record-key"
+					},
+					"model": {
+						"type": "unknown",
+						"description": "{ provider, id } to try on the fork, or null to use the agent's model."
+					},
+					"permissions": {
+						"type": "unknown",
+						"description": "Policy object { rules } to try on the fork, or null for no tools."
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreieui2p4jyvqlhehsfdsa3yl5pugesgmd4ubbulxlrp46dsvg5bjqq",
+		"indexedAt": 1796995178269
+	},
+	"references": {
+		"main": [
+			"ai.languid.eval.defs",
+			"com.atproto.repo.strongRef"
+		],
+		"changes": [],
+		"summary": [],
+		"blockChange": [],
+		"machineChange": []
+	}
+}

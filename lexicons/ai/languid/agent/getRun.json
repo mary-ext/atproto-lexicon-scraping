@@ -1,0 +1,356 @@
+{
+	"authority": "did:plc:3jw2qiqupgaw4rnnmknv44y2",
+	"schema": {
+		"lexicon": 1,
+		"id": "ai.languid.agent.getRun",
+		"defs": {
+			"main": {
+				"type": "query",
+				"description": "What an agent has done in a run so far. Ask every half second or so, sending the last answer's next as since, until status is no longer running.",
+				"parameters": {
+					"type": "params",
+					"required": [
+						"run"
+					],
+					"properties": {
+						"run": {
+							"type": "string",
+							"description": "The run from ai.languid.agent.run."
+						},
+						"since": {
+							"type": "integer",
+							"description": "The first event to return: 0, or the last answer's next.",
+							"minimum": 0
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"run",
+							"agent",
+							"thread",
+							"status",
+							"events",
+							"next",
+							"startedAt"
+						],
+						"properties": {
+							"run": {
+								"type": "string",
+								"description": "The run."
+							},
+							"via": {
+								"type": "string",
+								"description": "The client that started it, such as web, api or discord."
+							},
+							"next": {
+								"type": "integer",
+								"description": "Send as since on the next request."
+							},
+							"agent": {
+								"type": "string",
+								"description": "The agent's name."
+							},
+							"error": {
+								"type": "string",
+								"description": "What went wrong, when status is error."
+							},
+							"events": {
+								"type": "array",
+								"items": {
+									"type": "union",
+									"refs": [
+										"#text",
+										"#toolCall",
+										"#toolResult",
+										"#approval",
+										"#decision",
+										"#saved",
+										"#queuedSent"
+									]
+								}
+							},
+							"queued": {
+								"type": "array",
+								"description": "Messages waiting for the run's next model request.",
+								"items": {
+									"type": "unknown"
+								}
+							},
+							"status": {
+								"type": "string",
+								"knownValues": [
+									"running",
+									"done",
+									"error"
+								]
+							},
+							"thread": {
+								"type": "string",
+								"description": "The thread the run is in."
+							},
+							"partial": {
+								"type": "string",
+								"description": "The reply the agent is writing right now, before it becomes a text event."
+							},
+							"stopped": {
+								"type": "boolean",
+								"description": "The owner stopped it."
+							},
+							"startedAt": {
+								"type": "string",
+								"format": "datetime"
+							},
+							"finishedAt": {
+								"type": "string",
+								"format": "datetime"
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "RunNotFound"
+					}
+				]
+			},
+			"text": {
+				"type": "object",
+				"description": "Part of the agent's reply.",
+				"required": [
+					"seq",
+					"type",
+					"text"
+				],
+				"properties": {
+					"seq": {
+						"type": "integer"
+					},
+					"text": {
+						"type": "string",
+						"description": "Part of the agent's reply."
+					},
+					"type": {
+						"type": "string",
+						"const": "text"
+					}
+				}
+			},
+			"saved": {
+				"type": "object",
+				"description": "The reply just shown is a record now.",
+				"required": [
+					"seq",
+					"type",
+					"message"
+				],
+				"properties": {
+					"seq": {
+						"type": "integer"
+					},
+					"type": {
+						"type": "string",
+						"const": "saved"
+					},
+					"message": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "The reply just shown, now a record."
+					}
+				}
+			},
+			"approval": {
+				"type": "object",
+				"description": "An action waiting for the owner's OK.",
+				"required": [
+					"seq",
+					"type",
+					"id",
+					"tool",
+					"arguments"
+				],
+				"properties": {
+					"id": {
+						"type": "string"
+					},
+					"seq": {
+						"type": "integer"
+					},
+					"tool": {
+						"type": "string"
+					},
+					"type": {
+						"type": "string",
+						"const": "approval"
+					},
+					"always": {
+						"type": "ref",
+						"ref": "ai.languid.approval.request#alwaysRule"
+					},
+					"request": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "Answer it with ai.languid.approval.answer."
+					},
+					"computer": {
+						"type": "string"
+					},
+					"arguments": {
+						"type": "string",
+						"description": "JSON."
+					}
+				}
+			},
+			"decision": {
+				"type": "object",
+				"description": "The answer to an approval.",
+				"required": [
+					"seq",
+					"type",
+					"id",
+					"approved"
+				],
+				"properties": {
+					"id": {
+						"type": "string"
+					},
+					"seq": {
+						"type": "integer"
+					},
+					"type": {
+						"type": "string",
+						"const": "decision"
+					},
+					"reason": {
+						"type": "string"
+					},
+					"approved": {
+						"type": "boolean"
+					}
+				}
+			},
+			"toolCall": {
+				"type": "object",
+				"description": "An action the agent took, such as a command.",
+				"required": [
+					"seq",
+					"type",
+					"id",
+					"tool",
+					"arguments"
+				],
+				"properties": {
+					"id": {
+						"type": "string"
+					},
+					"seq": {
+						"type": "integer"
+					},
+					"tool": {
+						"type": "string"
+					},
+					"type": {
+						"type": "string",
+						"const": "tool_call"
+					},
+					"computer": {
+						"type": "string"
+					},
+					"arguments": {
+						"type": "string",
+						"description": "JSON."
+					}
+				}
+			},
+			"queuedSent": {
+				"type": "object",
+				"description": "A message the owner sent during the run is in the thread now.",
+				"required": [
+					"seq",
+					"type",
+					"id",
+					"text",
+					"images",
+					"message"
+				],
+				"properties": {
+					"id": {
+						"type": "string"
+					},
+					"seq": {
+						"type": "integer"
+					},
+					"text": {
+						"type": "string"
+					},
+					"type": {
+						"type": "string",
+						"const": "queued_sent"
+					},
+					"images": {
+						"type": "integer"
+					},
+					"message": {
+						"type": "string",
+						"format": "at-uri"
+					}
+				}
+			},
+			"toolResult": {
+				"type": "object",
+				"description": "What an action gave back.",
+				"required": [
+					"seq",
+					"type",
+					"id",
+					"tool",
+					"output",
+					"isError"
+				],
+				"properties": {
+					"id": {
+						"type": "string"
+					},
+					"seq": {
+						"type": "integer"
+					},
+					"tool": {
+						"type": "string"
+					},
+					"type": {
+						"type": "string",
+						"const": "tool_result"
+					},
+					"output": {
+						"type": "string"
+					},
+					"isError": {
+						"type": "boolean"
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreibl47swkm3xfh7zbng5bn7ukq2x56awdsq75cfcnzsu5tcs2hksra",
+		"indexedAt": 1796995178269
+	},
+	"references": {
+		"main": [
+			"ai.languid.approval.request"
+		],
+		"text": [],
+		"saved": [],
+		"approval": [
+			"ai.languid.approval.request"
+		],
+		"decision": [],
+		"toolCall": [],
+		"queuedSent": [],
+		"toolResult": []
+	}
+}

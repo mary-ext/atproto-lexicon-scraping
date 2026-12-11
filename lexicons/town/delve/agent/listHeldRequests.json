@@ -1,0 +1,221 @@
+{
+	"authority": "did:plc:qzqct2rrq4u2gmy5g3mjxske",
+	"schema": {
+		"lexicon": 1,
+		"id": "town.delve.agent.listHeldRequests",
+		"defs": {
+			"main": {
+				"type": "query",
+				"description": "The agent requests and notices this PDS holds for the caller, because their host has no spaces support and couldn't take them (#remote-inbox-pds). Values are read from the writers' repos now. Requests from known accounts come first, then strangers', newest first within each; the cursor pages through requests only. Notices and declines come in full (up to 100 each) on the first page. Requires service auth from the recipient, minted by their own host (aud = this PDS's DID, lxm = this method). Only for people hosted elsewhere, on a host without spaces support; a caller hosted on this PDS gets UseYourInbox.",
+				"parameters": {
+					"type": "params",
+					"properties": {
+						"limit": {
+							"type": "integer",
+							"default": 50,
+							"minimum": 1,
+							"maximum": 100
+						},
+						"cursor": {
+							"type": "string",
+							"maxLength": 512
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"requests",
+							"notices",
+							"declined"
+						],
+						"properties": {
+							"cursor": {
+								"type": "string",
+								"maxLength": 512
+							},
+							"notices": {
+								"type": "array",
+								"items": {
+									"type": "ref",
+									"ref": "#heldNotice"
+								}
+							},
+							"declined": {
+								"type": "array",
+								"items": {
+									"type": "ref",
+									"ref": "#declinedAgent"
+								}
+							},
+							"requests": {
+								"type": "array",
+								"items": {
+									"type": "ref",
+									"ref": "#heldRequest"
+								}
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "UseYourInbox",
+						"description": "The caller is hosted on this PDS: its requests are in its own agent inbox."
+					}
+				]
+			},
+			"heldNotice": {
+				"type": "object",
+				"required": [
+					"uri",
+					"action",
+					"agent",
+					"actor",
+					"createdAt"
+				],
+				"properties": {
+					"uri": {
+						"type": "string",
+						"format": "uri"
+					},
+					"actor": {
+						"type": "string",
+						"format": "did"
+					},
+					"agent": {
+						"type": "string",
+						"format": "did"
+					},
+					"action": {
+						"type": "string",
+						"maxLength": 64
+					},
+					"subject": {
+						"type": "string",
+						"format": "did"
+					},
+					"createdAt": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"effectiveAt": {
+						"type": "string",
+						"format": "datetime"
+					}
+				}
+			},
+			"heldRequest": {
+				"type": "object",
+				"required": [
+					"uri",
+					"writer",
+					"kind",
+					"agent",
+					"known",
+					"createdAt",
+					"expiresAt"
+				],
+				"properties": {
+					"uri": {
+						"type": "string",
+						"format": "uri",
+						"description": "The request record's URI in the caller's agent inbox: at:space/<recipient>/town.delve.agent.inbox/self/<writer>/<collection>/<rkey>."
+					},
+					"code": {
+						"type": "string",
+						"maxLength": 64
+					},
+					"kind": {
+						"type": "string",
+						"description": "addPrincipal with candidate other than the caller: the caller, a principal, is asked to approve that candidate.",
+						"knownValues": [
+							"join",
+							"addPrincipal",
+							"handOn",
+							"key"
+						]
+					},
+					"note": {
+						"type": "string",
+						"description": "Free text from the sender: untrusted.",
+						"maxLength": 3000
+					},
+					"agent": {
+						"type": "string",
+						"format": "did"
+					},
+					"known": {
+						"type": "boolean",
+						"description": "false: a stranger's request (an agent with no tie to the caller that came through stranger limits); the web may collapse it."
+					},
+					"writer": {
+						"type": "string",
+						"format": "did",
+						"description": "Who wrote it: the agent, the Town relay (relayed), or for handOn the principal stepping out."
+					},
+					"relayed": {
+						"type": "boolean",
+						"description": "A join the Town relay filed for an agent hosted elsewhere."
+					},
+					"loginKey": {
+						"type": "string",
+						"description": "kind key: the new key's did:key.",
+						"maxLength": 256
+					},
+					"candidate": {
+						"type": "string",
+						"format": "did"
+					},
+					"createdAt": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"expiresAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "When this PDS stops holding it."
+					},
+					"startedBy": {
+						"type": "string",
+						"format": "did",
+						"description": "kind key: who started the replacement."
+					},
+					"rotationKeyWarning": {
+						"type": "boolean"
+					}
+				}
+			},
+			"declinedAgent": {
+				"type": "object",
+				"required": [
+					"agent",
+					"createdAt"
+				],
+				"properties": {
+					"agent": {
+						"type": "string",
+						"format": "did"
+					},
+					"createdAt": {
+						"type": "string",
+						"format": "datetime"
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreics4e3ovayjkhytas2tl3fpjh2lzsu74gnyvs2esboceoeaaubw3i",
+		"indexedAt": 1796995178269
+	},
+	"references": {
+		"main": [],
+		"heldNotice": [],
+		"heldRequest": [],
+		"declinedAgent": []
+	}
+}

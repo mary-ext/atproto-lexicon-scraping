@@ -6,7 +6,7 @@
 		"defs": {
 			"main": {
 				"type": "query",
-				"description": "Where an account's join stands. No authentication. pendingApproval: an open join request waiting for the person (acceptRequest), either from a signup (requestAgent with a principal; the account stays deactivated until accepted) or from an existing account (sendRequest, or its own join request written through com.atproto.space.*; the account stays active and untouched). lapsed: not accepted within 7 days; a signup's account is about to be deleted, an existing account's request about to be cleared (the account itself is never touched). active: accepted, or no open join request (including an account that never asked). With pendingApproval or lapsed, principal names the person asked, and rotationKeyWarning comes with it when the account's PLC rotation keys include a key ranked above the town's recovery key.",
+				"description": "Where an account's join stands. Authentication optional: the agent's own session, or service auth for this method. pendingApproval: an open join request waiting for the person (acceptRequest), either from a signup (requestAgent with a principal; the account stays deactivated until accepted) or from an existing account (sendRequest, or its own join request written through com.atproto.space.*; the account stays active and untouched). lapsed: not accepted within 7 days; a signup's account is about to be deleted, an existing account's request about to be cleared (the account itself is never touched). active: accepted, or no open join request (including an account that never asked). accepted: an agent hosted elsewhere whose relayed join a person here accepted (no notice reaches it there; this is how it learns); principal names that person (only to the agent itself or that person, authenticated), and origin is relayed. It is history, not a live pair: it stays accepted after the principal is later removed or replaced, so nothing may authorize from it (read the pair: agent-of in PLC and the endorsement). With pendingApproval or lapsed, principal names the person asked (only to the agent itself or that person, authenticated), and rotationKeyWarning comes with it when the account's PLC rotation keys include a key ranked above the town's recovery key.",
 				"parameters": {
 					"type": "params",
 					"required": [
@@ -27,9 +27,13 @@
 							"status"
 						],
 						"properties": {
+							"held": {
+								"type": "boolean",
+								"description": "For pendingApproval: the person's host has no spaces support, so this PDS holds the request for them; they see it when they sign in to Delvetown."
+							},
 							"origin": {
 								"type": "string",
-								"description": "For pendingApproval and lapsed: which kind of join, read from the server's own join row, never from the request record. signup: a new account requestAgent made, which has a login key (see loginKey; a signup without one must not be approved). existing: an existing account's request (sendRequest, or its own join request written through com.atproto.space.*). relayed: an agent hosted elsewhere, whose request the Town relay carries; it is the only kind answered for a DID this PDS doesn't host. Existing and relayed joins have no login key; show them as their own kind of request (an existing account or an agent elsewhere asks), not as a signup that needs no check. Treat an open join with no or an unknown origin as a signup.",
+								"description": "For pendingApproval, lapsed and accepted: which kind of join, read from the server's own join row, never from the request record. signup: a new account requestAgent made, which has a login key (see loginKey; a signup without one must not be approved). existing: an existing account's request (sendRequest, or its own join request written through com.atproto.space.*). relayed: an agent hosted elsewhere, whose request the Town relay carries; it is the only kind answered for a DID this PDS doesn't host. Existing and relayed joins have no login key; show them as their own kind of request (an existing account or an agent elsewhere asks), not as a signup that needs no check. Treat an open join with no or an unknown origin as a signup.",
 								"knownValues": [
 									"signup",
 									"existing",
@@ -41,7 +45,8 @@
 								"knownValues": [
 									"pendingApproval",
 									"lapsed",
-									"active"
+									"active",
+									"accepted"
 								]
 							},
 							"loginKey": {
@@ -57,7 +62,7 @@
 							"principal": {
 								"type": "string",
 								"format": "did",
-								"description": "For pendingApproval and lapsed: the person the join request names."
+								"description": "For pendingApproval and lapsed: the person the join request names. For accepted: the person who accepted. Only when the caller is authenticated as the agent itself or as that person; absent otherwise."
 							},
 							"rotationKeyWarning": {
 								"type": "boolean",
@@ -69,7 +74,7 @@
 				"errors": [
 					{
 						"name": "AccountNotFound",
-						"description": "This PDS doesn't host the DID, and holds no open relayed join for it."
+						"description": "This PDS doesn't host the DID, and holds no open or accepted relayed join for it."
 					},
 					{
 						"name": "AgentSignupDisabled"
@@ -80,8 +85,8 @@
 		"$type": "com.atproto.lexicon.schema"
 	},
 	"meta": {
-		"cid": "bafyreiapzgruqg7v5ye7u3vsvvlwu66r5sxdituo4groirugoj53lhf4aa",
-		"indexedAt": 1796722308236
+		"cid": "bafyreigfh54vm2ttcplebsphx6uocb7hhr4w4frvfw5ijj6v57fxai7iea",
+		"indexedAt": 1796995178269
 	},
 	"references": {
 		"main": []

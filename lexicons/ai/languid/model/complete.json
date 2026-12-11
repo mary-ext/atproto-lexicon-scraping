@@ -1,0 +1,205 @@
+{
+	"authority": "did:plc:3jw2qiqupgaw4rnnmknv44y2",
+	"schema": {
+		"lexicon": 1,
+		"id": "ai.languid.model.complete",
+		"defs": {
+			"main": {
+				"type": "procedure",
+				"description": "One model call, billed to the owner's credit at the provider's list price plus 5% (chargedUsdMicros in the output, and chargedUsd in dollars, when billed) and shown in usage under the agent. asap runs on Together and answers in the call. balanced and flex run on Sail Research, cost less, and return an id to poll with ai.languid.model.getCompletion. Prompts and answers aren't stored on the service. Owner only.",
+				"input": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"agent",
+							"model",
+							"messages"
+						],
+						"properties": {
+							"agent": {
+								"type": "string",
+								"description": "One of the caller's agents; the call shows in usage under it."
+							},
+							"model": {
+								"type": "string",
+								"description": "At asap, a Together model id, e.g. deepseek-ai/DeepSeek-V4.1-Flash. At balanced or flex, a Sail model id, e.g. zai-org/GLM-5.3-Flash."
+							},
+							"speed": {
+								"type": "string",
+								"description": "asap: answers now, on Together. balanced: on Sail, may wait up to 5 minutes to start. flex: on Sail, cheapest, starts within an hour.",
+								"default": "asap",
+								"knownValues": [
+									"asap",
+									"balanced",
+									"flex"
+								]
+							},
+							"system": {
+								"type": "string"
+							},
+							"messages": {
+								"type": "array",
+								"items": {
+									"type": "ref",
+									"ref": "#message"
+								},
+								"minLength": 1,
+								"maxLength": 1000
+							},
+							"maxTokens": {
+								"type": "integer",
+								"minimum": 1
+							}
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "ref",
+						"ref": "#completion"
+					}
+				},
+				"errors": [
+					{
+						"name": "AgentNotFound",
+						"description": "404: no such agent of the caller's."
+					},
+					{
+						"name": "BudgetExhausted",
+						"description": "402: the owner's credit is used up."
+					},
+					{
+						"name": "NotConfigured",
+						"description": "501: the service has no provider set up for that speed."
+					},
+					{
+						"name": "ProviderBusy",
+						"description": "503: the model has no room at this speed now; retry, or use a slower speed."
+					},
+					{
+						"name": "InferenceFailed",
+						"description": "502: the model call failed."
+					},
+					{
+						"name": "RateLimitExceeded",
+						"description": "429: too many calls at once (asap), too many balanced or flex calls still waiting, or too many requests; wait for one to finish, or for Retry-After when it's set."
+					}
+				]
+			},
+			"usage": {
+				"type": "object",
+				"required": [
+					"inputTokens",
+					"cachedTokens",
+					"outputTokens"
+				],
+				"properties": {
+					"inputTokens": {
+						"type": "integer"
+					},
+					"cachedTokens": {
+						"type": "integer",
+						"description": "Of inputTokens, the ones read from the cache."
+					},
+					"outputTokens": {
+						"type": "integer"
+					}
+				}
+			},
+			"message": {
+				"type": "object",
+				"required": [
+					"role",
+					"content"
+				],
+				"properties": {
+					"role": {
+						"type": "string",
+						"knownValues": [
+							"user",
+							"assistant"
+						]
+					},
+					"content": {
+						"type": "string"
+					}
+				}
+			},
+			"completion": {
+				"type": "object",
+				"required": [
+					"model",
+					"speed"
+				],
+				"properties": {
+					"id": {
+						"type": "string",
+						"description": "With balanced and flex: poll ai.languid.model.getCompletion with it."
+					},
+					"text": {
+						"type": "string",
+						"description": "The answer, once the call has ended."
+					},
+					"error": {
+						"type": "string",
+						"description": "With failed and incomplete: why the call didn't finish."
+					},
+					"model": {
+						"type": "string",
+						"description": "together/<model id> or sail/<model id>."
+					},
+					"speed": {
+						"type": "string",
+						"knownValues": [
+							"asap",
+							"balanced",
+							"flex"
+						]
+					},
+					"usage": {
+						"type": "ref",
+						"ref": "#usage"
+					},
+					"status": {
+						"type": "string",
+						"description": "With balanced and flex.",
+						"knownValues": [
+							"queued",
+							"in_progress",
+							"completed",
+							"incomplete",
+							"failed",
+							"cancelled"
+						]
+					},
+					"stopReason": {
+						"type": "string",
+						"description": "With asap.",
+						"knownValues": [
+							"stop",
+							"length"
+						]
+					},
+					"chargedUsdMicros": {
+						"type": "integer",
+						"description": "What the call cost the owner, in millionths of a US dollar: the provider's list price plus 5%. With asap, always. With balanced and flex, only in the one answer that billed the ended call; the service also checks unbilled calls in the background, so it can bill first and no answer carries it. Shown in usage either way. The same answer has chargedUsd, the amount in dollars as a JSON number (lexicons have no type for fractions).",
+						"minimum": 0
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreietzgqoikbr5bn7ezdezk2a5v64mjh4e2d3pz2jqqsaj5w6zczbnq",
+		"indexedAt": 1796995178269
+	},
+	"references": {
+		"main": [],
+		"usage": [],
+		"message": [],
+		"completion": []
+	}
+}

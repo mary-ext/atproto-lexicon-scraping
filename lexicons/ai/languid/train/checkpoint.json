@@ -1,0 +1,257 @@
+{
+	"authority": "did:plc:3jw2qiqupgaw4rnnmknv44y2",
+	"schema": {
+		"lexicon": 1,
+		"id": "ai.languid.train.checkpoint",
+		"defs": {
+			"main": {
+				"type": "record",
+				"description": "One checkpoint of a training run, keyed step-<n>, in the run's own space on the installation's PDS (ai.languid.space.train). The Languid service writes it as the trainer saves the checkpoint, and adds the checkpoint's scores and any promotion. The owner can read it.",
+				"key": "any",
+				"record": {
+					"type": "object",
+					"required": [
+						"step",
+						"sampler",
+						"createdAt"
+					],
+					"properties": {
+						"name": {
+							"type": "string",
+							"description": "The trainer's name for it."
+						},
+						"step": {
+							"type": "integer",
+							"minimum": 0
+						},
+						"probe": {
+							"type": "ref",
+							"ref": "#probe"
+						},
+						"scores": {
+							"type": "ref",
+							"description": "The checkpoint's newest complete scores on the agent's held-out evals and episodes.",
+							"ref": "#scores"
+						},
+						"attempt": {
+							"type": "ref",
+							"description": "A later scoring that hasn't finished, failed, or stopped at its spending cap. Shown, but never counted as a score.",
+							"ref": "#scores"
+						},
+						"sampler": {
+							"type": "string",
+							"description": "The trainer's path to sample from this checkpoint (tinker://…)."
+						},
+						"failures": {
+							"type": "ref",
+							"ref": "#failures"
+						},
+						"createdAt": {
+							"type": "string",
+							"format": "datetime"
+						},
+						"promotion": {
+							"type": "ref",
+							"ref": "#promotion"
+						}
+					}
+				}
+			},
+			"probe": {
+				"type": "object",
+				"description": "Probes that passed every check, of how many.",
+				"required": [
+					"pass",
+					"total"
+				],
+				"properties": {
+					"pass": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"total": {
+						"type": "integer",
+						"minimum": 0
+					}
+				}
+			},
+			"tally": {
+				"type": "object",
+				"required": [
+					"passed",
+					"trials"
+				],
+				"properties": {
+					"passed": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"trials": {
+						"type": "integer",
+						"minimum": 0
+					}
+				}
+			},
+			"scores": {
+				"type": "object",
+				"description": "One model's scores on the agent's held-out evals and held-out episodes.",
+				"required": [
+					"status",
+					"model",
+					"at"
+				],
+				"properties": {
+					"at": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"cost": {
+						"type": "string",
+						"description": "What the scoring cost, in US dollars, as a decimal string (records hold no floats)."
+					},
+					"error": {
+						"type": "string"
+					},
+					"evals": {
+						"type": "ref",
+						"description": "The agent's held-out evals.",
+						"ref": "#tally"
+					},
+					"model": {
+						"type": "string",
+						"description": "provider/model it ran as."
+					},
+					"checks": {
+						"type": "unknown",
+						"description": "Each other check (right-action, grounded, eval:<item>, correction:<n>): [passed, of] over the replays it applied to."
+					},
+					"status": {
+						"type": "string",
+						"knownValues": [
+							"running",
+							"done",
+							"failed"
+						]
+					},
+					"flagged": {
+						"type": "array",
+						"description": "Checks whose validation fell short when these scores were made, left out of the gate.",
+						"items": {
+							"type": "string"
+						}
+					},
+					"waiting": {
+						"type": "string",
+						"description": "While running: why it waits on a model provider."
+					},
+					"episodes": {
+						"type": "string",
+						"description": "The episode sets scored, by CID, so two scores compare only on the same episodes."
+					},
+					"progress": {
+						"type": "array",
+						"description": "While running: [replays done, of how many].",
+						"items": {
+							"type": "integer",
+							"minimum": 0
+						},
+						"minLength": 2,
+						"maxLength": 2
+					},
+					"stopping": {
+						"type": "unknown",
+						"description": "Held-out episodes (did the agent act and then stop?): { passed, trials, kinds? }, with kinds an object of [passed, of] pairs by episode kind."
+					}
+				}
+			},
+			"failures": {
+				"type": "object",
+				"description": "Replays that failed an exact check in the newest complete scoring, kept to look at.",
+				"required": [
+					"counts",
+					"blob",
+					"at"
+				],
+				"properties": {
+					"at": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"blob": {
+						"type": "blob",
+						"description": "JSON with the failed replays."
+					},
+					"counts": {
+						"type": "unknown",
+						"description": "How many failures are kept, by check name."
+					}
+				}
+			},
+			"promotion": {
+				"type": "object",
+				"description": "The owner asked to use this checkpoint for the agent. The gate runs both models on the owner's gated and held-out cases first.",
+				"required": [
+					"status",
+					"at"
+				],
+				"properties": {
+					"at": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"to": {
+						"type": "string",
+						"description": "provider/model of the checkpoint."
+					},
+					"from": {
+						"type": "string",
+						"description": "provider/model the agent ran on."
+					},
+					"runs": {
+						"type": "array",
+						"description": "URIs of the two gate runs (ai.languid.eval.run, in the agent's space).",
+						"items": {
+							"type": "string"
+						}
+					},
+					"error": {
+						"type": "string"
+					},
+					"status": {
+						"type": "string",
+						"description": "checking: the gate is running. used: the agent now runs on the checkpoint. kept: the checkpoint did worse, so the agent's model stays. failed: the gate didn't finish.",
+						"knownValues": [
+							"checking",
+							"used",
+							"kept",
+							"failed"
+						]
+					},
+					"current": {
+						"type": "ref",
+						"description": "The agent's model's trials.",
+						"ref": "#tally"
+					},
+					"candidate": {
+						"type": "ref",
+						"description": "The checkpoint's trials.",
+						"ref": "#tally"
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreie47unbmhndxvoii6n3dsxogjgpj2kqdbc6lixs4e2ro5nzwn2hhi",
+		"indexedAt": 1796995178269
+	},
+	"references": {
+		"main": [],
+		"probe": [],
+		"tally": [],
+		"scores": [],
+		"failures": [],
+		"promotion": []
+	}
+}

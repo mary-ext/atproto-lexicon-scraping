@@ -1,0 +1,116 @@
+{
+	"authority": "did:plc:3jw2qiqupgaw4rnnmknv44y2",
+	"schema": {
+		"lexicon": 1,
+		"id": "ai.languid.agent.importRecords",
+		"defs": {
+			"main": {
+				"type": "procedure",
+				"description": "Bring another system's agent in: the owner sends records in batches of up to 200, and Languid writes them as the agent. Only into an agent with no threads of its own, only the collections an import makes, and each record marked as imported. Owner only.",
+				"input": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"agent"
+						],
+						"properties": {
+							"agent": {
+								"type": "string",
+								"description": "The agent's name."
+							},
+							"finish": {
+								"type": "boolean",
+								"description": "The last batch: the agent loads again with what was imported."
+							},
+							"writes": {
+								"type": "array",
+								"items": {
+									"type": "ref",
+									"ref": "#write"
+								},
+								"maxLength": 200
+							}
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"written",
+							"unchanged"
+						],
+						"properties": {
+							"written": {
+								"type": "integer"
+							},
+							"unchanged": {
+								"type": "integer",
+								"description": "Records already there, left alone."
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "InvalidRequest",
+						"description": "400: more than 200 writes, or a write that isn't allowed; the message says which."
+					},
+					{
+						"name": "AgentNotFound",
+						"description": "404: the caller has no agent of that name."
+					},
+					{
+						"name": "NotEmpty",
+						"description": "409: the agent has threads of its own; import into a new agent."
+					},
+					{
+						"name": "RateLimited",
+						"description": "429: over the account's import budget; send the batch again after Retry-After."
+					}
+				]
+			},
+			"write": {
+				"type": "object",
+				"required": [
+					"collection",
+					"rkey",
+					"value"
+				],
+				"properties": {
+					"rkey": {
+						"type": "string",
+						"description": "The record key. A memory block's is its label."
+					},
+					"value": {
+						"type": "unknown",
+						"description": "The record. It needs imported: { source: \"letta\", agent }. Authors come from the caller, and fields only Languid writes are dropped."
+					},
+					"collection": {
+						"type": "string",
+						"format": "nsid",
+						"knownValues": [
+							"ai.languid.conversation.thread",
+							"ai.languid.conversation.message",
+							"ai.languid.tool.call",
+							"ai.languid.tool.result",
+							"ai.languid.memory.block",
+							"ai.languid.memory.passage"
+						]
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreib662goiugguewipjmcpd4svq7w5txjn4qyvspujdxjx3xwk3ff3y",
+		"indexedAt": 1796995178269
+	},
+	"references": {
+		"main": [],
+		"write": []
+	}
+}

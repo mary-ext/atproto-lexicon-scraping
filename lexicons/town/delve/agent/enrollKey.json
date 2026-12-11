@@ -6,7 +6,7 @@
 		"defs": {
 			"main": {
 				"type": "procedure",
-				"description": "Enroll a login key, replacing all of the account's login keys (this server holds one per account). Allowed for its recorded principal with service auth. An account with no recorded or provisional principal, on the operator's list, may get its first login key, with service auth, from a caller whose ident.link pair with it verifies live (agent-of/<caller> in the account's DID document, and the caller's link.ident.endorsement/<account> record): only if it never had a login key (live or revoked), its sessions are always kept, and no principal is recorded. The account's own full password session (not OAuth, not an app password) may also enroll its own key: an account without a principal, as before, and an agent (an account with a principal), whose password is its root, giving it its own root key in one step (#451); never while it's stopped, since only its principal can lift a stop. Lifts a suspension set by revokeSessions only when its principal enrolls. When the principal re-keys, it also ends the account's OAuth sessions by default (see keepSessions); the password and its sessions stay unless retirePassword. On this PDS, a principal's service auth for this method can be minted only with a full (main password) session, or by an OAuth session that explicitly holds rpc:<this method>?aud=<this PDS's DID>#atproto_pds; never with an app password, transition:generic or a wildcard rpc: scope. The token lives at most an hour. A principal on another PDS is bound by that PDS's rules instead. With the agent model on (PDS_AGENT_MODEL), any account may enroll its own login key, person or agent, with a principal or without, with its root credential (#agents-and-spaces, 2026-12-07 16:35): a full password session; or an OAuth session holding rpc:town.delve.agent.enrollKey?aud=<this PDS>#atproto_pds together with currentKeyProof, a proof signed by the account's live login key (an existing key signing for itself). An OAuth session without it (a password consent given to an app) and an app password are refused (RootCredentialRequired). The account then signs in with the new key (signed authorize). A stopped account still can't (AgentStopped).",
+				"description": "Enroll a login key, replacing all of the account's login keys (this server holds one per account). Allowed for its recorded principal with service auth. An account with no recorded or provisional principal, on the operator's list, may get its first login key, with service auth, from a caller whose ident.link pair with it verifies live (agent-of/<caller> in the account's DID document, and the caller's link.ident.endorsement/<account> record): only if it never had a login key (live or revoked), its sessions are always kept, and no principal is recorded. The account's own full password session (not OAuth, not an app password) may also enroll its own key: an account without a principal, as before, and an agent (an account with a principal), whose password is its root, giving it its own root key in one step (#451); never while it's stopped, since only its principal can lift a stop. Lifts a suspension set by revokeSessions only when its principal enrolls. When the principal re-keys, it also ends the account's OAuth sessions by default (see keepSessions); the password and its sessions stay unless retirePassword. On this PDS, a principal's service auth for this method can be minted only with a full (main password) session, or by an OAuth session that explicitly holds rpc:<this method>?aud=<this PDS's DID>#atproto_pds; never with an app password, transition:generic or a wildcard rpc: scope. The token lives at most an hour. A principal on another PDS is bound by that PDS's rules instead. With the agent model on (PDS_AGENT_MODEL), any account may enroll its own login key, person or agent, with a principal or without, with its root credential (#agents-and-spaces, 2026-12-07 16:35): a full password session; or an OAuth session holding rpc:town.delve.agent.enrollKey?aud=<this PDS>#atproto_pds together with currentKeyProof, a proof signed by the account's live login key (an existing key signing for itself). An OAuth session without it (a password consent given to an app) and an app password are refused (RootCredentialRequired). The account then signs in with the new key (signed authorize). A stopped account still can't (AgentStopped). From a full password session, the account's own enrollKey also needs its password again in the same request (password; else RootCredentialRequired). With the agent model on, a principal chooses the key of an account on the operator's adopt list, or of one it holds a live ident.link pair with, read fresh (the agent's agent-of and the principal's endorsement), an agent that joined in the app included (#agents-and-spaces, 2026-12-09). Every key added is emailed to the account's own address and, for an agent, told to it and its principals (a rekeyed notice), and a password change or reset revokes the keys the account added for itself, for every account (security re-check, 2026-12-08).",
 				"input": {
 					"encoding": "application/json",
 					"schema": {
@@ -23,6 +23,11 @@
 							"loginKey": {
 								"type": "string",
 								"description": "The agent's login key: a P-256 public key in did:key form. It signs the agent's OAuth approvals (signed authorize). Never a PLC rotation key.",
+								"maxLength": 256
+							},
+							"password": {
+								"type": "string",
+								"description": "The account's own enrollKey from a full password session: the account's password again, in the same request (re-authentication; security re-check, 2026-12-08). Required there (else RootCredentialRequired); not used from OAuth or service auth.",
 								"maxLength": 256
 							},
 							"keepSessions": {
@@ -104,7 +109,7 @@
 					},
 					{
 						"name": "ReplaceKeyRequired",
-						"description": "With the agent model on, a principal can't choose the key of an account that isn't on the adopt list and has no recorded principal: start Replace key, and the agent sends its own key."
+						"description": "With the agent model on, a principal can't choose the key of an account that isn't on the adopt list and that it holds no live pair with: start Replace key, and the agent sends its own key."
 					},
 					{
 						"name": "AgentStopped",
@@ -120,11 +125,11 @@
 					},
 					{
 						"name": "NotSupportedForJoinedAgent",
-						"description": "The agent joined in the app (requestAgent with principal): a principal revokes its key (a stop suspends it) and approves the key it asks for, rather than choosing one."
+						"description": "With the agent model off: the agent joined in the app (requestAgent with principal); a principal revokes its key (a stop suspends it) and approves the key it asks for, rather than choosing one."
 					},
 					{
 						"name": "RootCredentialRequired",
-						"description": "The account's own enrollKey without its root credential: an app password, or an OAuth session without a valid currentKeyProof by the account's live login key for this loginKey (missing, wrong, for another key, or by a revoked key)."
+						"description": "The account's own enrollKey without its root credential: an app password; a full password session without the account's password in password; or an OAuth session without a valid currentKeyProof by the account's live login key for this loginKey (missing, wrong, for another key, or by a revoked key)."
 					}
 				]
 			}
@@ -132,8 +137,8 @@
 		"$type": "com.atproto.lexicon.schema"
 	},
 	"meta": {
-		"cid": "bafyreiewt4xht2wagsktxxmzja3kdi4qkitaa2e3lv5hov5tmgc6ltzwp4",
-		"indexedAt": 1796722308236
+		"cid": "bafyreic2fl3rskjb57uixzv2mr3duml3kta2mv67coopcpxavh2cuhcsta",
+		"indexedAt": 1796995178269
 	},
 	"references": {
 		"main": []

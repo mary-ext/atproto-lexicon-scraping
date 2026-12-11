@@ -1,12 +1,12 @@
 {
-	"authority": "did:plc:lrphxvv25aibthe7xoc2eeyy",
+	"authority": "did:plc:kwn46twc437zahwtech4tdv7",
 	"schema": {
 		"lexicon": 1,
 		"id": "social.twinkl.homepage.tile",
 		"defs": {
 			"main": {
 				"type": "record",
-				"description": "A placed Web Tile on the actor's customizable home page. Inspired by the DASL tile proposal (darobin/dasl.ing#95) but adapted for Twinkl v1: tile resources carry inline content + contentType rather than content-addressed `src` (no CID infrastructure yet), so the structure can gain an optional `src` later without breaking. Geometry is co-located on the record (8-column grid). The tile payload renders in a null-origin sandboxed iframe.",
+				"description": "A placed Web Tile on the actor's customizable home page. The tile payload follows ing.dasl.masl; placement is co-located on the record. `canvas` is the authoritative free-placement geometry; the legacy 8-column grid values (`x`,`y`,`w`,`h`) are still written as the nearest approximation for clients that predate it.",
 				"key": "any",
 				"record": {
 					"type": "object",
@@ -39,6 +39,17 @@
 							"description": "Desktop grid row (0-based).",
 							"minimum": 0
 						},
+						"kind": {
+							"type": "string",
+							"description": "Marks a first-party tile rendered by the host app itself rather than from the tile payload, which then only carries a placeholder for other clients. At most one tile of each kind per page.",
+							"maxLength": 64,
+							"knownValues": [
+								"feed",
+								"guestbook",
+								"blog",
+								"music"
+							]
+						},
 						"page": {
 							"type": "string",
 							"description": "Optional sub-page identifier this tile belongs to; absent means the main page.",
@@ -49,6 +60,11 @@
 							"description": "The portable, DASL-aligned tile payload.",
 							"ref": "ing.dasl.masl#masl"
 						},
+						"canvas": {
+							"type": "ref",
+							"description": "Free-placement geometry on the 1000-unit-wide page canvas. When absent, clients derive it from the grid values.",
+							"ref": "#canvas"
+						},
 						"source": {
 							"type": "string",
 							"format": "at-uri",
@@ -56,19 +72,32 @@
 						},
 						"mobileH": {
 							"type": "integer",
+							"description": "Deprecated: the phone layout is derived from canvas order. Read for old records, no longer written.",
 							"minimum": 1
 						},
 						"mobileW": {
 							"type": "integer",
+							"description": "Deprecated: the phone layout is derived from canvas order. Read for old records, no longer written.",
 							"minimum": 1
 						},
 						"mobileX": {
 							"type": "integer",
+							"description": "Deprecated: the phone layout is derived from canvas order. Read for old records, no longer written.",
 							"minimum": 0
 						},
 						"mobileY": {
 							"type": "integer",
+							"description": "Deprecated: the phone layout is derived from canvas order. Read for old records, no longer written.",
 							"minimum": 0
+						},
+						"queries": {
+							"type": "array",
+							"description": "XRPC query NSIDs the page owner lets this tile ask the host to run on its behalf. The host additionally restricts these to its own allowlist of public reads.",
+							"items": {
+								"type": "string",
+								"format": "nsid"
+							},
+							"maxLength": 16
 						},
 						"version": {
 							"type": "integer",
@@ -89,17 +118,62 @@
 						}
 					}
 				}
+			},
+			"canvas": {
+				"type": "object",
+				"description": "Tile placement in integer canvas units. The canvas is 1000 units wide and grows downward.",
+				"required": [
+					"x",
+					"y",
+					"w",
+					"h"
+				],
+				"properties": {
+					"h": {
+						"type": "integer",
+						"description": "Height.",
+						"minimum": 1
+					},
+					"w": {
+						"type": "integer",
+						"description": "Width.",
+						"minimum": 1,
+						"maximum": 1000
+					},
+					"x": {
+						"type": "integer",
+						"description": "Left edge.",
+						"minimum": 0,
+						"maximum": 1000
+					},
+					"y": {
+						"type": "integer",
+						"description": "Top edge.",
+						"minimum": 0
+					},
+					"z": {
+						"type": "integer",
+						"description": "Stacking order; higher sits on top.",
+						"minimum": 0
+					},
+					"rot": {
+						"type": "integer",
+						"description": "Tilt in tenths of a degree, -150 to 150, clockwise positive, around the tile's pin (top centre). Clients clamp out-of-range values.",
+						"maximum": 150
+					}
+				}
 			}
 		},
 		"$type": "com.atproto.lexicon.schema"
 	},
 	"meta": {
-		"cid": "bafyreiht3qcedjj32bf5ddknx32ekat6fhf76aassp6gqw6ga4xf5iu6x4",
-		"indexedAt": 1796553371232
+		"cid": "bafyreiehqiq4yygaogwmv3rhdozy4doi3usg6ogi5prssa2gceq246k7cy",
+		"indexedAt": 1796995178269
 	},
 	"references": {
 		"main": [
 			"ing.dasl.masl"
-		]
+		],
+		"canvas": []
 	}
 }
