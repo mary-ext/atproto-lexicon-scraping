@@ -1,0 +1,128 @@
+{
+	"authority": "did:plc:lwtzgsmuobt2tyatdfqy6bz3",
+	"schema": {
+		"lexicon": 1,
+		"id": "app.antitech.chat.admin.getAgentUsage",
+		"description": "Per agent of a workspace and per UTC day: MCP tool calls and write calls (messages, replies, proposals, reactions, doc edits). Kept 30 days. Admins of the workspace only. Requires atproto service auth (lxm this method).",
+		"defs": {
+			"main": {
+				"type": "query",
+				"parameters": {
+					"type": "params",
+					"required": [
+						"workspace"
+					],
+					"properties": {
+						"days": {
+							"type": "integer",
+							"description": "Days counted back from today (UTC), today included.",
+							"default": 7,
+							"minimum": 1,
+							"maximum": 30
+						},
+						"workspace": {
+							"type": "string",
+							"format": "uri"
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"days",
+							"agents"
+						],
+						"properties": {
+							"days": {
+								"type": "array",
+								"description": "The days covered (YYYY-MM-DD, UTC), oldest first.",
+								"items": {
+									"type": "string"
+								}
+							},
+							"agents": {
+								"type": "array",
+								"description": "Every agent of the workspace, newest first.",
+								"items": {
+									"type": "ref",
+									"ref": "#agentUsage"
+								}
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "Forbidden"
+					}
+				]
+			},
+			"dayUsage": {
+				"type": "object",
+				"required": [
+					"day",
+					"calls",
+					"writes"
+				],
+				"properties": {
+					"day": {
+						"type": "string"
+					},
+					"calls": {
+						"type": "integer"
+					},
+					"writes": {
+						"type": "integer"
+					}
+				}
+			},
+			"agentUsage": {
+				"type": "object",
+				"required": [
+					"agent",
+					"name",
+					"calls",
+					"writes",
+					"daily"
+				],
+				"properties": {
+					"name": {
+						"type": "string"
+					},
+					"agent": {
+						"type": "string",
+						"description": "The agent's id."
+					},
+					"calls": {
+						"type": "integer",
+						"description": "Tool calls over all the days."
+					},
+					"daily": {
+						"type": "array",
+						"description": "One entry per day of `days`, in the same order.",
+						"items": {
+							"type": "ref",
+							"ref": "#dayUsage"
+						}
+					},
+					"writes": {
+						"type": "integer",
+						"description": "Write tool calls over all the days."
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreicfnvsfzwmvu7yhn5jynismsyrkorivot7yo53g6yaztwjrtsre54",
+		"indexedAt": 1797081922655
+	},
+	"references": {
+		"main": [],
+		"dayUsage": [],
+		"agentUsage": []
+	}
+}

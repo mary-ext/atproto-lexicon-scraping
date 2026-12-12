@@ -52,6 +52,7 @@
 					},
 					"entityKind": {
 						"type": "string",
+						"maxLength": 64,
 						"knownValues": [
 							"person",
 							"spark",
@@ -62,7 +63,8 @@
 					},
 					"schemaVersion": {
 						"type": "integer",
-						"minimum": 1
+						"minimum": 1,
+						"maximum": 1
 					},
 					"contextualGuards": {
 						"type": "array",
@@ -70,7 +72,7 @@
 							"type": "ref",
 							"ref": "#contextualGuardRule"
 						},
-						"maxLength": 128
+						"maxLength": 32
 					}
 				}
 			},
@@ -86,6 +88,7 @@
 				"properties": {
 					"kind": {
 						"type": "string",
+						"maxLength": 64,
 						"knownValues": [
 							"role",
 							"class",
@@ -104,6 +107,7 @@
 					},
 					"holderKind": {
 						"type": "string",
+						"maxLength": 64,
 						"knownValues": [
 							"person",
 							"organization",
@@ -115,12 +119,16 @@
 						"items": {
 							"type": "string",
 							"maxLength": 64
-						}
+						},
+						"maxLength": 32
 					},
 					"isController": {
 						"type": "boolean"
 					},
 					"isInvestorClass": {
+						"type": "boolean"
+					},
+					"isNonMemberRole": {
 						"type": "boolean"
 					},
 					"votingClassShareBps": {
@@ -138,6 +146,7 @@
 				"properties": {
 					"model": {
 						"type": "string",
+						"maxLength": 64,
 						"knownValues": [
 							"none",
 							"flat-periodic",
@@ -147,6 +156,7 @@
 					},
 					"cadence": {
 						"type": "string",
+						"maxLength": 64,
 						"knownValues": [
 							"monthly",
 							"quarterly",
@@ -155,8 +165,8 @@
 					},
 					"currency": {
 						"type": "string",
-						"minLength": 1,
-						"maxLength": 16
+						"minLength": 3,
+						"maxLength": 8
 					},
 					"slidingTiers": {
 						"type": "array",
@@ -164,7 +174,7 @@
 							"type": "ref",
 							"ref": "#duesSlidingTier"
 						},
-						"maxLength": 64
+						"maxLength": 12
 					},
 					"earmarkedPools": {
 						"type": "array",
@@ -173,11 +183,12 @@
 							"minLength": 1,
 							"maxLength": 64
 						},
-						"maxLength": 32
+						"maxLength": 8
 					},
 					"flatAmountMinor": {
 						"type": "string",
-						"maxLength": 64
+						"minLength": 1,
+						"maxLength": 38
 					},
 					"gracePeriodDays": {
 						"type": "integer",
@@ -186,6 +197,7 @@
 					},
 					"delinquencyAction": {
 						"type": "string",
+						"maxLength": 64,
 						"knownValues": [
 							"notice-only",
 							"suspend-voting",
@@ -212,10 +224,11 @@
 					"noticeDays": {
 						"type": "integer",
 						"minimum": 0,
-						"maximum": 365
+						"maximum": 90
 					},
 					"storageTier": {
 						"type": "string",
+						"maxLength": 64,
 						"knownValues": [
 							"public-repo",
 							"shared-managed-space",
@@ -224,6 +237,7 @@
 					},
 					"entityListed": {
 						"type": "string",
+						"maxLength": 64,
 						"knownValues": [
 							"public",
 							"federation-only",
@@ -232,6 +246,7 @@
 					},
 					"rosterVisibility": {
 						"type": "string",
+						"maxLength": 64,
 						"knownValues": [
 							"public-by-choice",
 							"members-only",
@@ -240,6 +255,7 @@
 					},
 					"officerVisibility": {
 						"type": "string",
+						"maxLength": 64,
 						"knownValues": [
 							"public",
 							"public-with-consent",
@@ -251,21 +267,24 @@
 						"type": "array",
 						"items": {
 							"type": "string",
+							"maxLength": 64,
 							"knownValues": [
 								"description",
 								"icon",
 								"website",
 								"jurisdiction"
 							]
-						}
+						},
+						"maxLength": 16
 					},
 					"countDisclosureFloor": {
 						"type": "integer",
 						"minimum": 3,
-						"maximum": 10000
+						"maximum": 100
 					},
 					"governanceVisibility": {
 						"type": "string",
+						"maxLength": 64,
 						"knownValues": [
 							"public",
 							"outcomes-public",
@@ -278,7 +297,7 @@
 							"type": "string",
 							"format": "did"
 						},
-						"maxLength": 128
+						"maxLength": 16
 					},
 					"projectAtmosphereGroup": {
 						"type": "boolean"
@@ -290,6 +309,10 @@
 					},
 					"warnStatutoryOpenRegister": {
 						"type": "boolean"
+					},
+					"publishAggregateSpaceAttestation": {
+						"type": "boolean",
+						"description": "Opt-in Line 9 aggregate Space and cooperative standing attestation (only permitted when entityListed is public; default false)."
 					}
 				}
 			},
@@ -304,6 +327,7 @@
 				"properties": {
 					"admissionMode": {
 						"type": "string",
+						"maxLength": 64,
 						"knownValues": [
 							"invitation-only",
 							"application",
@@ -319,12 +343,44 @@
 					"hasTrialPeriod": {
 						"type": "boolean"
 					},
+					"freeTierEnabled": {
+						"type": "boolean",
+						"description": "Opt-in Guided Participant Free Tier enabling signed-in visitors to join #welcome, RSVP to public events, and submit one capped trial application without voting rights, Ring 2/3 access, or Verified Cooperative count inflation."
+					},
+					"removalAuthority": {
+						"type": "string",
+						"description": "Authority required to remove or suspend ordinary non-privileged members ('proposal' when omitted if the ruleset defines a removal vote, otherwise 'steward'). Revoking privileged/controller positions always require a passed governance proposal.",
+						"maxLength": 64,
+						"knownValues": [
+							"steward",
+							"proposal"
+						]
+					},
+					"admissionAuthority": {
+						"type": "string",
+						"description": "Authority required to admit ordinary non-privileged members ('proposal' when omitted if the ruleset defines an admission vote, otherwise 'steward'). Privileged/controller positions always require a passed governance proposal.",
+						"maxLength": 64,
+						"knownValues": [
+							"steward",
+							"proposal"
+						]
+					},
 					"removalAppealTarget": {
 						"type": "string",
+						"maxLength": 64,
 						"knownValues": [
 							"none",
 							"assembly",
 							"independent-panel"
+						]
+					},
+					"readmissionAfterRemoval": {
+						"type": "string",
+						"description": "Authority required to readmit a previously removed or suspended member ('proposal' when omitted; voluntary self-departure follows admissionAuthority).",
+						"maxLength": 64,
+						"knownValues": [
+							"proposal",
+							"steward"
 						]
 					}
 				}
@@ -334,11 +390,16 @@
 				"properties": {
 					"highStakesReceiptTier": {
 						"type": "string",
+						"maxLength": 64,
 						"knownValues": [
 							"session-only",
 							"tier-1-service-auth",
 							"tier-2-passkey"
 						]
+					},
+					"requireProposalForOrgEndorsements": {
+						"type": "boolean",
+						"description": "When true, issuing, superseding, or revoking an organization curation.endorsement requires a ratified endorse_terms governance proposal (dissolution still revokes unconditionally)."
 					}
 				}
 			},
@@ -374,6 +435,7 @@
 				"properties": {
 					"mode": {
 						"type": "string",
+						"maxLength": 64,
 						"knownValues": [
 							"none",
 							"equal-per-member",
@@ -383,6 +445,7 @@
 					},
 					"taxPolicy": {
 						"type": "string",
+						"maxLength": 64,
 						"knownValues": [
 							"general",
 							"us-subchapter-t-qualified"
@@ -403,6 +466,7 @@
 					},
 					"windingUpDestination": {
 						"type": "string",
+						"maxLength": 64,
 						"knownValues": [
 							"commons-or-federation",
 							"peer-cooperative",
@@ -414,15 +478,23 @@
 						"minimum": 0,
 						"maximum": 10000
 					},
+					"minSurvivalWindowHours": {
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 8760
+					},
 					"coreStewardshipShareBps": {
 						"type": "integer",
 						"minimum": 0,
 						"maximum": 10000
 					},
+					"requireDualReviewAndSurvival": {
+						"type": "boolean"
+					},
 					"upstreamStewardAllocationBps": {
 						"type": "integer",
 						"minimum": 0,
-						"maximum": 10000
+						"maximum": 5000
 					}
 				}
 			},
@@ -431,6 +503,7 @@
 				"properties": {
 					"model": {
 						"type": "string",
+						"maxLength": 64,
 						"knownValues": [
 							"ongoing-capped-residuals",
 							"deferred-capital-fifo",
@@ -440,12 +513,13 @@
 					},
 					"defaultPointCurrency": {
 						"type": "string",
-						"minLength": 1,
-						"maxLength": 16
+						"minLength": 3,
+						"maxLength": 8
 					},
 					"defaultPointValueMinor": {
 						"type": "string",
-						"maxLength": 64
+						"minLength": 1,
+						"maxLength": 38
 					},
 					"residualCapMultiplierBps": {
 						"type": "integer",
@@ -475,15 +549,17 @@
 					"rateBps": {
 						"type": "integer",
 						"minimum": 0,
-						"maximum": 10000
+						"maximum": 2000
 					},
 					"amountMinor": {
 						"type": "string",
-						"maxLength": 64
+						"minLength": 1,
+						"maxLength": 38
 					},
 					"maxThreshold": {
 						"type": "string",
-						"maxLength": 64
+						"minLength": 1,
+						"maxLength": 38
 					}
 				}
 			},
@@ -501,6 +577,7 @@
 				"properties": {
 					"mechanism": {
 						"type": "string",
+						"maxLength": 64,
 						"knownValues": [
 							"majority",
 							"unanimous",
@@ -516,11 +593,12 @@
 					},
 					"thresholdBps": {
 						"type": "integer",
-						"minimum": 1,
+						"minimum": 5000,
 						"maximum": 10000
 					},
 					"ballotPrivacy": {
 						"type": "string",
+						"maxLength": 64,
 						"knownValues": [
 							"open",
 							"secret-host-known",
@@ -534,11 +612,21 @@
 							"minLength": 1,
 							"maxLength": 64
 						},
-						"minLength": 1
+						"minLength": 1,
+						"maxLength": 32
+					},
+					"electorateBasis": {
+						"type": "string",
+						"description": "Whether voters active at proposal open remain in the tally electorate despite mid-vote suspension or removal ('frozen-at-open', default when omitted) or must still hold active membership at tally ('still-active-at-tally').",
+						"maxLength": 64,
+						"knownValues": [
+							"frozen-at-open",
+							"still-active-at-tally"
+						]
 					},
 					"maxOrgVoteShareBps": {
 						"type": "integer",
-						"minimum": 1,
+						"minimum": 100,
 						"maximum": 10000
 					},
 					"proposerCapability": {
@@ -546,11 +634,14 @@
 						"minLength": 1,
 						"maxLength": 64,
 						"knownValues": [
+							"member.propose-admission",
 							"member.admit",
 							"member.remove",
 							"space.read",
 							"space.write",
 							"office.sign",
+							"org.export",
+							"org.custody",
 							"governance.propose",
 							"governance.vote",
 							"governance.amend",
@@ -570,7 +661,7 @@
 					},
 					"escalationThresholdBps": {
 						"type": "integer",
-						"minimum": 1,
+						"minimum": 5000,
 						"maximum": 10000
 					}
 				}
@@ -580,16 +671,18 @@
 				"properties": {
 					"currency": {
 						"type": "string",
-						"minLength": 1,
-						"maxLength": 16
+						"minLength": 3,
+						"maxLength": 8
 					},
 					"buyInMinor": {
 						"type": "string",
-						"maxLength": 64
+						"minLength": 1,
+						"maxLength": 38
 					},
 					"joiningFeeMinor": {
 						"type": "string",
-						"maxLength": 64
+						"minLength": 1,
+						"maxLength": 38
 					},
 					"installmentAllowed": {
 						"type": "boolean"
@@ -600,6 +693,7 @@
 					},
 					"hardshipWaiverPolicy": {
 						"type": "string",
+						"maxLength": 64,
 						"knownValues": [
 							"none",
 							"steward-discretion",
@@ -650,11 +744,13 @@
 							"minLength": 1,
 							"maxLength": 64
 						},
-						"minLength": 1
+						"minLength": 1,
+						"maxLength": 32
 					},
 					"maxAmountMinor": {
 						"type": "string",
-						"maxLength": 64
+						"minLength": 1,
+						"maxLength": 38
 					},
 					"disallowDelegates": {
 						"type": "boolean"
@@ -671,6 +767,7 @@
 				"properties": {
 					"schedule": {
 						"type": "string",
+						"maxLength": 64,
 						"knownValues": [
 							"none",
 							"fifo-installments",
@@ -680,16 +777,17 @@
 					},
 					"redemptionYears": {
 						"type": "integer",
-						"minimum": 0,
-						"maximum": 100
+						"minimum": 1,
+						"maximum": 20
 					},
 					"minLiquidityFloorMinor": {
 						"type": "string",
-						"maxLength": 64
+						"minLength": 1,
+						"maxLength": 38
 					},
 					"maxAnnualCashReserveBps": {
 						"type": "integer",
-						"minimum": 0,
+						"minimum": 100,
 						"maximum": 10000
 					},
 					"forfeitUnvestedOnForCauseRemoval": {
@@ -725,8 +823,8 @@
 		"$type": "com.atproto.lexicon.schema"
 	},
 	"meta": {
-		"cid": "bafyreick35tusa6vkx7wudmdiehfbrc6c27thfhttaf6ruk3ixn7ixwqxa",
-		"indexedAt": 1796622703957
+		"cid": "bafyreiffj774jnrhuwzkt4rgqcdvib5cdzhhahs6fzrzdyfvih5plbbtum",
+		"indexedAt": 1797081922655
 	},
 	"references": {
 		"main": [],

@@ -1,0 +1,129 @@
+{
+	"authority": "did:plc:mo7vq4jbioxwafy5zkcc3eux",
+	"schema": {
+		"lexicon": 1,
+		"id": "at.happyproto.registry.repairReleaseRecords",
+		"defs": {
+			"gap": {
+				"type": "object",
+				"required": [
+					"collection",
+					"field",
+					"count"
+				],
+				"properties": {
+					"count": {
+						"type": "integer"
+					},
+					"field": {
+						"type": "string"
+					},
+					"collection": {
+						"type": "string",
+						"format": "nsid"
+					}
+				}
+			},
+			"main": {
+				"type": "procedure",
+				"description": "Bring the registry's own software.release records in line with the published lexicons. Each channel record without a `name` gets one, copied from its `channel`, at the key it already has. Every record is checked for the other fields its lexicon requires, and the gaps are counted, not filled. Only the registry's own account may call this. A dry run, the default, writes nothing and answers the same counts. A call that fails part-way can be made again.",
+				"input": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"properties": {
+							"dryRun": {
+								"type": "boolean",
+								"description": "Count what would change without writing. Pass false to write.",
+								"default": true
+							}
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"dryRun",
+							"records",
+							"channelsNamed",
+							"channelsFailed",
+							"gaps"
+						],
+						"properties": {
+							"gaps": {
+								"type": "array",
+								"description": "Required fields missing from stored records, other than the channel names this call fills.",
+								"items": {
+									"type": "ref",
+									"ref": "#gap"
+								}
+							},
+							"dryRun": {
+								"type": "boolean",
+								"description": "Whether this call wrote nothing."
+							},
+							"records": {
+								"type": "array",
+								"description": "How many records of each collection were checked.",
+								"items": {
+									"type": "ref",
+									"ref": "#collectionCount"
+								}
+							},
+							"channelsNamed": {
+								"type": "integer",
+								"description": "Channel records given a `name`, or that would be on a dry run."
+							},
+							"channelsFailed": {
+								"type": "integer",
+								"description": "Channel records whose write failed. Calling again retries them."
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "AuthRequired",
+						"description": "The caller's identity could not be determined, so there is no repo to read."
+					},
+					{
+						"name": "NotConfigured",
+						"description": "The registry has no identity configured. An operator problem, not a caller's."
+					},
+					{
+						"name": "Forbidden",
+						"description": "Only the registry's own account may repair its records."
+					}
+				]
+			},
+			"collectionCount": {
+				"type": "object",
+				"required": [
+					"collection",
+					"count"
+				],
+				"properties": {
+					"count": {
+						"type": "integer"
+					},
+					"collection": {
+						"type": "string",
+						"format": "nsid"
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreieids3il3dy6vuqmxsej2midvf7nha2vn4avuhq7emq72pwvvjad4",
+		"indexedAt": 1797081922655
+	},
+	"references": {
+		"gap": [],
+		"main": [],
+		"collectionCount": []
+	}
+}

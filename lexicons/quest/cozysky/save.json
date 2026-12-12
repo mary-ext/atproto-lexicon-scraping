@@ -217,6 +217,15 @@
 							"description": "Increases with every local change; the higher rev wins a sync conflict.",
 							"minimum": 0
 						},
+						"keys": {
+							"type": "array",
+							"description": "Public keys of this player's devices. Someone inside a Cozyspace seals that sitting's key to one of these, so only those let in can hear or read it. Being in this record is what says a key is this player's.",
+							"items": {
+								"type": "ref",
+								"ref": "#deviceKey"
+							},
+							"maxLength": 16
+						},
 						"tags": {
 							"type": "array",
 							"description": "Cast hashtag portals standing on the map: single-use portals to a trail of that tag's posts (held tags are in tokens).",
@@ -301,10 +310,28 @@
 							"type": "ref",
 							"ref": "#avatar"
 						},
+						"groups": {
+							"type": "array",
+							"description": "The player's answers to tester groups they were invited to (quest.cozysky.group records of the cozysky.quest account): in or out, and when. The later answer wins a sync.",
+							"items": {
+								"type": "ref",
+								"ref": "#groupAnswer"
+							},
+							"maxLength": 20
+						},
 						"quests": {
 							"type": "ref",
 							"description": "Quest progress.",
 							"ref": "#quests"
+						},
+						"spaces": {
+							"type": "array",
+							"description": "Cozyspaces this player keeps: rooms indoors, each built on one of their raised cairns. Others reach one by visiting (see visits) and walking to its cairn. The relay reads these to keep each door.",
+							"items": {
+								"type": "ref",
+								"ref": "#space"
+							},
+							"maxLength": 64
 						},
 						"tokens": {
 							"type": "array",
@@ -314,6 +341,16 @@
 								"ref": "#token"
 							},
 							"maxLength": 256
+						},
+						"visits": {
+							"type": "string",
+							"description": "Where a fren may walk when they visit this player's world. Visiting takes both cairns: the visitor linked this player, and this player linked the visitor (the cairn they arrive at). 'none': nobody visits. 'island': only the island that cairn stands on. 'all': every island the player has reached. Absent = island. An open set: a value a game doesn't know is read as none. Kept by games (and, later, the relay), not secrecy: the save is public.",
+							"maxLength": 32,
+							"knownValues": [
+								"none",
+								"island",
+								"all"
+							]
 						},
 						"bestDay": {
 							"type": "ref",
@@ -443,13 +480,14 @@
 					},
 					"kind": {
 						"type": "string",
-						"description": "An open set: new kinds may appear.",
+						"description": "An open set: new kinds may appear. 'space': a Cozyspace stands on this cairn (see spaces); it holds no fren.",
 						"maxLength": 32,
 						"knownValues": [
 							"home",
 							"middle",
 							"end",
-							"fren"
+							"fren",
+							"space"
 						]
 					},
 					"paid": {
@@ -518,6 +556,69 @@
 					}
 				}
 			},
+			"space": {
+				"type": "object",
+				"required": [
+					"k",
+					"i"
+				],
+				"properties": {
+					"i": {
+						"type": "integer",
+						"description": "The slot it stands on (that slot has kind 'space').",
+						"minimum": 0
+					},
+					"k": {
+						"type": "string",
+						"description": "Unique per space, never reused: letters and digits. The space's relay room is s:<did>:<k>.",
+						"maxLength": 16
+					},
+					"door": {
+						"type": "string",
+						"description": "Who the door opens for, among those who can reach it. 'knock': they ask, and the keeper or a host answers. 'frens': anyone the keeper has a cairn for. 'muuts': those who follow the keeper and are followed back. 'oomfs': a follow either way. 'anyone': whoever can get there. Absent = frens. An open set: a value a game or the relay doesn't know stays shut.",
+						"maxLength": 32,
+						"knownValues": [
+							"knock",
+							"frens",
+							"muuts",
+							"oomfs",
+							"anyone"
+						]
+					},
+					"form": {
+						"type": "string",
+						"description": "'inside': a room with one way in. Absent = inside. An open set.",
+						"maxLength": 32,
+						"knownValues": [
+							"inside",
+							"agora"
+						]
+					},
+					"gone": {
+						"type": "boolean",
+						"description": "Taken down. Kept so a merge doesn't bring it back."
+					},
+					"name": {
+						"type": "string",
+						"maxLength": 400,
+						"maxGraphemes": 40
+					},
+					"seed": {
+						"type": "integer",
+						"description": "What the room's shape is grown from.",
+						"minimum": 0
+					},
+					"hosts": {
+						"type": "array",
+						"description": "Those who keep the door with the keeper: they answer knocks, show people out, and need no knock themselves.",
+						"items": {
+							"type": "string",
+							"format": "did"
+						},
+						"maxLength": 8
+					}
+				}
+			},
 			"stats": {
 				"type": "object",
 				"description": "Counters (lifetime under stats; they only ever go up). An open set: new counters may appear, and clients keep ones they don't know. Absent = 0.",
@@ -545,6 +646,11 @@
 					"feedsHeld": {
 						"type": "integer",
 						"description": "Hashtags collected.",
+						"minimum": 0
+					},
+					"titleTaps": {
+						"type": "integer",
+						"description": "Taps on the title screen that put down flowers or critters.",
 						"minimum": 0
 					},
 					"giftsGiven": {
@@ -675,6 +781,21 @@
 					"townPortalsUsed": {
 						"type": "integer",
 						"description": "Town portals dropped.",
+						"minimum": 0
+					},
+					"titleDragSprites": {
+						"type": "integer",
+						"description": "Flowers and mushrooms left on the title screen by dragging across it.",
+						"minimum": 0
+					},
+					"sharedCairnsThrown": {
+						"type": "integer",
+						"description": "Cairns thrown down in a Cozyspace for its members to stack together.",
+						"minimum": 0
+					},
+					"sharedCairnsStacked": {
+						"type": "integer",
+						"description": "Cairns stacked together in a Cozyspace: one of those stacking when it stood.",
 						"minimum": 0
 					}
 				}
@@ -908,6 +1029,29 @@
 					}
 				}
 			},
+			"deviceKey": {
+				"type": "object",
+				"required": [
+					"id",
+					"pub"
+				],
+				"properties": {
+					"at": {
+						"type": "integer",
+						"description": "When it was added (Unix seconds); the oldest go first when there are too many."
+					},
+					"id": {
+						"type": "string",
+						"description": "Names the key: the start of a hash of it.",
+						"maxLength": 16
+					},
+					"pub": {
+						"type": "bytes",
+						"description": "An ECDH P-256 public key, uncompressed (65 bytes). Its private half never leaves the browser that made it.",
+						"maxLength": 128
+					}
+				}
+			},
 			"islandName": {
 				"type": "object",
 				"required": [
@@ -924,6 +1068,34 @@
 						"description": "Short: letters, digits, and the monochrome emote glyphs.",
 						"maxLength": 64,
 						"maxGraphemes": 12
+					}
+				}
+			},
+			"groupAnswer": {
+				"type": "object",
+				"required": [
+					"name",
+					"state",
+					"at"
+				],
+				"properties": {
+					"at": {
+						"type": "string",
+						"format": "datetime",
+						"description": "When the player answered."
+					},
+					"name": {
+						"type": "string",
+						"description": "The group's name: its record key, e.g. alpha or beta.",
+						"maxLength": 64
+					},
+					"state": {
+						"type": "string",
+						"maxLength": 16,
+						"knownValues": [
+							"in",
+							"out"
+						]
 					}
 				}
 			},
@@ -991,8 +1163,8 @@
 		"$type": "com.atproto.lexicon.schema"
 	},
 	"meta": {
-		"cid": "bafyreigc3yujweayl3s7srcdtzaul522idwjljdlb2ytbyrdusa47ubidy",
-		"indexedAt": 1796622703957
+		"cid": "bafyreieoo4m36ysoa3cva7nityx525waeoz33s2ifb4diloqm246dbh53a",
+		"indexedAt": 1797081922655
 	},
 	"references": {
 		"tag": [],
@@ -1007,6 +1179,7 @@
 		"time": [],
 		"point": [],
 		"posts": [],
+		"space": [],
 		"stats": [],
 		"token": [],
 		"avatar": [],
@@ -1016,7 +1189,9 @@
 		"giftRef": [],
 		"pebbles": [],
 		"progress": [],
+		"deviceKey": [],
 		"islandName": [],
+		"groupAnswer": [],
 		"pebbleCount": [],
 		"cairnPicture": [],
 		"commonsWishes": []

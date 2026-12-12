@@ -6,7 +6,7 @@
 		"defs": {
 			"main": {
 				"type": "procedure",
-				"description": "Set the caller's photo in one home (family members; parents use parent.uploadProfileImage). The binary body accepts JPEG, PNG, WebP, HEIC or HEIF, at most 10 MB. The media service synchronously rotates upright, scales the longest side to at most 1024 px without enlargement and returns a metadata-free JPEG (no EXIF, GPS, XMP or ICC), at most 5,000,000 bytes. The Service Agent Node uploads this JPEG with the caller's session and writes it as the caller's own profileRepresentation (ai.newnal.mydata.profileRepresentation, rkey self, with its provenance) in the home's family sphere. The photo is per home and replaces an earlier photo. Media failure writes nothing to the PDN or profile: UnsupportedMedia (415), MediaTooLarge (413), or MediaUnavailable (503, with Retry-After when supplied).",
+				"description": "Set the caller's account photo (family members; parents use parent.uploadProfileImage). The binary body accepts JPEG, PNG, WebP, HEIC or HEIF, at most 10 MB. The media service synchronously rotates upright, scales the longest side to at most 1024 px without enlargement and returns a metadata-free JPEG (no EXIF, GPS, XMP or ICC), at most 5,000,000 bytes. The Service Agent Node uploads this JPEG with the caller's session and writes it as the caller's own profileRepresentation (ai.newnal.mydata.profileRepresentation, rkey self, with provenance) in their first active family home as a non-parent member. The server aligns the other active family homes and retries failed writes. Media failure writes nothing to the PDN or profile: UnsupportedMedia (415), MediaTooLarge (413), or MediaUnavailable (503, with Retry-After when supplied). Returns ServiceUnavailable (503) when the photo lock wait limit is exceeded because another photo change holds the lock or a lock connection is unavailable. It also returns ServiceUnavailable when the request home remains active and the first home is deleted during each of three consecutive attempts. Retry shortly.",
 				"parameters": {
 					"type": "params",
 					"required": [
@@ -33,7 +33,7 @@
 							"photoUrl": {
 								"type": "string",
 								"format": "uri",
-								"description": "Gated URL of the stored photo, readable by the home's members and its device."
+								"description": "Gated URL in the requested home, readable by its members and device once that home's photo record is aligned."
 							}
 						}
 					}
@@ -69,6 +69,10 @@
 					{
 						"name": "MediaUnavailable",
 						"description": "Photo processing is temporarily unavailable; no photo was uploaded. Retry-After is forwarded when supplied by media."
+					},
+					{
+						"name": "ServiceUnavailable",
+						"description": "The photo lock wait limit was exceeded. Another photo change may hold the lock, or a lock connection may be unavailable. This error also applies when the request home remains active and the first home was deleted during each of three consecutive attempts. Retry shortly."
 					}
 				]
 			}
@@ -76,8 +80,8 @@
 		"$type": "com.atproto.lexicon.schema"
 	},
 	"meta": {
-		"cid": "bafyreid2ab62sguokkcrxaxeeawiggnxzroohi67fern5525cwpdd6pbd4",
-		"indexedAt": 1796622703957
+		"cid": "bafyreifsydp6tdcjhsxgs3352ttk27w247jkp457yoj4htvy5xqjxl4x3i",
+		"indexedAt": 1797081922655
 	},
 	"references": {
 		"main": []

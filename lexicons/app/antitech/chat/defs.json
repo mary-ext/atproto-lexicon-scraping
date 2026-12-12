@@ -74,6 +74,58 @@
 					}
 				}
 			},
+			"pollView": {
+				"type": "object",
+				"description": "A poll's tally: each member's newest vote, counted when it fits the poll (valid option indexes, one choice unless multiple, received by the server by closesAt).",
+				"required": [
+					"counts",
+					"voters",
+					"votes"
+				],
+				"properties": {
+					"votes": {
+						"type": "array",
+						"description": "The counted votes, oldest first. Clients find their own here.",
+						"items": {
+							"type": "ref",
+							"ref": "#pollVote"
+						}
+					},
+					"counts": {
+						"type": "array",
+						"description": "Votes per option, in option order.",
+						"items": {
+							"type": "integer",
+							"minimum": 0
+						}
+					},
+					"voters": {
+						"type": "integer",
+						"description": "Members whose vote is counted.",
+						"minimum": 0
+					}
+				}
+			},
+			"pollVote": {
+				"type": "object",
+				"required": [
+					"did",
+					"choices"
+				],
+				"properties": {
+					"did": {
+						"type": "string",
+						"format": "did"
+					},
+					"choices": {
+						"type": "array",
+						"items": {
+							"type": "integer",
+							"minimum": 0
+						}
+					}
+				}
+			},
 			"agentView": {
 				"type": "object",
 				"required": [
@@ -138,6 +190,29 @@
 					}
 				}
 			},
+			"emojiView": {
+				"type": "object",
+				"required": [
+					"name",
+					"url",
+					"actor"
+				],
+				"properties": {
+					"url": {
+						"type": "string",
+						"format": "uri",
+						"description": "API URL serving the image to members (as iconUrl)."
+					},
+					"name": {
+						"type": "string"
+					},
+					"actor": {
+						"type": "string",
+						"format": "did",
+						"description": "The member who added it."
+					}
+				}
+			},
 			"spaceView": {
 				"type": "object",
 				"description": "A space the caller is an active member of.",
@@ -153,10 +228,11 @@
 					},
 					"kind": {
 						"type": "string",
-						"description": "Rooms only.",
+						"description": "Rooms only. agent: the caller's private space with one agent (createAgentSpace).",
 						"knownValues": [
 							"channel",
-							"dm"
+							"dm",
+							"agent"
 						]
 					},
 					"name": {
@@ -168,6 +244,10 @@
 							"workspace",
 							"room"
 						]
+					},
+					"agent": {
+						"type": "string",
+						"description": "Rooms of kind agent only: the agent's id."
 					},
 					"topic": {
 						"type": "string"
@@ -375,6 +455,11 @@
 						"format": "uri",
 						"description": "Thread rows: at:space URI of the root message."
 					},
+					"guide": {
+						"type": "string",
+						"format": "record-key",
+						"description": "Chat channels: the rkey of the channel's guide doc, as stored on the channel record (the doc may since have been archived)."
+					},
 					"topic": {
 						"type": "string"
 					},
@@ -435,6 +520,11 @@
 					"uri": {
 						"type": "string",
 						"format": "uri"
+					},
+					"poll": {
+						"type": "ref",
+						"description": "Poll messages only: the tally.",
+						"ref": "#pollView"
 					},
 					"rkey": {
 						"type": "string",
@@ -542,7 +632,7 @@
 					"editedBy": {
 						"type": "string",
 						"format": "did",
-						"description": "Last member to edit the content."
+						"description": "Last member to edit the content. The space authority for an edit made by an agent or a webhook."
 					},
 					"createdAt": {
 						"type": "string",
@@ -551,6 +641,11 @@
 					"createdBy": {
 						"type": "string",
 						"format": "did"
+					},
+					"editedByAgent": {
+						"type": "ref",
+						"description": "The agent that made the last edit, when editedBy is the space authority acting for an agent.",
+						"ref": "#agentRef"
 					}
 				}
 			},
@@ -586,6 +681,14 @@
 						"format": "record-key",
 						"description": "A doc's discussion: the doc surface's rkey. The count is then of the roots and replies of its open threads."
 					},
+					"threads": {
+						"type": "array",
+						"description": "A doc cursor (surface set): its open discussion threads with unread messages for the caller (their unread and mentions add up to the doc's, before the cap).",
+						"items": {
+							"type": "ref",
+							"ref": "#threadUnread"
+						}
+					},
 					"docEdits": {
 						"type": "array",
 						"description": "Non-archived doc surfaces of this channel (or room) whose last saved edit was by someone other than the caller.",
@@ -593,6 +696,16 @@
 							"type": "ref",
 							"ref": "#docEdit"
 						}
+					},
+					"editedAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "A doc cursor (surface set): the doc's last save, only when it was by someone other than the caller, after the cursor's seenAt, and the doc is not archived."
+					},
+					"latestAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "createdAt of the message at latestSeq (absent when there is none)."
 					},
 					"mentions": {
 						"type": "integer",
@@ -693,6 +806,52 @@
 					}
 				}
 			},
+			"threadCursor": {
+				"type": "object",
+				"required": [
+					"root",
+					"lastReadSeq"
+				],
+				"properties": {
+					"root": {
+						"type": "string",
+						"format": "uri",
+						"description": "The thread's root message."
+					},
+					"lastReadSeq": {
+						"type": "integer",
+						"minimum": 0
+					}
+				}
+			},
+			"threadUnread": {
+				"type": "object",
+				"required": [
+					"root",
+					"unread",
+					"mentions",
+					"latestSeq"
+				],
+				"properties": {
+					"root": {
+						"type": "string",
+						"format": "uri"
+					},
+					"unread": {
+						"type": "integer",
+						"description": "The root (when after the thread's read position) and its replies after it, not written by the caller, capped at 100.",
+						"minimum": 0
+					},
+					"mentions": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"latestSeq": {
+						"type": "integer",
+						"minimum": 0
+					}
+				}
+			},
 			"unreadCursor": {
 				"type": "object",
 				"required": [
@@ -709,6 +868,11 @@
 						"type": "string",
 						"format": "uri"
 					},
+					"seenAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "Only with surface: when the user last had the doc open. A save by someone else after it sets editedAt in the count; absent, any save by someone else does."
+					},
 					"channel": {
 						"type": "string",
 						"format": "record-key"
@@ -716,7 +880,16 @@
 					"surface": {
 						"type": "string",
 						"format": "record-key",
-						"description": "A doc's discussion: the doc surface's rkey. The count is then of the roots and replies of its open threads."
+						"description": "A doc: the doc surface's rkey. The count is then of the roots and replies of its open discussion threads, each from max(lastReadSeq, its entry in threads), and editedAt tells whether someone else saved the doc after seenAt."
+					},
+					"threads": {
+						"type": "array",
+						"description": "Only with surface: the user's read positions in single discussion threads of the doc (readCursor records with surface and root).",
+						"items": {
+							"type": "ref",
+							"ref": "#threadCursor"
+						},
+						"maxLength": 200
 					},
 					"lastReadSeq": {
 						"type": "integer",
@@ -742,8 +915,9 @@
 					},
 					"emoji": {
 						"type": "string",
+						"description": "One emoji (a single grapheme), or :name: of a custom emoji of the workspace (name a-z, 0-9, _ and -, 2 to 32 characters). An unknown name shows as text.",
 						"maxLength": 64,
-						"maxGraphemes": 1
+						"maxGraphemes": 34
 					},
 					"agents": {
 						"type": "array",
@@ -769,8 +943,20 @@
 						"type": "string",
 						"format": "uri"
 					},
+					"call": {
+						"type": "ref",
+						"ref": "app.antitech.chat.workspaceInfo#callSetting"
+					},
 					"name": {
 						"type": "string"
+					},
+					"emoji": {
+						"type": "array",
+						"description": "Custom emoji of the workspace, by name.",
+						"items": {
+							"type": "ref",
+							"ref": "#emojiView"
+						}
 					},
 					"folders": {
 						"type": "array",
@@ -787,6 +973,11 @@
 					},
 					"isAdmin": {
 						"type": "boolean"
+					},
+					"defaultDoc": {
+						"type": "string",
+						"format": "record-key",
+						"description": "The rkey of the workspace's default doc (a doc channel of this workspace), as stored (the doc may since have been archived)."
 					},
 					"description": {
 						"type": "string"
@@ -823,6 +1014,14 @@
 					"text": {
 						"type": "string",
 						"description": "Only in getSurfaceVersion."
+					},
+					"agents": {
+						"type": "array",
+						"description": "Agents that edited since the previous version (their edits are written by the space authority, which is then among editors).",
+						"items": {
+							"type": "ref",
+							"ref": "#agentRef"
+						}
 					},
 					"length": {
 						"type": "integer",
@@ -991,14 +1190,17 @@
 		"$type": "com.atproto.lexicon.schema"
 	},
 	"meta": {
-		"cid": "bafyreibxpvfz3c4vsrt4xjjsfb6ko5og26cmp4yx2ho27vijb3nqzbg5oa",
-		"indexedAt": 1796906271504
+		"cid": "bafyreidw5ohg7vhybhuqcl2y6krkx7uikokb67xef6ba3aobj3jjsqpd6y",
+		"indexedAt": 1797081922655
 	},
 	"references": {
 		"docEdit": [],
 		"pinView": [],
 		"agentRef": [],
+		"pollView": [],
+		"pollVote": [],
 		"agentView": [],
+		"emojiView": [],
 		"spaceView": [],
 		"agentGrant": [],
 		"folderView": [],
@@ -1010,9 +1212,13 @@
 		"unreadCount": [],
 		"webhookView": [],
 		"searchResult": [],
+		"threadCursor": [],
+		"threadUnread": [],
 		"unreadCursor": [],
 		"reactionGroup": [],
-		"workspaceView": [],
+		"workspaceView": [
+			"app.antitech.chat.workspaceInfo"
+		],
 		"surfaceVersion": [],
 		"channelAgentView": [],
 		"agentCredentialView": [],

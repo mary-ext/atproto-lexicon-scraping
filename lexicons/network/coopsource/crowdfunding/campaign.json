@@ -6,7 +6,7 @@
 		"defs": {
 			"main": {
 				"type": "record",
-				"description": "Public solidarity crowdfunding campaign mirrored onto the cooperative's ATProtocol PDS.",
+				"description": "Public cooperative crowdfunding campaign mirrored onto the cooperative's ATProtocol PDS. Supports multiple cooperative funding models and structured cash plus in-kind resource needs.",
 				"key": "any",
 				"record": {
 					"type": "object",
@@ -28,6 +28,7 @@
 						},
 						"status": {
 							"type": "string",
+							"maxLength": 64,
 							"knownValues": [
 								"open",
 								"closed_funded",
@@ -63,6 +64,10 @@
 							"minLength": 1,
 							"maxLength": 64
 						},
+						"matchPool": {
+							"type": "ref",
+							"ref": "#solidarityMatchPool"
+						},
 						"updatedAt": {
 							"type": "string",
 							"format": "datetime"
@@ -71,7 +76,224 @@
 							"type": "string",
 							"minLength": 1,
 							"maxLength": 128
+						},
+						"milestones": {
+							"type": "array",
+							"items": {
+								"type": "ref",
+								"ref": "#campaignMilestone"
+							},
+							"maxLength": 10
+						},
+						"fundingModel": {
+							"type": "string",
+							"maxLength": 64,
+							"knownValues": [
+								"all-or-nothing",
+								"keep-what-you-raise",
+								"milestone-tranche",
+								"solidarity-match",
+								"patronage-prepurchase"
+							]
+						},
+						"minGoalMinor": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 64
+						},
+						"resourceNeeds": {
+							"type": "array",
+							"items": {
+								"type": "ref",
+								"ref": "#resourceNeed"
+							},
+							"maxLength": 24
+						},
+						"termsTemplateId": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 128
+						},
+						"prepurchaseTerms": {
+							"type": "ref",
+							"ref": "#prepurchaseTerms"
+						},
+						"settledMilestoneId": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 128
 						}
+					}
+				}
+			},
+			"resourceNeed": {
+				"type": "object",
+				"description": "Structured non-monetary in-kind resource need (labor, service, equipment, or space access).",
+				"required": [
+					"needId",
+					"kind",
+					"title",
+					"unit",
+					"targetQuantity"
+				],
+				"properties": {
+					"kind": {
+						"type": "string",
+						"maxLength": 32,
+						"knownValues": [
+							"labor",
+							"service",
+							"equipment",
+							"space-access"
+						]
+					},
+					"unit": {
+						"type": "string",
+						"minLength": 1,
+						"maxLength": 320,
+						"maxGraphemes": 32
+					},
+					"title": {
+						"type": "string",
+						"minLength": 1,
+						"maxLength": 1600,
+						"maxGraphemes": 160
+					},
+					"needId": {
+						"type": "string",
+						"minLength": 1,
+						"maxLength": 128
+					},
+					"skills": {
+						"type": "array",
+						"items": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 640,
+							"maxGraphemes": 64
+						},
+						"maxLength": 16
+					},
+					"description": {
+						"type": "string",
+						"maxLength": 20000,
+						"maxGraphemes": 2000
+					},
+					"equipmentMode": {
+						"type": "string",
+						"maxLength": 32,
+						"knownValues": [
+							"donation",
+							"loan",
+							"shared-access",
+							"discounted-rental"
+						]
+					},
+					"targetQuantity": {
+						"type": "integer",
+						"minimum": 1,
+						"maximum": 1000000
+					},
+					"availabilityWindow": {
+						"type": "string",
+						"maxLength": 1600,
+						"maxGraphemes": 160
+					}
+				}
+			},
+			"prepurchaseTerms": {
+				"type": "object",
+				"description": "Structured metadata for patronage-prepurchase (CSA, pre-order, or future patronage credit) campaigns.",
+				"properties": {
+					"unitLabel": {
+						"type": "string",
+						"maxLength": 640,
+						"maxGraphemes": 64
+					},
+					"deliveryWindow": {
+						"type": "string",
+						"maxLength": 1600,
+						"maxGraphemes": 160
+					},
+					"unitPriceMinor": {
+						"type": "string",
+						"minLength": 1,
+						"maxLength": 64
+					},
+					"patronageCreditClass": {
+						"type": "string",
+						"maxLength": 1280,
+						"maxGraphemes": 128
+					}
+				}
+			},
+			"campaignMilestone": {
+				"type": "object",
+				"description": "Ordered cumulative funding tier for a milestone-tranche campaign.",
+				"required": [
+					"milestoneId",
+					"title",
+					"targetMinor"
+				],
+				"properties": {
+					"title": {
+						"type": "string",
+						"minLength": 1,
+						"maxLength": 1600,
+						"maxGraphemes": 160
+					},
+					"description": {
+						"type": "string",
+						"maxLength": 20000,
+						"maxGraphemes": 2000
+					},
+					"milestoneId": {
+						"type": "string",
+						"minLength": 1,
+						"maxLength": 128
+					},
+					"targetMinor": {
+						"type": "string",
+						"minLength": 1,
+						"maxLength": 64
+					}
+				}
+			},
+			"solidarityMatchPool": {
+				"type": "object",
+				"description": "Non-custodial cooperative or federation sponsor matching pool parameters.",
+				"required": [
+					"sponsorOrgDid",
+					"sponsorDisplayName",
+					"matchMultiplierBps",
+					"maxMatchMinor"
+				],
+				"properties": {
+					"maxMatchMinor": {
+						"type": "string",
+						"minLength": 1,
+						"maxLength": 64
+					},
+					"sponsorOrgDid": {
+						"type": "string",
+						"format": "did",
+						"maxLength": 256
+					},
+					"matchMultiplierBps": {
+						"type": "integer",
+						"minimum": 5000,
+						"maximum": 50000
+					},
+					"sponsorDisplayName": {
+						"type": "string",
+						"minLength": 1,
+						"maxLength": 1600,
+						"maxGraphemes": 160
+					},
+					"perBackerMatchCapMinor": {
+						"type": "string",
+						"minLength": 1,
+						"maxLength": 64
 					}
 				}
 			}
@@ -79,10 +301,14 @@
 		"$type": "com.atproto.lexicon.schema"
 	},
 	"meta": {
-		"cid": "bafyreig2dq5xiutbkbanwcjqymonrr5vm5itkze4znqqhnx6hizr3adxna",
-		"indexedAt": 1796622703957
+		"cid": "bafyreievattylenx4h2ls547wzxxjb5b5ttlxa5bgtbpolni6y2ybhrdwy",
+		"indexedAt": 1797081922655
 	},
 	"references": {
-		"main": []
+		"main": [],
+		"resourceNeed": [],
+		"prepurchaseTerms": [],
+		"campaignMilestone": [],
+		"solidarityMatchPool": []
 	}
 }

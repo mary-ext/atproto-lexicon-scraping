@@ -1,0 +1,388 @@
+{
+	"authority": "did:plc:uztm7bi2ce42dez3uu3qafro",
+	"schema": {
+		"lexicon": 1,
+		"id": "ai.newnal.illi.device.defs",
+		"defs": {
+			"crop": {
+				"type": "object",
+				"description": "Photo position and scale, as decimal strings without rounding.",
+				"required": [
+					"x",
+					"y",
+					"scale"
+				],
+				"properties": {
+					"x": {
+						"type": "string",
+						"description": "Finite decimal string: optional sign, integer digits, optional dot followed by digits. No position range is imposed; the app renders the crop in the circular preview.",
+						"maxLength": 32
+					},
+					"y": {
+						"type": "string",
+						"description": "Finite decimal string: optional sign, integer digits, optional dot followed by digits. No position range is imposed; the app renders the crop in the circular preview.",
+						"maxLength": 32
+					},
+					"scale": {
+						"type": "string",
+						"description": "Positive finite decimal string, at most 3. The app must ensure the image fills the circular screen.",
+						"maxLength": 32
+					}
+				}
+			},
+			"wellbeing": {
+				"type": "object",
+				"description": "First save defaults to enabled. Controls wellbeing alerts for this device, without turning off its sensor or deleting history. An empty object saves the specified defaults on first save.",
+				"required": [],
+				"properties": {
+					"enabled": {
+						"type": "boolean",
+						"description": "Enable this setting."
+					}
+				}
+			},
+			"background": {
+				"type": "object",
+				"description": "Defaults to defaultImage, the provided background. Mode-only changes retain the selected photo. Supplying photo replaces the whole selection. An empty object saves the specified defaults on first save.",
+				"required": [],
+				"properties": {
+					"mode": {
+						"type": "string",
+						"description": "Background mode.",
+						"enum": [
+							"familyPhoto",
+							"defaultImage",
+							"minimal"
+						]
+					},
+					"photo": {
+						"type": "ref",
+						"description": "One selected family photo.",
+						"ref": "#backgroundPhoto"
+					}
+				}
+			},
+			"brightness": {
+				"type": "object",
+				"description": "First save requires automatic. Manual mode requires a saved or supplied manualValue (10–100, step 10). Automatic mode retains the last manual value. No initial mode or value is invented.",
+				"required": [],
+				"properties": {
+					"automatic": {
+						"type": "boolean",
+						"description": "Use ambient-light brightness adjustment."
+					},
+					"manualValue": {
+						"type": "integer",
+						"description": "Percentage, in steps of 10.",
+						"minimum": 10,
+						"maximum": 100
+					}
+				}
+			},
+			"doNotDisturb": {
+				"type": "object",
+				"description": "Defaults to enabled from 22:00 to 07:00. Start and end times must differ. The interval can cross midnight. This setting defines the schedule for the device's night mode. An empty object saves the specified defaults on first save.",
+				"required": [],
+				"properties": {
+					"endAt": {
+						"type": "string",
+						"description": "Local HH:mm, 00:00 to 23:59, in the home timezone."
+					},
+					"enabled": {
+						"type": "boolean",
+						"description": "Enable this setting."
+					},
+					"startAt": {
+						"type": "string",
+						"description": "Local HH:mm, 00:00 to 23:59, in the home timezone."
+					}
+				}
+			},
+			"settingsView": {
+				"type": "object",
+				"required": [
+					"homeId",
+					"deviceId",
+					"values",
+					"application",
+					"sources"
+				],
+				"properties": {
+					"homeId": {
+						"type": "string",
+						"format": "tid"
+					},
+					"values": {
+						"type": "ref",
+						"ref": "ai.newnal.illi.device.defs#settingsValues"
+					},
+					"savedAt": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"sources": {
+						"type": "array",
+						"description": "One source per returned values item. Default-only items have no application state.",
+						"items": {
+							"type": "ref",
+							"ref": "#settingsSource"
+						}
+					},
+					"deviceId": {
+						"type": "string"
+					},
+					"application": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "ai.newnal.illi.device.defs#applicationItem"
+						}
+					},
+					"settingsVersion": {
+						"type": "string",
+						"description": "Opaque saved-value and application-request generation; retries issue a new version.",
+						"minLength": 1,
+						"maxLength": 128
+					}
+				}
+			},
+			"settingsPatch": {
+				"type": "object",
+				"description": "Patch of top-level settings items. Omitted items are retained; empty patches, null and unknown keys are rejected.",
+				"required": [],
+				"properties": {
+					"wellbeing": {
+						"type": "ref",
+						"description": "Device-wide wellbeing alerts.",
+						"ref": "#wellbeing"
+					},
+					"background": {
+						"type": "ref",
+						"description": "Background mode and one selected family photo.",
+						"ref": "#background"
+					},
+					"brightness": {
+						"type": "ref",
+						"description": "Automatic brightness and last manual value.",
+						"ref": "#brightness"
+					},
+					"doNotDisturb": {
+						"type": "ref",
+						"description": "Daily device quiet hours.",
+						"ref": "#doNotDisturb"
+					},
+					"installationRegion": {
+						"type": "ref",
+						"description": "App-geocoded installation region with a label and exact decimal coordinate strings.",
+						"ref": "#installationRegion"
+					}
+				}
+			},
+			"settingsResult": {
+				"type": "object",
+				"required": [
+					"item",
+					"outcome"
+				],
+				"properties": {
+					"item": {
+						"type": "string",
+						"minLength": 1,
+						"maxLength": 64
+					},
+					"outcome": {
+						"type": "string",
+						"enum": [
+							"applied",
+							"failed"
+						]
+					},
+					"failureReason": {
+						"type": "string",
+						"description": "Nonblank failure explanation, at most 300 graphemes / 3000 UTF-8 bytes. Required for failed; forbidden for applied.",
+						"minLength": 1,
+						"maxLength": 3000,
+						"maxGraphemes": 300
+					}
+				}
+			},
+			"settingsSource": {
+				"type": "object",
+				"required": [
+					"item",
+					"source",
+					"revision"
+				],
+				"properties": {
+					"item": {
+						"type": "string",
+						"maxLength": 64
+					},
+					"source": {
+						"type": "string",
+						"enum": [
+							"saved",
+							"default"
+						]
+					},
+					"revision": {
+						"type": "integer",
+						"description": "Zero before the first save. Increases only when the stored item value changes.",
+						"minimum": 0,
+						"maximum": 2147483647
+					}
+				}
+			},
+			"settingsValues": {
+				"type": "object",
+				"description": "Saved home settings.",
+				"required": [],
+				"properties": {
+					"wellbeing": {
+						"type": "ref",
+						"description": "Device-wide wellbeing alerts.",
+						"ref": "#wellbeing"
+					},
+					"background": {
+						"type": "ref",
+						"description": "Background mode and one selected family photo.",
+						"ref": "#background"
+					},
+					"brightness": {
+						"type": "ref",
+						"description": "Automatic brightness and last manual value.",
+						"ref": "#brightness"
+					},
+					"doNotDisturb": {
+						"type": "ref",
+						"description": "Daily device quiet hours.",
+						"ref": "#doNotDisturb"
+					},
+					"installationRegion": {
+						"type": "ref",
+						"description": "App-geocoded installation region with a label and exact decimal coordinate strings.",
+						"ref": "#installationRegion"
+					}
+				}
+			},
+			"applicationItem": {
+				"type": "object",
+				"required": [
+					"item",
+					"state"
+				],
+				"properties": {
+					"item": {
+						"type": "string",
+						"maxLength": 64
+					},
+					"state": {
+						"type": "string",
+						"enum": [
+							"pending",
+							"applied",
+							"failed"
+						]
+					},
+					"reportedAt": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"failureReason": {
+						"type": "string",
+						"description": "Nonblank failure explanation, at most 300 graphemes / 3000 UTF-8 bytes. Required for failed; forbidden for applied.",
+						"minLength": 1,
+						"maxLength": 3000,
+						"maxGraphemes": 300
+					}
+				}
+			},
+			"backgroundPhoto": {
+				"type": "object",
+				"description": "The selected photo and its optional crop. Resend the photo without crop to reset its position and scale. Editing metadata does not modify the original.",
+				"required": [
+					"mediaUri"
+				],
+				"properties": {
+					"crop": {
+						"type": "ref",
+						"description": "Position and scale for this photo.",
+						"ref": "#crop"
+					},
+					"mediaUri": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "Indexed Family Sphere mediaItem photo of this home by an active author with a writer role, neither deleted nor deleting. Only a submitted photo is validated on save. Reads omit an invisible photo and retain the saved selection. Video, missing and other-home records are rejected.",
+						"maxLength": 2048
+					}
+				}
+			},
+			"settingRevision": {
+				"type": "object",
+				"required": [
+					"item",
+					"revision"
+				],
+				"properties": {
+					"item": {
+						"type": "string",
+						"maxLength": 64
+					},
+					"revision": {
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 2147483647
+					}
+				}
+			},
+			"installationRegion": {
+				"type": "object",
+				"description": "App-geocoded installation region. Replaces the whole object; unknown keys are rejected. Service Agent Node preserves coordinate strings without rounding.",
+				"required": [
+					"label",
+					"latitude",
+					"longitude"
+				],
+				"properties": {
+					"label": {
+						"type": "string",
+						"description": "Display label. Raw limits apply before trimming; blank labels are rejected.",
+						"maxLength": 1000,
+						"maxGraphemes": 100
+					},
+					"latitude": {
+						"type": "string",
+						"description": "Decimal string: optional sign, integer digits, optional dot followed by digits. Range -90 to 90 inclusive.",
+						"maxLength": 32
+					},
+					"longitude": {
+						"type": "string",
+						"description": "Decimal string: optional sign, integer digits, optional dot followed by digits. Range -180 to 180 inclusive.",
+						"maxLength": 32
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreiboypfq2s2fpizclod3obh5josvqpnlfae7yvdpwh6ini73kb66iu",
+		"indexedAt": 1797081922655
+	},
+	"references": {
+		"crop": [],
+		"wellbeing": [],
+		"background": [],
+		"brightness": [],
+		"doNotDisturb": [],
+		"settingsView": [],
+		"settingsPatch": [],
+		"settingsResult": [],
+		"settingsSource": [],
+		"settingsValues": [],
+		"applicationItem": [],
+		"backgroundPhoto": [],
+		"settingRevision": [],
+		"installationRegion": []
+	}
+}
