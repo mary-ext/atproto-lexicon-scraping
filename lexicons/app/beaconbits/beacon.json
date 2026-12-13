@@ -33,6 +33,11 @@
 							"minimum": 1,
 							"maximum": 5
 						},
+						"weather": {
+							"type": "ref",
+							"description": "Weather conditions at venue at check-in time, captured client-side via Open-Meteo.",
+							"ref": "app.beaconbits.beacon#weatherInfo"
+						},
 						"location": {
 							"type": "ref",
 							"description": "Structured location using community lexicon",
@@ -76,6 +81,20 @@
 							"description": "Chain emoji (root beacon only)",
 							"maxGraphemes": 8
 						},
+						"imageBlobs": {
+							"type": "array",
+							"description": "Images stored with the beacon in the record owner's PDS, independent of any timeline post",
+							"items": {
+								"type": "ref",
+								"ref": "app.beaconbits.beacon#image"
+							},
+							"maxLength": 10
+						},
+						"memoryDate": {
+							"type": "string",
+							"format": "datetime",
+							"description": "ISO datetime of when the memory occurred. When present, this beacon is a memory."
+						},
 						"threadRoot": {
 							"type": "ref",
 							"description": "Reference to root post for threading",
@@ -93,6 +112,20 @@
 								"private"
 							]
 						},
+						"worldLayer": {
+							"type": "ref",
+							"description": "A record-backed world layer attached to this beacon's location.",
+							"ref": "app.beaconbits.beacon#worldLayer"
+						},
+						"attachments": {
+							"type": "array",
+							"description": "Images stored directly with the beacon rather than through a linked social post.",
+							"items": {
+								"type": "ref",
+								"ref": "app.beaconbits.beacon#nativeImage"
+							},
+							"maxLength": 4
+						},
 						"parentBeacon": {
 							"type": "ref",
 							"description": "Reference to parent beacon for chaining",
@@ -103,6 +136,14 @@
 							"description": "Human-readable address",
 							"maxGraphemes": 256
 						},
+						"shoutMarkdown": {
+							"type": "union",
+							"description": "Full Markdown caption. Prefer this over the short shout when supported. Beacon Bits accepts up to 64 KiB of UTF-8 text.",
+							"refs": [
+								"at.markpub.markdown"
+							],
+							"closed": false
+						},
 						"venueCategory": {
 							"type": "string",
 							"description": "Category classification (bar, cafe, restaurant, etc.)",
@@ -112,7 +153,196 @@
 							"type": "ref",
 							"description": "Structured address using community lexicon",
 							"ref": "community.lexicon.location.address"
+						},
+						"photoPostRkeys": {
+							"type": "array",
+							"description": "Post record keys containing additional gallery photos",
+							"items": {
+								"type": "string",
+								"maxLength": 512
+							}
+						},
+						"importProvenance": {
+							"type": "ref",
+							"description": "Opaque provenance for a user-approved historical export import.",
+							"ref": "app.beaconbits.beacon#importProvenance"
 						}
+					}
+				}
+			},
+			"image": {
+				"type": "object",
+				"description": "An image blob stored with a beacon",
+				"required": [
+					"blob",
+					"alt"
+				],
+				"properties": {
+					"alt": {
+						"type": "string",
+						"description": "Alt text description of the image",
+						"maxGraphemes": 2000
+					},
+					"blob": {
+						"type": "blob",
+						"description": "The image file stored in the record owner's PDS",
+						"accept": [
+							"image/*"
+						],
+						"maxSize": 2000000
+					},
+					"aspectRatio": {
+						"type": "ref",
+						"ref": "app.beaconbits.beacon#aspectRatio"
+					}
+				}
+			},
+			"worldLayer": {
+				"type": "object",
+				"description": "A namespaced world-layer attachment. The ID selects a renderer and the strong reference identifies its canonical record.",
+				"required": [
+					"id",
+					"record"
+				],
+				"properties": {
+					"id": {
+						"type": "string",
+						"format": "nsid",
+						"description": "Namespaced identifier for the layer integration."
+					},
+					"record": {
+						"type": "ref",
+						"description": "Canonical AT Protocol record rendered by this layer.",
+						"ref": "com.atproto.repo.strongRef"
+					}
+				}
+			},
+			"aspectRatio": {
+				"type": "object",
+				"required": [
+					"width",
+					"height"
+				],
+				"properties": {
+					"width": {
+						"type": "integer",
+						"minimum": 1
+					},
+					"height": {
+						"type": "integer",
+						"minimum": 1
+					}
+				}
+			},
+			"nativeImage": {
+				"type": "object",
+				"required": [
+					"image"
+				],
+				"properties": {
+					"alt": {
+						"type": "string",
+						"maxGraphemes": 1000
+					},
+					"image": {
+						"type": "blob",
+						"accept": [
+							"image/jpeg",
+							"image/png",
+							"image/webp"
+						],
+						"maxSize": 1000000
+					},
+					"aspectRatio": {
+						"type": "ref",
+						"ref": "app.beaconbits.beacon#aspectRatio"
+					}
+				}
+			},
+			"weatherInfo": {
+				"type": "object",
+				"description": "Weather observation snapshot.",
+				"required": [
+					"tempC",
+					"weatherCode",
+					"observedAt"
+				],
+				"properties": {
+					"isDay": {
+						"type": "boolean",
+						"description": "True if observation occurred during daylight at the venue."
+					},
+					"tempC": {
+						"type": "integer",
+						"description": "Temperature in whole Celsius, rounded. Canonical storage; viewer formats per preference.",
+						"minimum": -100,
+						"maximum": 70
+					},
+					"observedAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "Timestamp when the weather observation was fetched."
+					},
+					"weatherCode": {
+						"type": "integer",
+						"description": "WMO weather interpretation code.",
+						"minimum": 0,
+						"maximum": 99
+					}
+				}
+			},
+			"importProvenance": {
+				"type": "object",
+				"required": [
+					"source",
+					"itemKey",
+					"batchKey",
+					"importedAt",
+					"timestampPrecision"
+				],
+				"properties": {
+					"source": {
+						"type": "string",
+						"maxLength": 32,
+						"knownValues": [
+							"swarm",
+							"google-timeline",
+							"google-contributions",
+							"yelp",
+							"day-one",
+							"csv",
+							"gpx",
+							"kml",
+							"geojson"
+						]
+					},
+					"itemKey": {
+						"type": "string",
+						"minLength": 64,
+						"maxLength": 64
+					},
+					"batchKey": {
+						"type": "string",
+						"maxLength": 128
+					},
+					"importedAt": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"calendarDate": {
+						"type": "string",
+						"description": "Original YYYY-MM-DD for a date-precision source item",
+						"minLength": 10,
+						"maxLength": 10
+					},
+					"timestampPrecision": {
+						"type": "string",
+						"maxLength": 16,
+						"knownValues": [
+							"instant",
+							"minute",
+							"date"
+						]
 					}
 				}
 			}
@@ -120,14 +350,24 @@
 		"$type": "com.atproto.lexicon.schema"
 	},
 	"meta": {
-		"cid": "bafyreicnzzlstfxweetcs2muk7nyiqwhdrexocbb5imtcyakjmmtlxbrm4",
-		"indexedAt": 1796553371232
+		"cid": "bafyreif225jfg4nxy3kacmriys6jxkaof42isefaofvziwudali75nli6u",
+		"indexedAt": 1797160824888
 	},
 	"references": {
 		"main": [
+			"at.markpub.markdown",
+			"at.markpub.text",
 			"com.atproto.repo.strongRef",
 			"community.lexicon.location.address",
 			"community.lexicon.location.geo"
-		]
+		],
+		"image": [],
+		"worldLayer": [
+			"com.atproto.repo.strongRef"
+		],
+		"aspectRatio": [],
+		"nativeImage": [],
+		"weatherInfo": [],
+		"importProvenance": []
 	}
 }

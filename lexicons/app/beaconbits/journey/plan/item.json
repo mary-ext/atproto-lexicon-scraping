@@ -1,0 +1,397 @@
+{
+	"authority": "did:plc:j5ttxzdb5kwo4mcqkmzgvt33",
+	"schema": {
+		"lexicon": 1,
+		"id": "app.beaconbits.journey.plan.item",
+		"defs": {
+			"main": {
+				"type": "record",
+				"description": "A private planned stop, Along the way idea, or future note inside the account owner's Personal Space (app.beaconbits.space.personal). Access is controlled by the PDS; contents are not encrypted.",
+				"key": "tid",
+				"record": {
+					"type": "object",
+					"required": [
+						"planRkey",
+						"kind",
+						"bucket",
+						"status",
+						"source",
+						"createdAt",
+						"updatedAt"
+					],
+					"properties": {
+						"kind": {
+							"type": "string",
+							"maxLength": 32,
+							"knownValues": [
+								"planned_stop",
+								"note"
+							]
+						},
+						"note": {
+							"type": "string",
+							"description": "Owner-only Markdown note (pre-trip stop note or standalone future note), limited to 16 KiB UTF-8.",
+							"maxLength": 16384
+						},
+						"rank": {
+							"type": "string",
+							"description": "Manual ordering key (Format v1: 32 lowercase hexadecimal characters).",
+							"maxLength": 64
+						},
+						"venue": {
+							"type": "ref",
+							"ref": "#venue"
+						},
+						"bucket": {
+							"type": "string",
+							"maxLength": 32,
+							"knownValues": [
+								"planned",
+								"along_the_way"
+							]
+						},
+						"rhythm": {
+							"type": "string",
+							"description": "Optional loose time-of-day rhythm within a calendar day bucket.",
+							"maxLength": 32,
+							"knownValues": [
+								"morning",
+								"afternoon",
+								"evening"
+							]
+						},
+						"source": {
+							"type": "union",
+							"refs": [
+								"#manualSource",
+								"#eventSource",
+								"#friendBeaconSource",
+								"#bookmarkSource"
+							],
+							"closed": false
+						},
+						"status": {
+							"type": "string",
+							"description": "planned: unvisited; fulfilled: matched by a real beacon; deferred: kept in owner-only Next time pocket after completion.",
+							"maxLength": 32,
+							"knownValues": [
+								"planned",
+								"fulfilled",
+								"deferred"
+							]
+						},
+						"planRkey": {
+							"type": "string",
+							"description": "TID record key of the owning app.beaconbits.journey.plan record.",
+							"maxLength": 64
+						},
+						"venueKey": {
+							"type": "string",
+							"description": "Normalized venue key for exact check-in fulfillment matching.",
+							"maxLength": 512
+						},
+						"createdAt": {
+							"type": "string",
+							"format": "datetime"
+						},
+						"noteTitle": {
+							"type": "string",
+							"description": "Optional short heading for a standalone note.",
+							"maxGraphemes": 128
+						},
+						"updatedAt": {
+							"type": "string",
+							"format": "datetime"
+						},
+						"journeyUri": {
+							"type": "string",
+							"format": "at-uri",
+							"description": "Canonical public app.beaconbits.journey AT URI once the owning journey has graduated."
+						},
+						"promotedTo": {
+							"type": "ref",
+							"ref": "#notePromotion"
+						},
+						"fulfilledAt": {
+							"type": "string",
+							"format": "datetime"
+						},
+						"plannedDate": {
+							"type": "string",
+							"description": "Optional calendar date bucket (YYYY-MM-DD in plan.displayTimeZone).",
+							"maxLength": 10
+						},
+						"noteDismissed": {
+							"type": "boolean",
+							"description": "True when the owner dismissed the private pre-trip note after fulfillment."
+						},
+						"notePlacement": {
+							"type": "union",
+							"refs": [
+								"#attachedToPlanItem",
+								"#attachedToBeacon",
+								"#dayHeader",
+								"#sequencePosition"
+							],
+							"closed": false
+						},
+						"isStartingStop": {
+							"type": "boolean",
+							"description": "Preferred starting stop for undated natural geographic flow."
+						},
+						"fulfilledStopUri": {
+							"type": "string",
+							"format": "at-uri",
+							"description": "Canonical app.beaconbits.journey.stop AT URI when fulfilled by a public beacon."
+						},
+						"fulfilledBeaconUri": {
+							"type": "string",
+							"description": "URI of the real beacon that fulfilled this planned stop (at://... for public beacons or at:space/... for private beacon drops).",
+							"maxLength": 1024
+						}
+					}
+				}
+			},
+			"venue": {
+				"type": "object",
+				"required": [
+					"name",
+					"latitude",
+					"longitude"
+				],
+				"properties": {
+					"name": {
+						"type": "string",
+						"maxGraphemes": 128
+					},
+					"osmId": {
+						"type": "string",
+						"maxLength": 64
+					},
+					"address": {
+						"type": "string",
+						"maxGraphemes": 256
+					},
+					"osmType": {
+						"type": "string",
+						"maxLength": 32
+					},
+					"category": {
+						"type": "string",
+						"maxGraphemes": 64
+					},
+					"latitude": {
+						"type": "string",
+						"maxLength": 32
+					},
+					"venueUri": {
+						"type": "string",
+						"maxLength": 512
+					},
+					"longitude": {
+						"type": "string",
+						"maxLength": 32
+					},
+					"addressDetails": {
+						"type": "ref",
+						"ref": "#address"
+					}
+				}
+			},
+			"address": {
+				"type": "object",
+				"properties": {
+					"name": {
+						"type": "string",
+						"maxGraphemes": 128
+					},
+					"region": {
+						"type": "string",
+						"maxGraphemes": 128
+					},
+					"street": {
+						"type": "string",
+						"maxGraphemes": 256
+					},
+					"country": {
+						"type": "string",
+						"maxGraphemes": 64
+					},
+					"locality": {
+						"type": "string",
+						"maxGraphemes": 128
+					},
+					"postalCode": {
+						"type": "string",
+						"maxGraphemes": 32
+					}
+				}
+			},
+			"dayHeader": {
+				"type": "object",
+				"required": [
+					"plannedDate"
+				],
+				"properties": {
+					"rhythm": {
+						"type": "string",
+						"maxLength": 32,
+						"knownValues": [
+							"morning",
+							"afternoon",
+							"evening"
+						]
+					},
+					"plannedDate": {
+						"type": "string",
+						"maxLength": 10
+					}
+				}
+			},
+			"eventSource": {
+				"type": "object",
+				"required": [
+					"eventUri",
+					"eventName"
+				],
+				"properties": {
+					"endsAt": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"eventUri": {
+						"type": "string",
+						"format": "at-uri"
+					},
+					"startsAt": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"eventName": {
+						"type": "string",
+						"maxGraphemes": 256
+					}
+				}
+			},
+			"manualSource": {
+				"type": "object",
+				"properties": {}
+			},
+			"notePromotion": {
+				"type": "object",
+				"required": [
+					"kind",
+					"targetUri",
+					"promotedAt"
+				],
+				"properties": {
+					"kind": {
+						"type": "string",
+						"maxLength": 32,
+						"knownValues": [
+							"stop_caption",
+							"journey_passage"
+						]
+					},
+					"passageId": {
+						"type": "string",
+						"maxLength": 64
+					},
+					"targetUri": {
+						"type": "string",
+						"format": "at-uri"
+					},
+					"promotedAt": {
+						"type": "string",
+						"format": "datetime"
+					}
+				}
+			},
+			"bookmarkSource": {
+				"type": "object",
+				"required": [
+					"bookmarkUri"
+				],
+				"properties": {
+					"folderUri": {
+						"type": "string",
+						"format": "at-uri"
+					},
+					"bookmarkUri": {
+						"type": "string",
+						"maxLength": 1024
+					}
+				}
+			},
+			"attachedToBeacon": {
+				"type": "object",
+				"required": [
+					"beaconUri"
+				],
+				"properties": {
+					"beaconUri": {
+						"type": "string",
+						"maxLength": 1024
+					}
+				}
+			},
+			"sequencePosition": {
+				"type": "object",
+				"properties": {}
+			},
+			"attachedToPlanItem": {
+				"type": "object",
+				"required": [
+					"planItemRkey"
+				],
+				"properties": {
+					"planItemRkey": {
+						"type": "string",
+						"maxLength": 64
+					}
+				}
+			},
+			"friendBeaconSource": {
+				"type": "object",
+				"required": [
+					"beaconUri",
+					"authorDid",
+					"authorHandle"
+				],
+				"properties": {
+					"authorDid": {
+						"type": "string",
+						"format": "did"
+					},
+					"beaconUri": {
+						"type": "string",
+						"format": "at-uri"
+					},
+					"authorHandle": {
+						"type": "string",
+						"maxLength": 256
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreiabs5pokfjqt5elr22otz7m7weclza35ctmjtj5pciho2zieuld7a",
+		"indexedAt": 1797160824888
+	},
+	"references": {
+		"main": [],
+		"venue": [],
+		"address": [],
+		"dayHeader": [],
+		"eventSource": [],
+		"manualSource": [],
+		"notePromotion": [],
+		"bookmarkSource": [],
+		"attachedToBeacon": [],
+		"sequencePosition": [],
+		"attachedToPlanItem": [],
+		"friendBeaconSource": []
+	}
+}
