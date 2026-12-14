@@ -3,7 +3,7 @@
 	"schema": {
 		"lexicon": 1,
 		"id": "is.using.defs",
-		"description": "Shared definitions for is.using records: tokens for status, context, kind, area, dropped reason, confirmation relation and import source, plus shared object shapes (identifier, part, replacement, list entry).",
+		"description": "Shared definitions for is.using records: tokens for status, context, kind, area, dropped reason, confirmation relation and import source, plus shared object shapes (identifier, part, replacement, image, list entry), and the read-only views returned by the catalog queries (thingView, actorItem, itemThing, catalogChange).",
 		"defs": {
 			"part": {
 				"type": "object",
@@ -115,6 +115,39 @@
 				"type": "token",
 				"description": "Computers, phones, software, services."
 			},
+			"actorItem": {
+				"type": "object",
+				"description": "One is.using.item record of an account, as the index holds it, with its catalog match.",
+				"required": [
+					"uri",
+					"cid",
+					"value"
+				],
+				"nullable": [
+					"thing"
+				],
+				"properties": {
+					"cid": {
+						"type": "string",
+						"format": "cid",
+						"description": "CID of the indexed version of the record."
+					},
+					"uri": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "AT-URI of the item record."
+					},
+					"thing": {
+						"type": "ref",
+						"description": "The catalog match for this item. Absent or null means no catalog match yet.",
+						"ref": "is.using.defs#thingView"
+					},
+					"value": {
+						"type": "unknown",
+						"description": "The is.using.item record itself, unchanged, including fields this version of the schema does not know."
+					}
+				}
+			},
 			"areaMusic": {
 				"type": "token",
 				"description": "Instruments, audio and music-making gear."
@@ -122,6 +155,38 @@
 			"areaOther": {
 				"type": "token",
 				"description": "Anything else."
+			},
+			"itemThing": {
+				"type": "object",
+				"description": "The catalog match of one item record, as returned by is.using.getItemThings.",
+				"required": [
+					"uri",
+					"pending"
+				],
+				"nullable": [
+					"thing"
+				],
+				"properties": {
+					"cid": {
+						"type": "string",
+						"format": "cid",
+						"description": "CID of the indexed version of the record. Absent while pending, and when the item is not served (suppressed)."
+					},
+					"uri": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "AT-URI of the item record, as asked."
+					},
+					"thing": {
+						"type": "ref",
+						"description": "The catalog match for this item. Absent or null means no catalog match yet. Follows the thingView rules for hidden things.",
+						"ref": "is.using.defs#thingView"
+					},
+					"pending": {
+						"type": "boolean",
+						"description": "True when the item is not indexed yet, so no match can exist."
+					}
+				}
 			},
 			"listEntry": {
 				"type": "object",
@@ -140,6 +205,150 @@
 						"description": "Optional note about this item's place in the list.",
 						"maxLength": 3000,
 						"maxGraphemes": 300
+					}
+				}
+			},
+			"thingIcon": {
+				"type": "object",
+				"description": "The small icon of a catalog thing, for lists and chips.",
+				"required": [
+					"url",
+					"alt"
+				],
+				"properties": {
+					"alt": {
+						"type": "string",
+						"description": "Alt text for the icon.",
+						"maxLength": 2000,
+						"maxGraphemes": 200
+					},
+					"url": {
+						"type": "string",
+						"format": "uri",
+						"description": "Where the icon image is served from.",
+						"maxLength": 2048
+					}
+				}
+			},
+			"thingLogo": {
+				"type": "object",
+				"description": "The logo of a catalog thing, with the licence it is shown under.",
+				"required": [
+					"url",
+					"alt"
+				],
+				"properties": {
+					"alt": {
+						"type": "string",
+						"description": "Alt text for the logo.",
+						"maxLength": 2000,
+						"maxGraphemes": 200
+					},
+					"url": {
+						"type": "string",
+						"format": "uri",
+						"description": "Where the logo image is served from.",
+						"maxLength": 2048
+					},
+					"license": {
+						"type": "string",
+						"description": "Licence or usage basis the logo is shown under.",
+						"maxLength": 1000,
+						"maxGraphemes": 100
+					},
+					"attribution": {
+						"type": "string",
+						"description": "Credit line the licence requires.",
+						"maxLength": 2000,
+						"maxGraphemes": 200
+					}
+				}
+			},
+			"thingView": {
+				"type": "object",
+				"description": "The catalog's view of one thing, as the catalog holds it now. Read-only: it is never written to a repository and user items do not reference it. Consumers use it for display and for grouping items of the same thing. Optional fields that have no value are omitted from the response, never sent as null.",
+				"required": [
+					"id",
+					"name",
+					"kind",
+					"discoverable"
+				],
+				"properties": {
+					"id": {
+						"type": "string",
+						"description": "Stable catalog id of the thing.",
+						"minLength": 1,
+						"maxLength": 128
+					},
+					"url": {
+						"type": "string",
+						"format": "uri",
+						"description": "Public homepage of the thing.",
+						"maxLength": 2048
+					},
+					"icon": {
+						"type": "ref",
+						"description": "Favicon of the thing. Omitted when discoverable is false, so that a missing icon never hints at a hidden thing.",
+						"ref": "is.using.defs#thingIcon"
+					},
+					"kind": {
+						"type": "string",
+						"description": "Kind of the thing. Open set.",
+						"maxLength": 512,
+						"knownValues": [
+							"is.using.defs#kindSoftware",
+							"is.using.defs#kindHardware",
+							"is.using.defs#kindService"
+						]
+					},
+					"logo": {
+						"type": "ref",
+						"description": "Logo of the thing. Omitted when discoverable is false, so that a missing logo never hints at a hidden thing.",
+						"ref": "is.using.defs#thingLogo"
+					},
+					"name": {
+						"type": "string",
+						"description": "Canonical name of the thing.",
+						"minLength": 1,
+						"maxLength": 1000,
+						"maxGraphemes": 100
+					},
+					"maker": {
+						"type": "string",
+						"description": "Maker or brand of the thing.",
+						"maxLength": 1000,
+						"maxGraphemes": 100
+					},
+					"domain": {
+						"type": "string",
+						"description": "Registrable domain of the homepage, lower case.",
+						"maxLength": 253
+					},
+					"status": {
+						"type": "string",
+						"description": "Review state of the catalog entry. 'provisional': created from user items, not yet reviewed. 'approved': reviewed by a human. 'merged': folded into another entry, see mergedInto. Omitted whenever discoverable is false, so that no field says why a thing is hidden; the one exception is 'merged', which may appear so that clients can follow mergedInto.",
+						"maxLength": 32,
+						"knownValues": [
+							"provisional",
+							"approved",
+							"merged"
+						]
+					},
+					"mergedInto": {
+						"type": "string",
+						"description": "Catalog id of the entry this one was merged into. Present when status is merged.",
+						"minLength": 1,
+						"maxLength": 128
+					},
+					"description": {
+						"type": "string",
+						"description": "Short neutral description of the thing.",
+						"maxLength": 5000,
+						"maxGraphemes": 500
+					},
+					"discoverable": {
+						"type": "boolean",
+						"description": "Whether the thing may appear in discovery surfaces such as search and 'who else uses this'."
 					}
 				}
 			},
@@ -279,6 +488,50 @@
 				"type": "token",
 				"description": "Being evaluated; expected to change."
 			},
+			"catalogChange": {
+				"type": "object",
+				"description": "One entry of the catalog change log, as returned by is.using.getCatalogChanges.",
+				"required": [
+					"id",
+					"event",
+					"at"
+				],
+				"properties": {
+					"at": {
+						"type": "string",
+						"format": "datetime",
+						"description": "When the change was made."
+					},
+					"id": {
+						"type": "string",
+						"description": "Catalog id of the thing that changed.",
+						"minLength": 1,
+						"maxLength": 128
+					},
+					"event": {
+						"type": "string",
+						"description": "What changed. Open set. 'updated': icon, url, description or maker changed.",
+						"maxLength": 32,
+						"knownValues": [
+							"approved",
+							"renamed",
+							"merged",
+							"unmerged",
+							"split",
+							"logo",
+							"discoverable",
+							"removed",
+							"updated"
+						]
+					},
+					"mergedInto": {
+						"type": "string",
+						"description": "Catalog id of the entry this one was merged into. Present when event is merged.",
+						"minLength": 1,
+						"maxLength": 128
+					}
+				}
+			},
 			"statusDropped": {
 				"type": "token",
 				"description": "No longer used. The record stays as history. With no endedAt and no droppedReason, apps may label it 'used before'."
@@ -339,17 +592,22 @@
 		"$type": "com.atproto.lexicon.schema"
 	},
 	"meta": {
-		"cid": "bafyreidw72gyj5evk6b3kijnybw5ptntbdzlo6y5rhgbemg43bgvncsg4i",
-		"indexedAt": 1797160824888
+		"cid": "bafyreida33lbr2uxkmcbvg6nrdsa66sztkkilymw3lbqchuu47gvvkwc6u",
+		"indexedAt": 1797249822722
 	},
 	"references": {
 		"part": [],
 		"image": [],
 		"areaHome": [],
 		"areaTech": [],
+		"actorItem": [],
 		"areaMusic": [],
 		"areaOther": [],
+		"itemThing": [],
 		"listEntry": [],
+		"thingIcon": [],
+		"thingLogo": [],
+		"thingView": [],
 		"areaGaming": [],
 		"areaTravel": [],
 		"identifier": [],
@@ -369,6 +627,7 @@
 		"kindHardware": [],
 		"kindSoftware": [],
 		"statusTrying": [],
+		"catalogChange": [],
 		"statusDropped": [],
 		"statusPlanned": [],
 		"droppedWornOut": [],

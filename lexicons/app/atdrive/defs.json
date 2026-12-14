@@ -1,0 +1,103 @@
+{
+	"authority": "did:plc:q4jqloru6bownrd4c2qtp73e",
+	"schema": {
+		"lexicon": 1,
+		"id": "app.atdrive.defs",
+		"defs": {
+			"mount": {
+				"type": "object",
+				"description": "Where a space appears in a drive. Never holds a keyring unless the record it's in is sealed.",
+				"required": [
+					"space"
+				],
+				"properties": {
+					"space": {
+						"type": "string",
+						"description": "The space's address: at://<authority>/space/app.atdrive.drive/<key>."
+					},
+					"keyring": {
+						"type": "array",
+						"description": "An encrypted space the drive's owner shared: its keys, oldest first.",
+						"items": {
+							"type": "bytes"
+						}
+					},
+					"linkKey": {
+						"type": "bytes",
+						"description": "An encrypted share opened from its link (or, for its owner, whose link is on): the 32-byte link key."
+					},
+					"encrypted": {
+						"type": "boolean",
+						"description": "Whether the space was encrypted when it was mounted. A space that was can't become plain: its settings saying so would be the PDS's doing."
+					}
+				}
+			},
+			"sealedValue": {
+				"type": "object",
+				"description": "The encrypted part of a record on an encrypted drive: everything the PDS doesn't need to see, as a JSON object, sealed with AES-256-GCM under the drive key's record-sealing subkey (HKDF-SHA256, info 'atdrive record sealing v1'). The associated data is 'atdrive record v2', the space's URI, the collection and the record key, each ended by a zero byte, so it can't be moved to another record or another drive.",
+				"required": [
+					"keyID",
+					"sealed"
+				],
+				"properties": {
+					"keyID": {
+						"type": "string",
+						"description": "Which drive key sealed it: 8 bytes derived from the key, as hex.",
+						"maxLength": 16
+					},
+					"sealed": {
+						"type": "bytes",
+						"description": "A random 12-byte nonce, the ciphertext, then the 16-byte tag."
+					}
+				}
+			},
+			"wrappedKeyring": {
+				"type": "object",
+				"description": "The drive's keyring wrapped for one device's public key: HPKE (RFC 9180) in auth mode, with DHKEM(X25519, HKDF-SHA256), HKDF-SHA256 and AES-256-GCM. The info is 'atdrive keyring v2', a zero byte, the space's URI, a zero byte. Auth mode proves which device wrapped it.",
+				"required": [
+					"sender",
+					"encapsulatedKey",
+					"ciphertext"
+				],
+				"properties": {
+					"sender": {
+						"type": "bytes",
+						"description": "The raw public key of the device that wrapped it."
+					},
+					"ciphertext": {
+						"type": "bytes",
+						"description": "The keyring's keys, oldest first, 32 bytes each, then the 16-byte tag."
+					},
+					"encapsulatedKey": {
+						"type": "bytes",
+						"description": "HPKE's enc: the ephemeral public key."
+					}
+				}
+			},
+			"recoveryWrappedKeyring": {
+				"type": "object",
+				"description": "The drive's keyring wrapped with the recovery key: AES-256-GCM under a key derived from it (HKDF-SHA256, info 'atdrive recovery wrap v1'), with the same associated data as a wrapped keyring's info.",
+				"required": [
+					"sealed"
+				],
+				"properties": {
+					"sealed": {
+						"type": "bytes",
+						"description": "A random 12-byte nonce, the ciphertext, then the 16-byte tag."
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreidyd67zdz567nga36bqzuo6dszutv5vruml7al7rrji2hma26l5j4",
+		"indexedAt": 1797249822722
+	},
+	"references": {
+		"mount": [],
+		"sealedValue": [],
+		"wrappedKeyring": [],
+		"recoveryWrappedKeyring": []
+	}
+}

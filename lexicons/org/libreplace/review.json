@@ -1,0 +1,179 @@
+{
+	"authority": "did:plc:k5ooq2o27mdknqp5qvtojdzw",
+	"schema": {
+		"lexicon": 1,
+		"id": "org.libreplace.review",
+		"description": "A person's review, rating and/or photos of a place.",
+		"defs": {
+			"osm": {
+				"type": "object",
+				"description": "A place in OpenStreetMap. Name, kind and position are as they were at review time, since an element can later become a different place.",
+				"required": [
+					"id"
+				],
+				"properties": {
+					"id": {
+						"type": "string",
+						"description": "Element type and id, as in openstreetmap.org links, e.g. node/3949867058.",
+						"maxLength": 32
+					},
+					"kind": {
+						"type": "string",
+						"description": "Main OSM tag as key=value, e.g. amenity=cafe.",
+						"maxLength": 3000,
+						"maxGraphemes": 300
+					},
+					"name": {
+						"type": "string",
+						"maxLength": 3000,
+						"maxGraphemes": 300
+					},
+					"latitude": {
+						"type": "string",
+						"description": "Decimal degrees (WGS 84).",
+						"maxLength": 32
+					},
+					"longitude": {
+						"type": "string",
+						"description": "Decimal degrees (WGS 84).",
+						"maxLength": 32
+					}
+				}
+			},
+			"main": {
+				"type": "record",
+				"description": "Should have at least one of rating, text and photos. If an author has reviewed a place more than once, the record with the latest createdAt counts.",
+				"key": "tid",
+				"record": {
+					"type": "object",
+					"required": [
+						"place",
+						"createdAt",
+						"license"
+					],
+					"properties": {
+						"text": {
+							"type": "string",
+							"maxLength": 30000,
+							"maxGraphemes": 3000
+						},
+						"langs": {
+							"type": "array",
+							"description": "Languages of the text.",
+							"items": {
+								"type": "string",
+								"format": "language"
+							},
+							"maxLength": 3
+						},
+						"place": {
+							"type": "union",
+							"description": "Open union. Ignore a record whose place type you don't know.",
+							"refs": [
+								"#osm"
+							]
+						},
+						"photos": {
+							"type": "array",
+							"items": {
+								"type": "ref",
+								"ref": "#photo"
+							},
+							"maxLength": 10
+						},
+						"rating": {
+							"type": "string",
+							"description": "Worst to best. Treat an unknown value as no rating.",
+							"maxLength": 64,
+							"knownValues": [
+								"dislike",
+								"average",
+								"like",
+								"love"
+							]
+						},
+						"license": {
+							"type": "string",
+							"description": "SPDX license id for the text and photos. Don't show the review unless its license allows it.",
+							"maxLength": 64,
+							"knownValues": [
+								"CC-BY-SA-4.0"
+							]
+						},
+						"visited": {
+							"type": "string",
+							"description": "Month of the visit, YYYY-MM. Only the month, for privacy.",
+							"minLength": 7,
+							"maxLength": 7
+						},
+						"createdAt": {
+							"type": "string",
+							"format": "datetime",
+							"description": "When the review was published, which can be days after the visit."
+						},
+						"updatedAt": {
+							"type": "string",
+							"format": "datetime",
+							"description": "When the review was last edited. Editing doesn't change createdAt."
+						}
+					}
+				}
+			},
+			"photo": {
+				"type": "object",
+				"required": [
+					"image",
+					"alt"
+				],
+				"properties": {
+					"alt": {
+						"type": "string",
+						"description": "Alt text.",
+						"maxLength": 10000,
+						"maxGraphemes": 1000
+					},
+					"image": {
+						"type": "blob",
+						"accept": [
+							"image/jpeg",
+							"image/webp"
+						],
+						"maxSize": 2000000
+					},
+					"aspectRatio": {
+						"type": "ref",
+						"ref": "#aspectRatio"
+					}
+				}
+			},
+			"aspectRatio": {
+				"type": "object",
+				"required": [
+					"width",
+					"height"
+				],
+				"properties": {
+					"width": {
+						"type": "integer",
+						"minimum": 1
+					},
+					"height": {
+						"type": "integer",
+						"minimum": 1
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreiddvttjde3djnluleyz5i2zbspfdj3lpf2psxwdgqqd5qxbtzkcgm",
+		"indexedAt": 1797249822722
+	},
+	"references": {
+		"osm": [],
+		"main": [],
+		"photo": [],
+		"aspectRatio": []
+	}
+}

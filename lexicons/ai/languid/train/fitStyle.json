@@ -1,0 +1,99 @@
+{
+	"authority": "did:plc:3jw2qiqupgaw4rnnmknv44y2",
+	"schema": {
+		"lexicon": 1,
+		"id": "ai.languid.train.fitStyle",
+		"defs": {
+			"main": {
+				"type": "procedure",
+				"description": "Fit the agent's style profile from its own replies (the reference) and text that isn't its voice (the contrast: what it answered, other accounts), and keep it private in its holdout space (src/style-profile.ts, src/style-store.ts). styleChecks in evals and the style line on checkpoint scores read it. Replaces any profile it had. Calls no model. Owner only, and only for accounts with Training turned on; for any other account the method answers MethodNotImplemented.",
+				"input": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"agent",
+							"texts"
+						],
+						"properties": {
+							"agent": {
+								"type": "string",
+								"description": "The agent's name or handle."
+							},
+							"label": {
+								"type": "string",
+								"description": "A name for the profile. Clipped to 80 characters."
+							},
+							"texts": {
+								"type": "string",
+								"description": "JSONL, one {text, contrast?, at?} per line: contrast true for text that isn't the agent's; at (ISO time) lets the batch checks follow its voice month by month. Up to 8 MB and 50,000 lines; at least 100 of each."
+							}
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"reference",
+							"contrast",
+							"checks",
+							"batchChecks"
+						],
+						"properties": {
+							"checks": {
+								"type": "integer",
+								"description": "Per-reply checks kept."
+							},
+							"contrast": {
+								"type": "integer"
+							},
+							"fittedAt": {
+								"type": "string",
+								"format": "datetime"
+							},
+							"reference": {
+								"type": "integer"
+							},
+							"validation": {
+								"type": "unknown",
+								"description": "On the held-out fifth: { checksPass, scorePass, batchPass: { reference, contrast }, auc }."
+							},
+							"batchChecks": {
+								"type": "integer",
+								"description": "Batch checks kept."
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "AgentNotFound",
+						"description": "404: no such agent of the caller's."
+					},
+					{
+						"name": "InvalidRequest",
+						"description": "400: no texts, more than 8 MB or 50,000 lines, a bad line, or fewer than 100 reference or contrast texts."
+					},
+					{
+						"name": "SignInNeeded",
+						"description": "403: the owner's sign-in doesn't yet let Languid write training records in the agent's private space. Sign in again, then retry."
+					},
+					{
+						"name": "MethodNotImplemented",
+						"description": "404: Training is not open to this account."
+					}
+				]
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreifw7dmqcboi4xlck4w5qznjx2h6qljumgpxkrhgiccgf5mxo3ajei",
+		"indexedAt": 1797249822722
+	},
+	"references": {
+		"main": []
+	}
+}

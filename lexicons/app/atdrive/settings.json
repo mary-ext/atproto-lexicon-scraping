@@ -1,0 +1,101 @@
+{
+	"authority": "did:plc:q4jqloru6bownrd4c2qtp73e",
+	"schema": {
+		"lexicon": 1,
+		"id": "app.atdrive.settings",
+		"defs": {
+			"main": {
+				"type": "record",
+				"description": "The drive's settings, which every device follows, in the record keyed `self`. How this record is stored is what says whether the drive is encrypted: sealed (only the sealed field) on an encrypted drive, plain on one that isn't. Written when the drive is created, when encryption is turned on or off, and when a device is removed. Each change to it also creates an empty record keyed `generation-<n>`, n being its new generation, and deletes the one before, in the same transaction: two devices changing the settings at once can't both succeed (see docs/FORMAT.md).",
+				"key": "any",
+				"record": {
+					"type": "object",
+					"properties": {
+						"file": {
+							"type": "boolean",
+							"description": "Shares: it's one file (the space holds just that file), shown as the file rather than a folder."
+						},
+						"name": {
+							"type": "string",
+							"description": "Shares: the shared file's or folder's name, for those who open it.",
+							"maxLength": 255
+						},
+						"sealed": {
+							"type": "ref",
+							"description": "On an encrypted drive: every other field, sealed.",
+							"ref": "app.atdrive.defs#sealedValue"
+						},
+						"driveID": {
+							"type": "string",
+							"description": "Random, made with the drive. A drive with another ID was wiped and created again."
+						},
+						"rotating": {
+							"type": "boolean",
+							"description": "Encrypted drives: its keys were replaced, and what's sealed with the old ones (retiredKeys) is still read while it's sealed again with the new one."
+						},
+						"converting": {
+							"type": "boolean",
+							"description": "Encrypted drives: records that aren't sealed with the drive's keys are still read, while what was there before encryption was turned on is being encrypted."
+						},
+						"formerKeys": {
+							"type": "array",
+							"description": "Encrypted drives: keys nothing is sealed with any more. A record sealed with one is refused; a device that knew one takes a keyring without it.",
+							"items": {
+								"type": "ref",
+								"ref": "#formerKey"
+							}
+						},
+						"generation": {
+							"type": "integer",
+							"description": "Counts the changes to this record. On an encrypted drive, a device refuses settings older than ones it has read."
+						},
+						"sharingKey": {
+							"type": "bytes",
+							"description": "Home drives: the account's sharing key (raw X25519 private key). Sealed with the rest on an encrypted drive; readable on a plain one, which its shareKey record says. Replaced when encryption is turned on or off."
+						},
+						"retiredKeys": {
+							"type": "array",
+							"description": "Keys the drive no longer seals with, while what's sealed with them is still read. Plain drives: its keys from when it was last encrypted, published when encryption was turned off, so a device that held them can tell the drive's own devices turned encryption off. Encrypted drives: the keys it had before, while it's converting or rotating.",
+							"items": {
+								"type": "bytes"
+							}
+						},
+						"retentionDays": {
+							"type": "integer",
+							"description": "How long history is kept. 30 if absent."
+						}
+					}
+				}
+			},
+			"formerKey": {
+				"type": "object",
+				"description": "A key the drive used to have. Neither field opens anything.",
+				"required": [
+					"id",
+					"fingerprint"
+				],
+				"properties": {
+					"id": {
+						"type": "string",
+						"description": "Its key ID, as sealed records carry it."
+					},
+					"fingerprint": {
+						"type": "string",
+						"description": "Its fingerprint (hex), as devices that accepted it remember it."
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreicq2jaqh2ongpjcygpblnte6lwiwioclcdk2scgscetywb7ygb4by",
+		"indexedAt": 1797249822722
+	},
+	"references": {
+		"main": [
+			"app.atdrive.defs"
+		],
+		"formerKey": []
+	}
+}

@@ -1,0 +1,126 @@
+{
+	"authority": "did:plc:q4jqloru6bownrd4c2qtp73e",
+	"schema": {
+		"lexicon": 1,
+		"id": "app.atdrive.version",
+		"defs": {
+			"main": {
+				"type": "record",
+				"description": "One change to a file or folder, written with the node change it records. The record key is a TID made when the change was. It holds the node's state after the change (nothing after a delete). Stored plain or sealed, as a node record is.",
+				"key": "tid",
+				"record": {
+					"type": "object",
+					"properties": {
+						"kind": {
+							"type": "string",
+							"knownValues": [
+								"file",
+								"folder",
+								"mount"
+							]
+						},
+						"name": {
+							"type": "string",
+							"maxLength": 255
+						},
+						"node": {
+							"type": "string",
+							"description": "The record key of the node that changed."
+						},
+						"prev": {
+							"type": "string",
+							"description": "The version the change was based on. Two versions with the same prev are a race."
+						},
+						"size": {
+							"type": "integer",
+							"description": "Files: the size in bytes."
+						},
+						"mount": {
+							"type": "ref",
+							"description": "Mounts: the space that appears here.",
+							"ref": "app.atdrive.defs#mount"
+						},
+						"change": {
+							"type": "string",
+							"description": "shared: deleted from this space because it moved into a space of its own, to be shared (it's in the mount, not the trash).",
+							"knownValues": [
+								"created",
+								"edited",
+								"moved",
+								"deleted",
+								"restored",
+								"shared"
+							]
+						},
+						"chunks": {
+							"type": "array",
+							"description": "Files: the contents, when this version holds them and they fit. Referencing them keeps the blobs for as long as the version is kept.",
+							"items": {
+								"type": "blob"
+							}
+						},
+						"device": {
+							"type": "string",
+							"description": "The name of the device that made the change."
+						},
+						"parent": {
+							"type": "string"
+						},
+						"sealed": {
+							"type": "ref",
+							"description": "On an encrypted drive: every other field, as a JSON object, sealed for this space, collection and record key. The record then has only this and chunks.",
+							"ref": "app.atdrive.defs#sealedValue"
+						},
+						"sha256": {
+							"type": "string",
+							"description": "Files: SHA-256 of the whole file, in hex."
+						},
+						"chunkIDs": {
+							"type": "array",
+							"description": "The IDs that decrypt the chunks, in the same order (32 bytes each, base64 without padding). Absent when the chunks are plain. In a plain record they're readable, so the chunks are too: that only happens after encryption was turned off.",
+							"items": {
+								"type": "string"
+							}
+						},
+						"chunkKey": {
+							"type": "string",
+							"description": "The key ID of the drive key the chunk IDs were made with.",
+							"maxLength": 16
+						},
+						"createdAt": {
+							"type": "string",
+							"format": "datetime"
+						},
+						"modifiedAt": {
+							"type": "string",
+							"format": "datetime",
+							"description": "Files: the file's own modification time."
+						},
+						"contentsFrom": {
+							"type": "string",
+							"description": "Files: the version holding this state's chunks, when this one doesn't (a rename or move, or a restore)."
+						},
+						"continuations": {
+							"type": "integer",
+							"description": "How many of this version's app.atdrive.chunks records hold the chunk list, when it's too long for this record."
+						},
+						"continuationsFrom": {
+							"type": "integer",
+							"description": "The number of the first of those records, when it isn't 1."
+						}
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreicvfyadpkpbzt46kwqae4gyb7jbxc5vetnmjugh7c2hwgnqhsbo7e",
+		"indexedAt": 1797249822722
+	},
+	"references": {
+		"main": [
+			"app.atdrive.defs"
+		]
+	}
+}
