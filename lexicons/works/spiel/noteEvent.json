@@ -1,0 +1,107 @@
+{
+	"authority": "did:plc:crz7geig7wcifvcbaq43w63s",
+	"schema": {
+		"lexicon": 1,
+		"id": "works.spiel.noteEvent",
+		"defs": {
+			"main": {
+				"type": "record",
+				"description": "An immutable contribution to a note thread. The containing repo DID identifies the actor. Retry with the same record key. Buffer missing references and verify their CID, type, room and author permissions before applying.",
+				"key": "tid",
+				"record": {
+					"type": "object",
+					"required": [
+						"note",
+						"createdAt",
+						"payload"
+					],
+					"properties": {
+						"note": {
+							"type": "ref",
+							"description": "Pinned root works.spiel.note in this room.",
+							"ref": "works.spiel.reviewDefs#recordRef"
+						},
+						"payload": {
+							"type": "union",
+							"refs": [
+								"#reply",
+								"#resolution"
+							],
+							"closed": true
+						},
+						"createdAt": {
+							"type": "string",
+							"format": "datetime"
+						}
+					}
+				}
+			},
+			"reply": {
+				"type": "object",
+				"description": "A plain-text reply to the root, including when decisions arrive out of order.",
+				"required": [
+					"body"
+				],
+				"properties": {
+					"body": {
+						"type": "string",
+						"description": "Nonblank plain text.",
+						"minLength": 1,
+						"maxLength": 16000
+					}
+				}
+			},
+			"resolution": {
+				"type": "object",
+				"description": "An attributed decision about the reviewed revision. The root starts open. Consider the maximal decisions by supersedes. Matching heads agree. Contrary heads need a new decision covering both. Replies are independent of that state.",
+				"required": [
+					"state",
+					"revision",
+					"supersedes"
+				],
+				"properties": {
+					"state": {
+						"type": "string",
+						"enum": [
+							"resolved",
+							"reopened"
+						]
+					},
+					"revision": {
+						"type": "ref",
+						"description": "Owner-issued works.spiel.revision the actor reviewed when making the decision.",
+						"ref": "works.spiel.reviewDefs#recordRef"
+					},
+					"rationale": {
+						"type": "string",
+						"minLength": 1,
+						"maxLength": 16000
+					},
+					"supersedes": {
+						"type": "array",
+						"description": "Distinct pinned works.spiel.noteEvent resolution heads observed for this root. Use an empty array for the first decision. Acyclic references to decisions on the same note define causality. A timestamp cannot override an unseen head.",
+						"items": {
+							"type": "ref",
+							"ref": "works.spiel.reviewDefs#recordRef"
+						},
+						"maxLength": 128
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreiawpcut3wcercveswj226q72v4heku5rlvzoczkpahuc376anapkm",
+		"indexedAt": 1797357573427
+	},
+	"references": {
+		"main": [
+			"works.spiel.reviewDefs"
+		],
+		"reply": [],
+		"resolution": [
+			"works.spiel.reviewDefs"
+		]
+	}
+}

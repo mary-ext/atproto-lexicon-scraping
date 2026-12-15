@@ -1,0 +1,154 @@
+{
+	"authority": "did:plc:pwpuqwge6g7xrjmfbw73uycw",
+	"schema": {
+		"lexicon": 1,
+		"id": "app.zeens.profile",
+		"defs": {
+			"main": {
+				"type": "record",
+				"description": "Zeens-specific profile extensions. Stored on the user's own PDS so the data is portable — Zeens reads it on top of app.bsky.actor.profile to render extras like social links. The Bluesky profile (name, avatar, banner, bio) remains the canonical identity.",
+				"key": "literal:self",
+				"record": {
+					"type": "object",
+					"required": [],
+					"properties": {
+						"bio": {
+							"type": "string",
+							"description": "Zeens-specific bio. Replaces the Bluesky description on Zeens profile pages. Independent from app.bsky.actor.profile.description.",
+							"maxLength": 2560,
+							"maxGraphemes": 256
+						},
+						"socials": {
+							"type": "array",
+							"description": "The member's profile links, in the order shown. Any https link: services Zeens recognises are stored under their platform id and drawn with that service's icon, everything else as 'link' with the site's own favicon. Capped at 6 entries; order is preserved.",
+							"items": {
+								"type": "ref",
+								"ref": "#socialLink"
+							},
+							"maxLength": 6
+						},
+						"website": {
+							"type": "string",
+							"format": "uri",
+							"description": "LEGACY. A single personal website URL, from before profile links became one list. Readers show it as the first link; Zeens moves it into `socials` (as a 'link') and drops this field the next time the member saves. New writers should not set it.",
+							"maxLength": 200
+						},
+						"pinnedPosts": {
+							"type": "array",
+							"description": "The member's own posts pinned to the top of their Posts tab, in display order (first = top). Each is an app.bsky.feed.post at-uri in the member's own repo; readers ignore any other. Capped at 6.",
+							"items": {
+								"type": "string",
+								"format": "at-uri"
+							},
+							"maxLength": 6
+						},
+						"topCollections": {
+							"type": "array",
+							"description": "The member's own collections pinned to the top of their Collections tab, in display order (first = top). The rest follow, the one a photo was most recently added to first. Each is an app.zeens.collection at-uri in the member's own repo; readers ignore any other. Capped at 6. Distinct from pinnedCollections, which are shown as profile tabs.",
+							"items": {
+								"type": "string",
+								"format": "at-uri"
+							},
+							"maxLength": 6
+						},
+						"highlightedPhotos": {
+							"type": "array",
+							"description": "Photos the member highlighted on their Posts tab: drawn larger (two columns wide) in the grid, without changing their place in it. Per photo, since a multi-photo post shows as one tile per photo. Capped at 50.",
+							"items": {
+								"type": "ref",
+								"ref": "#photoRef"
+							},
+							"maxLength": 50
+						}
+					}
+				}
+			},
+			"photoRef": {
+				"type": "object",
+				"description": "One photo of one of the member's own posts.",
+				"required": [
+					"uri",
+					"photo"
+				],
+				"properties": {
+					"uri": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "The app.bsky.feed.post record, in the member's own repo."
+					},
+					"photo": {
+						"type": "integer",
+						"description": "0-based position of the photo in the post's images embed.",
+						"minimum": 0,
+						"maximum": 3
+					}
+				}
+			},
+			"socialLink": {
+				"type": "object",
+				"description": "One profile link.",
+				"required": [
+					"platform",
+					"handle"
+				],
+				"properties": {
+					"icon": {
+						"type": "blob",
+						"description": "A plain link's favicon, fetched when the link was added and re-encoded as a 64px PNG. Absent = draw a generic link mark.",
+						"accept": [
+							"image/png"
+						],
+						"maxSize": 65536
+					},
+					"label": {
+						"type": "string",
+						"description": "A label the owner wrote, shown in place of the service's name or the host. Absent = the default label. Zeens writes it only on group links.",
+						"maxLength": 400,
+						"maxGraphemes": 40
+					},
+					"title": {
+						"type": "string",
+						"description": "A plain link's site name, read from the site (og:site_name, else its page title) when the link was added. Not member-entered. Absent = show the host. Ignored for recognised services, which show the service's name.",
+						"maxLength": 800,
+						"maxGraphemes": 80
+					},
+					"handle": {
+						"type": "string",
+						"description": "The link's full https URL. Records written before links were URL-only may hold a bare username here (user@instance for Mastodon/Pixelfed).",
+						"maxLength": 100
+					},
+					"platform": {
+						"type": "string",
+						"description": "The service the link belongs to, detected from the URL rather than chosen. 'link' is any site Zeens does not recognise. Readers should treat an unknown value as 'link'.",
+						"knownValues": [
+							"bluesky",
+							"mastodon",
+							"pixelfed",
+							"flickr",
+							"glass",
+							"vsco",
+							"500px",
+							"behance",
+							"youtube",
+							"kofi",
+							"patreon",
+							"grain",
+							"flashes",
+							"link"
+						]
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreihowgvirq66onpg7kyjdmgnzov3srqdwuhcy2fsrkoaa7awrskyaa",
+		"indexedAt": 1797357573427
+	},
+	"references": {
+		"main": [],
+		"photoRef": [],
+		"socialLink": []
+	}
+}

@@ -1,0 +1,940 @@
+{
+	"authority": "did:plc:74xkhstxpqtupxjk6wkxmocw",
+	"schema": {
+		"lexicon": 1,
+		"id": "space.atpoll.defs",
+		"description": "Shared definitions for atpoll surveys: media, pages, questions, the input types a question can take, the answers to them, and branching logic. Unions are open: an app may add its own types, and an app that doesn't know a type shows the prompt and a link to answer it elsewhere.",
+		"defs": {
+			"date": {
+				"type": "object",
+				"description": "A date, a time, or both; or a range of them.",
+				"properties": {
+					"mode": {
+						"type": "string",
+						"default": "date",
+						"knownValues": [
+							"date",
+							"time",
+							"datetime"
+						]
+					},
+					"range": {
+						"type": "boolean",
+						"default": false
+					}
+				}
+			},
+			"page": {
+				"type": "object",
+				"description": "One page of a survey. A poll has one page with one question.",
+				"required": [
+					"id",
+					"items"
+				],
+				"properties": {
+					"id": {
+						"type": "string",
+						"description": "Stable within the survey. Never reused for another page.",
+						"maxLength": 64
+					},
+					"next": {
+						"type": "array",
+						"description": "Where to go after this page. The first branch whose condition holds wins; with none, the next page in order.",
+						"items": {
+							"type": "ref",
+							"ref": "#branch"
+						},
+						"maxLength": 20
+					},
+					"items": {
+						"type": "array",
+						"items": {
+							"type": "union",
+							"refs": [
+								"#question",
+								"#statement",
+								"#mediaBlock"
+							]
+						},
+						"minLength": 1,
+						"maxLength": 100
+					},
+					"title": {
+						"type": "string",
+						"maxLength": 3000,
+						"maxGraphemes": 300
+					},
+					"description": {
+						"type": "string",
+						"maxLength": 10000,
+						"maxGraphemes": 1000
+					}
+				}
+			},
+			"text": {
+				"type": "object",
+				"description": "A written answer.",
+				"properties": {
+					"long": {
+						"type": "boolean",
+						"default": false
+					},
+					"format": {
+						"type": "string",
+						"knownValues": [
+							"email",
+							"url"
+						]
+					},
+					"placeholder": {
+						"type": "string",
+						"maxLength": 1000,
+						"maxGraphemes": 100
+					},
+					"maxGraphemes": {
+						"type": "integer",
+						"default": 500,
+						"minimum": 1,
+						"maximum": 5000
+					}
+				}
+			},
+			"image": {
+				"type": "object",
+				"required": [
+					"image",
+					"alt"
+				],
+				"properties": {
+					"alt": {
+						"type": "string",
+						"description": "Alt text. May be empty, never missing.",
+						"maxLength": 20000,
+						"maxGraphemes": 2000
+					},
+					"image": {
+						"type": "blob",
+						"accept": [
+							"image/*"
+						],
+						"maxSize": 2000000
+					},
+					"aspectRatio": {
+						"type": "ref",
+						"ref": "#aspectRatio"
+					}
+				}
+			},
+			"scale": {
+				"type": "object",
+				"description": "A number on a scale: rating, Likert, linear scale, NPS, slider.",
+				"required": [
+					"min",
+					"max"
+				],
+				"properties": {
+					"max": {
+						"type": "integer",
+						"minimum": 1,
+						"maximum": 100
+					},
+					"min": {
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 100
+					},
+					"step": {
+						"type": "integer",
+						"default": 1,
+						"minimum": 1
+					},
+					"display": {
+						"type": "string",
+						"default": "number",
+						"knownValues": [
+							"number",
+							"star",
+							"heart",
+							"emoji",
+							"slider"
+						]
+					},
+					"maxLabel": {
+						"type": "string",
+						"maxLength": 1000,
+						"maxGraphemes": 100
+					},
+					"minLabel": {
+						"type": "string",
+						"maxLength": 1000,
+						"maxGraphemes": 100
+					}
+				}
+			},
+			"video": {
+				"type": "object",
+				"required": [
+					"video"
+				],
+				"properties": {
+					"alt": {
+						"type": "string",
+						"maxLength": 10000,
+						"maxGraphemes": 1000
+					},
+					"video": {
+						"type": "blob",
+						"accept": [
+							"video/mp4"
+						],
+						"maxSize": 100000000
+					},
+					"captions": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#caption"
+						},
+						"maxLength": 20
+					},
+					"aspectRatio": {
+						"type": "ref",
+						"ref": "#aspectRatio"
+					}
+				}
+			},
+			"answer": {
+				"type": "object",
+				"required": [
+					"question",
+					"value"
+				],
+				"properties": {
+					"value": {
+						"type": "union",
+						"refs": [
+							"#choiceAnswer",
+							"#rankingAnswer",
+							"#scaleAnswer",
+							"#matrixAnswer",
+							"#textAnswer",
+							"#numberAnswer",
+							"#dateAnswer",
+							"#uploadAnswer",
+							"#consentAnswer"
+						]
+					},
+					"question": {
+						"type": "string",
+						"maxLength": 64
+					}
+				}
+			},
+			"branch": {
+				"type": "object",
+				"required": [
+					"when",
+					"goto"
+				],
+				"properties": {
+					"goto": {
+						"type": "string",
+						"description": "A page ID, 'end' to finish, or 'disqualify' to end the survey politely for someone it isn't for.",
+						"maxLength": 64
+					},
+					"when": {
+						"type": "ref",
+						"ref": "#condition"
+					}
+				}
+			},
+			"choice": {
+				"type": "object",
+				"description": "Pick one or more options: single or multiple choice, yes or no, image choice, dropdown, approval voting.",
+				"required": [
+					"options"
+				],
+				"properties": {
+					"max": {
+						"type": "integer",
+						"description": "Most options to pick. 1 is single choice.",
+						"default": 1,
+						"minimum": 1
+					},
+					"min": {
+						"type": "integer",
+						"description": "Fewest options to pick when answered.",
+						"default": 1,
+						"minimum": 0
+					},
+					"other": {
+						"type": "boolean",
+						"description": "Offer an 'Other' answer written in.",
+						"default": false
+					},
+					"points": {
+						"type": "integer",
+						"description": "For a quiz: points for a right answer.",
+						"minimum": 0
+					},
+					"display": {
+						"type": "string",
+						"default": "list",
+						"knownValues": [
+							"list",
+							"dropdown",
+							"grid"
+						]
+					},
+					"options": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#option"
+						},
+						"minLength": 2,
+						"maxLength": 100
+					},
+					"shuffle": {
+						"type": "boolean",
+						"default": false
+					}
+				}
+			},
+			"matrix": {
+				"type": "object",
+				"description": "One answer per row from shared columns: a Likert grid.",
+				"required": [
+					"rows",
+					"columns"
+				],
+				"properties": {
+					"rows": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#option"
+						},
+						"minLength": 1,
+						"maxLength": 50
+					},
+					"multi": {
+						"type": "boolean",
+						"description": "More than one column per row.",
+						"default": false
+					},
+					"columns": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#option"
+						},
+						"minLength": 2,
+						"maxLength": 20
+					}
+				}
+			},
+			"number": {
+				"type": "object",
+				"description": "A number. Bounds and answers are decimal strings, since records hold no floats.",
+				"properties": {
+					"unit": {
+						"type": "string",
+						"maxLength": 200,
+						"maxGraphemes": 20
+					},
+					"maxValue": {
+						"type": "string",
+						"maxLength": 32
+					},
+					"minValue": {
+						"type": "string",
+						"maxLength": 32
+					}
+				}
+			},
+			"option": {
+				"type": "object",
+				"required": [
+					"id",
+					"label"
+				],
+				"properties": {
+					"id": {
+						"type": "string",
+						"description": "Stable within the question. Votes refer to it, so it never changes when the label is edited.",
+						"maxLength": 64
+					},
+					"label": {
+						"type": "string",
+						"maxLength": 3000,
+						"maxGraphemes": 300
+					},
+					"media": {
+						"type": "union",
+						"description": "A photo or video for the option: an image-choice question.",
+						"refs": [
+							"#image",
+							"#video",
+							"#external",
+							"#recordEmbed"
+						]
+					},
+					"correct": {
+						"type": "boolean",
+						"description": "For a quiz: this option is a right answer."
+					}
+				}
+			},
+			"upload": {
+				"type": "object",
+				"description": "Photos, videos or files as the answer. The files are blobs in the respondent's own repo.",
+				"properties": {
+					"accept": {
+						"type": "array",
+						"description": "MIME types, e.g. image/*.",
+						"items": {
+							"type": "string",
+							"maxLength": 100
+						},
+						"maxLength": 20
+					},
+					"maxSize": {
+						"type": "integer",
+						"description": "Bytes per file.",
+						"minimum": 1
+					},
+					"maxFiles": {
+						"type": "integer",
+						"default": 1,
+						"minimum": 1,
+						"maximum": 10
+					}
+				}
+			},
+			"caption": {
+				"type": "object",
+				"required": [
+					"lang",
+					"file"
+				],
+				"properties": {
+					"file": {
+						"type": "blob",
+						"accept": [
+							"text/vtt"
+						],
+						"maxSize": 20000
+					},
+					"lang": {
+						"type": "string",
+						"format": "language"
+					}
+				}
+			},
+			"consent": {
+				"type": "object",
+				"description": "A statement to agree to, such as research consent.",
+				"required": [
+					"statement"
+				],
+				"properties": {
+					"facets": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "app.bsky.richtext.facet"
+						}
+					},
+					"mustAgree": {
+						"type": "boolean",
+						"description": "Ends the survey politely for anyone who doesn't agree.",
+						"default": true
+					},
+					"statement": {
+						"type": "string",
+						"maxLength": 20000,
+						"maxGraphemes": 2000
+					}
+				}
+			},
+			"ranking": {
+				"type": "object",
+				"description": "Put options in order: ranking, ranked-choice voting.",
+				"required": [
+					"options"
+				],
+				"properties": {
+					"tally": {
+						"type": "string",
+						"description": "How the result is counted: instant runoff, Borda count, or average position.",
+						"default": "average",
+						"knownValues": [
+							"irv",
+							"borda",
+							"average"
+						]
+					},
+					"options": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#option"
+						},
+						"minLength": 2,
+						"maxLength": 50
+					},
+					"rankAll": {
+						"type": "boolean",
+						"description": "Every option must be ranked.",
+						"default": false
+					},
+					"shuffle": {
+						"type": "boolean",
+						"default": true
+					}
+				}
+			},
+			"external": {
+				"type": "object",
+				"description": "A link, shown as a card.",
+				"required": [
+					"uri"
+				],
+				"properties": {
+					"uri": {
+						"type": "string",
+						"format": "uri"
+					},
+					"thumb": {
+						"type": "blob",
+						"accept": [
+							"image/*"
+						],
+						"maxSize": 1000000
+					},
+					"title": {
+						"type": "string",
+						"maxLength": 3000,
+						"maxGraphemes": 300
+					},
+					"description": {
+						"type": "string",
+						"maxLength": 10000,
+						"maxGraphemes": 1000
+					}
+				}
+			},
+			"question": {
+				"type": "object",
+				"required": [
+					"id",
+					"prompt",
+					"input"
+				],
+				"properties": {
+					"id": {
+						"type": "string",
+						"description": "Stable within the survey. Answers and results refer to it, so it never changes when the prompt is edited.",
+						"maxLength": 64
+					},
+					"help": {
+						"type": "string",
+						"maxLength": 5000,
+						"maxGraphemes": 500
+					},
+					"input": {
+						"type": "union",
+						"refs": [
+							"#choice",
+							"#ranking",
+							"#scale",
+							"#matrix",
+							"#text",
+							"#number",
+							"#date",
+							"#upload",
+							"#consent"
+						]
+					},
+					"media": {
+						"type": "array",
+						"description": "Photos, a video or a record shown with the question.",
+						"items": {
+							"type": "union",
+							"refs": [
+								"#image",
+								"#video",
+								"#external",
+								"#recordEmbed"
+							]
+						},
+						"maxLength": 4
+					},
+					"facets": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "app.bsky.richtext.facet"
+						}
+					},
+					"prompt": {
+						"type": "string",
+						"maxLength": 3000,
+						"maxGraphemes": 300
+					},
+					"required": {
+						"type": "boolean",
+						"default": false
+					},
+					"visibleIf": {
+						"type": "ref",
+						"description": "Shown only when this holds. Names only questions before it.",
+						"ref": "#condition"
+					}
+				}
+			},
+			"condition": {
+				"type": "object",
+				"description": "A test on earlier answers. Set exactly one of: all, any, not, or question with op.",
+				"properties": {
+					"op": {
+						"type": "string",
+						"knownValues": [
+							"answered",
+							"equals",
+							"includes",
+							"lt",
+							"gt",
+							"between"
+						]
+					},
+					"all": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#condition"
+						},
+						"maxLength": 20
+					},
+					"any": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#condition"
+						},
+						"maxLength": 20
+					},
+					"not": {
+						"type": "ref",
+						"ref": "#condition"
+					},
+					"values": {
+						"type": "array",
+						"description": "Option IDs, or numbers as decimal strings. between takes two.",
+						"items": {
+							"type": "string",
+							"maxLength": 64
+						},
+						"maxLength": 100
+					},
+					"question": {
+						"type": "string",
+						"maxLength": 64
+					}
+				}
+			},
+			"statement": {
+				"type": "object",
+				"description": "Text between questions, asking nothing.",
+				"required": [
+					"text"
+				],
+				"properties": {
+					"text": {
+						"type": "string",
+						"maxLength": 10000,
+						"maxGraphemes": 1000
+					},
+					"facets": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "app.bsky.richtext.facet"
+						}
+					}
+				}
+			},
+			"dateAnswer": {
+				"type": "object",
+				"required": [
+					"start"
+				],
+				"properties": {
+					"end": {
+						"type": "string",
+						"maxLength": 64
+					},
+					"start": {
+						"type": "string",
+						"description": "ISO 8601: a date, a time, or both, as the question's mode asks.",
+						"maxLength": 64
+					}
+				}
+			},
+			"matrixCell": {
+				"type": "object",
+				"required": [
+					"row",
+					"columns"
+				],
+				"properties": {
+					"row": {
+						"type": "string",
+						"maxLength": 64
+					},
+					"columns": {
+						"type": "array",
+						"items": {
+							"type": "string",
+							"maxLength": 64
+						},
+						"maxLength": 20
+					}
+				}
+			},
+			"mediaBlock": {
+				"type": "object",
+				"description": "A photo, video or record shown between questions, asking nothing.",
+				"required": [
+					"media"
+				],
+				"properties": {
+					"media": {
+						"type": "union",
+						"refs": [
+							"#image",
+							"#video",
+							"#external",
+							"#recordEmbed"
+						]
+					},
+					"caption": {
+						"type": "string",
+						"maxLength": 3000,
+						"maxGraphemes": 300
+					}
+				}
+			},
+			"textAnswer": {
+				"type": "object",
+				"required": [
+					"text"
+				],
+				"properties": {
+					"text": {
+						"type": "string",
+						"maxLength": 50000,
+						"maxGraphemes": 5000
+					}
+				}
+			},
+			"aspectRatio": {
+				"type": "object",
+				"description": "Width and height, so a page reserves the space before the media loads.",
+				"required": [
+					"width",
+					"height"
+				],
+				"properties": {
+					"width": {
+						"type": "integer",
+						"minimum": 1
+					},
+					"height": {
+						"type": "integer",
+						"minimum": 1
+					}
+				}
+			},
+			"recordEmbed": {
+				"type": "object",
+				"description": "Any atproto record, shown as the app shows that record: a post, a photo, a gallery.",
+				"required": [
+					"record"
+				],
+				"properties": {
+					"record": {
+						"type": "ref",
+						"ref": "com.atproto.repo.strongRef"
+					}
+				}
+			},
+			"scaleAnswer": {
+				"type": "object",
+				"required": [
+					"value"
+				],
+				"properties": {
+					"value": {
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 100
+					}
+				}
+			},
+			"choiceAnswer": {
+				"type": "object",
+				"properties": {
+					"other": {
+						"type": "string",
+						"maxLength": 3000,
+						"maxGraphemes": 300
+					},
+					"choices": {
+						"type": "array",
+						"items": {
+							"type": "string",
+							"maxLength": 64
+						},
+						"maxLength": 100
+					}
+				}
+			},
+			"matrixAnswer": {
+				"type": "object",
+				"required": [
+					"cells"
+				],
+				"properties": {
+					"cells": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#matrixCell"
+						},
+						"maxLength": 50
+					}
+				}
+			},
+			"numberAnswer": {
+				"type": "object",
+				"required": [
+					"number"
+				],
+				"properties": {
+					"number": {
+						"type": "string",
+						"description": "A decimal string.",
+						"maxLength": 32
+					}
+				}
+			},
+			"uploadAnswer": {
+				"type": "object",
+				"required": [
+					"files"
+				],
+				"properties": {
+					"files": {
+						"type": "array",
+						"items": {
+							"type": "blob"
+						},
+						"maxLength": 10
+					}
+				}
+			},
+			"consentAnswer": {
+				"type": "object",
+				"required": [
+					"agreed"
+				],
+				"properties": {
+					"agreed": {
+						"type": "boolean"
+					}
+				}
+			},
+			"rankingAnswer": {
+				"type": "object",
+				"required": [
+					"order"
+				],
+				"properties": {
+					"order": {
+						"type": "array",
+						"description": "Option IDs, first choice first.",
+						"items": {
+							"type": "string",
+							"maxLength": 64
+						},
+						"maxLength": 50
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreif7v6fwbskjnyzvyv4sob7ecvrnq5zw2wecet5axza67zcc2p3pda",
+		"indexedAt": 1797357573427
+	},
+	"references": {
+		"date": [],
+		"page": [
+			"app.bsky.richtext.facet",
+			"com.atproto.repo.strongRef"
+		],
+		"text": [],
+		"image": [],
+		"scale": [],
+		"video": [],
+		"answer": [],
+		"branch": [],
+		"choice": [
+			"com.atproto.repo.strongRef"
+		],
+		"matrix": [
+			"com.atproto.repo.strongRef"
+		],
+		"number": [],
+		"option": [
+			"com.atproto.repo.strongRef"
+		],
+		"upload": [],
+		"caption": [],
+		"consent": [
+			"app.bsky.richtext.facet"
+		],
+		"ranking": [
+			"com.atproto.repo.strongRef"
+		],
+		"external": [],
+		"question": [
+			"app.bsky.richtext.facet",
+			"com.atproto.repo.strongRef"
+		],
+		"condition": [],
+		"statement": [
+			"app.bsky.richtext.facet"
+		],
+		"dateAnswer": [],
+		"matrixCell": [],
+		"mediaBlock": [
+			"com.atproto.repo.strongRef"
+		],
+		"textAnswer": [],
+		"aspectRatio": [],
+		"recordEmbed": [
+			"com.atproto.repo.strongRef"
+		],
+		"scaleAnswer": [],
+		"choiceAnswer": [],
+		"matrixAnswer": [],
+		"numberAnswer": [],
+		"uploadAnswer": [],
+		"consentAnswer": [],
+		"rankingAnswer": []
+	}
+}

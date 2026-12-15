@@ -1,0 +1,115 @@
+{
+	"authority": "did:plc:crz7geig7wcifvcbaq43w63s",
+	"schema": {
+		"lexicon": 1,
+		"id": "works.spiel.revision",
+		"defs": {
+			"main": {
+				"type": "record",
+				"description": "An immutable named screenplay as seen by the room owner at an editorial handoff. Accept only from the room authority's repo. The byline is manuscript credit. Issuance is attributed to the containing repo DID. A subsequent revision gets a new key.",
+				"key": "tid",
+				"record": {
+					"type": "object",
+					"required": [
+						"title",
+						"byline",
+						"label",
+						"createdAt",
+						"scenes"
+					],
+					"properties": {
+						"label": {
+							"type": "string",
+							"description": "Human-readable name such as Table read. Identity comes from the pinned record reference.",
+							"minLength": 1,
+							"maxLength": 480
+						},
+						"title": {
+							"type": "string",
+							"description": "Nonblank screenplay title. Spiel currently accepts up to 120 UTF-16 code units.",
+							"minLength": 1,
+							"maxLength": 480
+						},
+						"byline": {
+							"type": "string",
+							"description": "Nonblank manuscript credit. Spiel currently accepts up to 80 UTF-16 code units.",
+							"minLength": 1,
+							"maxLength": 320
+						},
+						"parent": {
+							"type": "ref",
+							"description": "Optional preceding works.spiel.revision from this room's authority. The named version can be reconstructed independently once its own chunks are present.",
+							"ref": "works.spiel.reviewDefs#recordRef"
+						},
+						"scenes": {
+							"type": "array",
+							"description": "Ordered roots of a complete snapshot using the works.spiel.scene seed layout. Each root is in the room authority's works.spiel.scene collection. Verify its CID and lowercase hex SHA-256 DAG-CBOR record key. Roots can be scene-block chunks or directories with one level of child scene-block chunks. Verify all child and text-part keys in the same repo and assemble in array order. Missing chunks leave the revision pending.",
+							"items": {
+								"type": "ref",
+								"ref": "works.spiel.reviewDefs#recordRef"
+							},
+							"minLength": 1,
+							"maxLength": 1024
+						},
+						"sources": {
+							"type": "array",
+							"description": "Optional pinned examples of manuscript contributions adopted into this revision. Each points to a verified works.spiel.edit or works.spiel.liveEdit update in this room. Keep the source repo DID for attribution. This list is an editorial citation, and can be partial. Snapshot reconstruction is independent of source availability.",
+							"items": {
+								"type": "ref",
+								"ref": "works.spiel.reviewDefs#recordRef"
+							},
+							"maxLength": 128
+						},
+						"createdAt": {
+							"type": "string",
+							"format": "datetime"
+						},
+						"sceneSettings": {
+							"type": "array",
+							"description": "Sparse presentation settings for the frozen revision. Each entry names a distinct heading in its chunks. Absence means no explicit number and an included scene. Enforce the encoded record byte limit before issuing. Omitted passages remain in the private snapshot for review.",
+							"items": {
+								"type": "ref",
+								"ref": "#sceneSetting"
+							},
+							"maxLength": 50000
+						}
+					}
+				}
+			},
+			"sceneSetting": {
+				"type": "object",
+				"description": "Provide at least one presentation setting. Number is the displayed scene label. For an omitted scene the issued script shows an OMITTED heading and suppresses its body. Private scene intent, act, notes and alternates are outside this record.",
+				"required": [
+					"sceneId"
+				],
+				"properties": {
+					"number": {
+						"type": "string",
+						"description": "A nonblank display label such as 27A.",
+						"minLength": 1,
+						"maxLength": 64
+					},
+					"omitted": {
+						"type": "boolean"
+					},
+					"sceneId": {
+						"type": "string",
+						"minLength": 1,
+						"maxLength": 640
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreifwgcnw2yrvcnromlr24kl2fu4f77wrawewrpt5izlmjtdz6qel6a",
+		"indexedAt": 1797357573427
+	},
+	"references": {
+		"main": [
+			"works.spiel.reviewDefs"
+		],
+		"sceneSetting": []
+	}
+}
