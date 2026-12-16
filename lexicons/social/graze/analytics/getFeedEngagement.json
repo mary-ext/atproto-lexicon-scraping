@@ -1,0 +1,245 @@
+{
+	"authority": "did:plc:nxlxk7yrghbz4bqail664q3x",
+	"schema": {
+		"lexicon": 1,
+		"id": "social.graze.analytics.getFeedEngagement",
+		"defs": {
+			"main": {
+				"type": "query",
+				"description": "A page of the posts a feed served on one UTC day, with how readers and Bluesky engaged with each, for the feed's owner, a collaborator holding any capability, or a Graze admin. Needs a service-auth token for this method. A feed the viewer may not manage reads as not found. Posts are named by AT-URI; fetch them from an AppView. Only posts with some engagement that day are listed.",
+				"parameters": {
+					"type": "params",
+					"required": [
+						"feed"
+					],
+					"properties": {
+						"day": {
+							"type": "string",
+							"description": "The UTC date, YYYY-MM-DD. Defaults to today, which is still filling in."
+						},
+						"feed": {
+							"type": "string",
+							"format": "at-uri",
+							"description": "The feed generator record: at://<did>/app.bsky.feed.generator/<rkey>."
+						},
+						"sort": {
+							"type": "string",
+							"description": "What to order by. engagement_rate is (clickthroughItem + clickthroughAuthor) / max(seen, 1). Any other value is refused.",
+							"default": "all_interactions",
+							"knownValues": [
+								"all_interactions",
+								"seen_count",
+								"clickthrough_item",
+								"clickthrough_author",
+								"clickthrough_reposter",
+								"clickthrough_embed",
+								"request_less",
+								"request_more",
+								"interaction_reply",
+								"interaction_like",
+								"interaction_repost",
+								"interaction_quote",
+								"interaction_engagement",
+								"total_interactions",
+								"engagement_rate",
+								"total_clicks",
+								"feedback_score",
+								"global_like_count",
+								"global_reply_count",
+								"global_repost_count",
+								"global_engagement",
+								"reader_like_count",
+								"reader_reply_count",
+								"reader_repost_count",
+								"reader_engagement",
+								"total_engagement",
+								"interaction_plus_global",
+								"interaction_plus_reader"
+							]
+						},
+						"limit": {
+							"type": "integer",
+							"default": 10,
+							"minimum": 1,
+							"maximum": 25
+						},
+						"order": {
+							"type": "string",
+							"default": "desc",
+							"knownValues": [
+								"desc",
+								"asc"
+							]
+						},
+						"cursor": {
+							"type": "string"
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"day",
+							"posts"
+						],
+						"properties": {
+							"day": {
+								"type": "string",
+								"description": "The UTC date answered, YYYY-MM-DD."
+							},
+							"posts": {
+								"type": "array",
+								"items": {
+									"type": "ref",
+									"ref": "#post"
+								}
+							},
+							"cursor": {
+								"type": "string",
+								"description": "Present when the page is full: there may be more."
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "FeedNotFound",
+						"description": "No feed the viewer may manage has this URI."
+					},
+					{
+						"name": "EngagementUnavailable",
+						"description": "The engagement could not be read. Try again later."
+					}
+				]
+			},
+			"post": {
+				"type": "object",
+				"required": [
+					"uri",
+					"likes",
+					"replies",
+					"reposts",
+					"readerLikes",
+					"readerReplies",
+					"readerReposts",
+					"seen",
+					"clickthroughItem",
+					"clickthroughAuthor",
+					"clickthroughReposter",
+					"clickthroughEmbed",
+					"requestLess",
+					"requestMore",
+					"feedReplies",
+					"feedLikes",
+					"feedReposts",
+					"feedQuotes",
+					"totalInteractions"
+				],
+				"properties": {
+					"uri": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "The post."
+					},
+					"seen": {
+						"type": "integer",
+						"description": "Times readers' clients reported the post seen in this feed.",
+						"minimum": 0
+					},
+					"likes": {
+						"type": "integer",
+						"description": "Likes across Bluesky that day.",
+						"minimum": 0
+					},
+					"replies": {
+						"type": "integer",
+						"description": "Replies across Bluesky that day.",
+						"minimum": 0
+					},
+					"reposts": {
+						"type": "integer",
+						"description": "Reposts across Bluesky that day.",
+						"minimum": 0
+					},
+					"feedLikes": {
+						"type": "integer",
+						"description": "Likes made from this feed.",
+						"minimum": 0
+					},
+					"feedQuotes": {
+						"type": "integer",
+						"description": "Quote posts made from this feed.",
+						"minimum": 0
+					},
+					"feedReplies": {
+						"type": "integer",
+						"description": "Replies made from this feed.",
+						"minimum": 0
+					},
+					"feedReposts": {
+						"type": "integer",
+						"description": "Reposts made from this feed.",
+						"minimum": 0
+					},
+					"readerLikes": {
+						"type": "integer",
+						"description": "Likes by the feed's readers, from anywhere.",
+						"minimum": 0
+					},
+					"requestLess": {
+						"type": "integer",
+						"description": "Show-less requests from this feed.",
+						"minimum": 0
+					},
+					"requestMore": {
+						"type": "integer",
+						"description": "Show-more requests from this feed.",
+						"minimum": 0
+					},
+					"readerReplies": {
+						"type": "integer",
+						"description": "Replies by the feed's readers, from anywhere.",
+						"minimum": 0
+					},
+					"readerReposts": {
+						"type": "integer",
+						"description": "Reposts by the feed's readers, from anywhere.",
+						"minimum": 0
+					},
+					"clickthroughItem": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"clickthroughEmbed": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"totalInteractions": {
+						"type": "integer",
+						"description": "seen, the four clickthroughs, the two requests and the four feed* counts, summed.",
+						"minimum": 0
+					},
+					"clickthroughAuthor": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"clickthroughReposter": {
+						"type": "integer",
+						"minimum": 0
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreierstuqtjfgdyaxoxri26gqtxnhyft2clkogvvdxx75mzouagqssa",
+		"indexedAt": 1797418272528
+	},
+	"references": {
+		"main": [],
+		"post": []
+	}
+}

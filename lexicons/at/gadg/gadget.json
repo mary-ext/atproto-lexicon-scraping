@@ -1,0 +1,264 @@
+{
+	"authority": "did:plc:e3khvvtmc5lyxtsnc7adkhz6",
+	"schema": {
+		"lexicon": 1,
+		"id": "at.gadg.gadget",
+		"defs": {
+			"icon": {
+				"type": "object",
+				"properties": {
+					"color": {
+						"type": "string",
+						"maxLength": 40
+					},
+					"symbol": {
+						"type": "string",
+						"description": "An SF Symbol name.",
+						"maxLength": 100
+					}
+				}
+			},
+			"main": {
+				"type": "record",
+				"description": "A published gadget (a mini-app): its manifest fields and its source. Only ever written into an at.gadg.space, never to the public repo. The record's CID pins a version.",
+				"key": "tid",
+				"record": {
+					"type": "object",
+					"required": [
+						"id",
+						"name",
+						"version",
+						"sdkVersion",
+						"main",
+						"source",
+						"createdAt"
+					],
+					"properties": {
+						"id": {
+							"type": "string",
+							"description": "The manifest id (reverse-DNS), stable across versions.",
+							"maxLength": 200
+						},
+						"data": {
+							"type": "unknown",
+							"description": "The gadget's own record types: name -> a lexicon object def (manifest.json's `data`)."
+						},
+						"icon": {
+							"type": "ref",
+							"ref": "#icon"
+						},
+						"main": {
+							"type": "string",
+							"description": "The entry file, a path in the source.",
+							"maxLength": 200
+						},
+						"name": {
+							"type": "string",
+							"maxLength": 100
+						},
+						"source": {
+							"type": "blob",
+							"description": "{\"files\": {\"<path>\": \"<text>\"}}: the TypeScript, compiled on the installing phone.",
+							"accept": [
+								"application/json"
+							],
+							"maxSize": 5000000
+						},
+						"actions": {
+							"type": "array",
+							"description": "Actions it offers to Shortcuts and Siri (run by the installing phone).",
+							"items": {
+								"type": "ref",
+								"ref": "#action"
+							},
+							"maxLength": 16
+						},
+						"network": {
+							"type": "array",
+							"description": "The hosts it may fetch from, shown before install.",
+							"items": {
+								"type": "string",
+								"maxLength": 253
+							},
+							"maxLength": 50
+						},
+						"openURL": {
+							"type": "string",
+							"maxLength": 200
+						},
+						"preview": {
+							"type": "blob",
+							"accept": [
+								"image/png",
+								"image/jpeg"
+							],
+							"maxSize": 2000000
+						},
+						"version": {
+							"type": "string",
+							"maxLength": 40
+						},
+						"widgets": {
+							"type": "array",
+							"description": "Home Screen widgets it offers (rendered by the installing phone).",
+							"items": {
+								"type": "ref",
+								"ref": "#widget"
+							},
+							"maxLength": 8
+						},
+						"lexicons": {
+							"type": "unknown",
+							"description": "Existing lexicons it uses: NSID -> \"read\", \"write\" (private, in its data space) or \"publish\" (public; the installing user grants it)."
+						},
+						"createdAt": {
+							"type": "string",
+							"format": "datetime"
+						},
+						"dataSpace": {
+							"type": "string",
+							"description": "An at:space/<author>/at.gadg.data/<key> URI: the group data space members' copies sync with, when it's shared with its data.",
+							"maxLength": 1000
+						},
+						"forkedFrom": {
+							"type": "ref",
+							"ref": "#spaceRecordRef"
+						},
+						"sdkVersion": {
+							"type": "integer",
+							"minimum": 1
+						},
+						"description": {
+							"type": "string",
+							"maxLength": 1000
+						},
+						"permissions": {
+							"type": "array",
+							"description": "The capabilities it asks for, shown before install.",
+							"items": {
+								"type": "string",
+								"maxLength": 64
+							},
+							"maxLength": 50
+						}
+					}
+				}
+			},
+			"action": {
+				"type": "object",
+				"required": [
+					"id",
+					"title"
+				],
+				"properties": {
+					"id": {
+						"type": "string",
+						"description": "Its key in the source's `export const actions`.",
+						"maxLength": 64
+					},
+					"input": {
+						"type": "ref",
+						"ref": "#actionInput"
+					},
+					"title": {
+						"type": "string",
+						"maxLength": 100
+					},
+					"description": {
+						"type": "string",
+						"maxLength": 200
+					}
+				}
+			},
+			"widget": {
+				"type": "object",
+				"required": [
+					"id",
+					"title",
+					"families"
+				],
+				"properties": {
+					"id": {
+						"type": "string",
+						"description": "Its key in the source's `export const widgets`.",
+						"maxLength": 64
+					},
+					"title": {
+						"type": "string",
+						"maxLength": 100
+					},
+					"families": {
+						"type": "array",
+						"items": {
+							"type": "string",
+							"maxLength": 16,
+							"knownValues": [
+								"small",
+								"medium",
+								"large"
+							]
+						},
+						"maxLength": 3
+					},
+					"description": {
+						"type": "string",
+						"maxLength": 200
+					}
+				}
+			},
+			"actionInput": {
+				"type": "object",
+				"description": "What an action asks for before it runs (a text or a number).",
+				"required": [
+					"title",
+					"type"
+				],
+				"properties": {
+					"type": {
+						"type": "string",
+						"maxLength": 16,
+						"knownValues": [
+							"text",
+							"number"
+						]
+					},
+					"title": {
+						"type": "string",
+						"maxLength": 100
+					}
+				}
+			},
+			"spaceRecordRef": {
+				"type": "object",
+				"description": "A version of a record in a space: its at:space/... URI and CID.",
+				"required": [
+					"uri",
+					"cid"
+				],
+				"properties": {
+					"cid": {
+						"type": "string",
+						"format": "cid"
+					},
+					"uri": {
+						"type": "string",
+						"maxLength": 1000
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreihz7iyoa2s42b37hzg266ifn7nufpjrrte67jojdjodtpgydgttru",
+		"indexedAt": 1797418272528
+	},
+	"references": {
+		"icon": [],
+		"main": [],
+		"action": [],
+		"widget": [],
+		"actionInput": [],
+		"spaceRecordRef": []
+	}
+}

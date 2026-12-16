@@ -38,7 +38,7 @@
 			},
 			"feedInfo": {
 				"type": "object",
-				"description": "A feed of one pair as members see it, from its us.off-the-clock.feed.generator record (RD-8).",
+				"description": "A feed of one space as members see it, from its us.off-the-clock.feed.generator record (RD-8).",
 				"required": [
 					"rkey",
 					"displayName",
@@ -72,7 +72,7 @@
 					},
 					"default": {
 						"type": "boolean",
-						"description": "The feed the pair's space record names as defaultFeed."
+						"description": "The feed the space's record names as defaultFeed."
 					},
 					"displayName": {
 						"type": "string"
@@ -183,6 +183,11 @@
 					},
 					"likeCount": {
 						"type": "integer"
+					},
+					"reactions": {
+						"type": "ref",
+						"description": "The counting reactions, one per member, and the viewer's own (RD-50). Left out when there are none.",
+						"ref": "#reactionsView"
 					},
 					"quoteCount": {
 						"type": "integer"
@@ -325,6 +330,11 @@
 						"type": "string",
 						"format": "datetime"
 					},
+					"reactions": {
+						"type": "ref",
+						"description": "The counting reactions, one per member, and the viewer's own (RD-50). Left out when there are none.",
+						"ref": "#reactionsView"
+					},
 					"rsvpCounts": {
 						"type": "ref",
 						"ref": "#rsvpCounts"
@@ -342,18 +352,18 @@
 			},
 			"spaceView": {
 				"type": "object",
-				"description": "A registered pair as members see it, from its us.off-the-clock.community.space record (RD-21).",
+				"description": "A site space as members see it, from its us.off-the-clock.community.space record (RD-21).",
 				"required": [
-					"tid",
+					"key",
 					"displayName",
 					"defaultFeed",
 					"default"
 				],
 				"properties": {
-					"tid": {
+					"key": {
 						"type": "string",
-						"format": "tid",
-						"description": "A pair's TID (D33)."
+						"format": "record-key",
+						"description": "A space's key (D33)."
 					},
 					"policy": {
 						"type": "ref",
@@ -362,7 +372,7 @@
 					},
 					"default": {
 						"type": "boolean",
-						"description": "The default pair: what D5 and D18 call general."
+						"description": "General, the default space, with key `general` and role `member`."
 					},
 					"profile": {
 						"type": "ref",
@@ -381,17 +391,17 @@
 					},
 					"memberCount": {
 						"type": "integer",
-						"description": "The members holding its content space, the community identity included.",
+						"description": "The members who can read the space and have confirmed their membership, not counting the group or the service identity. Left out for a viewer who cannot see the member list.",
 						"minimum": 0
 					},
 					"publication": {
 						"type": "string",
 						"format": "at-uri",
-						"description": "The space's current site.standard.publication: the community identity's newest in its content half (D89)."
+						"description": "The space's current site.standard.publication: the newest one in the space (D89)."
 					},
 					"contentTypes": {
 						"type": "array",
-						"description": "The kinds of records the space takes beyond posts, which it always takes, in the order event, poll, bookmark, document, listing, review: every kind for a pair with no settings record (SCT-8, D98).",
+						"description": "The kinds of records the space takes beyond posts, which it always takes, in the order event, poll, bookmark, document, listing, review: every kind for a space with no settings record (SCT-8, D98).",
 						"items": {
 							"type": "string",
 							"maxLength": 64,
@@ -416,11 +426,11 @@
 					},
 					"membersHidden": {
 						"type": "boolean",
-						"description": "The member list is for the pair's admins; memberCount is left out for anyone else."
+						"description": "Whether the member list is limited to the space's admins. The group model never limits it, so every reader of the space can see who else reads it."
 					},
 					"viewerCanWrite": {
 						"type": "boolean",
-						"description": "Whether the viewer can write the pair's content space."
+						"description": "Whether the viewer can write the space."
 					}
 				}
 			},
@@ -562,7 +572,7 @@
 					},
 					"space": {
 						"type": "string",
-						"description": "The content space's key: the pair's TID.",
+						"description": "The space's key.",
 						"maxLength": 512
 					},
 					"title": {
@@ -643,6 +653,11 @@
 						},
 						"maxLength": 10
 					},
+					"reactions": {
+						"type": "ref",
+						"description": "The counting reactions, one per member, and the viewer's own (RD-50). Left out when there are none.",
+						"ref": "#reactionsView"
+					},
 					"updatedAt": {
 						"type": "string",
 						"format": "datetime"
@@ -708,7 +723,7 @@
 					},
 					"space": {
 						"type": "string",
-						"description": "The content space's key: the pair's TID.",
+						"description": "The space's key.",
 						"maxLength": 512
 					},
 					"title": {
@@ -773,6 +788,11 @@
 					},
 					"likeCount": {
 						"type": "integer"
+					},
+					"reactions": {
+						"type": "ref",
+						"description": "The counting reactions, one per member, and the viewer's own (RD-50). Left out when there are none.",
+						"ref": "#reactionsView"
 					},
 					"updatedAt": {
 						"type": "string",
@@ -1046,6 +1066,11 @@
 					"likeCount": {
 						"type": "integer"
 					},
+					"reactions": {
+						"type": "ref",
+						"description": "The counting reactions, one per member, and the viewer's own (RD-50). Left out when there are none.",
+						"ref": "#reactionsView"
+					},
 					"updatedAt": {
 						"type": "string",
 						"format": "datetime"
@@ -1147,6 +1172,51 @@
 					}
 				}
 			},
+			"reactionCount": {
+				"type": "object",
+				"required": [
+					"value",
+					"count"
+				],
+				"properties": {
+					"count": {
+						"type": "integer",
+						"minimum": 1
+					},
+					"value": {
+						"type": "string",
+						"description": "The emoji.",
+						"maxGraphemes": 1
+					}
+				}
+			},
+			"reactionsView": {
+				"type": "object",
+				"description": "A record's reactions: each member's newest reaction counts once (NOTES D79).",
+				"required": [
+					"counts"
+				],
+				"properties": {
+					"counts": {
+						"type": "array",
+						"description": "One per emoji, most first, then the earliest reached.",
+						"items": {
+							"type": "ref",
+							"ref": "#reactionCount"
+						}
+					},
+					"viewer": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "The viewer's counting reaction."
+					},
+					"viewerValue": {
+						"type": "string",
+						"description": "The viewer's counting reaction's emoji.",
+						"maxGraphemes": 1
+					}
+				}
+			},
 			"tombstoneView": {
 				"type": "object",
 				"description": "A post, event or poll a view refers to that is not there (D46): deleted by its author, or withheld from the viewer or never indexed. It carries nothing of the record but its URI, its collection and, when deleted, the time. It stands as a thread's gone node, a quoted post, an RSVP's event, and getRecord's item for a deleted post with replies or event with RSVPs.",
@@ -1175,10 +1245,11 @@
 					},
 					"reason": {
 						"type": "string",
-						"description": "deleted: the author deleted it and something still refers to it. unavailable: it is withheld from this viewer or was never indexed; no further reason is given.",
+						"description": "deleted: the author deleted it and something still refers to it. removed: its author was removed from the space, and it is deleted for good after the retention period. unavailable: it is withheld from this viewer or was never indexed; no further reason is given.",
 						"enum": [
 							"deleted",
-							"unavailable"
+							"unavailable",
+							"removed"
 						]
 					},
 					"replies": {
@@ -1405,6 +1476,7 @@
 						"type": "string",
 						"knownValues": [
 							"like",
+							"reaction",
 							"repost",
 							"reply",
 							"quote",
@@ -1634,8 +1706,8 @@
 		"$type": "com.atproto.lexicon.schema"
 	},
 	"meta": {
-		"cid": "bafyreihokjp7nfkjwe4ihbhttfsizlhjixaejhj7t6f5hjseme2lggzou4",
-		"indexedAt": 1796553371232
+		"cid": "bafyreiesd47iwzesdpofm5bse5hmkwqamhiizgahnreg7iwht5cygf34xy",
+		"indexedAt": 1797418272528
 	},
 	"references": {
 		"place": [
@@ -1775,6 +1847,8 @@
 		"publicAuthor": [],
 		"documentImage": [],
 		"publicMention": [],
+		"reactionCount": [],
+		"reactionsView": [],
 		"tombstoneView": [
 			"app.bsky.actor.defs",
 			"app.bsky.embed.defs",

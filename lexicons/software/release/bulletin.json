@@ -1,0 +1,103 @@
+{
+	"authority": "did:plc:zimrxnxvvkwixvtkazpx3zfx",
+	"schema": {
+		"lexicon": 1,
+		"id": "software.release.bulletin",
+		"defs": {
+			"main": {
+				"type": "record",
+				"description": "The mutable current adoption policy and curated event groups for one software.release.version. The record key is '{projectName}:{version}' and MUST exactly equal the governed software.release.version rkey. Project names use lowercase alphanumerics and interior hyphens; version strings follow that grammar but allow dots. Neither component can contain a colon, and the rkey MUST contain exactly one colon. The record MUST use the same DID as the governed version; the version strongRef URI and CID identify the exact immutable version record. Confirmed absence of this key in the current publisher repository means eligible with empty notices and advisories. Confirmed deletion has the same effect; a previously observed bulletin requires absence at a newer revision. Failed, stale, or invalid reads are indeterminate, not absence: consumers MUST NOT automatically select or recommend the version on that basis.",
+				"key": "any",
+				"record": {
+					"type": "object",
+					"required": [
+						"version",
+						"status"
+					],
+					"properties": {
+						"status": {
+							"type": "string",
+							"description": "Current adoption policy. eligible permits ordinary selection and new adoption but makes no claim of availability, support, security, integrity, or suitability. discouraged forbids automatic selection and recommendation. An interactive updater SHOULD show the verified status and all listed advisories and ask for explicit consent to install this exact version (URI and CID). Without consent it MUST NOT proceed. Consent does not override indeterminate policy or incomplete warnings. withdrawn excludes the version from channel, current, range, and all other new-adoption resolution without a consent override. Consumers MUST NOT reject an explicit pin or historical lookup solely because of withdrawal and MUST prominently report a verified withdrawal. Withdrawal does not guarantee retention: if the exact pinned content cannot be obtained and verified, report it as unavailable; never substitute different content. Consumers MUST treat an unknown value as at least discouraged, never as eligible, without inferring withdrawn.",
+							"maxLength": 64,
+							"knownValues": [
+								"eligible",
+								"discouraged",
+								"withdrawn"
+							]
+						},
+						"notices": {
+							"type": "array",
+							"description": "Informational software.release.bulletin.event strongRefs. Each event MUST be same-DID and its version strongRef MUST exactly match this bulletin's version strongRef. Notices do not by themselves discourage adoption. Omission means no notices. Publishers SHOULD list each event once in its intended group. For display, keep the first occurrence of each (URI, CID) pair, omitting any pair also listed in advisories. Same URI with different CIDs is an integrity conflict and MUST be reported, not deduplicated.",
+							"items": {
+								"type": "ref",
+								"ref": "com.atproto.repo.strongRef#main"
+							}
+						},
+						"version": {
+							"type": "ref",
+							"description": "Strong reference to the software.release.version governed by this bulletin. Its DID and rkey MUST match this bulletin record's DID and rkey. Consumers MUST verify both URI and CID against the version being resolved. A mismatch leaves policy for that version indeterminate and MUST be reported as an integrity signal, not treated as absence or silently retargeted. A bulletin update that changes the bound CID at the same version URI MUST also be flagged as an integrity signal, even if the new CID matches the currently served version.",
+							"ref": "com.atproto.repo.strongRef#main"
+						},
+						"documents": {
+							"type": "array",
+							"description": "Optional weak URI associations to documents about this version. Order is presentation order with no precedence semantics, and duplicate (uri, purpose) pairs are invalid application behavior. Documents may be authored by another DID. Associations do not alter status and are neither notices nor advisories. Failure to resolve a document, or changes to its content, MUST NOT block adoption or imply compromise; consumers MUST treat external content as untrusted. The immutable version's changelog remains the canonical changelog known at version creation; bulletin documents may be associated later and do not override it. Clients SHOULD de-duplicate matching URIs. Omission means no associated documents.",
+							"items": {
+								"type": "ref",
+								"ref": "#document"
+							},
+							"maxLength": 50
+						},
+						"advisories": {
+							"type": "array",
+							"description": "Actionable software.release.bulletin.event strongRefs that consumers MUST surface before adoption or continued use. Each event MUST be same-DID and its version strongRef MUST exactly match this bulletin's version strongRef. An unavailable or unverifiable advisory does not change status, but consumers MUST report incomplete warnings and MUST NOT automatically select or recommend the version until all listed advisories are verified and surfaced. A verified event of unknown type counts as surfaced when shown as a generic advisory with its exact event type and strongRef in the details; this does not change status. If the warning cannot be surfaced before adoption, pause. Omission means no advisories. Display each (URI, CID) pair once at its first advisory position even if also listed in notices. Order is for presentation, not severity.",
+							"items": {
+								"type": "ref",
+								"ref": "com.atproto.repo.strongRef#main"
+							}
+						}
+					}
+				}
+			},
+			"document": {
+				"type": "object",
+				"description": "A purpose-qualified weak link to an associated document. Weak linking intentionally supports mutable AT Protocol documents and external web documents without pinning their contents.",
+				"required": [
+					"uri",
+					"purpose"
+				],
+				"properties": {
+					"uri": {
+						"type": "string",
+						"format": "uri",
+						"description": "URI of the associated document, such as an AT URI for a site.standard.document or an HTTPS URI. This is intentionally not a strongRef: the document may be mutable, externally hosted, or authored by another DID.",
+						"maxLength": 8192
+					},
+					"purpose": {
+						"type": "string",
+						"description": "Document purpose. releaseNotes: the primary version-centric narrative helping consumers evaluate or adopt the release, including highlights, known issues, and upgrade considerations. changelog: itemized changes introduced by the version. documentation: instructions or reference for installing, configuring, operating, integrating with, or using the version. announcement: public communication announcing the release or its availability. article: supplemental editorial or explanatory material, such as architecture, benchmarks, rationale, a retrospective, or a case study, that is not the primary release notes, changelog, documentation, or announcement. The vocabulary is open; consumers MUST preserve unknown values and display them generically.",
+						"minLength": 1,
+						"maxLength": 64,
+						"knownValues": [
+							"releaseNotes",
+							"changelog",
+							"documentation",
+							"announcement",
+							"article"
+						]
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreidgxptlo2gzc3i73n2i7r3riahssvx7vldxa4hlpajhxwczb6x234",
+		"indexedAt": 1797418272528
+	},
+	"references": {
+		"main": [
+			"com.atproto.repo.strongRef"
+		],
+		"document": []
+	}
+}
