@@ -6,7 +6,7 @@
 		"defs": {
 			"main": {
 				"type": "query",
-				"description": "The platform's generic list query: one page of the records a pub.techne.draft.query names, in its order. Every record is read through the platform's one read path, whatever the query says: no record of a hidden or suspended account is answered, nor, to a signed-in caller, another's record across a block either way (the caller blocked its author, or its author blocked the caller); a public record also leaves out anything moderation holds back (a trusted verdict or `!takedown`); a permissioned record is answered only when it is the caller's own or counts in a space whose read policy admits the caller now, not taken down (in a space whose authority is the caller, a block does not hide its records from them), and (in a member-owned circle space) only while its author is a current member by a claim the caller can read. Each branch reads the public records of the view it names (the query's `view`, or its branch's in `any`, `pub.techne.draft.query#branch`): `asWritten`, every record as its author wrote it, or `curated`, the commons' listed records; there is no default (ViewRequired), and a curated branch naming a type no curator covers is refused (NotCurated). A curated record every source of which is by a hidden or suspended account is left out for everyone, and one every source of which is by an author blocked either way is left out for a signed-in caller. Anyone may call it, signed in or not; an anonymous caller gets public records only. Each top-level `any` branch runs on its own index and the branches are merged in order, so a record that matches two branches comes once. A permissioned record, and a public record answered as written, is answered only while the platform's `decide` calls its version valid; and a record a curated branch finds by `location` `in` or `covers` is answered only while a location the curated view trusts (its author's own, or a writer the commons endorses for the claim's type) still holds its slot once precedence is rerun over those alone. Because these checks run on the page already read, a page can hold fewer records than `limit`, even none, and still carry a cursor: keep paging until none comes back. Draft tier.",
+				"description": "The platform's generic list query: one page of the records a pub.techne.draft.query names, in its order. Every record is read through the platform's one read path, whatever the query says: no record of a hidden or suspended account is answered, nor, to a signed-in caller, another's record across a block either way (the caller blocked its author, or its author blocked the caller); a public record also leaves out anything moderation holds back (a trusted verdict or `!takedown`); a permissioned record is answered only when it is the caller's own or counts in a space whose read policy admits the caller now, not taken down (in a space whose authority is the caller, a block does not hide its records from them), and (in a member-owned circle space) only while its author is a current member by a claim the caller can read. Each branch reads the public records of the view it names (the query's `view`, or its branch's in `any`, `pub.techne.draft.query#branch`): `asWritten`, every record as its author wrote it, or `curated`, the commons' listed records; a query naming no view at all gets the old default (pub.techne.draft.query `view`) through 2027-03-01 and is refused (ViewRequired) after, and a curated branch naming a type no curator covers is refused (NotCurated). A curated record every source of which is by a hidden or suspended account is left out for everyone, and one every source of which is by an author blocked either way is left out for a signed-in caller. Anyone may call it, signed in or not; an anonymous caller gets public records only. Each top-level `any` branch runs on its own index and the branches are merged in order, so a record that matches two branches comes once. A permissioned record, and a public record answered as written, is answered only while the platform's `decide` calls its version valid; and a record a curated branch finds by `location` `in` or `covers` is answered only while a location the curated view trusts (its author's own, or a writer the commons endorses for the claim's type) still holds its slot once precedence is rerun over those alone. Because these checks run on the page already read, a page can hold fewer records than `limit`, even none, and still carry a cursor: keep paging until none comes back. Draft tier.",
 				"parameters": {
 					"type": "params",
 					"properties": {
@@ -52,7 +52,7 @@
 						"properties": {
 							"count": {
 								"type": "integer",
-								"description": "Only when asked with `count=true`: how many records the query answers this caller, each once, up to countRecords' cap (countRecords' `count`)."
+								"description": "Only when asked with `count=true`: how many records the query answers this caller, each once, up to countRecords' cap (countRecords' `count`). Virtual records (the query's `virtual`) are not counted."
 							},
 							"capped": {
 								"type": "boolean",
@@ -85,7 +85,7 @@
 					},
 					{
 						"name": "ViewRequired",
-						"description": "HTTP 400. A branch of the query names no `view` (curated or asWritten): there is no default. The message names the branch."
+						"description": "HTTP 400. A branch of the query names no `view` (curated or asWritten). Through 2027-03-01 only when another branch names one: a query naming none gets the old default until then (pub.techne.draft.query `view`). The message names the branch."
 					},
 					{
 						"name": "NotCurated",
@@ -112,7 +112,8 @@
 				"properties": {
 					"cid": {
 						"type": "string",
-						"format": "cid"
+						"format": "cid",
+						"description": "For a virtual record, the CID of the body as answered: not the CID it will have once published, so reference a virtual record by URI alone."
 					},
 					"uri": {
 						"type": "string",
@@ -125,7 +126,7 @@
 					"time": {
 						"type": "string",
 						"format": "datetime",
-						"description": "The record's indexed time (the `written` role)."
+						"description": "The record's indexed time (the `written` role); for a virtual record, which has none, the time it was answered."
 					},
 					"space": {
 						"type": "string",
@@ -139,19 +140,20 @@
 					"author": {
 						"type": "string",
 						"format": "did",
-						"description": "The DID whose repo holds the record."
+						"description": "The DID whose repo holds the record; for a virtual record, the source's account, which would publish it."
 					},
 					"source": {
 						"type": "string",
-						"description": "Whether the record is public (on the firehose) or permissioned.",
+						"description": "Whether the record is public (on the firehose), permissioned, or virtual (answered from an external source the query asked for with `virtual`; no repo holds it yet, so it cannot be fetched from a PDS, and it becomes a public record under the same URI once its source's account publishes it).",
 						"knownValues": [
 							"public",
-							"permissioned"
+							"permissioned",
+							"virtual"
 						]
 					},
 					"curated": {
 						"type": "boolean",
-						"description": "A public record that is a live curated record: a curator the commons root trusts merged it from its sources, and it is not superseded. Its `pub.techne.draft.provenance` (same author, subject this record) names who it is from. Always answered: false for every other record (a source copy, a superseded one, a permissioned one)."
+						"description": "A public record that is a live curated record: a curator the commons root trusts merged it from its sources, and it is not superseded. Its `pub.techne.draft.provenance` (same author, subject this record) names who it is from. Always answered: false for every other record (a source copy, a superseded one, a permissioned one, a virtual one)."
 					},
 					"matched": {
 						"type": "array",
@@ -239,8 +241,8 @@
 		"$type": "com.atproto.lexicon.schema"
 	},
 	"meta": {
-		"cid": "bafyreidrtzgbmeivpnyh2hd4dqttz6j5wa3qu6tk6twnwpu3ud3kydjdtq",
-		"indexedAt": 1796622703957
+		"cid": "bafyreianowkmc4gxduzoxinkiyy35sj3d7fpymxm3da3n6qyrdeecc64ny",
+		"indexedAt": 1797481400687
 	},
 	"references": {
 		"main": [

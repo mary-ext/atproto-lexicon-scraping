@@ -6,7 +6,7 @@
 		"defs": {
 			"edge": {
 				"type": "object",
-				"description": "A connection drawn from one node to another.",
+				"description": "A connection drawn from one node to another, optionally typed with how they relate and explained with a note.",
 				"required": [
 					"key",
 					"from",
@@ -27,10 +27,53 @@
 						"description": "The key of the node it starts at.",
 						"maxLength": 64
 					},
+					"note": {
+						"type": "string",
+						"description": "Why the two are connected.",
+						"maxLength": 10000,
+						"maxGraphemes": 1000
+					},
 					"label": {
 						"type": "string",
+						"description": "Free text shown on the connection instead of its type's name.",
 						"maxLength": 640,
 						"maxGraphemes": 64
+					},
+					"semble": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "The network.cosmik.connection record this connection was shared to Semble as."
+					},
+					"connectionType": {
+						"type": "string",
+						"description": "How the ends relate, using Semble's network.cosmik.connection types.",
+						"maxLength": 64,
+						"knownValues": [
+							"SUPPORTS",
+							"OPPOSES",
+							"ADDRESSES",
+							"LEADS_TO",
+							"EXPLAINER",
+							"SUPPLEMENT",
+							"REFERENCES",
+							"RELATED",
+							"HELPFUL",
+							"SAME_AS"
+						]
+					}
+				}
+			},
+			"link": {
+				"type": "object",
+				"description": "A web page that isn't an atproto record. Only its address is stored; the title, description and image are read from the page's own metadata when drawn.",
+				"required": [
+					"url"
+				],
+				"properties": {
+					"url": {
+						"type": "string",
+						"format": "uri",
+						"maxLength": 2048
 					}
 				}
 			},
@@ -75,6 +118,10 @@
 						"updatedAt": {
 							"type": "string",
 							"format": "datetime"
+						},
+						"explicitMembership": {
+							"type": "boolean",
+							"description": "True when group membership is what nodes' `parent` says. Absent on canvases saved before that, where a node belonged to the frame its centre sat in."
 						}
 					}
 				}
@@ -122,12 +169,20 @@
 							"gray"
 						]
 					},
+					"parent": {
+						"type": "string",
+						"description": "The key of the group or frame this node belongs to. It moves with that node. Membership is only what is stored here, not where the node happens to sit.",
+						"maxLength": 64
+					},
 					"content": {
 						"type": "union",
 						"refs": [
 							"#note",
 							"#recordRef",
-							"#spaceRecordRef"
+							"#spaceRecordRef",
+							"#group",
+							"#canvasRef",
+							"#link"
 						]
 					}
 				}
@@ -143,6 +198,31 @@
 						"type": "string",
 						"maxLength": 20000,
 						"maxGraphemes": 2000
+					}
+				}
+			},
+			"group": {
+				"type": "object",
+				"description": "A titled region of the canvas. Nodes whose centre sits inside it belong to it and move with it.",
+				"properties": {
+					"label": {
+						"type": "string",
+						"maxLength": 640,
+						"maxGraphemes": 64
+					}
+				}
+			},
+			"canvasRef": {
+				"type": "object",
+				"description": "Another canvas of the same account, drawn as a card you open to go inside it. It is named by record key because a canvas keeps its key when it moves between the owner's private space and their repo; a private one stays readable only by its owner.",
+				"required": [
+					"rkey"
+				],
+				"properties": {
+					"rkey": {
+						"type": "string",
+						"format": "record-key",
+						"maxLength": 512
 					}
 				}
 			},
@@ -182,14 +262,17 @@
 		"$type": "com.atproto.lexicon.schema"
 	},
 	"meta": {
-		"cid": "bafyreibbho4rghn5vn4t4vmajft4uta6gn7wpr2a4rvcuj25d3fe24wnle",
-		"indexedAt": 1797418272528
+		"cid": "bafyreibpx6kesou7qjjuxpa4fcbgxaqgoqmwcl2nwefsiijuehxknat5l4",
+		"indexedAt": 1797481400687
 	},
 	"references": {
 		"edge": [],
+		"link": [],
 		"main": [],
 		"node": [],
 		"note": [],
+		"group": [],
+		"canvasRef": [],
 		"recordRef": [],
 		"spaceRecordRef": []
 	}

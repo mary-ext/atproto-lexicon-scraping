@@ -1,0 +1,144 @@
+{
+	"authority": "did:plc:cbtfheqpi4g6vlrha4tpoh53",
+	"schema": {
+		"lexicon": 1,
+		"id": "pub.techne.draft.town.suggestChange",
+		"defs": {
+			"main": {
+				"type": "procedure",
+				"description": "A person suggests a record as the commons: an add, or a fix to something listed. The server asks the commons for a decision from its written rules, giving it the record and five facts about the account (a proved phone, its age, days active, and its reverted changes) and never who the person is, their phone or a position. A change that is taken is written by the commons collective, naming no one; who posted is kept privately so the person can see it. A change that is not taken is kept nowhere. Any collection the commons collective takes posts of. Signed-in callers only. The body is at most 256 KiB (HTTP 413 past it).",
+				"input": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"collection",
+							"record"
+						],
+						"properties": {
+							"brings": {
+								"type": "array",
+								"description": "Records the change brings with it (a new place inside an event). Each is a change of its own, decided before `record`; the first one not taken or waiting is the answer. Nothing is posted unless every one and `record` are taken; then each is posted first, and every link in `record` whose `uri` is its `ref` points at it.",
+								"items": {
+									"type": "ref",
+									"ref": "#brought"
+								},
+								"maxLength": 3
+							},
+							"record": {
+								"type": "unknown",
+								"description": "The record as it would be written."
+							},
+							"target": {
+								"type": "string",
+								"format": "at-uri",
+								"description": "The listed record a fix is about. The fix is posted as a record of its own, which the commons joins to the listing."
+							},
+							"collection": {
+								"type": "string",
+								"format": "nsid"
+							}
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"taken",
+							"rule"
+						],
+						"properties": {
+							"uri": {
+								"type": "string",
+								"format": "at-uri",
+								"description": "The record as listed, or as posted while it is pending."
+							},
+							"rule": {
+								"type": "string",
+								"description": "The id of the commons rule that decided; `already-listed` when the change was taken and matches a listing; `waiting` when no decision could be had yet."
+							},
+							"taken": {
+								"type": "boolean"
+							},
+							"brought": {
+								"type": "array",
+								"description": "The brought records that were posted, in order. Present only when the change was taken: a change not taken or waiting posts none of them.",
+								"items": {
+									"type": "string",
+									"format": "at-uri"
+								}
+							},
+							"pending": {
+								"type": "boolean",
+								"description": "Posted, not listed yet."
+							},
+							"receipt": {
+								"type": "string",
+								"description": "The commons' sentence for a change not taken, when it gives one, for the person to read. Absent when the change was taken or is waiting: the app says those in its own words."
+							},
+							"waiting": {
+								"type": "boolean",
+								"description": "Deprecated: read `rule`; still sent for older app builds."
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "InvalidRequest",
+						"description": "HTTP 400: `record` or a brought record is not an object; a collection is not an NSID or is a type the commons collective takes no posts of; more than three `brings`, or a `ref` that is empty or an at-uri; `target` is not a listed record of `collection`; the change is too large for the commons to read."
+					},
+					{
+						"name": "AuthenticationRequired",
+						"description": "HTTP 401: no signed-in caller."
+					},
+					{
+						"name": "NotAuthorized",
+						"description": "HTTP 403: the caller's token does not reach this method, or its space scopes are narrower than the whole store."
+					},
+					{
+						"name": "RateLimitExceeded",
+						"description": "HTTP 429: the account's writes are spent; each record a call may post (the record and each of its `brings`) spends one, all or none. Retry-After says when."
+					},
+					{
+						"name": "TownUnavailable",
+						"description": "HTTP 503: no commons to ask is configured."
+					}
+				]
+			},
+			"brought": {
+				"type": "object",
+				"required": [
+					"ref",
+					"collection",
+					"record"
+				],
+				"properties": {
+					"ref": {
+						"type": "string",
+						"description": "The stand-in the change's links use as this record's `uri` until it has one. Not an at-uri."
+					},
+					"record": {
+						"type": "unknown",
+						"description": "The record as it would be written."
+					},
+					"collection": {
+						"type": "string",
+						"format": "nsid"
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreidngbrjsaw4bvf627o27kngvxtmyveurndn44ueqvx3x3q46gozeq",
+		"indexedAt": 1797481400687
+	},
+	"references": {
+		"main": [],
+		"brought": []
+	}
+}

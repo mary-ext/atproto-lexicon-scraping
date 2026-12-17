@@ -1,0 +1,172 @@
+{
+	"authority": "did:plc:cbtfheqpi4g6vlrha4tpoh53",
+	"schema": {
+		"lexicon": 1,
+		"id": "pub.techne.draft.commons.setSteward",
+		"defs": {
+			"main": {
+				"type": "procedure",
+				"description": "Add a DID to the stewards collective, or remove it. The stewards collective is the commons' own account (getStatus `stewards`); its open pub.techne.draft.membership records are the public steward list (Beacon's Featured is the stewards' public event listings). The commons writes them as that account: adding first puts the collective's own pub.techne.draft.collective profile (rkey self) if it has none, then a membership {subject: did, role: 10, validFrom: now, createdAt: now} at rkey = the DID (or `{did}-{millis}` when a record already sits there) unless one is open now; removing re-puts each membership of the DID open now with validUntil = now (a membership is ended, never deleted). Stewards are role-10 (plain member) memberships of the \"Stewards\" collective, not the role-40 \"steward\" of membership.json's role registry, and cannot change the list. A curator's bio and photo (optional `bio`, `photo`, `removePhoto`) are the stewards' own public, positive pub.techne.draft.evaluation of the DID's pub.techne.draft.actor.profile (rkey self, a strongRef to its current version): `note` the bio, `image` the photo, uploaded to the stewards' repo as that account; Beacon reads the newest such record by the stewards (by createdAt). One per DID: its TID rkey is chosen once and re-put on each change, and any other evaluation the stewards hold of that profile is deleted then; `bio: \"\"` deletes them all (bio and photo). When the call writes a bio or photo, a DID with no actor.profile is refused before anything is written (removePhoto alone keeps the profile version the bio names). A photo is uploaded before any record is written, so a failed upload changes nothing. Removing a steward leaves it (Beacon reads only current stewards' bios). Every write is indexed at once. One call per DID at a time: a second while one runs is refused with Conflict, and so is a save whose bio changed in the stewards' repo between its read and its write (the put and deletes are compare-and-swap, a new bio create-only); reload and try again. Operator only. The credential is `Authorization: Bearer <credential>`: an atproto service-auth JWT signed by a DID the commons root names as an operator (a pub.techne.draft.operator record; `aud` = the Commons API's service-account DID, not the commons root's, `lxm` = this method), or the Commons API's APICOOP_OPERATOR_TOKEN. Without one the call is refused with AuthRequired; with one that is not an operator's, Forbidden; when the Commons API can check neither, or pins no stewards account (STEWARDS_DID), or (for a bio) has no record reads configured to check the profile, NotConfigured. Typed to confirm: the call needs `confirm` = the DID, or it is refused with ConfirmationRequired.",
+				"input": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"did",
+							"steward"
+						],
+						"properties": {
+							"bio": {
+								"type": "string",
+								"description": "The steward's bio, written with steward: true (evaluation.json `note`). Absent: the bio held stays. \"\" deletes the stewards' evaluation of the DID, its photo with it (allowed with steward: false too). Only spaces is refused.",
+								"maxLength": 2560,
+								"maxGraphemes": 256
+							},
+							"did": {
+								"type": "string",
+								"format": "did",
+								"description": "The DID to add to the stewards or remove from them."
+							},
+							"photo": {
+								"type": "ref",
+								"description": "A photo of the steward, set with steward: true: uploaded to the stewards' repo and named as the evaluation's `image`. Needs a bio, given or held (Beacon shows a photo only with its bio). Absent: the photo held stays.",
+								"ref": "#photo"
+							},
+							"confirm": {
+								"type": "string",
+								"description": "The DID again. Byte for byte: same case, no added spaces. The call is refused with ConfirmationRequired before it does anything when this is missing or does not match.",
+								"maxLength": 1000
+							},
+							"steward": {
+								"type": "boolean",
+								"description": "true: make the DID a steward (no write when it is one now); false: end every membership of it open now."
+							},
+							"removePhoto": {
+								"type": "boolean",
+								"description": "true: drop the photo, keep the bio. Not with `photo`."
+							},
+							"onlyIfSteward": {
+								"type": "boolean",
+								"description": "true (with steward: true): change only a current steward's bio or photo. When the DID is no steward now the call is refused with Conflict and writes nothing, so a form opened before the steward was removed cannot add them back. Absent or false: steward: true adds the DID when it is not one."
+							}
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"did",
+							"steward",
+							"stewards",
+							"memberships"
+						],
+						"properties": {
+							"did": {
+								"type": "string",
+								"format": "did"
+							},
+							"steward": {
+								"type": "boolean",
+								"description": "Whether the DID is a steward now."
+							},
+							"stewards": {
+								"type": "string",
+								"format": "did",
+								"description": "The stewards collective's DID, the author of the records."
+							},
+							"bioDeleted": {
+								"type": "boolean",
+								"description": "With `bio: \"\"`: whether there was an evaluation to delete."
+							},
+							"bioWritten": {
+								"type": "boolean",
+								"description": "true when this call wrote the evaluation (absent when it wrote none)."
+							},
+							"collective": {
+								"type": "ref",
+								"description": "The collective profile, when this call wrote it.",
+								"ref": "com.atproto.repo.strongRef"
+							},
+							"evaluation": {
+								"type": "ref",
+								"description": "The stewards' evaluation of the DID's profile (its bio and photo) as it stands after this call, when the call asked about the bio or photo and one stands.",
+								"ref": "com.atproto.repo.strongRef"
+							},
+							"memberships": {
+								"type": "array",
+								"description": "The membership records this call wrote (put or ended); empty when nothing changed.",
+								"items": {
+									"type": "ref",
+									"ref": "com.atproto.repo.strongRef"
+								}
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "InvalidRequest"
+					},
+					{
+						"name": "ConfirmationRequired",
+						"description": "`confirm` is missing or is not exactly the DID. Nothing was done."
+					},
+					{
+						"name": "UpstreamFailed"
+					},
+					{
+						"name": "Conflict",
+						"description": "Another setSteward of the DID is running, the bio changed in the stewards' repo while this call saved it, or onlyIfSteward and the DID is no steward now. Reload and try again."
+					},
+					{
+						"name": "AuthRequired"
+					},
+					{
+						"name": "Forbidden"
+					},
+					{
+						"name": "NotConfigured"
+					}
+				]
+			},
+			"photo": {
+				"type": "object",
+				"description": "An image's bytes and MIME type, as evaluation.json's `image` accepts.",
+				"required": [
+					"mimeType",
+					"data"
+				],
+				"properties": {
+					"data": {
+						"type": "bytes",
+						"description": "The image, at most 2,000,000 bytes (JSON: {\"$bytes\": base64}).",
+						"minLength": 1,
+						"maxLength": 2000000
+					},
+					"mimeType": {
+						"type": "string",
+						"description": "image/png, image/jpeg or image/webp; the bytes must be that type.",
+						"knownValues": [
+							"image/png",
+							"image/jpeg",
+							"image/webp"
+						]
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreiaphwrhmm4jai5hzb56vujvl3yakqhlymughkeblus5clbovykysu",
+		"indexedAt": 1797481400687
+	},
+	"references": {
+		"main": [
+			"com.atproto.repo.strongRef"
+		],
+		"photo": []
+	}
+}

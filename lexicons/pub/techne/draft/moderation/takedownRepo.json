@@ -1,0 +1,98 @@
+{
+	"authority": "did:plc:cbtfheqpi4g6vlrha4tpoh53",
+	"schema": {
+		"lexicon": 1,
+		"id": "pub.techne.draft.moderation.takedownRepo",
+		"defs": {
+			"main": {
+				"type": "procedure",
+				"description": "Operator only, with the moderate scope. Take an account's repo down at this platform's PDS (com.atproto.admin.updateSubjectStatus with takedown applied): the PDS stops serving the repo and announces the account as taken down, so the platform and every reader hide its records. Meant for pure attackers; it is separate from social.scenius.suspendUser, which bars a person from signing in here. It does not suspend the account. Only an account hosted on this platform's PDS can be taken down. Each call is kept as a closed moderation case (action `repo_takedown`), closing `reportId` when given. Repeating it is harmless. restoreRepo reverses it.",
+				"input": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"subject"
+						],
+						"properties": {
+							"reason": {
+								"type": "string",
+								"description": "The report reason the case is kept under; default `other`. Ignored when `reportId` is given (the report has its own).",
+								"knownValues": [
+									"spam",
+									"harassment",
+									"impersonation",
+									"sexual",
+									"violence",
+									"other"
+								]
+							},
+							"subject": {
+								"type": "string",
+								"format": "did",
+								"description": "The account whose repo is taken down."
+							},
+							"reportId": {
+								"type": "integer",
+								"description": "An open report about `subject` that this closes."
+							}
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"subject"
+						],
+						"properties": {
+							"subject": {
+								"type": "string",
+								"format": "did"
+							},
+							"reportId": {
+								"type": "integer",
+								"description": "The report this closed, when one was given."
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "AuthenticationRequired",
+						"description": "No signed-in caller."
+					},
+					{
+						"name": "NotAuthorized",
+						"description": "The caller is not an operator, or the call does not carry the moderate scope (HTTP 403)."
+					},
+					{
+						"name": "ProgramRefused",
+						"description": "The caller is a program's token: a program never reaches an operator method (HTTP 403)."
+					},
+					{
+						"name": "InvalidRequest",
+						"description": "`subject` is not a DID, is the caller, an operator or one of the platform's own accounts; `reason` is not a report reason; or `reportId` does not name an open report for this subject (HTTP 400)."
+					},
+					{
+						"name": "RepoNotFound",
+						"description": "`subject` is not an account on this platform's PDS; nothing changed and no case is kept (HTTP 400)."
+					},
+					{
+						"name": "UpstreamFailure",
+						"description": "The PDS could not be reached or refused the call; nothing changed here and no case is kept, so call again (HTTP 502)."
+					}
+				]
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreigjucjricmyg2cd6lbthahc263pog35sl6cagcumitganqdponnhe",
+		"indexedAt": 1797481400687
+	},
+	"references": {
+		"main": []
+	}
+}

@@ -984,6 +984,10 @@
 						"type": "ref",
 						"ref": "#open"
 					},
+					"tint": {
+						"type": "boolean",
+						"description": "Since 0.54.0, in rows alone: drawn on a tinted row, the accent colour faint behind the whole row, as a notifications list marks what is unread. Present only when true."
+					},
 					"report": {
 						"type": "ref",
 						"ref": "#itemReport"
@@ -1431,14 +1435,15 @@
 					},
 					"style": {
 						"type": "string",
-						"description": "button: drawn as a button, as a profile's Message; secondary: a button in the neutral fill, in the text's colour; name: as an account's name beside its picture, in the text's own colour, bold; muted: in the muted text's colour and size, on one line, cut with an ellipsis, as a gallery's location under its author; icon: its icon alone, as quiet as a Stat beside it, its label read aloud, as a gallery's Share after its counts; absent: as words.",
+						"description": "button: drawn as a button, as a profile's Message; secondary: a button in the neutral fill, in the text's colour; name: as an account's name beside its picture, in the text's own colour, bold; muted: in the muted text's colour and size, on one line, cut with an ellipsis, as a gallery's location under its author; icon: its icon alone, as quiet as a Stat beside it, its label read aloud, as a gallery's Share after its counts; field: a field to write in holding its words as a placeholder, as a story's Send message, the row's free width at a Slides' foot; absent: as words.",
 						"maxLength": 16,
 						"knownValues": [
 							"button",
 							"secondary",
 							"name",
 							"muted",
-							"icon"
+							"icon",
+							"field"
 						]
 					},
 					"answer": {
@@ -1513,6 +1518,11 @@
 						"type": "ref",
 						"description": "Called as the signed-in person when it is first shown, and again each time it shows an answer read since (notifications marked seen).",
 						"ref": "#procedureCall"
+					},
+					"start": {
+						"type": "integer",
+						"description": "Rows', cards' and a grid's alone: the item it opens at, from 0, at the top of the screen under any bar stuck over it, the items before it there to scroll back to; only as its screen first shows at its top. Absent: its first.",
+						"minimum": 1
 					},
 					"style": {
 						"type": "string",
@@ -1645,6 +1655,12 @@
 						"type": "string",
 						"description": "When it was posted."
 					},
+					"badge": {
+						"type": "string",
+						"description": "Since 0.52.0: its badge's words, one line of at most 24 characters (longer, cut to them with an ellipsis), drawn beside whose it is and when as a small pill in the success colour (green), a star before them, as a photo app marks a close friends story; absent where its view's badge holds nothing for it, and for a kit before 0.52.0.",
+						"maxLength": 320,
+						"maxGraphemes": 32
+					},
 					"label": {
 						"type": "ref",
 						"description": "The label covering it until shown (hide, warn-content or warn-media), by its app file's definitions; absent where none does.",
@@ -1765,10 +1781,11 @@
 					},
 					"style": {
 						"type": "string",
-						"description": "strip: a line of words that scrolls sideways, the one drawn now underlined, as a feed app's feeds; absent: a segmented control.",
+						"description": "strip: a line of words that scrolls sideways, the one drawn now underlined, as a feed app's feeds; pills: that strip drawn as a row of rounded chips, the one drawn now filled, as a social app's filters over its notifications; absent: a segmented control.",
 						"maxLength": 16,
 						"knownValues": [
-							"strip"
+							"strip",
+							"pills"
 						]
 					}
 				}
@@ -2397,19 +2414,60 @@
 					},
 					"size": {
 						"type": "string",
-						"description": "mini: smallest and round, a face in a line of small text, as a chip's; else drawn small and round, larger, or largest as a profile's own; icon: small, a rounded square holding the picture whole, as an app's icon; thumb: a little larger, a rounded square the picture fills, cropped, as a notification's gallery; absent for a picture drawn at its ratio.",
+						"description": "mini: smallest and round, a face in a line of small text, as a chip's; else drawn small and round, larger, or largest as a profile's own; icon: small, a rounded square holding the picture whole, as an app's icon; thumb: a little larger, a rounded square the picture fills, cropped, as a notification's gallery; story: a story's picture, 7.5rem wide at its ratio, rounded, never wider than what holds it, as a chat's story replied to; absent for a picture drawn at its ratio.",
 						"knownValues": [
 							"mini",
 							"avatar",
 							"face",
 							"large",
 							"icon",
-							"thumb"
+							"thumb",
+							"story"
 						]
 					},
 					"zoom": {
 						"type": "boolean",
 						"description": "Tapped, src opens whole in the lightbox, its alt with it (a profile's own avatar where it has no stories); read aloud as its alt, else View picture. Present only when true, where src is a picture (never null) and there is no open."
+					},
+					"badge": {
+						"type": "string",
+						"description": "Since 0.54.0, on an avatar or a face alone, with badgeTint: a glyph, an Icon's, in white on a small circle of badgeTint at its bottom-right corner over its edge, ringed in the page's colour, as a social app marks why a notification is there (a reply, a comment, a mention).",
+						"maxLength": 32,
+						"knownValues": [
+							"issue",
+							"pull",
+							"review",
+							"notification",
+							"repo",
+							"star",
+							"check",
+							"release",
+							"activity",
+							"search",
+							"people",
+							"feed",
+							"heart",
+							"follow",
+							"comment",
+							"reply",
+							"mention",
+							"repost",
+							"globe",
+							"link",
+							"shield",
+							"lock",
+							"photo",
+							"mail",
+							"pullDraft",
+							"pullClosed",
+							"merge",
+							"issueClosed",
+							"x",
+							"running",
+							"clock",
+							"skipped",
+							"circle"
+						]
 					},
 					"bleed": {
 						"type": "boolean",
@@ -2423,10 +2481,28 @@
 						"type": "boolean",
 						"description": "Marked ALT, its alt text shown over it when tapped. Present only when true, and only where alt is not empty."
 					},
+					"badgeTint": {
+						"type": "string",
+						"description": "Since 0.54.0, with badge alone: the badge's fill, an Icon's tint, a colour a white glyph reads on.",
+						"maxLength": 16,
+						"knownValues": [
+							"green",
+							"blue",
+							"purple",
+							"gray",
+							"yellow",
+							"red",
+							"orange"
+						]
+					},
 					"placeholder": {
 						"type": "string",
 						"description": "Its ThumbHash, base64 with padding, where its view binds one: drawn in its place while it loads (its average colour, and where a kit can, the blurred picture the hash holds). Absent where there is none.",
 						"maxLength": 100
+					},
+					"ringFriends": {
+						"type": "boolean",
+						"description": "Since 0.52.0: with ring, the ring is drawn in the success colour (green) rather than the accent, as a photo app rings a close friends story; without ring, nothing. Present only when true."
 					}
 				}
 			},
@@ -2804,6 +2880,44 @@
 						},
 						"minLength": 2,
 						"maxLength": 6
+					}
+				}
+			},
+			"composeSend": {
+				"type": "object",
+				"description": "One of a story form's extra sends: a button beside its send that sends the form as send does, with given's values over the form's own given, so its writes' when and unless choose by them (a story shared to close friends rather than everyone).",
+				"required": [
+					"label",
+					"given"
+				],
+				"properties": {
+					"icon": {
+						"type": "string",
+						"description": "Drawn before its words.",
+						"maxLength": 32,
+						"knownValues": [
+							"star",
+							"people",
+							"lock",
+							"heart"
+						]
+					},
+					"tone": {
+						"type": "string",
+						"description": "friends: drawn in the success colour (green), as a photo app's Close Friends.",
+						"maxLength": 16,
+						"knownValues": [
+							"friends"
+						]
+					},
+					"given": {
+						"type": "unknown",
+						"description": "An object of names: the values sent beside the form's own given and its fields' where this send is pressed, a name of the form's given replaced."
+					},
+					"label": {
+						"type": "string",
+						"description": "Its button's words.",
+						"maxLength": 400
 					}
 				}
 			},
@@ -3569,6 +3683,15 @@
 						"type": "boolean",
 						"description": "Once sent, the screen it is on closes rather than being read again, as an Action's leave: a gallery moved into a space, the public one deleted by its writes' deletes. Present only when true."
 					},
+					"sends": {
+						"type": "array",
+						"description": "Since 0.52.0, a story form's: more sends drawn in its send row after send, in order; absent where it has none. The web draws them; iOS and Android, which draw a story form as a plain form, draw send alone.",
+						"items": {
+							"type": "ref",
+							"ref": "#composeSend"
+						},
+						"maxLength": 3
+					},
 					"shows": {
 						"type": "ref",
 						"description": "What its button opens in place of its form, signed in or out, its count still its own: a feed's comment icon opening the gallery's comments as a sheet, their own form at their foot.",
@@ -4291,8 +4414,8 @@
 		"$type": "com.atproto.lexicon.schema"
 	},
 	"meta": {
-		"cid": "bafyreiayxxejichvwk6r7xul5rtp3onj5sopg7zsroycfo5lyuqp4wxjae",
-		"indexedAt": 1797357573427
+		"cid": "bafyreigehwhtcc5jsvkdh2fmytiz7xeuhskxbnridfsm3jjjdkj2kpxfbu",
+		"indexedAt": 1797481400687
 	},
 	"references": {
 		"run": [],
@@ -4366,6 +4489,7 @@
 		"stackProps": [],
 		"actionProps": [],
 		"choiceProps": [],
+		"composeSend": [],
 		"coversBadge": [],
 		"coversProps": [],
 		"embedAuthor": [],

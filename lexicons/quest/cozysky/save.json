@@ -306,6 +306,15 @@
 							"description": "The same counters as stats, for the current day only (see day). Emptied when the day ends.",
 							"ref": "#stats"
 						},
+						"arcade": {
+							"type": "array",
+							"description": "The player's best score at each of the challenge cabinets' games, for their frens' leaderboards (quest.cozysky.getArcadeBoard). The higher best wins a sync.",
+							"items": {
+								"type": "ref",
+								"ref": "#arcadeBest"
+							},
+							"maxLength": 64
+						},
 						"avatar": {
 							"type": "ref",
 							"ref": "#avatar"
@@ -364,8 +373,17 @@
 						},
 						"pebbles": {
 							"type": "ref",
-							"description": "Pebbles toward raising cairns. Held = 6 (the start) + every device's earned - every slot's paid.",
+							"description": "Pebbles toward raising cairns. Held = 6 (the start) + every device's earned - every slot's paid - every device's spent.",
 							"ref": "#pebbles"
+						},
+						"planted": {
+							"type": "array",
+							"description": "The player's own posts and replies that stand where they chose; the rest are scattered round them.",
+							"items": {
+								"type": "ref",
+								"ref": "#planted"
+							},
+							"maxLength": 256
 						},
 						"forgotAt": {
 							"type": "string",
@@ -397,6 +415,11 @@
 						"updatedAt": {
 							"type": "string",
 							"format": "datetime"
+						},
+						"cairnWishes": {
+							"type": "ref",
+							"description": "What the player's tumbled cairns ask before they can be raised, and which one is being tended.",
+							"ref": "#cairnWishes"
 						},
 						"townPortals": {
 							"type": "integer",
@@ -980,6 +1003,15 @@
 						},
 						"maxLength": 512
 					},
+					"spent": {
+						"type": "array",
+						"description": "Pebbles spent on other than raising a cairn (asking a cairn for other wishes), per device: summed and merged as `earned`.",
+						"items": {
+							"type": "ref",
+							"ref": "#pebbleCount"
+						},
+						"maxLength": 64
+					},
 					"earned": {
 						"type": "array",
 						"description": "Pebbles earned, per device: summed for the total, merged per device by the larger, so two devices never lose or double any.",
@@ -993,6 +1025,64 @@
 						"type": "integer",
 						"description": "Pebbles from Bluesky likes, replies and posts on `day` (capped a day).",
 						"minimum": 0
+					}
+				}
+			},
+			"planted": {
+				"type": "object",
+				"required": [
+					"k",
+					"off"
+				],
+				"properties": {
+					"k": {
+						"type": "string",
+						"description": "The record key of the player's app.bsky.feed.post.",
+						"maxLength": 64
+					},
+					"re": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "The post a reply answers; absent for a post of its own.",
+						"maxLength": 512
+					},
+					"off": {
+						"type": "ref",
+						"description": "Where it stands: from the home cairn, or from the tree of the post it answers (re).",
+						"ref": "#point"
+					}
+				}
+			},
+			"cairnAsk": {
+				"type": "object",
+				"required": [
+					"i",
+					"wishes"
+				],
+				"properties": {
+					"i": {
+						"type": "integer",
+						"description": "The cairn's slot index.",
+						"minimum": 0
+					},
+					"at": {
+						"type": "integer",
+						"description": "When it was last asked for other wishes (Unix seconds); 0 = never.",
+						"minimum": 0
+					},
+					"roll": {
+						"type": "integer",
+						"description": "How many times it was asked for other wishes. The higher wins a sync.",
+						"minimum": 0
+					},
+					"wishes": {
+						"type": "array",
+						"description": "What it asks. With the same roll, the larger count of each wins a sync.",
+						"items": {
+							"type": "ref",
+							"ref": "#cairnWish"
+						},
+						"maxLength": 3
 					}
 				}
 			},
@@ -1029,6 +1119,25 @@
 					}
 				}
 			},
+			"cairnWish": {
+				"type": "object",
+				"required": [
+					"id",
+					"n"
+				],
+				"properties": {
+					"n": {
+						"type": "integer",
+						"description": "How far along it is, up to what it needs.",
+						"minimum": 0
+					},
+					"id": {
+						"type": "string",
+						"description": "The wish (CairnWishes.TABLE). An open set.",
+						"maxLength": 32
+					}
+				}
+			},
 			"deviceKey": {
 				"type": "object",
 				"required": [
@@ -1052,6 +1161,37 @@
 					}
 				}
 			},
+			"arcadeBest": {
+				"type": "object",
+				"required": [
+					"game",
+					"best",
+					"at"
+				],
+				"properties": {
+					"at": {
+						"type": "string",
+						"format": "datetime",
+						"description": "When it was scored."
+					},
+					"best": {
+						"type": "integer",
+						"description": "The best score.",
+						"minimum": 0
+					},
+					"game": {
+						"type": "string",
+						"description": "Which game: the challenge cabinet's kind.",
+						"maxLength": 64,
+						"knownValues": [
+							"snake",
+							"pong",
+							"invaders",
+							"turnblock"
+						]
+					}
+				}
+			},
 			"islandName": {
 				"type": "object",
 				"required": [
@@ -1068,6 +1208,25 @@
 						"description": "Short: letters, digits, and the monochrome emote glyphs.",
 						"maxLength": 64,
 						"maxGraphemes": 12
+					}
+				}
+			},
+			"cairnWishes": {
+				"type": "object",
+				"properties": {
+					"cairns": {
+						"type": "array",
+						"description": "Tumbled cairns that have asked their wishes. A cairn leaves the list once it stands.",
+						"items": {
+							"type": "ref",
+							"ref": "#cairnAsk"
+						},
+						"maxLength": 128
+					},
+					"tending": {
+						"type": "integer",
+						"description": "Slot index of the cairn being tended: what the player does counts toward its wishes only. Absent = none.",
+						"minimum": 0
 					}
 				}
 			},
@@ -1163,8 +1322,8 @@
 		"$type": "com.atproto.lexicon.schema"
 	},
 	"meta": {
-		"cid": "bafyreieoo4m36ysoa3cva7nityx525waeoz33s2ifb4diloqm246dbh53a",
-		"indexedAt": 1797081922655
+		"cid": "bafyreiaxvfyfvel2ldknyk75kqlfk44xwshuai25uw6qp2yeqa42d5aqm4",
+		"indexedAt": 1797481400687
 	},
 	"references": {
 		"tag": [],
@@ -1188,9 +1347,14 @@
 		"commons": [],
 		"giftRef": [],
 		"pebbles": [],
+		"planted": [],
+		"cairnAsk": [],
 		"progress": [],
+		"cairnWish": [],
 		"deviceKey": [],
+		"arcadeBest": [],
 		"islandName": [],
+		"cairnWishes": [],
 		"groupAnswer": [],
 		"pebbleCount": [],
 		"cairnPicture": [],

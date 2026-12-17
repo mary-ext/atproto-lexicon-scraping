@@ -1,0 +1,436 @@
+{
+	"authority": "did:plc:cbtfheqpi4g6vlrha4tpoh53",
+	"schema": {
+		"lexicon": 1,
+		"id": "pub.techne.draft.town.takeTurn",
+		"defs": {
+			"card": {
+				"type": "object",
+				"required": [
+					"kind"
+				],
+				"properties": {
+					"uri": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "Absent for a new record."
+					},
+					"kind": {
+						"type": "string",
+						"format": "nsid"
+					},
+					"fields": {
+						"type": "unknown",
+						"description": "The card's fields so far, by name."
+					}
+				}
+			},
+			"main": {
+				"type": "procedure",
+				"description": "One turn of making or fixing a record by telling it: what a person said, showed or picked, and the card so far, in; the model's own turn out (`turn`), which the caller settles into steps for the card with the town engine (`techne_sdk::town`, in techne-sdk's wasm: `townLookups`, then the caller's own generic reads as the person, then `townSettle`). The server reads each named record type's schema, query document and hints to tell the model about them, asks the model once, and answers with what it said; it does not check, look up or settle anything, and it does not hold the card to the record type's lexicon: the caller checks it and may send the turn again with `repair`. It writes nothing and keeps nothing: the words and the photo are read for this call only and never stored or logged; saving the card is the caller's own generic put. Signed-in callers only, with a per-account limit, since each call is paid for. A POST so nothing said stays in URLs or logs.",
+				"input": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"kinds",
+							"now",
+							"timeZone"
+						],
+						"properties": {
+							"now": {
+								"type": "string",
+								"format": "datetime",
+								"description": "The caller's clock, with its UTC offset."
+							},
+							"card": {
+								"type": "ref",
+								"ref": "#card"
+							},
+							"near": {
+								"type": "string",
+								"description": "\"lat,lng\" or an H3 cell; link look-ups search near it.",
+								"maxLength": 64
+							},
+							"kinds": {
+								"type": "array",
+								"description": "The record types a card may be: any types the server has a schema for. The app sends ids only.",
+								"items": {
+									"type": "string",
+									"format": "nsid"
+								},
+								"minLength": 1,
+								"maxLength": 8
+							},
+							"photo": {
+								"type": "ref",
+								"ref": "#photo"
+							},
+							"where": {
+								"type": "string",
+								"description": "The town's name.",
+								"maxLength": 200
+							},
+							"words": {
+								"type": "string",
+								"description": "What the person said or typed.",
+								"maxLength": 2000
+							},
+							"notice": {
+								"type": "string",
+								"description": "The version of the notice the caller showed the person before the first turn (what is sent to the model). Required in practice: absent or not the current version is refused as ConsentRequired.",
+								"maxLength": 32
+							},
+							"picked": {
+								"type": "ref",
+								"ref": "#picked"
+							},
+							"repair": {
+								"type": "array",
+								"description": "A repair turn: the same turn sent again, with at most eight of the reasons the card from its first answer fails the record type's lexicon, as the published check (techne-lexicon-check, techne-sdk/wasm `validate`) says them; each not blank, on one line, with no control characters. The model answers the whole turn again with those fields fixed or left out. The server does not check the card itself.",
+								"items": {
+									"type": "string",
+									"minLength": 1,
+									"maxLength": 200
+								},
+								"maxLength": 8
+							},
+							"timeZone": {
+								"type": "string",
+								"description": "IANA zone; dates on the card get its offset.",
+								"maxLength": 64
+							},
+							"appFields": {
+								"type": "array",
+								"description": "Fields a card has that its record does not, kept and filled by the app.",
+								"items": {
+									"type": "ref",
+									"ref": "#appField"
+								},
+								"maxLength": 8
+							},
+							"lookingAt": {
+								"type": "ref",
+								"ref": "#lookingAt"
+							},
+							"forcedKind": {
+								"type": "string",
+								"format": "nsid",
+								"description": "The kind the person chose; one of `kinds`."
+							}
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"steps"
+						],
+						"properties": {
+							"turn": {
+								"type": "unknown",
+								"description": "The model's turn as it answered, unchecked: an object in the shape of the town engine's turn schema (techne-sdk's `turn.schema.json`, `techne_sdk::town::TURN_SCHEMA`: `steps`, each a kind, field changes with values, lists or look-up words, a question, a line or an undo; and `unsure`). An empty object when the model's answer was not a JSON object. The caller settles it into the steps of `#step` with the town engine and the call's own input."
+							},
+							"steps": {
+								"type": "array",
+								"description": "Deprecated: always empty from a server that answers `turn`. Older servers settled the turn themselves and answered its steps here; a caller that gets steps and no `turn` uses them as they are.",
+								"items": {
+									"type": "ref",
+									"ref": "#step"
+								}
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "InvalidRequest",
+						"description": "HTTP 400: the input does not hold together (no words, photo or pick; an unknown record type; an `appFields` entry whose kind is not listed or whose field the record has; a `lookingAt.uri` or `card.uri` that is not a record's address; a photo that is too large or not an image; a `repair` reason that is blank or not one line); 413: the body is too large."
+					},
+					{
+						"name": "AuthenticationRequired",
+						"description": "HTTP 401: no signed-in caller."
+					},
+					{
+						"name": "ConsentRequired",
+						"description": "HTTP 403: `notice` is absent or not the current notice version; the error carries the current version."
+					},
+					{
+						"name": "RateLimitExceeded",
+						"description": "HTTP 429: this account's calls for the minute or the day are spent (Retry-After on the minute limit)."
+					},
+					{
+						"name": "TownUnavailable",
+						"description": "HTTP 503: no model is configured, the model failed, or the day's shared budget is spent."
+					}
+				]
+			},
+			"step": {
+				"type": "object",
+				"description": "One step. `kind`: {kind, target?}; `target` is the record the caller said the person is looking at, present when what was said is a fix to it (then `kind` is that record's type), absent for a new record, which includes a record of another kind about the one looked at. `change`: {fields}. `ask`: {field?, question, answers}. `say`: {line}. `undo`: nothing more. A caller ignores a step it does not know.",
+				"required": [
+					"step"
+				],
+				"properties": {
+					"kind": {
+						"type": "string",
+						"format": "nsid"
+					},
+					"line": {
+						"type": "string",
+						"maxGraphemes": 140
+					},
+					"step": {
+						"type": "string",
+						"knownValues": [
+							"kind",
+							"change",
+							"ask",
+							"say",
+							"undo"
+						]
+					},
+					"field": {
+						"type": "string"
+					},
+					"fields": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#entry"
+						}
+					},
+					"target": {
+						"type": "string",
+						"format": "at-uri"
+					},
+					"answers": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#answer"
+						},
+						"maxLength": 4
+					},
+					"question": {
+						"type": "string"
+					}
+				}
+			},
+			"entry": {
+				"type": "object",
+				"description": "One field's new content: exactly one of `value`, `ref`, `new`.",
+				"required": [
+					"field"
+				],
+				"properties": {
+					"new": {
+						"type": "ref",
+						"ref": "#newRecord"
+					},
+					"ref": {
+						"type": "ref",
+						"ref": "#found"
+					},
+					"field": {
+						"type": "string"
+					},
+					"guess": {
+						"type": "boolean",
+						"description": "The person did not say it."
+					},
+					"value": {
+						"type": "unknown",
+						"description": "The field's own JSON type. For a field listed in `appFields`: text."
+					}
+				}
+			},
+			"found": {
+				"type": "object",
+				"description": "One record for a link field: one a look-up found, or one the caller sent (the card's or the looked-at record, then with `uri` only).",
+				"required": [
+					"uri"
+				],
+				"properties": {
+					"cid": {
+						"type": "string",
+						"format": "cid"
+					},
+					"uri": {
+						"type": "string",
+						"format": "at-uri"
+					},
+					"title": {
+						"type": "string"
+					}
+				}
+			},
+			"photo": {
+				"type": "object",
+				"required": [
+					"mediaType",
+					"data"
+				],
+				"properties": {
+					"data": {
+						"type": "string",
+						"description": "Base64 of the image bytes, at most 1.5 MB of bytes. Read, never kept.",
+						"maxLength": 2000000
+					},
+					"mediaType": {
+						"type": "string",
+						"knownValues": [
+							"image/jpeg",
+							"image/png",
+							"image/webp"
+						]
+					}
+				}
+			},
+			"answer": {
+				"type": "object",
+				"required": [
+					"label"
+				],
+				"properties": {
+					"label": {
+						"type": "string"
+					},
+					"other": {
+						"type": "boolean",
+						"description": "Tapping it opens the field's editor."
+					},
+					"fields": {
+						"type": "array",
+						"description": "Tapping it sets these with no new call.",
+						"items": {
+							"type": "ref",
+							"ref": "#entry"
+						}
+					}
+				}
+			},
+			"picked": {
+				"type": "object",
+				"description": "The answer tapped under a question a turn asked, echoed back whole.",
+				"required": [
+					"question",
+					"label"
+				],
+				"properties": {
+					"field": {
+						"type": "string",
+						"maxLength": 128
+					},
+					"label": {
+						"type": "string",
+						"maxLength": 200
+					},
+					"answers": {
+						"type": "array",
+						"items": {
+							"type": "string",
+							"maxLength": 200
+						},
+						"maxLength": 4
+					},
+					"question": {
+						"type": "string",
+						"maxLength": 300
+					}
+				}
+			},
+			"appField": {
+				"type": "object",
+				"description": "A field of a kind's card that is not in the record: the app keeps it and fills it itself. A change entry for it carries what the person said for it as plain text of at most 200 characters, in `value`. The town engine never looks it up, never asks about it and never treats it as missing; it is sent nothing to resolve it with.",
+				"required": [
+					"kind",
+					"field",
+					"about"
+				],
+				"properties": {
+					"kind": {
+						"type": "string",
+						"format": "nsid",
+						"description": "One of `kinds`."
+					},
+					"about": {
+						"type": "string",
+						"description": "One sentence, on one line, saying what the field holds; the model reads it.",
+						"minLength": 1,
+						"maxLength": 300
+					},
+					"field": {
+						"type": "string",
+						"description": "The field's name on the card, on one line. Not a field of the record type.",
+						"minLength": 1,
+						"maxLength": 128
+					}
+				}
+			},
+			"lookingAt": {
+				"type": "object",
+				"description": "What the person had open: a record, or a named list.",
+				"properties": {
+					"uri": {
+						"type": "string",
+						"format": "at-uri"
+					},
+					"label": {
+						"type": "string",
+						"maxLength": 200
+					},
+					"fields": {
+						"type": "unknown",
+						"description": "The looked-at record's fields, by name, so a fix can be worked out from them."
+					}
+				}
+			},
+			"newRecord": {
+				"type": "object",
+				"description": "A link with no match: a record of `kind` to make with the card.",
+				"required": [
+					"kind",
+					"title",
+					"fields"
+				],
+				"properties": {
+					"kind": {
+						"type": "string",
+						"format": "nsid"
+					},
+					"title": {
+						"type": "string"
+					},
+					"fields": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#entry"
+						}
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreic3rnqxq4dcoh3g5nhhlln4oy5h6zpjl2lakjliffg6433wtuxx4q",
+		"indexedAt": 1797481400687
+	},
+	"references": {
+		"card": [],
+		"main": [],
+		"step": [],
+		"entry": [],
+		"found": [],
+		"photo": [],
+		"answer": [],
+		"picked": [],
+		"appField": [],
+		"lookingAt": [],
+		"newRecord": []
+	}
+}

@@ -1,0 +1,99 @@
+{
+	"authority": "did:plc:6y74tzb6iqeuzuqqxgkizrek",
+	"schema": {
+		"lexicon": 1,
+		"id": "at.atpcraft.player.snapshot",
+		"description": "Server-endorseable snapshot of a Minecraft player's state. Each endorsement is an Ed25519 signature from one trusted ATPcraft server.",
+		"defs": {
+			"main": {
+				"type": "record",
+				"description": "One snapshot per player per server, endorsed by one or more ATPcraft servers. Any trusted server's endorsement is accepted on read; on write a server adds or refreshes its own endorsement. The record key is the server's signing key id.",
+				"key": "any",
+				"record": {
+					"type": "object",
+					"required": [
+						"version",
+						"issuedAt",
+						"summary",
+						"aspects",
+						"endorsements"
+					],
+					"properties": {
+						"aspects": {
+							"type": "array",
+							"description": "Opaque aspect payloads, sorted by name, names unique.",
+							"items": {
+								"type": "ref",
+								"ref": "at.atpcraft.player.defs#aspect"
+							},
+							"maxLength": 16
+						},
+						"summary": {
+							"type": "ref",
+							"ref": "at.atpcraft.player.defs#summary"
+						},
+						"version": {
+							"type": "integer",
+							"description": "Monotonically increasing snapshot version (anti-rollback).",
+							"minimum": 1
+						},
+						"issuedAt": {
+							"type": "string",
+							"format": "datetime",
+							"description": "Snapshot creation time."
+						},
+						"endorsements": {
+							"type": "array",
+							"description": "Server signatures over the canonical snapshot payload.",
+							"items": {
+								"type": "ref",
+								"ref": "#endorsement"
+							},
+							"minLength": 1,
+							"maxLength": 64
+						}
+					}
+				}
+			},
+			"endorsement": {
+				"type": "object",
+				"required": [
+					"server",
+					"alg",
+					"sig"
+				],
+				"properties": {
+					"alg": {
+						"type": "string",
+						"description": "Signature algorithm.",
+						"maxLength": 32,
+						"knownValues": [
+							"ed25519"
+						]
+					},
+					"sig": {
+						"type": "bytes",
+						"description": "Ed25519 signature (64 bytes) over the canonical payload.",
+						"maxLength": 64
+					},
+					"server": {
+						"type": "string",
+						"description": "Signing server key id.",
+						"maxLength": 64
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreibyoqzdemfdr6ee6l4567kwpdogmouk32vofo4jcoqx6gcfairkn4",
+		"indexedAt": 1797481400687
+	},
+	"references": {
+		"main": [
+			"at.atpcraft.player.defs"
+		],
+		"endorsement": []
+	}
+}
