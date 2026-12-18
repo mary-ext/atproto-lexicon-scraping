@@ -1,0 +1,186 @@
+{
+	"authority": "did:plc:tevv7zpavtjtsvqrrwwipobt",
+	"schema": {
+		"lexicon": 1,
+		"id": "us.off-the-clock.metrics.getCounter",
+		"defs": {
+			"main": {
+				"type": "query",
+				"description": "Read a counter over one of the dashboard's ranges, filtered and grouped by label. Requires service auth from an allowed identity.",
+				"parameters": {
+					"type": "params",
+					"required": [
+						"name"
+					],
+					"properties": {
+						"name": {
+							"type": "string",
+							"description": "The metric's name, as listMetrics gives it.",
+							"maxLength": 200
+						},
+						"match": {
+							"type": "array",
+							"description": "Label filters written label=value. A series is read when every one matches.",
+							"items": {
+								"type": "string",
+								"maxLength": 600
+							},
+							"maxLength": 16
+						},
+						"range": {
+							"type": "string",
+							"description": "The time range, as the dashboard offers it. 1h reads one-minute samples, 3h five-minute rollups, 24h hourly rollups, and 7d and 90d daily rollups in the dashboard's time zone.",
+							"default": "24h",
+							"knownValues": [
+								"1h",
+								"3h",
+								"24h",
+								"7d",
+								"90d"
+							]
+						},
+						"target": {
+							"type": "string",
+							"description": "The metric's target.",
+							"default": "otc",
+							"maxLength": 100
+						},
+						"groupBy": {
+							"type": "array",
+							"description": "Labels kept apart. Series that differ only in other labels are combined. With none, the metric is one group.",
+							"items": {
+								"type": "string",
+								"maxLength": 100
+							},
+							"maxLength": 8
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"name",
+							"target",
+							"type",
+							"range",
+							"tier",
+							"step",
+							"from",
+							"to",
+							"generation",
+							"truncated",
+							"groups"
+						],
+						"properties": {
+							"to": {
+								"type": "integer",
+								"description": "The window's end (exclusive), Unix seconds."
+							},
+							"from": {
+								"type": "integer",
+								"description": "The window's start, Unix seconds."
+							},
+							"name": {
+								"type": "string",
+								"maxLength": 200
+							},
+							"step": {
+								"type": "integer",
+								"description": "The tier's nominal step in seconds."
+							},
+							"tier": {
+								"type": "string",
+								"knownValues": [
+									"samples",
+									"5m",
+									"1h",
+									"1d"
+								]
+							},
+							"type": {
+								"type": "string",
+								"knownValues": [
+									"counter",
+									"gauge",
+									"histogram"
+								]
+							},
+							"range": {
+								"type": "string",
+								"knownValues": [
+									"1h",
+									"3h",
+									"24h",
+									"7d",
+									"90d"
+								]
+							},
+							"groups": {
+								"type": "array",
+								"items": {
+									"type": "ref",
+									"ref": "us.off-the-clock.metrics.defs#counterGroup"
+								}
+							},
+							"target": {
+								"type": "string",
+								"maxLength": 100
+							},
+							"truncated": {
+								"type": "boolean",
+								"description": "More than 200 groups matched, and the rest are left out."
+							},
+							"generation": {
+								"type": "string",
+								"description": "The dashboard's generation when answered. The response's ETag carries it, so a repeat with If-None-Match is answered 304 until new data arrives.",
+								"maxLength": 32
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "AuthenticationRequired",
+						"description": "No service-auth bearer token."
+					},
+					{
+						"name": "InvalidToken",
+						"description": "The token didn't verify, named another method or audience, lived longer than 5 minutes, or was already used."
+					},
+					{
+						"name": "ExpiredToken",
+						"description": "The token has expired."
+					},
+					{
+						"name": "Forbidden",
+						"description": "The issuer isn't on the dashboard's allow list."
+					},
+					{
+						"name": "RateLimitExceeded",
+						"description": "More than 120 calls by this identity in one minute."
+					},
+					{
+						"name": "InvalidRequest",
+						"description": "A parameter is malformed, or the metric is of another type."
+					},
+					{
+						"name": "MetricNotFound",
+						"description": "No stored series of that name on that target."
+					}
+				]
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreifx3ezd45n7ldqd6igm2ujdz7dirmmz34rsatks3xhjqbp2vpwx5y",
+		"indexedAt": 1797565328042
+	},
+	"references": {
+		"main": [
+			"us.off-the-clock.metrics.defs"
+		]
+	}
+}

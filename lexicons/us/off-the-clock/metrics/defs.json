@@ -1,0 +1,392 @@
+{
+	"authority": "did:plc:tevv7zpavtjtsvqrrwwipobt",
+	"schema": {
+		"lexicon": 1,
+		"id": "us.off-the-clock.metrics.defs",
+		"description": "Shared definitions for the Off the Clock metrics dashboard's XRPC methods.",
+		"defs": {
+			"label": {
+				"type": "object",
+				"required": [
+					"name",
+					"value"
+				],
+				"properties": {
+					"name": {
+						"type": "string",
+						"maxLength": 100
+					},
+					"value": {
+						"type": "string",
+						"maxLength": 500
+					}
+				}
+			},
+			"checkView": {
+				"type": "object",
+				"required": [
+					"id",
+					"name",
+					"ok",
+					"value",
+					"detail",
+					"board",
+					"since"
+				],
+				"properties": {
+					"id": {
+						"type": "string",
+						"maxLength": 100
+					},
+					"ok": {
+						"type": "boolean"
+					},
+					"name": {
+						"type": "string",
+						"maxLength": 200
+					},
+					"board": {
+						"type": "string",
+						"description": "The board that explains it.",
+						"maxLength": 100
+					},
+					"since": {
+						"type": "integer",
+						"description": "When it last changed between passing and failing, Unix seconds."
+					},
+					"value": {
+						"type": "string",
+						"description": "The tile's value.",
+						"maxLength": 500
+					},
+					"detail": {
+						"type": "string",
+						"description": "The rule, or the banner's line when the check fails.",
+						"maxLength": 2000
+					}
+				}
+			},
+			"rangeView": {
+				"type": "object",
+				"required": [
+					"range",
+					"tier",
+					"step"
+				],
+				"properties": {
+					"step": {
+						"type": "integer",
+						"description": "The tier's nominal step in seconds. A local day may be 23 or 25 hours.",
+						"minimum": 60
+					},
+					"tier": {
+						"type": "string",
+						"description": "The stored tier the range reads.",
+						"knownValues": [
+							"samples",
+							"5m",
+							"1h",
+							"1d"
+						]
+					},
+					"range": {
+						"type": "string",
+						"knownValues": [
+							"1h",
+							"3h",
+							"24h",
+							"7d",
+							"90d"
+						]
+					}
+				}
+			},
+			"gaugeGroup": {
+				"type": "object",
+				"required": [
+					"labels",
+					"series",
+					"points"
+				],
+				"properties": {
+					"labels": {
+						"type": "array",
+						"description": "The labels the group keeps: the groupBy labels, and address for a per-address gauge.",
+						"items": {
+							"type": "ref",
+							"ref": "#label"
+						}
+					},
+					"points": {
+						"type": "array",
+						"description": "Oldest first. A bucket with no data has no point.",
+						"items": {
+							"type": "ref",
+							"ref": "#gaugePoint"
+						}
+					},
+					"series": {
+						"type": "integer",
+						"description": "How many series it combines.",
+						"minimum": 0
+					}
+				}
+			},
+			"gaugePoint": {
+				"type": "object",
+				"required": [
+					"t",
+					"min",
+					"max",
+					"avg",
+					"last"
+				],
+				"properties": {
+					"t": {
+						"type": "integer",
+						"description": "The bucket's start, Unix seconds."
+					},
+					"avg": {
+						"type": "string",
+						"description": "The average value, or the largest average across combined series. A decimal string.",
+						"maxLength": 64
+					},
+					"max": {
+						"type": "string",
+						"description": "The largest value. A decimal string.",
+						"maxLength": 64
+					},
+					"min": {
+						"type": "string",
+						"description": "The smallest value. A decimal string.",
+						"maxLength": 64
+					},
+					"last": {
+						"type": "string",
+						"description": "The last value, or the largest across combined series. A decimal string.",
+						"maxLength": 64
+					}
+				}
+			},
+			"metricView": {
+				"type": "object",
+				"required": [
+					"target",
+					"name",
+					"type",
+					"labels",
+					"series",
+					"lastSeen"
+				],
+				"properties": {
+					"name": {
+						"type": "string",
+						"maxLength": 200
+					},
+					"type": {
+						"type": "string",
+						"knownValues": [
+							"counter",
+							"gauge",
+							"histogram"
+						]
+					},
+					"unit": {
+						"type": "string",
+						"description": "The unit the name's suffix declares, when it declares one.",
+						"knownValues": [
+							"seconds",
+							"bytes"
+						]
+					},
+					"labels": {
+						"type": "array",
+						"description": "Label keys its series carry. A histogram's le is left out.",
+						"items": {
+							"type": "string",
+							"maxLength": 100
+						}
+					},
+					"series": {
+						"type": "integer",
+						"description": "Stored series.",
+						"minimum": 0
+					},
+					"target": {
+						"type": "string",
+						"description": "The scrape target: otc for Off the Clock.",
+						"maxLength": 100
+					},
+					"lastSeen": {
+						"type": "integer",
+						"description": "When a series of it was last scraped, in Unix seconds."
+					}
+				}
+			},
+			"counterGroup": {
+				"type": "object",
+				"required": [
+					"labels",
+					"series",
+					"points"
+				],
+				"properties": {
+					"labels": {
+						"type": "array",
+						"description": "The labels the group keeps: the groupBy labels, and address for a per-address gauge.",
+						"items": {
+							"type": "ref",
+							"ref": "#label"
+						}
+					},
+					"points": {
+						"type": "array",
+						"description": "Oldest first. A bucket with no data has no point.",
+						"items": {
+							"type": "ref",
+							"ref": "#counterPoint"
+						}
+					},
+					"series": {
+						"type": "integer",
+						"description": "How many series it combines.",
+						"minimum": 0
+					}
+				}
+			},
+			"counterPoint": {
+				"type": "object",
+				"required": [
+					"t",
+					"increase",
+					"rate"
+				],
+				"properties": {
+					"t": {
+						"type": "integer",
+						"description": "The bucket's start, Unix seconds."
+					},
+					"rate": {
+						"type": "string",
+						"description": "The increase per second over the part of the bucket that has passed. A decimal string.",
+						"maxLength": 64
+					},
+					"increase": {
+						"type": "string",
+						"description": "The increase over the bucket, summed across the group's series. A decimal string.",
+						"maxLength": 64
+					}
+				}
+			},
+			"histogramGroup": {
+				"type": "object",
+				"required": [
+					"labels",
+					"series",
+					"points"
+				],
+				"properties": {
+					"bounds": {
+						"type": "array",
+						"description": "Bucket upper bounds, +Inf last.",
+						"items": {
+							"type": "string",
+							"maxLength": 64
+						}
+					},
+					"labels": {
+						"type": "array",
+						"description": "The labels the group keeps: the groupBy labels, and address for a per-address gauge.",
+						"items": {
+							"type": "ref",
+							"ref": "#label"
+						}
+					},
+					"points": {
+						"type": "array",
+						"description": "Oldest first. A bucket with no data has no point.",
+						"items": {
+							"type": "ref",
+							"ref": "#histogramPoint"
+						}
+					},
+					"series": {
+						"type": "integer",
+						"description": "How many series it combines.",
+						"minimum": 0
+					}
+				}
+			},
+			"histogramPoint": {
+				"type": "object",
+				"required": [
+					"t",
+					"count",
+					"sum"
+				],
+				"properties": {
+					"t": {
+						"type": "integer",
+						"description": "The bucket's start, Unix seconds."
+					},
+					"p50": {
+						"type": "string",
+						"description": "The median, interpolated within the buckets as the dashboard's latency panels do. A decimal string.",
+						"maxLength": 64
+					},
+					"p90": {
+						"type": "string",
+						"description": "The 90th percentile. A decimal string.",
+						"maxLength": 64
+					},
+					"p95": {
+						"type": "string",
+						"description": "The 95th percentile. A decimal string.",
+						"maxLength": 64
+					},
+					"p99": {
+						"type": "string",
+						"description": "The 99th percentile. A decimal string.",
+						"maxLength": 64
+					},
+					"sum": {
+						"type": "string",
+						"description": "Their sum. A decimal string.",
+						"maxLength": 64
+					},
+					"count": {
+						"type": "string",
+						"description": "Observations in the bucket. A decimal string.",
+						"maxLength": 64
+					},
+					"buckets": {
+						"type": "array",
+						"description": "Cumulative counts at each bound, when buckets=true.",
+						"items": {
+							"type": "string",
+							"description": "A decimal number, written as a string because the data model has no floats.",
+							"maxLength": 64
+						}
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreib6wogjhyndhwux73qnwy7emxtkqjxnrux3zsmiuja44gs3dziehe",
+		"indexedAt": 1797565328042
+	},
+	"references": {
+		"label": [],
+		"checkView": [],
+		"rangeView": [],
+		"gaugeGroup": [],
+		"gaugePoint": [],
+		"metricView": [],
+		"counterGroup": [],
+		"counterPoint": [],
+		"histogramGroup": [],
+		"histogramPoint": []
+	}
+}

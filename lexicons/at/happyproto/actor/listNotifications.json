@@ -1,0 +1,217 @@
+{
+	"authority": "did:plc:mo7vq4jbioxwafy5zkcc3eux",
+	"schema": {
+		"lexicon": 1,
+		"id": "at.happyproto.actor.listNotifications",
+		"defs": {
+			"main": {
+				"type": "query",
+				"description": "The caller's notifications, newest first: every owner notice and maintenance notice HappyProto queues for them. Each read copies new ones into the caller's preferences space (at.happyproto.preferences/self), which keeps the newest 100 for 90 days with their read state. Only the caller's own. Customers and staff; anyone else is refused.",
+				"parameters": {
+					"type": "params",
+					"properties": {
+						"limit": {
+							"type": "integer",
+							"default": 20,
+							"minimum": 1,
+							"maximum": 50
+						},
+						"cursor": {
+							"type": "string",
+							"description": "The cursor a previous page answered."
+						},
+						"unreadOnly": {
+							"type": "boolean",
+							"description": "Only notifications not read yet."
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"notifications",
+							"unreadCount"
+						],
+						"properties": {
+							"cursor": {
+								"type": "string",
+								"description": "Present while there are more."
+							},
+							"unreadCount": {
+								"type": "integer",
+								"description": "How many are unread, across every page.",
+								"minimum": 0
+							},
+							"notifications": {
+								"type": "array",
+								"items": {
+									"type": "ref",
+									"ref": "#notification"
+								}
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "AuthRequired",
+						"description": "This endpoint requires an authenticated caller."
+					},
+					{
+						"name": "Forbidden",
+						"description": "The caller is neither a customer nor staff, or the provisioner refused them."
+					},
+					{
+						"name": "InvalidRequest",
+						"description": "The input is malformed, or the provisioner refused it as malformed."
+					},
+					{
+						"name": "NotFound",
+						"description": "Passed through from the provisioner. Not expected here; declared because every provisioner refusal is mapped the same way."
+					},
+					{
+						"name": "InvalidSlug",
+						"description": "Passed through from the provisioner. Not expected here; declared because every provisioner refusal is mapped the same way."
+					},
+					{
+						"name": "SlugTaken",
+						"description": "Passed through from the provisioner. Not expected here; declared because every provisioner refusal is mapped the same way."
+					},
+					{
+						"name": "NotEntitled",
+						"description": "Passed through from the provisioner. Not expected here; declared because every provisioner refusal is mapped the same way."
+					},
+					{
+						"name": "InstanceLimit",
+						"description": "Passed through from the provisioner. Not expected here; declared because every provisioner refusal is mapped the same way."
+					},
+					{
+						"name": "NoCapacity",
+						"description": "Passed through from the provisioner. Not expected here; declared because every provisioner refusal is mapped the same way."
+					},
+					{
+						"name": "OperationInProgress",
+						"description": "Passed through from the provisioner. Not expected here; declared because every provisioner refusal is mapped the same way."
+					},
+					{
+						"name": "Upstream",
+						"description": "The preferences space or the provisioner could not be reached, or answered with an error it does not explain to callers."
+					},
+					{
+						"name": "AccountSuspended",
+						"description": "Passed through from the provisioner: staff have suspended the account."
+					},
+					{
+						"name": "InsufficientRole",
+						"description": "The caller's role in the project's group is short of what this needs."
+					},
+					{
+						"name": "GroupDisconnected",
+						"description": "Passed through from the provisioner: the project's group is disconnected, so the project is read-only."
+					},
+					{
+						"name": "GroupStale",
+						"description": "Passed through from the provisioner: the project's group's roles couldn't be confirmed recently. Try again shortly."
+					},
+					{
+						"name": "GroupUnreachable",
+						"description": "Passed through from the provisioner: the project's group's host didn't answer, so its roles couldn't be confirmed."
+					},
+					{
+						"name": "PlanNotOffered",
+						"description": "Passed through from the provisioner: owners may not pick that plan themselves; it is available on request."
+					}
+				]
+			},
+			"project": {
+				"type": "object",
+				"required": [
+					"slug"
+				],
+				"properties": {
+					"id": {
+						"type": "string",
+						"description": "The project's id."
+					},
+					"slug": {
+						"type": "string"
+					}
+				}
+			},
+			"notification": {
+				"type": "object",
+				"required": [
+					"id",
+					"kind",
+					"title",
+					"createdAt",
+					"read"
+				],
+				"properties": {
+					"id": {
+						"type": "string",
+						"description": "The notification's record key in the caller's preferences space.",
+						"maxLength": 128
+					},
+					"body": {
+						"type": "string",
+						"maxLength": 2000
+					},
+					"kind": {
+						"type": "string",
+						"description": "What it is about, for an icon. Its words are in title and body.",
+						"knownValues": [
+							"capacity_available",
+							"closed_beta_reminder",
+							"billing_hold",
+							"trial_capped",
+							"ingest_stopped",
+							"maintenance",
+							"move_requested",
+							"move_accepted",
+							"move_declined",
+							"move_needs_billing"
+						]
+					},
+					"link": {
+						"type": "string",
+						"description": "A dashboard path, starting with /.",
+						"maxLength": 512
+					},
+					"read": {
+						"type": "boolean"
+					},
+					"group": {
+						"type": "string",
+						"format": "did",
+						"description": "The group it is about."
+					},
+					"title": {
+						"type": "string",
+						"maxLength": 300
+					},
+					"project": {
+						"type": "ref",
+						"ref": "#project"
+					},
+					"createdAt": {
+						"type": "string",
+						"format": "datetime"
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreieefhbrjf33zablcpaanpksu7g5k5jzcmkckda6soxvyzudgoqq7a",
+		"indexedAt": 1797565328042
+	},
+	"references": {
+		"main": [],
+		"project": [],
+		"notification": []
+	}
+}

@@ -1,0 +1,253 @@
+{
+	"authority": "did:plc:mo7vq4jbioxwafy5zkcc3eux",
+	"schema": {
+		"lexicon": 1,
+		"id": "at.happyproto.group.grant",
+		"defs": {
+			"main": {
+				"type": "procedure",
+				"description": "An admin of a group connects it to HappyProto: they accept the terms for it, and HappyProto's account asks to join. The reply says what the dashboard writes as the group to admit the account, or that the group is already connected. Customers only.",
+				"input": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"did",
+							"terms",
+							"idempotencyKey"
+						],
+						"properties": {
+							"did": {
+								"type": "string",
+								"format": "did",
+								"description": "The group's DID."
+							},
+							"terms": {
+								"type": "ref",
+								"description": "The caller's acceptance of the terms, for the group.",
+								"ref": "#termsAcceptance"
+							},
+							"idempotencyKey": {
+								"type": "string",
+								"description": "A UUID the client generates once per request and resends on every retry of it, so a retry gets the original reply instead of acting twice."
+							}
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"status"
+						],
+						"properties": {
+							"did": {
+								"type": "string",
+								"format": "did",
+								"description": "From create: the new group's DID."
+							},
+							"fix": {
+								"type": "string",
+								"description": "While needs_fix: what to change in the group."
+							},
+							"roles": {
+								"type": "array",
+								"description": "While approving: the roles to give HappyProto's account.",
+								"items": {
+									"type": "string"
+								}
+							},
+							"handle": {
+								"type": "string",
+								"description": "From create: the new group's handle."
+							},
+							"status": {
+								"type": "string",
+								"description": "connected, approving (waiting for HappyProto's account to be admitted), requested (waiting for an admin), or needs_fix (admitted without the member role).",
+								"knownValues": [
+									"connected",
+									"approving",
+									"requested",
+									"needs_fix"
+								]
+							},
+							"warnings": {
+								"type": "array",
+								"description": "Settings in the group worth a second look, such as an open join policy.",
+								"items": {
+									"type": "string"
+								}
+							},
+							"joinPolicy": {
+								"type": "string",
+								"description": "The group's join policy, as its host says it."
+							},
+							"serviceDid": {
+								"type": "string",
+								"format": "did",
+								"description": "While approving: HappyProto's account, which the dashboard admits as the group."
+							},
+							"missingRoles": {
+								"type": "array",
+								"description": "HappyProto roles the group doesn't define yet, such as billing or deployer.",
+								"items": {
+									"type": "string"
+								}
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "AuthRequired",
+						"description": "This endpoint requires an authenticated caller."
+					},
+					{
+						"name": "Forbidden",
+						"description": "The caller is not a HappyProto customer, or the provisioner refused them."
+					},
+					{
+						"name": "InvalidRequest",
+						"description": "An input is missing or malformed."
+					},
+					{
+						"name": "AccountSuspended",
+						"description": "Passed through from the provisioner: staff have suspended the account."
+					},
+					{
+						"name": "ConfirmationMismatch",
+						"description": "Type the group's handle to confirm."
+					},
+					{
+						"name": "GroupDisconnected",
+						"description": "Passed through from the provisioner: the project's group is disconnected, so the project is read-only."
+					},
+					{
+						"name": "GroupInProgress",
+						"description": "One of your groups is still being made. Try again in a moment."
+					},
+					{
+						"name": "GroupNotFound",
+						"description": "That isn't a group, or its host doesn't say where it lives."
+					},
+					{
+						"name": "GroupStale",
+						"description": "Passed through from the provisioner: the project's group's roles couldn't be confirmed recently. Try again shortly."
+					},
+					{
+						"name": "GroupUnreachable",
+						"description": "Passed through from the provisioner: the project's group's host didn't answer, so its roles couldn't be confirmed."
+					},
+					{
+						"name": "GroupsUnavailable",
+						"description": "Groups are unavailable right now. Try again later."
+					},
+					{
+						"name": "HandleTaken",
+						"description": "That handle is taken."
+					},
+					{
+						"name": "InstanceLimit",
+						"description": "Passed through from the provisioner."
+					},
+					{
+						"name": "InsufficientRole",
+						"description": "The caller's role in the project's group is short of what this needs."
+					},
+					{
+						"name": "InvalidGroup",
+						"description": "That isn't a group's DID."
+					},
+					{
+						"name": "InvalidHandle",
+						"description": "That handle can't be used for a group."
+					},
+					{
+						"name": "InvalidName",
+						"description": "A group's name is 1 to 64 characters."
+					},
+					{
+						"name": "InvalidSlug",
+						"description": "Passed through from the provisioner: it reserves slugs by configuration as well."
+					},
+					{
+						"name": "NoCapacity",
+						"description": "Passed through from the provisioner."
+					},
+					{
+						"name": "NotEntitled",
+						"description": "Passed through from the provisioner."
+					},
+					{
+						"name": "NotFound",
+						"description": "No such group, or the caller is neither in it nor connecting it. The two are indistinguishable."
+					},
+					{
+						"name": "OperationInProgress",
+						"description": "Passed through from the provisioner: the instance is already changing, or a request with this idempotencyKey is still running."
+					},
+					{
+						"name": "PlanNotOffered",
+						"description": "Passed through from the provisioner: owners may not pick that plan themselves; it is available on request."
+					},
+					{
+						"name": "SlugTaken",
+						"description": "Passed through from the provisioner."
+					},
+					{
+						"name": "TermsOutdated",
+						"description": "The terms have changed. Accept the new ones to continue."
+					},
+					{
+						"name": "TermsRequired",
+						"description": "Accept the terms to continue."
+					},
+					{
+						"name": "TooManyGroups",
+						"description": "You've made as many groups as you can today. Try again tomorrow."
+					},
+					{
+						"name": "Upstream",
+						"description": "The provisioner is unreachable, not configured, or answered with an error it does not explain to callers."
+					}
+				]
+			},
+			"termsAcceptance": {
+				"type": "object",
+				"description": "An acceptance of the beta terms, recorded append-only by the provisioner with the caller's DID.",
+				"required": [
+					"termsVersion",
+					"textVersion",
+					"text"
+				],
+				"properties": {
+					"text": {
+						"type": "string",
+						"description": "The exact wording the caller ticked.",
+						"maxLength": 1000
+					},
+					"textVersion": {
+						"type": "string",
+						"description": "The version of the checkbox's wording.",
+						"maxLength": 32
+					},
+					"termsVersion": {
+						"type": "string",
+						"description": "The terms in force, e.g. beta-2026-11. Anything else is TermsOutdated.",
+						"maxLength": 64
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreibyfpq6qkacpahpr2bbn6lsspgk7cd26h5ksavltryfi2zhsmldu4",
+		"indexedAt": 1797565328042
+	},
+	"references": {
+		"main": [],
+		"termsAcceptance": []
+	}
+}

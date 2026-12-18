@@ -17,26 +17,51 @@
 					"properties": {
 						"kind": {
 							"type": "string",
+							"description": "How the user got the bag. An older bag may hold retail or calendar, which the app reads as bought.",
 							"maxLength": 128,
 							"maxGraphemes": 32,
 							"knownValues": [
-								"retail",
-								"sample",
+								"bought",
 								"subscription",
 								"gift",
-								"calendar"
+								"sample"
 							]
 						},
 						"coffee": {
 							"type": "ref",
 							"ref": "club.brewbar.alpha.defs#entityRef"
 						},
-						"frozen": {
-							"type": "boolean"
+						"events": {
+							"type": "array",
+							"description": "What happened to the bag besides its brews, such as frozen, gave away or weighed.",
+							"items": {
+								"type": "ref",
+								"ref": "#bagEvent"
+							},
+							"maxLength": 200
+						},
+						"photos": {
+							"type": "array",
+							"description": "Photos of the bag, such as its front and back.",
+							"items": {
+								"type": "blob",
+								"accept": [
+									"image/jpeg",
+									"image/png",
+									"image/webp"
+								],
+								"maxSize": 1000000
+							},
+							"maxLength": 3
 						},
 						"weightG": {
 							"type": "integer",
 							"minimum": 0
+						},
+						"acquired": {
+							"type": "ref",
+							"description": "How and from where the user got the bag.",
+							"ref": "#acquired"
 						},
 						"currency": {
 							"type": "string",
@@ -55,13 +80,20 @@
 							"type": "string",
 							"format": "datetime"
 						},
+						"labelCode": {
+							"type": "string",
+							"description": "The code written on the container.",
+							"maxLength": 32,
+							"maxGraphemes": 8
+						},
+						"portionOf": {
+							"type": "ref",
+							"description": "The bag that this portion was split from.",
+							"ref": "com.atproto.repo.strongRef"
+						},
 						"roastedAt": {
 							"type": "string",
 							"format": "datetime"
-						},
-						"boughtFrom": {
-							"type": "ref",
-							"ref": "club.brewbar.alpha.defs#partyRef"
 						},
 						"finishedAt": {
 							"type": "string",
@@ -71,16 +103,123 @@
 							"type": "integer",
 							"minimum": 0
 						},
-						"remainingG": {
-							"type": "integer",
-							"description": "The last amount left that the user entered, in grams.",
-							"minimum": 0
+						"restWindow": {
+							"type": "ref",
+							"description": "Days off roast in which the bag is ready to brew.",
+							"ref": "club.brewbar.alpha.defs#range"
 						},
-						"remainingAt": {
+						"flagshipBrew": {
 							"type": "string",
-							"format": "datetime",
-							"description": "When the user entered remainingG."
+							"format": "at-uri",
+							"description": "The one brew of this bag that the user marks as its reference."
 						}
+					}
+				}
+			},
+			"acquired": {
+				"type": "object",
+				"properties": {
+					"at": {
+						"type": "string",
+						"format": "datetime",
+						"description": "When the user bought or got the bag."
+					},
+					"how": {
+						"type": "string",
+						"maxLength": 128,
+						"maxGraphemes": 32,
+						"knownValues": [
+							"bought",
+							"sample",
+							"gifted"
+						]
+					},
+					"text": {
+						"type": "string",
+						"description": "Free text, such as the shop or the person.",
+						"maxLength": 800,
+						"maxGraphemes": 200
+					},
+					"links": {
+						"type": "array",
+						"description": "Web addresses of the shop or the person, kept from a converted boughtFrom.",
+						"items": {
+							"type": "string",
+							"format": "uri"
+						},
+						"maxLength": 10
+					},
+					"profile": {
+						"type": "ref",
+						"description": "The party record of the shop or the person, kept from a converted boughtFrom.",
+						"ref": "club.brewbar.alpha.defs#entityRef"
+					},
+					"mentions": {
+						"type": "array",
+						"items": {
+							"type": "string",
+							"format": "did"
+						},
+						"maxLength": 10
+					}
+				}
+			},
+			"bagEvent": {
+				"type": "object",
+				"required": [
+					"kind",
+					"at"
+				],
+				"properties": {
+					"at": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"kind": {
+						"type": "string",
+						"maxLength": 128,
+						"maxGraphemes": 32,
+						"knownValues": [
+							"frozen",
+							"thawed",
+							"gaveAway",
+							"used",
+							"cupped",
+							"threwAway",
+							"weighed"
+						]
+					},
+					"note": {
+						"type": "string",
+						"maxLength": 800,
+						"maxGraphemes": 200
+					},
+					"weightG": {
+						"type": "integer",
+						"description": "Grams. For weighed, the grams found in the bag; for the other kinds, the grams that the event concerns. Without it, a frozen or thawed event concerns the whole bag.",
+						"minimum": 0
+					},
+					"mentions": {
+						"type": "array",
+						"description": "Only for gaveAway: the accounts that the coffee went to.",
+						"items": {
+							"type": "string",
+							"format": "did"
+						},
+						"maxLength": 10
+					},
+					"container": {
+						"type": "string",
+						"description": "Only for frozen.",
+						"maxLength": 128,
+						"maxGraphemes": 32,
+						"knownValues": [
+							"valveBag",
+							"jar",
+							"zipLock",
+							"vacuum",
+							"tube"
+						]
 					}
 				}
 			}
@@ -88,13 +227,18 @@
 		"$type": "com.atproto.lexicon.schema"
 	},
 	"meta": {
-		"cid": "bafyreiedg7h4zbtqde3rfceujz2exvqgqfzwscfu6cenkbh5ipba45wj54",
-		"indexedAt": 1797081922655
+		"cid": "bafyreicyavboa6einowlhz55sbwkvl5dytqqvfqtbpln4or76ploh5wvte",
+		"indexedAt": 1797565328042
 	},
 	"references": {
 		"main": [
 			"club.brewbar.alpha.defs",
 			"com.atproto.repo.strongRef"
-		]
+		],
+		"acquired": [
+			"club.brewbar.alpha.defs",
+			"com.atproto.repo.strongRef"
+		],
+		"bagEvent": []
 	}
 }

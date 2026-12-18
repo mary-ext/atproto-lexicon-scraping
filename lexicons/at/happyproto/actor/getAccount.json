@@ -30,15 +30,14 @@
 			},
 			"main": {
 				"type": "query",
-				"description": "Whether the caller is a HappyProto customer, and how many instances they have of how many allowed. Any signed-in caller; a non-customer gets zeros.",
+				"description": "Whether the caller is a HappyProto customer, and how many instances they have. Any signed-in caller; a non-customer gets zeros.",
 				"output": {
 					"encoding": "application/json",
 					"schema": {
 						"type": "object",
 						"required": [
 							"isCustomer",
-							"instanceCount",
-							"instanceLimit"
+							"instanceCount"
 						],
 						"properties": {
 							"billing": {
@@ -59,11 +58,7 @@
 							},
 							"instanceCount": {
 								"type": "integer",
-								"description": "Instances counting against the limit. 0 for a non-customer."
-							},
-							"instanceLimit": {
-								"type": "integer",
-								"description": "The most instances the caller may have. 0 for a non-customer."
+								"description": "The caller's instances that are not deleted. 0 for a non-customer."
 							},
 							"trialPoolFull": {
 								"type": "boolean",
@@ -71,7 +66,7 @@
 							},
 							"deletedInstances": {
 								"type": "array",
-								"description": "The deleted instances deletedInstanceCount counts, oldest first, which the caller can delete now (server.deleteInstanceNow).",
+								"description": "Those deleted instances, oldest first, which the caller can delete now (server.deleteInstanceNow).",
 								"items": {
 									"type": "ref",
 									"ref": "#deletedInstance"
@@ -79,7 +74,7 @@
 							},
 							"deletedInstanceCount": {
 								"type": "integer",
-								"description": "Deleted instances still in their grace period that also count against the limit. 0 unless the provisioner counts them."
+								"description": "The caller's deleted instances still in their 7-day grace period."
 							}
 						}
 					}
@@ -132,6 +127,22 @@
 					{
 						"name": "PlanNotOffered",
 						"description": "Passed through from the provisioner: owners may not pick that plan themselves; it is available on request."
+					},
+					{
+						"name": "InsufficientRole",
+						"description": "The caller's role in the project's group is short of what this needs."
+					},
+					{
+						"name": "GroupStale",
+						"description": "Passed through from the provisioner: the project's group's roles couldn't be confirmed recently. Try again shortly."
+					},
+					{
+						"name": "GroupUnreachable",
+						"description": "Passed through from the provisioner: the project's group's host didn't answer, so its roles couldn't be confirmed."
+					},
+					{
+						"name": "GroupDisconnected",
+						"description": "Passed through from the provisioner: the project's group is disconnected, so the project is read-only."
 					},
 					{
 						"name": "Upstream",
@@ -193,6 +204,14 @@
 						"type": "boolean",
 						"description": "A trial without a card: the account's instances run at Hobby's resources and log retention until a card is added."
 					},
+					"projects": {
+						"type": "array",
+						"description": "Per-project billing: each project's own subscription. Empty on the account model.",
+						"items": {
+							"type": "ref",
+							"ref": "#projectBilling"
+						}
+					},
 					"creditCode": {
 						"type": "ref",
 						"ref": "#creditCode"
@@ -202,6 +221,22 @@
 						"format": "datetime",
 						"description": "When the trial ends and the first invoice is due."
 					},
+					"billingModel": {
+						"type": "string",
+						"description": "project: each project has its own subscription, in projects, and the account-level status, plans and discountStage don't apply.",
+						"knownValues": [
+							"account",
+							"project"
+						]
+					},
+					"reservations": {
+						"type": "array",
+						"description": "Per-project billing: projects waiting on their own Checkout before they're created.",
+						"items": {
+							"type": "ref",
+							"ref": "#reservation"
+						}
+					},
 					"discountStage": {
 						"type": "string",
 						"description": "Where the account is in its closed-beta discount, when it has one."
@@ -209,6 +244,10 @@
 					"actionRequired": {
 						"type": "ref",
 						"ref": "#actionRequired"
+					},
+					"trialAvailable": {
+						"type": "boolean",
+						"description": "Per-project billing: the owner's next project gets the 14-day free trial. Once used it stays false, so a deleted project's trial isn't given again."
 					},
 					"billingStartsAt": {
 						"type": "string",
@@ -278,6 +317,70 @@
 					}
 				}
 			},
+			"projectHold": {
+				"type": "object",
+				"description": "Why billing stopped the project, and how long its data is kept.",
+				"required": [
+					"reason"
+				],
+				"properties": {
+					"at": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"reason": {
+						"type": "string",
+						"knownValues": [
+							"payment_failed",
+							"trial_paused",
+							"canceled",
+							"closed_beta_ended"
+						]
+					},
+					"dataKeptUntil": {
+						"type": "string",
+						"format": "datetime",
+						"description": "After this, the project's data may be deleted."
+					}
+				}
+			},
+			"reservation": {
+				"type": "object",
+				"description": "A project waiting on its own Checkout, on per-project billing. Nothing is provisioned until it's paid.",
+				"required": [
+					"id",
+					"slug",
+					"plan",
+					"expiresAt",
+					"closing"
+				],
+				"properties": {
+					"id": {
+						"type": "string",
+						"description": "The reservation's id, which becomes the project's."
+					},
+					"plan": {
+						"type": "string"
+					},
+					"slug": {
+						"type": "string"
+					},
+					"closing": {
+						"type": "boolean",
+						"description": "Its Checkout no longer takes payment."
+					},
+					"expiresAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "When the reservation lapses and its name is free again."
+					},
+					"checkoutUrl": {
+						"type": "string",
+						"format": "uri",
+						"description": "Stripe's Checkout page, to pick it up again. Absent once closing."
+					}
+				}
+			},
 			"capacityWait": {
 				"type": "object",
 				"description": "The caller's place in the capacity queue: their create found no room for plan.",
@@ -326,6 +429,91 @@
 					}
 				}
 			},
+			"projectBilling": {
+				"type": "object",
+				"description": "One live project's own billing, on per-project billing. A project with no subscription has status none.",
+				"required": [
+					"id",
+					"slug",
+					"status",
+					"cancelAtPeriodEnd",
+					"recoveryAvailable",
+					"comped",
+					"discounted"
+				],
+				"properties": {
+					"id": {
+						"type": "string",
+						"description": "The project's id."
+					},
+					"hold": {
+						"type": "ref",
+						"ref": "#projectHold"
+					},
+					"plan": {
+						"type": "string",
+						"description": "The subscribed plan, or the project's plan when it has no subscription."
+					},
+					"slug": {
+						"type": "string"
+					},
+					"comped": {
+						"type": "boolean",
+						"description": "Staff made the project with no subscription: it isn't billed."
+					},
+					"status": {
+						"type": "string",
+						"description": "The project's subscription status.",
+						"knownValues": [
+							"none",
+							"trialing",
+							"active",
+							"past_due",
+							"paused",
+							"unpaid",
+							"canceled",
+							"incomplete"
+						]
+					},
+					"discounted": {
+						"type": "boolean",
+						"description": "The closed-beta discount is on the project's subscription."
+					},
+					"pendingPlan": {
+						"type": "ref",
+						"ref": "at.happyproto.server.updateInstance#pendingPlan"
+					},
+					"trialEndsAt": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"actionRequired": {
+						"type": "ref",
+						"ref": "#actionRequired"
+					},
+					"unsubscribedAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "When the project was stopped at closed-beta billing's start for having no subscription."
+					},
+					"currentPeriodEnd": {
+						"type": "string",
+						"format": "datetime",
+						"description": "The subscription renews then, or ends if cancelAtPeriodEnd."
+					},
+					"cancelAtPeriodEnd": {
+						"type": "boolean"
+					},
+					"recoveryAvailable": {
+						"type": "boolean",
+						"description": "A failed payment on the subscription's pinned card that a new Checkout can fix (billing.recoverProject)."
+					},
+					"replaceCardAvailable": {
+						"type": "boolean",
+						"description": "A billing member may put their own card on this group's project in place of the one paying for it (billing.replaceCard)."
+					}
+				}
+			},
 			"deletedInstance": {
 				"type": "object",
 				"required": [
@@ -356,17 +544,26 @@
 		"$type": "com.atproto.lexicon.schema"
 	},
 	"meta": {
-		"cid": "bafyreieqyot2mcutvhv4k6jgp3oko2fvqmjqanhgw6rc7f2wr4vypotmtm",
-		"indexedAt": 1797081922655
+		"cid": "bafyreibad4iiph4qsyhskhzd4sxc6qp4oq2wgr5smwisopdgqznmx4dgay",
+		"indexedAt": 1797565328042
 	},
 	"references": {
 		"hold": [],
-		"main": [],
-		"billing": [],
+		"main": [
+			"at.happyproto.server.updateInstance"
+		],
+		"billing": [
+			"at.happyproto.server.updateInstance"
+		],
 		"billedPlan": [],
 		"creditCode": [],
+		"projectHold": [],
+		"reservation": [],
 		"capacityWait": [],
 		"actionRequired": [],
+		"projectBilling": [
+			"at.happyproto.server.updateInstance"
+		],
 		"deletedInstance": []
 	}
 }

@@ -14,19 +14,78 @@
 						"type": "integer",
 						"minimum": 0
 					},
+					"kind": {
+						"type": "string",
+						"description": "What the step does. An older step has no kind: readers take it from the first word of action.",
+						"maxLength": 64,
+						"knownValues": [
+							"setup",
+							"pour",
+							"stir",
+							"swirl",
+							"press",
+							"wait",
+							"valve",
+							"flip",
+							"bypass",
+							"other"
+						]
+					},
 					"note": {
 						"type": "string",
 						"maxLength": 4000,
 						"maxGraphemes": 1000
 					},
+					"count": {
+						"type": "integer",
+						"description": "How many times a stir or a swirl repeats.",
+						"minimum": 1
+					},
+					"valve": {
+						"type": "string",
+						"maxLength": 64,
+						"knownValues": [
+							"open",
+							"close"
+						]
+					},
 					"action": {
 						"type": "string",
+						"description": "A summary of the step for a structured kind, or the user's own words for setup and other.",
+						"maxLength": 800,
+						"maxGraphemes": 200
+					},
+					"stopAt": {
+						"type": "string",
+						"description": "The sign that ends a press.",
+						"maxLength": 800,
+						"maxGraphemes": 200
+					},
+					"bypassG": {
+						"type": "integer",
+						"description": "Grams of water added to the cup after the brew. Not part of toWaterG.",
+						"minimum": 1
+					},
+					"pattern": {
+						"type": "string",
+						"description": "How a pour moves over the bed.",
 						"maxLength": 800,
 						"maxGraphemes": 200
 					},
 					"toWaterG": {
 						"type": "integer",
 						"minimum": 0
+					},
+					"durationS": {
+						"type": "integer",
+						"description": "How long the step lasts, in seconds.",
+						"minimum": 1
+					},
+					"technique": {
+						"type": "string",
+						"description": "How a stir is done.",
+						"maxLength": 800,
+						"maxGraphemes": 200
 					}
 				}
 			},
@@ -37,6 +96,11 @@
 						"type": "integer",
 						"minimum": 0
 					},
+					"rpm": {
+						"type": "integer",
+						"description": "Grinder speed, in revolutions per minute.",
+						"minimum": 0
+					},
 					"clicks": {
 						"type": "integer",
 						"minimum": 0
@@ -45,6 +109,11 @@
 						"type": "string",
 						"maxLength": 256,
 						"maxGraphemes": 64
+					},
+					"timerMs": {
+						"type": "integer",
+						"description": "Grinder timer. Milliseconds.",
+						"minimum": 0
 					},
 					"equipment": {
 						"type": "ref",
@@ -75,18 +144,18 @@
 				"type": "object",
 				"required": [
 					"aspect",
-					"value"
+					"valueCenti"
 				],
 				"properties": {
-					"value": {
-						"type": "integer",
-						"description": "SCA intensity scale.",
-						"minimum": 0,
-						"maximum": 15
-					},
 					"aspect": {
 						"type": "ref",
 						"ref": "club.brewbar.alpha.defs#entityRef"
+					},
+					"valueCenti": {
+						"type": "integer",
+						"description": "Hundredths of a point, on the scale of the aspect term.",
+						"minimum": -1000,
+						"maximum": 1500
 					}
 				}
 			},
@@ -167,7 +236,10 @@
 							"water",
 							"term",
 							"vocabulary",
-							"phrase"
+							"phrase",
+							"setup",
+							"additive",
+							"supply"
 						]
 					},
 					"name": {
@@ -181,6 +253,19 @@
 						"maxGraphemes": 200
 					}
 				}
+			},
+			"brewStyle": {
+				"type": "string",
+				"description": "How the water meets the coffee.",
+				"maxLength": 128,
+				"maxGraphemes": 32,
+				"knownValues": [
+					"pourOver",
+					"immersion",
+					"batchDrip",
+					"moka",
+					"espresso"
+				]
 			},
 			"entityRef": {
 				"type": "object",
@@ -282,13 +367,37 @@
 						"ref": "club.brewbar.alpha.defs#entityRef"
 					}
 				}
+			},
+			"fieldOverrides": {
+				"type": "object",
+				"description": "Brew field keys to show or hide on top of a parameter tier.",
+				"properties": {
+					"hide": {
+						"type": "array",
+						"items": {
+							"type": "string",
+							"maxLength": 128,
+							"maxGraphemes": 32
+						},
+						"maxLength": 40
+					},
+					"show": {
+						"type": "array",
+						"items": {
+							"type": "string",
+							"maxLength": 128,
+							"maxGraphemes": 32
+						},
+						"maxLength": 40
+					}
+				}
 			}
 		},
 		"$type": "com.atproto.lexicon.schema"
 	},
 	"meta": {
-		"cid": "bafyreighvrdvou2u4q7vg6tabk4i5a56nzuf3iifwfaoy5uoyluxv4sbwq",
-		"indexedAt": 1797081922655
+		"cid": "bafyreialg7jksll2x3e2bxpl5ja2iu2jyjedxle2mkao43yviiy6qcq4lu",
+		"indexedAt": 1797565328042
 	},
 	"references": {
 		"step": [],
@@ -304,6 +413,7 @@
 			"com.atproto.repo.strongRef"
 		],
 		"snapshot": [],
+		"brewStyle": [],
 		"entityRef": [
 			"com.atproto.repo.strongRef"
 		],
@@ -316,6 +426,7 @@
 		],
 		"usedEquipment": [
 			"com.atproto.repo.strongRef"
-		]
+		],
+		"fieldOverrides": []
 	}
 }

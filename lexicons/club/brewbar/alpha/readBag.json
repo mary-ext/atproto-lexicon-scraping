@@ -1,0 +1,301 @@
+{
+	"authority": "did:plc:x5koufamm3brwxcjgc4qbcrs",
+	"schema": {
+		"lexicon": 1,
+		"id": "club.brewbar.alpha.readBag",
+		"defs": {
+			"main": {
+				"type": "procedure",
+				"description": "Reads one to three photos of one coffee bag and returns the fields printed on it. Needs a service auth token for this method. Each user may send 4 photos in any 24 hours and 20 photos in any 7 days.",
+				"input": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"photos"
+						],
+						"properties": {
+							"photos": {
+								"type": "array",
+								"items": {
+									"type": "string",
+									"description": "One JPEG image in base64, at most 1,000,000 bytes after decoding.",
+									"maxLength": 1400000
+								},
+								"minLength": 1,
+								"maxLength": 3
+							}
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"result",
+							"photosLeftToday",
+							"photosLeftThisWeek"
+						],
+						"properties": {
+							"result": {
+								"type": "ref",
+								"ref": "#scanResult"
+							},
+							"photosLeftToday": {
+								"type": "integer",
+								"description": "Photos that the user may still send in the 24 hours before now.",
+								"minimum": 0
+							},
+							"photosLeftThisWeek": {
+								"type": "integer",
+								"description": "Photos that the user may still send in the 7 days before now.",
+								"minimum": 0
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "AuthRequired",
+						"description": "No token, a bad token, or an account that may not scan."
+					},
+					{
+						"name": "InvalidRequest",
+						"description": "No photo, more than three, or one over 1,000,000 bytes."
+					},
+					{
+						"name": "UserQuotaExceeded",
+						"description": "The photos do not fit the user's limits. The body also holds photosLeftToday, photosLeftThisWeek and nextPhotoAt."
+					},
+					{
+						"name": "ServiceQuotaExceeded",
+						"description": "The shared daily allowance of brewbar is used. Scans resume at 00:00 UTC."
+					},
+					{
+						"name": "ProviderUnavailable",
+						"description": "The model failed, timed out, or answered outside the schema."
+					}
+				]
+			},
+			"altitude": {
+				"type": "object",
+				"required": [
+					"min",
+					"max"
+				],
+				"nullable": [
+					"min",
+					"max"
+				],
+				"properties": {
+					"max": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"min": {
+						"type": "integer",
+						"minimum": 0
+					}
+				}
+			},
+			"roastDate": {
+				"type": "object",
+				"required": [
+					"year",
+					"month",
+					"day"
+				],
+				"nullable": [
+					"year"
+				],
+				"properties": {
+					"day": {
+						"type": "integer",
+						"minimum": 1,
+						"maximum": 31
+					},
+					"year": {
+						"type": "integer",
+						"minimum": 2000
+					},
+					"month": {
+						"type": "integer",
+						"minimum": 1,
+						"maximum": 12
+					}
+				}
+			},
+			"scanResult": {
+				"type": "object",
+				"description": "The fields printed on the bag. A field is null when the bag does not print it.",
+				"required": [
+					"roaster",
+					"coffeeName",
+					"country",
+					"region",
+					"producer",
+					"farm",
+					"varieties",
+					"process",
+					"altitudeM",
+					"roastLevel",
+					"roastedFor",
+					"decaf",
+					"tastingNotes",
+					"roastDate",
+					"weightG",
+					"barcode"
+				],
+				"nullable": [
+					"roaster",
+					"coffeeName",
+					"country",
+					"region",
+					"producer",
+					"farm",
+					"varieties",
+					"process",
+					"altitudeM",
+					"roastLevel",
+					"roastedFor",
+					"decaf",
+					"tastingNotes",
+					"roastDate",
+					"weightG",
+					"barcode"
+				],
+				"properties": {
+					"farm": {
+						"type": "string",
+						"description": "The farm name.",
+						"maxLength": 640
+					},
+					"decaf": {
+						"type": "boolean",
+						"description": "True only when the bag says decaf or decaffeinated."
+					},
+					"region": {
+						"type": "string",
+						"description": "The region or department inside that country.",
+						"maxLength": 640
+					},
+					"barcode": {
+						"type": "string",
+						"description": "The digits printed under the barcode.",
+						"maxLength": 64
+					},
+					"country": {
+						"type": "string",
+						"description": "The country where the coffee grew, as printed.",
+						"maxLength": 640
+					},
+					"process": {
+						"type": "string",
+						"description": "The processing method printed on the label, with any detail printed.",
+						"maxLength": 640
+					},
+					"roaster": {
+						"type": "string",
+						"description": "The company that roasted and sells this coffee, as printed on the bag.",
+						"maxLength": 640
+					},
+					"weightG": {
+						"type": "integer",
+						"description": "The net weight of coffee in grams.",
+						"minimum": 0
+					},
+					"producer": {
+						"type": "string",
+						"description": "The producer, cooperative or washing station.",
+						"maxLength": 640
+					},
+					"altitudeM": {
+						"type": "ref",
+						"ref": "#altitude"
+					},
+					"roastDate": {
+						"type": "ref",
+						"ref": "#roastDate"
+					},
+					"varieties": {
+						"type": "array",
+						"description": "Each coffee variety or cultivar printed on the label.",
+						"items": {
+							"type": "string",
+							"maxLength": 128
+						},
+						"maxLength": 10
+					},
+					"coffeeName": {
+						"type": "string",
+						"description": "The name of this coffee product, without the roaster's name.",
+						"maxLength": 640
+					},
+					"roastLevel": {
+						"type": "string",
+						"description": "The roast level printed, such as light, medium or dark.",
+						"maxLength": 128
+					},
+					"roastedFor": {
+						"type": "string",
+						"description": "What the roast is for, only when the bag says so.",
+						"maxLength": 16,
+						"knownValues": [
+							"filter",
+							"espresso",
+							"omni"
+						]
+					},
+					"tastingNotes": {
+						"type": "array",
+						"description": "Each tasting note that the roaster prints, one short phrase each.",
+						"items": {
+							"type": "string",
+							"maxLength": 128
+						},
+						"maxLength": 12
+					}
+				}
+			},
+			"quotaExceeded": {
+				"type": "object",
+				"description": "The body of a UserQuotaExceeded error, besides error and message.",
+				"required": [
+					"photosLeftToday",
+					"photosLeftThisWeek",
+					"nextPhotoAt"
+				],
+				"properties": {
+					"nextPhotoAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "When the next photo fits the limits again."
+					},
+					"photosLeftToday": {
+						"type": "integer",
+						"description": "Photos that the user may still send in the 24 hours before now.",
+						"minimum": 0
+					},
+					"photosLeftThisWeek": {
+						"type": "integer",
+						"description": "Photos that the user may still send in the 7 days before now.",
+						"minimum": 0
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreicyfuygkphnwlwnued6bpajist2rmsepe4n743yqaqg6grrfisfm4",
+		"indexedAt": 1797565328042
+	},
+	"references": {
+		"main": [],
+		"altitude": [],
+		"roastDate": [],
+		"scanResult": [],
+		"quotaExceeded": []
+	}
+}

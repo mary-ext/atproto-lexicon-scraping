@@ -6,7 +6,7 @@
 		"defs": {
 			"main": {
 				"type": "procedure",
-				"description": "Move one of the caller's instances to another plan or HappyView release, and start a job that follows the change. Customers only.",
+				"description": "Move one of the caller's instances to another plan or HappyView release, and start a job that follows the change. Customers only. A downgrade of a paid-up project waits for the end of its billing period and starts no job; asking for the plan the instance already has calls that downgrade off (cancelled).",
 				"input": {
 					"encoding": "application/json",
 					"schema": {
@@ -39,13 +39,18 @@
 					"encoding": "application/json",
 					"schema": {
 						"type": "object",
-						"required": [
-							"jobId"
-						],
 						"properties": {
 							"jobId": {
 								"type": "string",
-								"description": "The background job following the change. Poll it with at.happyproto.server.getJob."
+								"description": "The background job following the change. Poll it with at.happyproto.server.getJob. Absent when nothing changes on the instance now."
+							},
+							"cancelled": {
+								"type": "boolean",
+								"description": "True when the change called off a pending downgrade."
+							},
+							"pendingPlan": {
+								"type": "ref",
+								"ref": "#pendingPlan"
 							}
 						}
 					}
@@ -212,19 +217,90 @@
 						"description": "That waitlist code has expired."
 					},
 					{
+						"name": "RecoveryInProgress",
+						"description": "This project's card update is still open. Finish or close it first."
+					},
+					{
+						"name": "ProjectBilling",
+						"description": "The account is on per-project billing: use the project's own billing (billing.subscribeProject, billing.recoverProject, or a cancel naming the project)."
+					},
+					{
+						"name": "InviteRequired",
+						"description": "The caller is on a project's team but not invited as a customer."
+					},
+					{
+						"name": "NotRequired",
+						"description": "The project isn't billed (not on per-project billing, exempt or comped), so it has nothing to subscribe to."
+					},
+					{
+						"name": "TooEarly",
+						"description": "Subscribing a closed-beta project opens closer to closed-beta billing's start."
+					},
+					{
+						"name": "TooManyReservations",
+						"description": "The account already has the most projects waiting on their own Checkout: finish or cancel one first."
+					},
+					{
+						"name": "ProjectNotCreated",
+						"description": "The project's Checkout was paid, but the project couldn't be created, so the payment is being refunded."
+					},
+					{
+						"name": "SubscriptionNotUsable",
+						"description": "The Checkout was paid, but its subscription can't be used; staff refund it."
+					},
+					{
+						"name": "ReservationPaid",
+						"description": "The project's Checkout was paid before it could be cancelled, so the project was created instead."
+					},
+					{
+						"name": "InsufficientRole",
+						"description": "The caller's role in the project's group is short of what this needs."
+					},
+					{
+						"name": "GroupStale",
+						"description": "Passed through from the provisioner: the project's group's roles couldn't be confirmed recently. Try again shortly."
+					},
+					{
+						"name": "GroupUnreachable",
+						"description": "Passed through from the provisioner: the project's group's host didn't answer, so its roles couldn't be confirmed."
+					},
+					{
+						"name": "GroupDisconnected",
+						"description": "Passed through from the provisioner: the project's group is disconnected, so the project is read-only."
+					},
+					{
 						"name": "Upstream",
 						"description": "The provisioner is unreachable, not configured, or answered with an error it does not explain to callers, or the job could not be started."
 					}
 				]
+			},
+			"pendingPlan": {
+				"type": "object",
+				"description": "A downgrade waiting for the end of the billing period paid for. The instance keeps its plan until then.",
+				"required": [
+					"plan",
+					"at"
+				],
+				"properties": {
+					"at": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"plan": {
+						"type": "string",
+						"description": "The plan the instance moves to."
+					}
+				}
 			}
 		},
 		"$type": "com.atproto.lexicon.schema"
 	},
 	"meta": {
-		"cid": "bafyreicwdhngltrf4auw3mm3f4njx5oghajp43c6ncg3hpfwhmwpt3b2si",
-		"indexedAt": 1797081922655
+		"cid": "bafyreibizeqzlf625zax6bmlci34bto3jirtl5zrceglrxn2nwqid7ey4m",
+		"indexedAt": 1797565328042
 	},
 	"references": {
-		"main": []
+		"main": [],
+		"pendingPlan": []
 	}
 }

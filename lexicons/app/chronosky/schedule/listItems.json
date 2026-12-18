@@ -1,0 +1,287 @@
+{
+	"authority": "did:plc:bfjib7fy6dob3gyfssyfd4ry",
+	"schema": {
+		"lexicon": 1,
+		"id": "app.chronosky.schedule.listItems",
+		"defs": {
+			"main": {
+				"type": "query",
+				"description": "List scheduled items (posts and REPOST/DELETE_POST actions) for the authenticated user, merged and ordered by scheduledAt. Supports either page-based pagination or a full-month listing for the calendar view.",
+				"parameters": {
+					"type": "params",
+					"properties": {
+						"kind": {
+							"type": "string",
+							"description": "Filter by item kind.",
+							"maxLength": 20,
+							"enum": [
+								"POST",
+								"REPOST",
+								"DELETE_POST"
+							]
+						},
+						"page": {
+							"type": "integer",
+							"description": "Page number (1-indexed). Ignored when month is specified.",
+							"default": 1,
+							"minimum": 1
+						},
+						"limit": {
+							"type": "integer",
+							"description": "Number of items per page. Ignored when month is specified.",
+							"default": 20,
+							"minimum": 1,
+							"maximum": 100
+						},
+						"month": {
+							"type": "string",
+							"description": "Calendar month filter in YYYY-MM format. When specified, returns all matching items for the month unpaginated (page/limit are ignored).",
+							"minLength": 7,
+							"maxLength": 7
+						},
+						"status": {
+							"type": "string",
+							"description": "Filter by status.",
+							"maxLength": 20,
+							"enum": [
+								"PENDING",
+								"EXECUTING",
+								"COMPLETED",
+								"FAILED",
+								"CANCELLED"
+							]
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"items"
+						],
+						"properties": {
+							"items": {
+								"type": "array",
+								"items": {
+									"type": "ref",
+									"ref": "#scheduleItem"
+								}
+							},
+							"pagination": {
+								"type": "ref",
+								"description": "Present only when month is not specified.",
+								"ref": "#pagination"
+							}
+						}
+					}
+				}
+			},
+			"pagination": {
+				"type": "object",
+				"required": [
+					"page",
+					"limit",
+					"total",
+					"totalPages"
+				],
+				"properties": {
+					"page": {
+						"type": "integer",
+						"minimum": 1
+					},
+					"limit": {
+						"type": "integer",
+						"minimum": 1
+					},
+					"total": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"totalPages": {
+						"type": "integer",
+						"minimum": 0
+					}
+				}
+			},
+			"scheduleItem": {
+				"type": "object",
+				"description": "A unified scheduled item — either a scheduled post (kind=POST) or a scheduled action (kind=REPOST / DELETE_POST). Fields not applicable to a given kind are omitted.",
+				"required": [
+					"kind",
+					"id",
+					"scheduledAt",
+					"status"
+				],
+				"properties": {
+					"id": {
+						"type": "string",
+						"maxLength": 100
+					},
+					"kind": {
+						"type": "string",
+						"description": "Discriminator for the item type.",
+						"maxLength": 20,
+						"enum": [
+							"POST",
+							"REPOST",
+							"DELETE_POST"
+						]
+					},
+					"text": {
+						"type": "string",
+						"description": "POST only: post content text.",
+						"maxLength": 3000,
+						"maxGraphemes": 300
+					},
+					"embed": {
+						"type": "union",
+						"description": "POST only: embedded content.",
+						"refs": [
+							"app.bsky.embed.images",
+							"app.chronosky.schedule.listPosts#imageView",
+							"app.bsky.embed.external",
+							"app.bsky.embed.record",
+							"app.bsky.embed.video",
+							"app.bsky.embed.recordWithMedia"
+						]
+					},
+					"langs": {
+						"type": "array",
+						"description": "POST only: language codes.",
+						"items": {
+							"type": "string",
+							"format": "language"
+						},
+						"maxLength": 3
+					},
+					"status": {
+						"type": "string",
+						"maxLength": 20,
+						"enum": [
+							"PENDING",
+							"EXECUTING",
+							"COMPLETED",
+							"FAILED",
+							"CANCELLED"
+						]
+					},
+					"children": {
+						"type": "array",
+						"description": "POST only: child posts in thread.",
+						"items": {
+							"type": "ref",
+							"ref": "#scheduleItem"
+						}
+					},
+					"errorMsg": {
+						"type": "string",
+						"maxLength": 2000
+					},
+					"createdAt": {
+						"type": "string",
+						"format": "datetime",
+						"maxLength": 100
+					},
+					"updatedAt": {
+						"type": "string",
+						"format": "datetime",
+						"maxLength": 100
+					},
+					"executedAt": {
+						"type": "string",
+						"format": "datetime",
+						"maxLength": 100
+					},
+					"retryCount": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"resultAtUri": {
+						"type": "string",
+						"description": "REPOST only: URI of the created repost record. Present only for completed REPOST actions.",
+						"maxLength": 500
+					},
+					"scheduledAt": {
+						"type": "string",
+						"format": "datetime",
+						"maxLength": 100
+					},
+					"targetAtCid": {
+						"type": "string",
+						"description": "REPOST / DELETE_POST only: CID of the target post.",
+						"maxLength": 200
+					},
+					"targetAtUri": {
+						"type": "string",
+						"description": "REPOST / DELETE_POST only: AT URI of the target post.",
+						"maxLength": 500
+					},
+					"contentLabels": {
+						"type": "ref",
+						"description": "POST only: self-applied content labels.",
+						"ref": "com.atproto.label.defs#selfLabels"
+					},
+					"targetPostText": {
+						"type": "string",
+						"description": "REPOST / DELETE_POST only: 対象ポスト本文のスナップショット(本文が無い場合はメディア記述子)。作成時点で保存され、対象ポストが削除された後の表示に使用する。",
+						"maxLength": 1000
+					},
+					"targetAuthorDid": {
+						"type": "string",
+						"description": "REPOST / DELETE_POST only: DID of the target post's author.",
+						"maxLength": 200
+					},
+					"threadgateRules": {
+						"type": "array",
+						"description": "POST only: reply restriction rules.",
+						"items": {
+							"type": "union",
+							"refs": [
+								"app.bsky.feed.threadgate#mentionRule",
+								"app.bsky.feed.threadgate#followerRule",
+								"app.bsky.feed.threadgate#followingRule",
+								"app.bsky.feed.threadgate#listRule"
+							]
+						},
+						"maxLength": 5
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreicicenl6swciaj3i43h2qs4rjyinyq54xy6vuxs2e4t5so72okn74",
+		"indexedAt": 1797565328042
+	},
+	"references": {
+		"main": [
+			"app.bsky.embed.defs",
+			"app.bsky.embed.external",
+			"app.bsky.embed.gallery",
+			"app.bsky.embed.images",
+			"app.bsky.embed.record",
+			"app.bsky.embed.recordWithMedia",
+			"app.bsky.embed.video",
+			"app.bsky.feed.threadgate",
+			"app.chronosky.schedule.listPosts",
+			"com.atproto.label.defs",
+			"com.atproto.repo.strongRef"
+		],
+		"pagination": [],
+		"scheduleItem": [
+			"app.bsky.embed.defs",
+			"app.bsky.embed.external",
+			"app.bsky.embed.gallery",
+			"app.bsky.embed.images",
+			"app.bsky.embed.record",
+			"app.bsky.embed.recordWithMedia",
+			"app.bsky.embed.video",
+			"app.bsky.feed.threadgate",
+			"app.chronosky.schedule.listPosts",
+			"com.atproto.label.defs",
+			"com.atproto.repo.strongRef"
+		]
+	}
+}
