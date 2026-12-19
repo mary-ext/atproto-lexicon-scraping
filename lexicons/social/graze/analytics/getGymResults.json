@@ -1,0 +1,286 @@
+{
+	"authority": "did:plc:nxlxk7yrghbz4bqail664q3x",
+	"schema": {
+		"lexicon": 1,
+		"id": "social.graze.analytics.getGymResults",
+		"defs": {
+			"main": {
+				"type": "query",
+				"description": "The Feed Gym's research, for anyone: the experiment running now and the next one, what finished, which findings are proven, how many feeds are enrolled, what each reader interaction is worth, and the A/A instrument's state. No feed is named and no per-feed number is given. Fractions are decimal strings. No authentication.",
+				"parameters": {
+					"type": "params",
+					"properties": {
+						"limit": {
+							"type": "integer",
+							"description": "How many of the newest experiments to consider.",
+							"default": 50,
+							"minimum": 1,
+							"maximum": 200
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"proven",
+							"experiments",
+							"enrolledFeeds"
+						],
+						"nullable": [
+							"now",
+							"next",
+							"instrument",
+							"weights"
+						],
+						"properties": {
+							"now": {
+								"type": "ref",
+								"description": "The running experiment.",
+								"ref": "#experiment"
+							},
+							"next": {
+								"type": "ref",
+								"description": "The pending experiment.",
+								"ref": "#experiment"
+							},
+							"proven": {
+								"type": "array",
+								"items": {
+									"type": "ref",
+									"ref": "#experiment"
+								}
+							},
+							"weights": {
+								"type": "ref",
+								"ref": "#weights"
+							},
+							"instrument": {
+								"type": "ref",
+								"ref": "#instrument"
+							},
+							"experiments": {
+								"type": "array",
+								"description": "The finished ones, newest first.",
+								"items": {
+									"type": "ref",
+									"ref": "#experiment"
+								}
+							},
+							"enrolledFeeds": {
+								"type": "integer"
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "GymResultsUnavailable",
+						"description": "The results could not be read. Try again later."
+					}
+				]
+			},
+			"weights": {
+				"type": "object",
+				"required": [
+					"version",
+					"windowDays",
+					"computedAt",
+					"events"
+				],
+				"properties": {
+					"events": {
+						"type": "array",
+						"description": "Largest effect first.",
+						"items": {
+							"type": "ref",
+							"ref": "#weightEvent"
+						}
+					},
+					"version": {
+						"type": "integer"
+					},
+					"computedAt": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"windowDays": {
+						"type": "integer"
+					}
+				}
+			},
+			"experiment": {
+				"type": "object",
+				"required": [
+					"id",
+					"name",
+					"status",
+					"outcome",
+					"proven"
+				],
+				"nullable": [
+					"started",
+					"finished",
+					"reason",
+					"decisive",
+					"wins",
+					"winRate",
+					"low",
+					"high",
+					"feeds",
+					"summary"
+				],
+				"properties": {
+					"id": {
+						"type": "integer"
+					},
+					"low": {
+						"type": "string",
+						"description": "Decimal fraction: the interval's lower bound."
+					},
+					"high": {
+						"type": "string",
+						"description": "Decimal fraction: the interval's upper bound."
+					},
+					"name": {
+						"type": "string"
+					},
+					"wins": {
+						"type": "integer"
+					},
+					"feeds": {
+						"type": "integer",
+						"description": "How many feeds contributed."
+					},
+					"proven": {
+						"type": "boolean",
+						"description": "Positive, at least 0.55, and corroborated by feeds other than the one carrying the evidence."
+					},
+					"reason": {
+						"type": "string",
+						"description": "Why this design was tried."
+					},
+					"status": {
+						"type": "string",
+						"knownValues": [
+							"pending",
+							"running",
+							"positive",
+							"negative",
+							"no_difference",
+							"undetermined",
+							"abandoned"
+						]
+					},
+					"outcome": {
+						"type": "string",
+						"description": "The status in words."
+					},
+					"started": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"summary": {
+						"type": "string",
+						"description": "The verdict in a sentence."
+					},
+					"winRate": {
+						"type": "string",
+						"description": "Decimal fraction."
+					},
+					"decisive": {
+						"type": "integer",
+						"description": "Decisive visits: from the result once finished, from live progress before."
+					},
+					"finished": {
+						"type": "string",
+						"format": "datetime"
+					}
+				}
+			},
+			"instrument": {
+				"type": "object",
+				"required": [
+					"decisive",
+					"wins"
+				],
+				"nullable": [
+					"null",
+					"state",
+					"minimum",
+					"sentence",
+					"since"
+				],
+				"properties": {
+					"null": {
+						"type": "string",
+						"description": "Decimal fraction: the candidate's share of the A/A's own impressions."
+					},
+					"wins": {
+						"type": "integer"
+					},
+					"since": {
+						"type": "string"
+					},
+					"state": {
+						"type": "string",
+						"knownValues": [
+							"even",
+							"biased",
+							"not_yet"
+						]
+					},
+					"minimum": {
+						"type": "integer",
+						"description": "How many decisive visits certification needs."
+					},
+					"decisive": {
+						"type": "integer"
+					},
+					"sentence": {
+						"type": "string"
+					}
+				}
+			},
+			"weightEvent": {
+				"type": "object",
+				"required": [
+					"event",
+					"label",
+					"weight"
+				],
+				"nullable": [
+					"note"
+				],
+				"properties": {
+					"note": {
+						"type": "string"
+					},
+					"event": {
+						"type": "string"
+					},
+					"label": {
+						"type": "string"
+					},
+					"weight": {
+						"type": "string",
+						"description": "Decimal."
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreiemd7bwdsklei6o5d53rqfwbh7im2w7ckdk4jn4ybwf6r3lvzx7hi",
+		"indexedAt": 1797651491598
+	},
+	"references": {
+		"main": [],
+		"weights": [],
+		"experiment": [],
+		"instrument": [],
+		"weightEvent": []
+	}
+}

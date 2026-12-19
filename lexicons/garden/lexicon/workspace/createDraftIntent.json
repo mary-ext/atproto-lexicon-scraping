@@ -1,0 +1,162 @@
+{
+	"authority": "did:plc:akhgi4ekkeaupiqsis6g2gqg",
+	"schema": {
+		"lexicon": 1,
+		"id": "garden.lexicon.workspace.createDraftIntent",
+		"defs": {
+			"main": {
+				"type": "procedure",
+				"description": "Checks a draft before it is written into a workspace and returns where to write it. When the draft starts from something, it also returns the draft’s first partial.",
+				"input": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"workspace"
+						],
+						"properties": {
+							"nsid": {
+								"type": "string",
+								"format": "nsid",
+								"description": "The NSID of the lexicon being drafted."
+							},
+							"title": {
+								"type": "string",
+								"description": "A short name for the draft.",
+								"maxLength": 1200,
+								"maxGraphemes": 120
+							},
+							"record": {
+								"type": "unknown",
+								"description": "A community.lexicon.workspace.draft record. When present, nsid, title, and description are ignored."
+							},
+							"startFrom": {
+								"type": "ref",
+								"ref": "#startFrom"
+							},
+							"workspace": {
+								"type": "ref",
+								"description": "The workspace the record is written into.",
+								"ref": "garden.lexicon.workspace.defs#workspaceRef"
+							},
+							"description": {
+								"type": "string",
+								"description": "What the lexicon is for.",
+								"maxLength": 20000,
+								"maxGraphemes": 2000
+							}
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"draft"
+						],
+						"properties": {
+							"fold": {
+								"type": "ref",
+								"description": "The lexicon the draft opens with, when it starts from something.",
+								"ref": "garden.lexicon.workspace.defs#foldReport"
+							},
+							"draft": {
+								"type": "ref",
+								"ref": "garden.lexicon.workspace.defs#intent"
+							},
+							"otherDrafts": {
+								"type": "array",
+								"description": "Drafts of the same NSID already in the workspace.",
+								"items": {
+									"type": "ref",
+									"ref": "com.atproto.repo.strongRef"
+								},
+								"maxLength": 100
+							},
+							"firstPartial": {
+								"type": "ref",
+								"description": "Present when startFrom names a published lexicon or a change.",
+								"ref": "garden.lexicon.workspace.defs#intent"
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "WorkspaceUnavailable",
+						"description": "The caller’s space credential was not accepted within the cache window."
+					},
+					{
+						"name": "NotAWriter",
+						"description": "The caller can read the workspace but not write in it."
+					},
+					{
+						"name": "BudgetExceeded",
+						"description": "The record would pass one of the deployment’s budgets."
+					},
+					{
+						"name": "RateLimited",
+						"description": "The caller has made too many writes in this workspace recently."
+					},
+					{
+						"name": "InvalidRecord",
+						"description": "The draft record doesn’t match community.lexicon.workspace.draft."
+					},
+					{
+						"name": "InvalidNsid",
+						"description": "The NSID isn’t one."
+					},
+					{
+						"name": "NothingPublished",
+						"description": "startFrom names a published lexicon, and none is indexed under the NSID."
+					},
+					{
+						"name": "ChangeNotFound",
+						"description": "startFrom names a change Lexicon Garden can’t open for the caller."
+					},
+					{
+						"name": "NsidMismatch",
+						"description": "startFrom names a change from a draft of another NSID."
+					}
+				]
+			},
+			"startFrom": {
+				"type": "object",
+				"description": "What the draft’s first partial carries.",
+				"required": [
+					"kind"
+				],
+				"properties": {
+					"kind": {
+						"type": "string",
+						"description": "nothing opens the draft with no partials. published starts from the lexicon indexed under the NSID. change starts from the lexicon folded at change.",
+						"knownValues": [
+							"nothing",
+							"published",
+							"change"
+						]
+					},
+					"change": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "With kind change, the space record URI of the partial to start from."
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreib4zaz54gcjv6uswnl3ilqmh3bhehnwwyndos6t5gtkskkfita7ni",
+		"indexedAt": 1797651491598
+	},
+	"references": {
+		"main": [
+			"com.atproto.repo.strongRef",
+			"community.lexicon.workspace.pinnedRef",
+			"garden.lexicon.workspace.defs"
+		],
+		"startFrom": []
+	}
+}

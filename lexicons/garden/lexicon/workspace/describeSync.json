@@ -1,0 +1,186 @@
+{
+	"authority": "did:plc:akhgi4ekkeaupiqsis6g2gqg",
+	"schema": {
+		"lexicon": 1,
+		"id": "garden.lexicon.workspace.describeSync",
+		"defs": {
+			"main": {
+				"type": "query",
+				"description": "Reports how far Lexicon Garden has read a workspace, how it is keeping the workspace current, and which drafts are still provisional.",
+				"parameters": {
+					"type": "params",
+					"required": [
+						"authority",
+						"key"
+					],
+					"properties": {
+						"key": {
+							"type": "string",
+							"format": "tid"
+						},
+						"authority": {
+							"type": "string",
+							"format": "did"
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"state",
+							"mode",
+							"writers",
+							"drafts"
+						],
+						"properties": {
+							"mode": {
+								"type": "string",
+								"description": "active: the registration is renewed while people work. quiet: checked on a backoff. dormant: no member holds a session that can refresh.",
+								"knownValues": [
+									"active",
+									"quiet",
+									"dormant"
+								]
+							},
+							"state": {
+								"type": "string",
+								"knownValues": [
+									"syncing",
+									"settled",
+									"incomplete"
+								]
+							},
+							"drafts": {
+								"type": "array",
+								"items": {
+									"type": "ref",
+									"ref": "#draft"
+								},
+								"maxLength": 1000
+							},
+							"writers": {
+								"type": "array",
+								"items": {
+									"type": "ref",
+									"ref": "#writer"
+								},
+								"maxLength": 1000
+							},
+							"nextCheckAt": {
+								"type": "string",
+								"format": "datetime",
+								"description": "When a quiet workspace is checked next."
+							},
+							"registeredUntil": {
+								"type": "string",
+								"format": "datetime",
+								"description": "When the current notification registration lapses."
+							},
+							"generationStartedAt": {
+								"type": "string",
+								"format": "datetime"
+							},
+							"generationCompletedAt": {
+								"type": "string",
+								"format": "datetime"
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "NotFound",
+						"description": "Lexicon Garden holds no workspace at this address that the caller can read."
+					},
+					{
+						"name": "WorkspaceUnavailable",
+						"description": "The caller’s space credential was not accepted within the cache window."
+					}
+				]
+			},
+			"draft": {
+				"type": "object",
+				"required": [
+					"uri",
+					"state",
+					"waiting",
+					"stray",
+					"invalid"
+				],
+				"properties": {
+					"uri": {
+						"type": "string",
+						"format": "at-uri"
+					},
+					"state": {
+						"type": "string",
+						"knownValues": [
+							"settled",
+							"provisional"
+						]
+					},
+					"stray": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"invalid": {
+						"type": "integer",
+						"description": "Records that failed their record checks.",
+						"minimum": 0
+					},
+					"waiting": {
+						"type": "integer",
+						"description": "Records with a waiting reference.",
+						"minimum": 0
+					}
+				}
+			},
+			"writer": {
+				"type": "object",
+				"required": [
+					"did",
+					"state"
+				],
+				"properties": {
+					"did": {
+						"type": "string",
+						"format": "did"
+					},
+					"rev": {
+						"type": "string",
+						"format": "tid",
+						"description": "The revision Lexicon Garden has pulled this writer to."
+					},
+					"error": {
+						"type": "string",
+						"maxLength": 2000
+					},
+					"state": {
+						"type": "string",
+						"knownValues": [
+							"read",
+							"pending",
+							"unreachable"
+						]
+					},
+					"lastReadAt": {
+						"type": "string",
+						"format": "datetime"
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreibwelqaulha42lu2wwvkwx2xz3cuo7fziiyva2gdxycp5epj4prz4",
+		"indexedAt": 1797651491598
+	},
+	"references": {
+		"main": [],
+		"draft": [],
+		"writer": []
+	}
+}

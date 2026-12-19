@@ -1,0 +1,311 @@
+{
+	"authority": "did:plc:akhgi4ekkeaupiqsis6g2gqg",
+	"schema": {
+		"lexicon": 1,
+		"id": "garden.lexicon.workspace.defs",
+		"defs": {
+			"change": {
+				"type": "object",
+				"description": "One difference between two versions of a lexicon.",
+				"required": [
+					"location",
+					"kind",
+					"breaking"
+				],
+				"properties": {
+					"kind": {
+						"type": "string",
+						"knownValues": [
+							"added",
+							"changed",
+							"removed"
+						]
+					},
+					"message": {
+						"type": "string",
+						"maxLength": 2000
+					},
+					"breaking": {
+						"type": "boolean",
+						"description": "Whether records or clients written for the earlier version break."
+					},
+					"location": {
+						"type": "string",
+						"description": "A JSON Pointer into the lexicon document.",
+						"maxLength": 1024
+					}
+				}
+			},
+			"intent": {
+				"type": "object",
+				"description": "A record Lexicon Garden has checked, and where to write it.",
+				"required": [
+					"uri",
+					"cid",
+					"record",
+					"expiresAt"
+				],
+				"properties": {
+					"cid": {
+						"type": "string",
+						"format": "cid",
+						"description": "The CID of the record exactly as returned. Writing it unchanged yields this CID."
+					},
+					"uri": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "The space record URI the record is written to."
+					},
+					"record": {
+						"type": "unknown",
+						"description": "The record to write, with its record key chosen and createdAt filled in."
+					},
+					"warnings": {
+						"type": "array",
+						"description": "Problems that don’t stop the write.",
+						"items": {
+							"type": "ref",
+							"ref": "#problem"
+						},
+						"maxLength": 100
+					},
+					"expiresAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "When Lexicon Garden forgets the intent."
+					}
+				}
+			},
+			"problem": {
+				"type": "object",
+				"description": "One thing a check found.",
+				"required": [
+					"severity",
+					"code",
+					"message"
+				],
+				"properties": {
+					"code": {
+						"type": "string",
+						"description": "A stable name for the problem, such as InvalidPath or LexiconInvalid.",
+						"maxLength": 64
+					},
+					"path": {
+						"type": "string",
+						"description": "Where in the submitted record the problem is, as a JSON Pointer.",
+						"maxLength": 1024
+					},
+					"message": {
+						"type": "string",
+						"description": "A sentence a person can act on.",
+						"maxLength": 2000
+					},
+					"location": {
+						"type": "string",
+						"description": "Where in the resulting lexicon document the problem is, as a JSON Pointer.",
+						"maxLength": 1024
+					},
+					"severity": {
+						"type": "string",
+						"description": "An error stops the intent; a warning travels with a granted intent.",
+						"knownValues": [
+							"error",
+							"warning"
+						]
+					}
+				}
+			},
+			"conflict": {
+				"type": "object",
+				"description": "A location the fold can’t settle.",
+				"required": [
+					"location",
+					"partials"
+				],
+				"properties": {
+					"location": {
+						"type": "string",
+						"description": "The location in the lexicon document, as a JSON Pointer.",
+						"maxLength": 1024
+					},
+					"partials": {
+						"type": "array",
+						"description": "The partials that disagree there: those that set different values, and those that remove the location while another sets it.",
+						"items": {
+							"type": "ref",
+							"ref": "com.atproto.repo.strongRef"
+						},
+						"maxLength": 32
+					}
+				}
+			},
+			"pinReport": {
+				"type": "object",
+				"description": "One pinned ref in a fold, and what Lexicon Garden knows about its target.",
+				"required": [
+					"ref",
+					"target",
+					"kind",
+					"state"
+				],
+				"properties": {
+					"ref": {
+						"type": "string",
+						"description": "The definition the pin serves, such as community.lexicon.trinkets.defs#maker.",
+						"maxLength": 1024
+					},
+					"kind": {
+						"type": "string",
+						"description": "published: a com.atproto.lexicon.schema record. draft: a partial in this workspace.",
+						"knownValues": [
+							"published",
+							"draft"
+						]
+					},
+					"draft": {
+						"type": "ref",
+						"description": "For a draft target, the draft the pinned partial belongs to.",
+						"ref": "com.atproto.repo.strongRef"
+					},
+					"state": {
+						"type": "string",
+						"knownValues": [
+							"resolved",
+							"waiting",
+							"broken"
+						]
+					},
+					"title": {
+						"type": "string",
+						"description": "For a draft target, the pinned partial’s title.",
+						"maxLength": 1200
+					},
+					"target": {
+						"type": "ref",
+						"ref": "community.lexicon.workspace.pinnedRef"
+					},
+					"problems": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#problem"
+						},
+						"maxLength": 10
+					},
+					"newerChanges": {
+						"type": "integer",
+						"description": "For a draft target, how many partials descend from the pinned partial.",
+						"minimum": 0
+					},
+					"newerPublished": {
+						"type": "ref",
+						"description": "For a published target, the newest schema record the index holds for the NSID, when it differs from the pin.",
+						"ref": "com.atproto.repo.strongRef"
+					}
+				}
+			},
+			"foldReport": {
+				"type": "object",
+				"description": "The lexicon a record would produce, and what the fold and validation found.",
+				"required": [
+					"valid",
+					"conflicts",
+					"problems"
+				],
+				"properties": {
+					"adds": {
+						"type": "integer",
+						"description": "Locations the record adds.",
+						"minimum": 0
+					},
+					"pins": {
+						"type": "array",
+						"description": "The effective pins in the folded lexicon.",
+						"items": {
+							"type": "ref",
+							"ref": "#pinReport"
+						},
+						"maxLength": 256
+					},
+					"valid": {
+						"type": "boolean",
+						"description": "Whether the folded lexicon passes lexicon schema validation. False while a conflict is unsettled."
+					},
+					"changes": {
+						"type": "integer",
+						"description": "Locations the record changes.",
+						"minimum": 0
+					},
+					"lexicon": {
+						"type": "unknown",
+						"description": "The folded lexicon document at the record, with other branches at their newest end segment."
+					},
+					"removes": {
+						"type": "integer",
+						"description": "Locations the record removes.",
+						"minimum": 0
+					},
+					"problems": {
+						"type": "array",
+						"description": "Validation problems in the folded lexicon.",
+						"items": {
+							"type": "ref",
+							"ref": "#problem"
+						},
+						"maxLength": 100
+					},
+					"conflicts": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#conflict"
+						},
+						"maxLength": 100
+					}
+				}
+			},
+			"workspaceRef": {
+				"type": "object",
+				"description": "Names a workspace by its authority and space key.",
+				"required": [
+					"authority",
+					"key"
+				],
+				"properties": {
+					"key": {
+						"type": "string",
+						"format": "tid",
+						"description": "The space key, a TID."
+					},
+					"authority": {
+						"type": "string",
+						"format": "did",
+						"description": "The DID of the space authority."
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreidvlcqm54plk4vuhybjjvqsnkx3vikaiz4mfdv4r6pevgzsqq2i3e",
+		"indexedAt": 1797651491598
+	},
+	"references": {
+		"change": [],
+		"intent": [],
+		"problem": [],
+		"conflict": [
+			"com.atproto.repo.strongRef"
+		],
+		"pinReport": [
+			"com.atproto.repo.strongRef",
+			"community.lexicon.workspace.pinnedRef"
+		],
+		"foldReport": [
+			"com.atproto.repo.strongRef",
+			"community.lexicon.workspace.pinnedRef"
+		],
+		"workspaceRef": []
+	}
+}

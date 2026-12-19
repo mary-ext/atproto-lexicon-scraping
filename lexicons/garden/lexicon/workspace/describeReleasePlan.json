@@ -1,0 +1,340 @@
+{
+	"authority": "did:plc:akhgi4ekkeaupiqsis6g2gqg",
+	"schema": {
+		"lexicon": 1,
+		"id": "garden.lexicon.workspace.describeReleasePlan",
+		"defs": {
+			"fix": {
+				"type": "object",
+				"required": [
+					"kind",
+					"label"
+				],
+				"properties": {
+					"kind": {
+						"type": "string",
+						"description": "removeTag and addTag change the tag list; keepTag keeps one tag of a lexicon and removes the other; chooseTag opens the tag input for a collection; updatePin opens Update pin in the draft behind; archive writes an archived copy.",
+						"knownValues": [
+							"removeTag",
+							"addTag",
+							"keepTag",
+							"chooseTag",
+							"updatePin",
+							"archive"
+						]
+					},
+					"label": {
+						"type": "string",
+						"description": "The button’s words, such as Add defs 1.1.0.",
+						"maxLength": 200
+					},
+					"target": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "The tag, partial, or schema record the fix acts on."
+					}
+				}
+			},
+			"main": {
+				"type": "procedure",
+				"description": "Reviews a set of tags as a release without writing anything: the six release rules with a fix for each problem, the dependencies, the changes since the previous release, and the warnings.",
+				"input": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"workspace",
+							"tags"
+						],
+						"properties": {
+							"tags": {
+								"type": "array",
+								"description": "The space record URIs of the tags to release.",
+								"items": {
+									"type": "string",
+									"format": "at-uri"
+								},
+								"minLength": 1,
+								"maxLength": 256
+							},
+							"notes": {
+								"type": "string",
+								"description": "What the release ships and why.",
+								"maxLength": 100000,
+								"maxGraphemes": 10000
+							},
+							"title": {
+								"type": "string",
+								"description": "A short name for what the release ships.",
+								"maxLength": 1200,
+								"maxGraphemes": 120
+							},
+							"previous": {
+								"type": "string",
+								"format": "at-uri",
+								"description": "The release this one follows."
+							},
+							"workspace": {
+								"type": "ref",
+								"description": "The workspace.",
+								"ref": "garden.lexicon.workspace.defs#workspaceRef"
+							}
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"tags",
+							"dependencies",
+							"rules",
+							"changes",
+							"warnings",
+							"ready"
+						],
+						"properties": {
+							"tags": {
+								"type": "array",
+								"items": {
+									"type": "ref",
+									"ref": "#tagRow"
+								},
+								"maxLength": 256
+							},
+							"ready": {
+								"type": "boolean",
+								"description": "Whether every rule passes."
+							},
+							"rules": {
+								"type": "array",
+								"items": {
+									"type": "ref",
+									"ref": "#rule"
+								},
+								"minLength": 6,
+								"maxLength": 6
+							},
+							"changes": {
+								"type": "array",
+								"description": "Each lexicon’s differences from what the previous release shipped.",
+								"items": {
+									"type": "ref",
+									"ref": "#lexiconChanges"
+								},
+								"maxLength": 256
+							},
+							"warnings": {
+								"type": "array",
+								"description": "Breaking changes and unpublished dependencies. They never block.",
+								"items": {
+									"type": "ref",
+									"ref": "garden.lexicon.workspace.defs#problem"
+								},
+								"maxLength": 200
+							},
+							"dependencies": {
+								"type": "array",
+								"items": {
+									"type": "ref",
+									"ref": "#dependency"
+								},
+								"maxLength": 256
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "WorkspaceUnavailable",
+						"description": "The caller’s space credential was not accepted within the cache window."
+					},
+					{
+						"name": "NotAuthorized",
+						"description": "The caller can’t act for the space authority."
+					},
+					{
+						"name": "UnknownReference",
+						"description": "An AT-URI names a tag Lexicon Garden can’t find."
+					}
+				]
+			},
+			"rule": {
+				"type": "object",
+				"description": "One of the six release rules.",
+				"required": [
+					"rule",
+					"passed"
+				],
+				"properties": {
+					"rule": {
+						"type": "integer",
+						"description": "The rule’s number in the proposal.",
+						"minimum": 1,
+						"maximum": 6
+					},
+					"passed": {
+						"type": "boolean"
+					},
+					"problems": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#ruleProblem"
+						},
+						"maxLength": 100
+					}
+				}
+			},
+			"tagRow": {
+				"type": "object",
+				"required": [
+					"tag",
+					"nsid",
+					"version",
+					"subject",
+					"schemaCid"
+				],
+				"properties": {
+					"tag": {
+						"type": "ref",
+						"ref": "com.atproto.repo.strongRef"
+					},
+					"nsid": {
+						"type": "string",
+						"format": "nsid"
+					},
+					"subject": {
+						"type": "ref",
+						"description": "The tagged change.",
+						"ref": "com.atproto.repo.strongRef"
+					},
+					"version": {
+						"type": "string",
+						"maxLength": 64
+					},
+					"previous": {
+						"type": "ref",
+						"description": "The tag this one follows.",
+						"ref": "com.atproto.repo.strongRef"
+					},
+					"schemaCid": {
+						"type": "string",
+						"format": "cid"
+					}
+				}
+			},
+			"dependency": {
+				"type": "object",
+				"required": [
+					"nsid",
+					"record",
+					"archived",
+					"status"
+				],
+				"properties": {
+					"nsid": {
+						"type": "string",
+						"format": "nsid"
+					},
+					"record": {
+						"type": "ref",
+						"description": "The schema record the pins name.",
+						"ref": "com.atproto.repo.strongRef"
+					},
+					"status": {
+						"type": "string",
+						"description": "live: the authority publishes this CID now. older: it published this CID before. notPublished: no published record has this CID.",
+						"knownValues": [
+							"live",
+							"older",
+							"notPublished"
+						]
+					},
+					"archived": {
+						"type": "boolean",
+						"description": "Whether the space holds a copy keyed by the NSID and CID."
+					}
+				}
+			},
+			"ruleProblem": {
+				"type": "object",
+				"required": [
+					"code",
+					"message",
+					"fixes"
+				],
+				"properties": {
+					"code": {
+						"type": "string",
+						"description": "The proposal’s diagnostic code, such as release-pin-outside.",
+						"maxLength": 64
+					},
+					"fixes": {
+						"type": "array",
+						"description": "The actions that settle the problem.",
+						"items": {
+							"type": "ref",
+							"ref": "#fix"
+						},
+						"maxLength": 4
+					},
+					"message": {
+						"type": "string",
+						"maxLength": 2000
+					}
+				}
+			},
+			"lexiconChanges": {
+				"type": "object",
+				"required": [
+					"nsid",
+					"changes"
+				],
+				"properties": {
+					"nsid": {
+						"type": "string",
+						"format": "nsid"
+					},
+					"changes": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "garden.lexicon.workspace.defs#change"
+						},
+						"maxLength": 500
+					},
+					"previousSchemaCid": {
+						"type": "string",
+						"format": "cid",
+						"description": "The schema the previous release shipped for this NSID."
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreieoxiwsmxs7m3piasjifneaq3xpyrz4g6fdeyc7y6el2ttjtufndi",
+		"indexedAt": 1797651491598
+	},
+	"references": {
+		"fix": [],
+		"main": [
+			"com.atproto.repo.strongRef",
+			"garden.lexicon.workspace.defs"
+		],
+		"rule": [],
+		"tagRow": [
+			"com.atproto.repo.strongRef"
+		],
+		"dependency": [
+			"com.atproto.repo.strongRef"
+		],
+		"ruleProblem": [],
+		"lexiconChanges": [
+			"garden.lexicon.workspace.defs"
+		]
+	}
+}

@@ -1,0 +1,231 @@
+{
+	"authority": "did:plc:4e3jqdusgxz7bhvqzk6cw57g",
+	"schema": {
+		"lexicon": 1,
+		"id": "computer.atmo.app",
+		"defs": {
+			"main": {
+				"type": "record",
+				"description": "An app on the user's atmo.computer desktop: schema plus code, or a website (url).",
+				"key": "tid",
+				"record": {
+					"type": "object",
+					"required": [
+						"name",
+						"code",
+						"createdAt"
+					],
+					"properties": {
+						"url": {
+							"type": "string",
+							"format": "uri",
+							"description": "A web app: the https address of the website the app shows instead of running code (code is then empty).",
+							"maxLength": 2048
+						},
+						"code": {
+							"type": "string",
+							"description": "Source code of the app (HTML/JS), run in a sandbox."
+						},
+						"icon": {
+							"type": "string",
+							"description": "Iconify icon name, e.g. lucide:notebook",
+							"maxLength": 100
+						},
+						"name": {
+							"type": "string",
+							"maxLength": 200
+						},
+						"color": {
+							"type": "string",
+							"description": "Background colour of the app's icon.",
+							"maxLength": 20,
+							"knownValues": [
+								"red",
+								"orange",
+								"amber",
+								"green",
+								"teal",
+								"blue",
+								"indigo",
+								"purple",
+								"pink",
+								"gray"
+							]
+						},
+						"image": {
+							"type": "union",
+							"description": "A picture as the app's icon, instead of icon and color (which stay as the fallback). An open union: more kinds (SVG, say) may follow; clients show the symbol for kinds they don't know.",
+							"refs": [
+								"#rasterImage"
+							]
+						},
+						"grants": {
+							"type": "ref",
+							"description": "What the user has allowed. Only the desktop writes this, after asking the user. Effective access is the intersection of permissions and grants.",
+							"ref": "#permissions"
+						},
+						"schema": {
+							"type": "unknown",
+							"description": "JSON Schema describing the app's data collections."
+						},
+						"source": {
+							"type": "ref",
+							"description": "Installed apps: the published app this is a copy of.",
+							"ref": "#source"
+						},
+						"runtime": {
+							"type": "integer",
+							"description": "Version of the app runtime the code was written for. Set by the desktop; a desktop that is older shows a hint instead of running the app.",
+							"minimum": 1
+						},
+						"version": {
+							"type": "integer",
+							"description": "Current version number. Each change to the app is kept as a computer.atmo.appVersion. In a public repo (a published app): the version that was published.",
+							"minimum": 1
+						},
+						"createdAt": {
+							"type": "string",
+							"format": "datetime"
+						},
+						"libraries": {
+							"type": "array",
+							"description": "Libraries the code imports (computer.atmo.library records), pinned by CID.",
+							"items": {
+								"type": "ref",
+								"ref": "#library"
+							},
+							"maxLength": 10
+						},
+						"updatedAt": {
+							"type": "string",
+							"format": "datetime"
+						},
+						"description": {
+							"type": "string",
+							"maxLength": 2000
+						},
+						"permissions": {
+							"type": "ref",
+							"description": "What the app asks for. Written by whoever builds the app.",
+							"ref": "#permissions"
+						},
+						"releaseNote": {
+							"type": "string",
+							"description": "Published apps: what's new in this version, from the author.",
+							"maxLength": 3000
+						}
+					}
+				}
+			},
+			"source": {
+				"type": "object",
+				"required": [
+					"uri",
+					"cid"
+				],
+				"properties": {
+					"cid": {
+						"type": "string",
+						"format": "cid",
+						"description": "The installed state of it; a different CID there means an update."
+					},
+					"uri": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "The published computer.atmo.app record."
+					},
+					"handle": {
+						"type": "string",
+						"format": "handle",
+						"description": "The author's handle when it was installed (verified then), for display."
+					},
+					"version": {
+						"type": "integer",
+						"description": "The published version that was installed.",
+						"minimum": 1
+					}
+				}
+			},
+			"library": {
+				"type": "object",
+				"required": [
+					"name",
+					"uri",
+					"cid"
+				],
+				"properties": {
+					"cid": {
+						"type": "string",
+						"format": "cid"
+					},
+					"uri": {
+						"type": "string",
+						"format": "at-uri"
+					},
+					"name": {
+						"type": "string",
+						"maxLength": 100
+					}
+				}
+			},
+			"permissions": {
+				"type": "object",
+				"properties": {
+					"net": {
+						"type": "array",
+						"description": "HTTPS hosts the app may connect to directly (CORS), e.g. api.open-meteo.com.",
+						"items": {
+							"type": "string",
+							"maxLength": 253
+						},
+						"maxLength": 20
+					},
+					"bsky": {
+						"type": "array",
+						"description": "Bluesky queries (XRPC method names) the app may make as the user through the desktop, e.g. app.bsky.feed.searchPosts. Only read-only methods the desktop offers.",
+						"items": {
+							"type": "string",
+							"maxLength": 200
+						},
+						"maxLength": 20
+					}
+				}
+			},
+			"rasterImage": {
+				"type": "object",
+				"description": "A small square raster image (128×128), inline as base64.",
+				"required": [
+					"mimeType",
+					"data"
+				],
+				"properties": {
+					"data": {
+						"type": "string",
+						"description": "The image file, base64-encoded.",
+						"maxLength": 40000
+					},
+					"mimeType": {
+						"type": "string",
+						"maxLength": 40,
+						"knownValues": [
+							"image/webp",
+							"image/png"
+						]
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreihvunogn43ew7fwktrz6bkczmucrlswn2kumrgmde2qop7qdklasa",
+		"indexedAt": 1797651491598
+	},
+	"references": {
+		"main": [],
+		"source": [],
+		"library": [],
+		"permissions": [],
+		"rasterImage": []
+	}
+}

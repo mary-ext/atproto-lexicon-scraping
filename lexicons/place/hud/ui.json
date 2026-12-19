@@ -241,6 +241,11 @@
 						"type": "ref",
 						"ref": "#node"
 					},
+					"error": {
+						"type": "string",
+						"description": "The name of the error the query's service refused it with (NotFound), where the tree is its view's drawing of that error in place of an answer: a page drawing it answers as a page not found and is kept out of search. Absent: the tree draws an answer.",
+						"maxLength": 64
+					},
 					"title": {
 						"type": "string",
 						"description": "The view's description."
@@ -342,6 +347,8 @@
 							"Diff",
 							"List",
 							"Messages",
+							"Reactions",
+							"Share",
 							"Tree",
 							"Chain",
 							"Gallery",
@@ -377,7 +384,7 @@
 					},
 					"items": {
 						"type": "array",
-						"description": "A List's, Messages', Tree's, Chain's, Gallery's, Slides', Covers', Player's or Map's items, each as #listItem, #messageItem, #treeItem (a Tree's and a Chain's), #galleryItem, #slideItem, #coverItem, #playerItem or #mapPin describes.",
+						"description": "A List's, Messages', Share's, Tree's, Chain's, Gallery's, Slides', Covers', Player's or Map's items, each as #listItem, #messageItem, #shareItem, #treeItem (a Tree's and a Chain's), #galleryItem, #slideItem, #coverItem, #playerItem or #mapPin describes.",
 						"items": {
 							"type": "unknown"
 						}
@@ -1409,7 +1416,7 @@
 					},
 					"icon": {
 						"type": "string",
-						"description": "Drawn before its words; in a Bar, over a Slides' picture or with style icon, alone, its label read aloud.",
+						"description": "Drawn before its words; in a Bar, over a Slides' picture or with style icon, alone, its label read aloud; in a Share's foot, in a round button over its label. share (since 0.55.0): an arrow up out of a box.",
 						"maxLength": 32,
 						"knownValues": [
 							"settings",
@@ -1418,7 +1425,12 @@
 							"notification",
 							"people",
 							"comment",
-							"send"
+							"send",
+							"link",
+							"shield",
+							"lock",
+							"photo",
+							"share"
 						]
 					},
 					"open": {
@@ -1435,7 +1447,7 @@
 					},
 					"style": {
 						"type": "string",
-						"description": "button: drawn as a button, as a profile's Message; secondary: a button in the neutral fill, in the text's colour; name: as an account's name beside its picture, in the text's own colour, bold; muted: in the muted text's colour and size, on one line, cut with an ellipsis, as a gallery's location under its author; icon: its icon alone, as quiet as a Stat beside it, its label read aloud, as a gallery's Share after its counts; field: a field to write in holding its words as a placeholder, as a story's Send message, the row's free width at a Slides' foot; absent: as words.",
+						"description": "button: drawn as a button, as a profile's Message; secondary: a button in the neutral fill, in the text's colour; name: as an account's name beside its picture, in the text's own colour, bold; muted: in the muted text's colour and size, on one line, cut with an ellipsis, as a gallery's location under its author; icon: its icon alone, as quiet as a Stat beside it, its label read aloud, whether it opens, shares or copies, as a gallery's Share after its counts; field: a field to write in holding its words as a placeholder, as a story's Send message, the row's free width at a Slides' foot; absent: as words.",
 						"maxLength": 16,
 						"knownValues": [
 							"button",
@@ -1612,6 +1624,40 @@
 						"type": "string",
 						"description": "Its name, read aloud, and drawn where it has no icon.",
 						"maxLength": 400
+					}
+				}
+			},
+			"shareItem": {
+				"type": "object",
+				"description": "One person a share sheet sends to: their face, their name and what it writes for them.",
+				"required": [
+					"key",
+					"src",
+					"write"
+				],
+				"nullable": [
+					"src"
+				],
+				"properties": {
+					"key": {
+						"type": "string",
+						"description": "Where it goes, the same each time it is drawn: what keeps them picked.",
+						"maxLength": 64
+					},
+					"src": {
+						"type": "ref",
+						"description": "Their face, drawn large and round; null where they have none (a placeholder drawn).",
+						"ref": "#picture"
+					},
+					"name": {
+						"type": "string",
+						"description": "Their name, centred under their face on up to two lines; absent where it reads none.",
+						"maxLength": 640
+					},
+					"write": {
+						"type": "ref",
+						"description": "What Send writes for them, through create_record, what is written where its record holds {\"$text\": true}: into their conversation's space, else starting one (start).",
+						"ref": "#messageWrite"
 					}
 				}
 			},
@@ -2583,6 +2629,25 @@
 					}
 				}
 			},
+			"shareProps": {
+				"type": "object",
+				"description": "Since 0.55.0, a share sheet: its items (#shareItem) the people it sends to, each a face picked by a tap; its children a Search drawn at its top and its foot's buttons (Links), each a round icon over its label. While some are picked, its foot is a field to write in and Send, which writes each one's record in turn.",
+				"required": [
+					"key"
+				],
+				"properties": {
+					"key": {
+						"type": "string",
+						"description": "The same for every answer its view draws: what was picked and written is kept by it as a search draws it again.",
+						"maxLength": 64
+					},
+					"label": {
+						"type": "string",
+						"description": "What it is read aloud as (Share), and a sheet's title where it is drawn as a dialog.",
+						"maxLength": 40
+					}
+				}
+			},
 			"slideVideo": {
 				"type": "object",
 				"description": "A slide's clip: its picture shown until its first frame, its overlay over it, its links over that. Its bar fills over the clip's own time and goes on as it ends. At least one of hls and src, but while it is processing, when it has neither.",
@@ -2617,7 +2682,7 @@
 			},
 			"spaceStart": {
 				"type": "object",
-				"description": "The space a conversation's first send starts (create_record's start): the account's own, of type, a memberspace publishing its policy and members, with these members.",
+				"description": "The space a conversation's first send starts, or (since 0.55.0) an Action's create or a share sheet's send to someone (create_record's start): the account's own, of type, a memberspace publishing its policy and members, with these members.",
 				"required": [
 					"type",
 					"members"
@@ -3355,7 +3420,11 @@
 					"space": {
 						"type": "string",
 						"format": "at-uri",
-						"description": "The space it is created in (create_record's space), the account's repo in it; absent, the account's own repository."
+						"description": "The space it is created in (create_record's space), the account's repo in it; absent, the account's own repository, or the space start names."
+					},
+					"start": {
+						"type": "ref",
+						"ref": "#spaceStart"
 					},
 					"record": {
 						"type": "unknown",
@@ -3541,6 +3610,15 @@
 					},
 					"required": {
 						"type": "boolean"
+					},
+					"stickers": {
+						"type": "array",
+						"description": "Photos (a story's; since 0.55.0): the packs of stickers its sticker tray offers beside its own, in the view's order. Left out where none has a sticker it may draw; a kit before 0.55.0 ignores it, offering its own alone.",
+						"items": {
+							"type": "ref",
+							"ref": "#composeStickerPack"
+						},
+						"maxLength": 8
 					},
 					"warnings": {
 						"type": "array",
@@ -3988,6 +4066,26 @@
 					}
 				}
 			},
+			"reactionMine": {
+				"type": "object",
+				"description": "The signed-in person's own reaction.",
+				"required": [
+					"value",
+					"uri"
+				],
+				"properties": {
+					"uri": {
+						"type": "string",
+						"description": "Its record's at-uri, which taking it back deletes.",
+						"maxLength": 8192
+					},
+					"value": {
+						"type": "string",
+						"description": "The emoji.",
+						"maxLength": 640
+					}
+				}
+			},
 			"slideComment": {
 				"type": "object",
 				"description": "A slide's comment line: the commenter's face, small and round, their name in semibold, then its words, cut to one line. A tap on it opens open and never goes on or back; read aloud as name: text.",
@@ -4169,6 +4267,26 @@
 					}
 				}
 			},
+			"reactionGiven": {
+				"type": "object",
+				"description": "An emoji a message was reacted to with, and how many gave it.",
+				"required": [
+					"value",
+					"count"
+				],
+				"properties": {
+					"count": {
+						"type": "integer",
+						"description": "How many gave it, the signed-in person among them.",
+						"minimum": 1
+					},
+					"value": {
+						"type": "string",
+						"description": "The emoji.",
+						"maxLength": 640
+					}
+				}
+			},
 			"richTextProps": {
 				"type": "object",
 				"description": "Text with its facets, or with its links, mentions and tags found (runs); or markdown or GFM read into blocks (blocks).",
@@ -4269,6 +4387,32 @@
 					}
 				}
 			},
+			"composeSticker": {
+				"type": "object",
+				"description": "A sticker of a pack: a picture (src) or an emoji (emoji), one of the two, drawn into the story where it is placed.",
+				"required": [
+					"alt"
+				],
+				"properties": {
+					"alt": {
+						"type": "string",
+						"description": "What it shows: read aloud, and what a search of the tray finds it by.",
+						"maxLength": 800,
+						"maxGraphemes": 80
+					},
+					"src": {
+						"type": "string",
+						"format": "uri",
+						"description": "An https URL on the view's origins: the picture, drawn at its own shape."
+					},
+					"emoji": {
+						"type": "string",
+						"description": "An emoji, drawn large.",
+						"maxLength": 160,
+						"maxGraphemes": 16
+					}
+				}
+			},
 			"composeWarning": {
 				"type": "object",
 				"description": "A content warning a story may carry. Its value, what is sent as the story's labels when it is chosen, is any JSON value (Grain's a selfLabels object), so not declared here.",
@@ -4281,6 +4425,63 @@
 						"description": "Its words, one line.",
 						"maxLength": 400,
 						"maxGraphemes": 40
+					}
+				}
+			},
+			"reactionChoice": {
+				"type": "object",
+				"description": "An emoji to react with.",
+				"required": [
+					"value",
+					"label"
+				],
+				"properties": {
+					"label": {
+						"type": "string",
+						"description": "Its name, read aloud.",
+						"maxLength": 640
+					},
+					"value": {
+						"type": "string",
+						"description": "The emoji.",
+						"maxLength": 640
+					}
+				}
+			},
+			"reactionsProps": {
+				"type": "object",
+				"description": "Since 0.55.0, the emoji a message was reacted to with and those to react with, last among a conversation's item's children: a pill off its bubble's foot, and, while its menu is open, a row of the choices over it.",
+				"required": [
+					"given",
+					"choices"
+				],
+				"properties": {
+					"mine": {
+						"type": "ref",
+						"ref": "#reactionMine"
+					},
+					"given": {
+						"type": "array",
+						"description": "Each different emoji given, in the order first given; empty where none is.",
+						"items": {
+							"type": "ref",
+							"ref": "#reactionGiven"
+						}
+					},
+					"write": {
+						"type": "ref",
+						"description": "What picking one writes, through create_record, the emoji where its record holds {\"$text\": true}; the person's other one is deleted after. Absent signed out.",
+						"ref": "#messageWrite"
+					},
+					"choices": {
+						"type": "array",
+						"description": "What the signed-in person may react with, the first a double tap's.",
+						"items": {
+							"type": "ref",
+							"ref": "#reactionChoice"
+						},
+						"minLength": 2,
+						"maxLength": 6
 					}
 				}
 			},
@@ -4379,6 +4580,37 @@
 					}
 				}
 			},
+			"composeStickerPack": {
+				"type": "object",
+				"description": "A pack of stickers a story's sticker tray offers, under its name.",
+				"required": [
+					"name",
+					"items"
+				],
+				"properties": {
+					"icon": {
+						"type": "string",
+						"description": "An emoji drawn before its name.",
+						"maxLength": 80,
+						"maxGraphemes": 8
+					},
+					"name": {
+						"type": "string",
+						"description": "Its name, a tab of the tray.",
+						"maxLength": 240,
+						"maxGraphemes": 24
+					},
+					"items": {
+						"type": "array",
+						"description": "Its stickers, in order.",
+						"items": {
+							"type": "ref",
+							"ref": "#composeSticker"
+						},
+						"maxLength": 60
+					}
+				}
+			},
 			"contentWarningProps": {
 				"type": "object",
 				"description": "A warning over its children; with no labels, its children as they are.",
@@ -4418,8 +4650,8 @@
 		"$type": "com.atproto.lexicon.schema"
 	},
 	"meta": {
-		"cid": "bafyreif67qoo2ekhopap3viwgyx6wvv2lq6tfqcrlvvjkoh2q5jhsmz77a",
-		"indexedAt": 1797565328042
+		"cid": "bafyreia2sftznbzmf32u2d4uqqaf7ua3ub2obgixa54bkfvyuqpgyk5vqm",
+		"indexedAt": 1797651491598
 	},
 	"references": {
 		"run": [],
@@ -4464,6 +4696,7 @@
 		"listProps": [],
 		"menuProps": [],
 		"paneProps": [],
+		"shareItem": [],
 		"slideItem": [],
 		"slideLink": [],
 		"statProps": [],
@@ -4487,6 +4720,7 @@
 		"latestItem": [],
 		"panesProps": [],
 		"playerItem": [],
+		"shareProps": [],
 		"slideVideo": [],
 		"spaceStart": [],
 		"splitProps": [],
@@ -4520,6 +4754,7 @@
 		"galleryProps": [],
 		"messageWrite": [],
 		"profileProps": [],
+		"reactionMine": [],
 		"slideComment": [],
 		"accountsProps": [],
 		"composeOption": [],
@@ -4527,13 +4762,18 @@
 		"messageSender": [],
 		"messagesProps": [],
 		"procedureCall": [],
+		"reactionGiven": [],
 		"richTextProps": [],
 		"composeDeletes": [],
 		"composeGallery": [],
+		"composeSticker": [],
 		"composeWarning": [],
+		"reactionChoice": [],
+		"reactionsProps": [],
 		"composeOfferExif": [],
 		"feedContextProps": [],
 		"actionInteraction": [],
+		"composeStickerPack": [],
 		"contentWarningProps": []
 	}
 }

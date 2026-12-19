@@ -4,29 +4,6 @@
 		"lexicon": 1,
 		"id": "org.beet.beetmania.core",
 		"defs": {
-			"edit": {
-				"type": "object",
-				"required": [
-					"edited_from",
-					"compiled"
-				],
-				"properties": {
-					"compiled": {
-						"type": "ref",
-						"ref": "org.beet.beetmania.core#sceneRef"
-					},
-					"diagnostics": {
-						"type": "array",
-						"items": {
-							"type": "string"
-						}
-					},
-					"edited_from": {
-						"type": "ref",
-						"ref": "com.atproto.repo.strongRef"
-					}
-				}
-			},
 			"home": {
 				"type": "object",
 				"required": [
@@ -37,11 +14,6 @@
 						"type": "string"
 					}
 				}
-			},
-			"edits": {
-				"type": "object",
-				"description": "A map of string keys to `org.beet.core#edit`.",
-				"properties": {}
 			},
 			"files": {
 				"type": "object",
@@ -72,6 +44,39 @@
 					},
 					"package": {
 						"type": "string"
+					}
+				}
+			},
+			"grants": {
+				"type": "object",
+				"required": [
+					"read",
+					"create",
+					"delete",
+					"fields"
+				],
+				"properties": {
+					"read": {
+						"type": "array",
+						"items": {
+							"type": "string"
+						}
+					},
+					"create": {
+						"type": "array",
+						"items": {
+							"type": "string"
+						}
+					},
+					"delete": {
+						"type": "array",
+						"items": {
+							"type": "string"
+						}
+					},
+					"fields": {
+						"type": "unknown",
+						"description": "A map of string keys to `org.beet.core#fieldGrants`."
 					}
 				}
 			},
@@ -147,8 +152,7 @@
 			"package": {
 				"type": "object",
 				"required": [
-					"name",
-					"version"
+					"name"
 				],
 				"properties": {
 					"name": {
@@ -240,6 +244,9 @@
 				"required": [
 					"record"
 				],
+				"nullable": [
+					"patched"
+				],
 				"properties": {
 					"meta": {
 						"type": "unknown"
@@ -253,6 +260,31 @@
 					"record": {
 						"type": "ref",
 						"ref": "com.atproto.repo.strongRef"
+					},
+					"patched": {
+						"type": "ref",
+						"ref": "com.atproto.repo.strongRef"
+					}
+				}
+			},
+			"keptPatch": {
+				"type": "object",
+				"required": [
+					"record",
+					"patch",
+					"status"
+				],
+				"properties": {
+					"patch": {
+						"type": "unknown"
+					},
+					"record": {
+						"type": "ref",
+						"ref": "com.atproto.repo.strongRef"
+					},
+					"status": {
+						"type": "ref",
+						"ref": "org.beet.beetmania.core#keptStatus"
 					}
 				}
 			},
@@ -303,6 +335,29 @@
 					},
 					"rendered": {
 						"type": "boolean"
+					}
+				}
+			},
+			"keptStatus": {
+				"type": "object",
+				"required": [
+					"state"
+				],
+				"nullable": [
+					"reason"
+				],
+				"properties": {
+					"state": {
+						"type": "string",
+						"knownValues": [
+							"applied",
+							"shadowed",
+							"orphaned",
+							"unresolved"
+						]
+					},
+					"reason": {
+						"type": "string"
 					}
 				}
 			},
@@ -360,10 +415,46 @@
 					}
 				}
 			},
-			"derivedDirs": {
+			"collections": {
 				"type": "array",
 				"items": {
-					"type": "unknown"
+					"type": "ref",
+					"ref": "org.beet.beetmania.core#collectionDecl"
+				}
+			},
+			"fieldGrants": {
+				"type": "object",
+				"nullable": [
+					"set",
+					"increment",
+					"decrement"
+				],
+				"properties": {
+					"set": {
+						"type": "array",
+						"items": {
+							"type": "string"
+						}
+					},
+					"decrement": {
+						"type": "array",
+						"items": {
+							"type": "string"
+						}
+					},
+					"increment": {
+						"type": "array",
+						"items": {
+							"type": "string"
+						}
+					}
+				}
+			},
+			"keptPatches": {
+				"type": "array",
+				"items": {
+					"type": "ref",
+					"ref": "org.beet.beetmania.core#keptPatch"
 				}
 			},
 			"runtimeNeed": {
@@ -428,6 +519,21 @@
 					}
 				}
 			},
+			"sourceCommit": {
+				"type": "object",
+				"required": [
+					"commit",
+					"dirty"
+				],
+				"properties": {
+					"dirty": {
+						"type": "boolean"
+					},
+					"commit": {
+						"type": "string"
+					}
+				}
+			},
 			"entryDocument": {
 				"type": "string"
 			},
@@ -435,6 +541,72 @@
 				"type": "object",
 				"description": "A map of string keys to `org.beet.core#runtimeRef`.",
 				"properties": {}
+			},
+			"collectionDecl": {
+				"type": "object",
+				"required": [
+					"name",
+					"owner",
+					"key",
+					"grants"
+				],
+				"nullable": [
+					"from",
+					"fields",
+					"fields_document",
+					"seed"
+				],
+				"properties": {
+					"key": {
+						"type": "string"
+					},
+					"from": {
+						"type": "string",
+						"knownValues": [
+							"home",
+							"public"
+						]
+					},
+					"name": {
+						"type": "string",
+						"format": "nsid"
+					},
+					"seed": {
+						"type": "string"
+					},
+					"owner": {
+						"type": "string",
+						"knownValues": [
+							"user",
+							"package"
+						]
+					},
+					"typed": {
+						"type": "boolean"
+					},
+					"fields": {
+						"type": "unknown"
+					},
+					"grants": {
+						"type": "ref",
+						"ref": "org.beet.beetmania.core#grants"
+					},
+					"permissions": {
+						"type": "array",
+						"items": {
+							"type": "string"
+						}
+					},
+					"fields_document": {
+						"type": "string"
+					}
+				}
+			},
+			"derivedFolders": {
+				"type": "array",
+				"items": {
+					"type": "unknown"
+				}
 			},
 			"documentSchema": {
 				"type": "object",
@@ -462,6 +634,13 @@
 				"items": {
 					"type": "ref",
 					"ref": "org.beet.beetmania.core#runtime"
+				}
+			},
+			"compileWarnings": {
+				"type": "array",
+				"items": {
+					"type": "unknown",
+					"description": "One key naming the variant, one of `UnbuiltRuntime`, `UnwrittenPins`, `MovedPatch`, `PositionalPatch`, `OrphanedPatch`, `UnhoistedPatches`, `FailingInstance`, holding its payload."
 				}
 			},
 			"resolvedDependency": {
@@ -494,18 +673,15 @@
 		"$type": "com.atproto.lexicon.schema"
 	},
 	"meta": {
-		"cid": "bafyreih3qizqa6odcnwiwwom23bucrpfszntisifb4wqxlv2jplewi6apy",
-		"indexedAt": 1796722308236
+		"cid": "bafyreihhbhcqu5w66zf2tnazlcg227dqydyqkh7p3lyigiza2kwc5z6flq",
+		"indexedAt": 1797651491598
 	},
 	"references": {
-		"edit": [
-			"com.atproto.repo.strongRef"
-		],
 		"home": [],
-		"edits": [],
 		"files": [],
 		"float": [],
 		"branch": [],
+		"grants": [],
 		"import": [],
 		"scenes": [],
 		"blobRef": [],
@@ -520,24 +696,36 @@
 		"sceneRef": [
 			"com.atproto.repo.strongRef"
 		],
+		"keptPatch": [
+			"com.atproto.repo.strongRef"
+		],
 		"dependency": [
 			"com.atproto.repo.strongRef"
 		],
 		"importEdge": [],
+		"keptStatus": [],
 		"provenance": [],
 		"requireCfg": [],
 		"runtimeRef": [],
-		"derivedDirs": [],
+		"collections": [],
+		"fieldGrants": [],
+		"keptPatches": [
+			"com.atproto.repo.strongRef"
+		],
 		"runtimeNeed": [],
 		"typeSchemas": [],
 		"dependencies": [],
 		"entrySecrets": [],
 		"runtimeCrate": [],
 		"sourceBranch": [],
+		"sourceCommit": [],
 		"entryDocument": [],
 		"entryRuntimes": [],
+		"collectionDecl": [],
+		"derivedFolders": [],
 		"documentSchema": [],
 		"exportRuntimes": [],
+		"compileWarnings": [],
 		"resolvedDependency": [
 			"com.atproto.repo.strongRef"
 		],

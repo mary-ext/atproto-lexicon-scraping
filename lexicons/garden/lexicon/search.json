@@ -1,0 +1,204 @@
+{
+	"authority": "did:plc:akhgi4ekkeaupiqsis6g2gqg",
+	"schema": {
+		"lexicon": 1,
+		"id": "garden.lexicon.search",
+		"defs": {
+			"main": {
+				"type": "query",
+				"description": "Full-text search over indexed lexicons: their descriptions, def names, field and parameter names, and known values. Results are ranked by relevance; lexicons whose publisher is not the NSID's authority rank lower and are flagged. When q is itself the NSID of an indexed lexicon, that lexicon is returned first with exact set. Accepts web-search syntax: quoted phrases, -word to exclude, and 'or'.",
+				"parameters": {
+					"type": "params",
+					"required": [
+						"q"
+					],
+					"properties": {
+						"q": {
+							"type": "string",
+							"description": "Search text.",
+							"minLength": 2,
+							"maxLength": 256
+						},
+						"mode": {
+							"type": "string",
+							"description": "keyword matches the words of q. semantic ranks lexicons by meaning, using an embedding of q, and falls back to keyword when it is unavailable; the output's mode says which ran.",
+							"default": "keyword",
+							"maxLength": 16,
+							"knownValues": [
+								"keyword",
+								"semantic"
+							]
+						},
+						"limit": {
+							"type": "integer",
+							"description": "Maximum number of results to return. Values outside the range are clamped.",
+							"default": 20,
+							"minimum": 1,
+							"maximum": 50
+						},
+						"cursor": {
+							"type": "string",
+							"description": "Opaque cursor from a previous response, for the next page.",
+							"maxLength": 64
+						},
+						"lexiconType": {
+							"type": "array",
+							"description": "Filter results to these definition types. Repeat the parameter for multiple types. Omit to include all types.",
+							"items": {
+								"type": "string",
+								"maxLength": 32,
+								"knownValues": [
+									"record",
+									"query",
+									"procedure",
+									"subscription",
+									"permission-set"
+								]
+							},
+							"maxLength": 5
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"mode",
+							"results"
+						],
+						"properties": {
+							"mode": {
+								"type": "string",
+								"description": "The search that ran. A semantic request answered with keyword results reports keyword.",
+								"maxLength": 16,
+								"knownValues": [
+									"keyword",
+									"semantic"
+								]
+							},
+							"cursor": {
+								"type": "string",
+								"description": "Present when more results exist.",
+								"maxLength": 64
+							},
+							"results": {
+								"type": "array",
+								"items": {
+									"type": "ref",
+									"ref": "#searchResult"
+								}
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "InvalidRequest",
+						"description": "A parameter was missing or invalid."
+					},
+					{
+						"name": "InvalidCursor",
+						"description": "The cursor was not one this service issued, or is past the last page."
+					}
+				]
+			},
+			"highlight": {
+				"type": "object",
+				"description": "A matched span, as UTF-8 byte offsets into the snippet, like richtext facets.",
+				"required": [
+					"byteStart",
+					"byteEnd"
+				],
+				"properties": {
+					"byteEnd": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"byteStart": {
+						"type": "integer",
+						"minimum": 0
+					}
+				}
+			},
+			"searchResult": {
+				"type": "object",
+				"description": "An indexed lexicon that matched the query.",
+				"required": [
+					"nsid",
+					"did",
+					"uri",
+					"authoritative",
+					"exact",
+					"snippet",
+					"highlights"
+				],
+				"properties": {
+					"did": {
+						"type": "string",
+						"format": "did",
+						"description": "DID of the account that published the indexed record."
+					},
+					"uri": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "AT-URI of the com.atproto.lexicon.schema record backing this result."
+					},
+					"nsid": {
+						"type": "string",
+						"format": "nsid",
+						"description": "The full NSID of the lexicon."
+					},
+					"exact": {
+						"type": "boolean",
+						"description": "True when this result is the lexicon whose NSID equals q."
+					},
+					"snippet": {
+						"type": "string",
+						"description": "Plain-text excerpt of the matching descriptions. Empty when the match is only in names.",
+						"maxLength": 4000
+					},
+					"summary": {
+						"type": "string",
+						"description": "The lexicon's main description, when it has one.",
+						"maxLength": 2000
+					},
+					"highlights": {
+						"type": "array",
+						"description": "Matched spans within snippet.",
+						"items": {
+							"type": "ref",
+							"ref": "#highlight"
+						}
+					},
+					"lexiconType": {
+						"type": "string",
+						"description": "Definition type of the lexicon's main def. Absent for defs-only lexicons.",
+						"maxLength": 32,
+						"knownValues": [
+							"record",
+							"query",
+							"procedure",
+							"subscription",
+							"permission-set"
+						]
+					},
+					"authoritative": {
+						"type": "boolean",
+						"description": "True when the publishing DID is the NSID's _lexicon DNS authority."
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreibye7utka5sfmgugsnluzlsvsxaqou6pyr2qwfnohe6siqtyg2pgq",
+		"indexedAt": 1797651491598
+	},
+	"references": {
+		"main": [],
+		"highlight": [],
+		"searchResult": []
+	}
+}

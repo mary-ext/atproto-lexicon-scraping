@@ -1,0 +1,247 @@
+{
+	"authority": "did:plc:z3gqvrsh4rlww5h4yht7sxhf",
+	"schema": {
+		"lexicon": 1,
+		"id": "social.crate.projects.craft",
+		"description": "Lasting team know-how (runbook, procedure or agent skill) shared across a Projects Space. The shape follows CRAFT.md from the Craft Sharing Protocol: a markdown body plus name, description, tags and version frontmatter. A craft with no repos is shared with every board in the Space; otherwise it applies to the listed repositories. Crafts are written through social.crate.projects.event operations on any board in the Space, so history is the Space's event log.",
+		"defs": {
+			"main": {
+				"type": "object",
+				"required": [
+					"description",
+					"tags",
+					"repos",
+					"version",
+					"body",
+					"archived",
+					"revisions"
+				],
+				"properties": {
+					"body": {
+						"type": "string",
+						"description": "Markdown instructions without frontmatter.",
+						"minLength": 1,
+						"maxLength": 32768
+					},
+					"tags": {
+						"type": "array",
+						"items": {
+							"type": "string",
+							"maxLength": 32
+						},
+						"maxLength": 16
+					},
+					"repos": {
+						"type": "array",
+						"description": "Repositories this craft applies to. Empty means shared with the whole Space.",
+						"items": {
+							"type": "string",
+							"description": "GitHub repository as owner/name, stored lowercase.",
+							"maxLength": 201
+						},
+						"maxLength": 16
+					},
+					"version": {
+						"type": "string",
+						"minLength": 1,
+						"maxLength": 32
+					},
+					"archived": {
+						"type": "boolean",
+						"description": "Archived crafts are hidden by default and can be restored. History is kept."
+					},
+					"revisions": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#revision"
+						}
+					},
+					"description": {
+						"type": "string",
+						"minLength": 1,
+						"maxLength": 1024
+					}
+				}
+			},
+			"revision": {
+				"type": "object",
+				"required": [
+					"kind",
+					"board",
+					"board_revision",
+					"author",
+					"at"
+				],
+				"properties": {
+					"at": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"kind": {
+						"type": "string",
+						"enum": [
+							"save",
+							"archive"
+						]
+					},
+					"note": {
+						"type": "string",
+						"maxLength": 4096
+					},
+					"board": {
+						"type": "string",
+						"description": "Board whose event recorded the revision."
+					},
+					"author": {
+						"type": "string",
+						"format": "did"
+					},
+					"version": {
+						"type": "string",
+						"description": "Set for save revisions."
+					},
+					"archived": {
+						"type": "boolean",
+						"description": "Set for archive revisions: true archives, false restores."
+					},
+					"board_revision": {
+						"type": "integer",
+						"description": "Board revision produced by the event.",
+						"minimum": 2
+					}
+				}
+			},
+			"linkCraft": {
+				"type": "object",
+				"description": "Event operation that links or unlinks a craft from a workstream or future item.",
+				"required": [
+					"action",
+					"craft",
+					"kind",
+					"id",
+					"linked"
+				],
+				"properties": {
+					"id": {
+						"type": "string"
+					},
+					"kind": {
+						"type": "string",
+						"enum": [
+							"workstream",
+							"idea"
+						]
+					},
+					"craft": {
+						"type": "string"
+					},
+					"action": {
+						"type": "string",
+						"const": "link_craft"
+					},
+					"linked": {
+						"type": "boolean"
+					}
+				}
+			},
+			"saveCraft": {
+				"type": "object",
+				"description": "Event operation that creates a craft or records a new revision. The craft name is its key.",
+				"required": [
+					"action",
+					"name",
+					"description",
+					"version",
+					"body"
+				],
+				"properties": {
+					"body": {
+						"type": "string",
+						"minLength": 1,
+						"maxLength": 32768
+					},
+					"name": {
+						"type": "string",
+						"description": "Lowercase letters, digits and dashes.",
+						"minLength": 1,
+						"maxLength": 64
+					},
+					"note": {
+						"type": "string",
+						"maxLength": 4096
+					},
+					"tags": {
+						"type": "array",
+						"items": {
+							"type": "string",
+							"maxLength": 32
+						},
+						"maxLength": 16
+					},
+					"repos": {
+						"type": "array",
+						"description": "Repositories this craft applies to. Empty means shared with the whole Space.",
+						"items": {
+							"type": "string",
+							"description": "GitHub repository as owner/name, stored lowercase.",
+							"maxLength": 201
+						},
+						"maxLength": 16
+					},
+					"action": {
+						"type": "string",
+						"const": "save_craft"
+					},
+					"version": {
+						"type": "string",
+						"minLength": 1,
+						"maxLength": 32
+					},
+					"description": {
+						"type": "string",
+						"minLength": 1,
+						"maxLength": 1024
+					}
+				}
+			},
+			"archiveCraft": {
+				"type": "object",
+				"description": "Event operation that archives (soft-deletes) or restores a craft. Any human or agent member may archive. Archived crafts cannot be newly linked.",
+				"required": [
+					"action",
+					"name",
+					"archived"
+				],
+				"properties": {
+					"name": {
+						"type": "string"
+					},
+					"note": {
+						"type": "string",
+						"maxLength": 4096
+					},
+					"action": {
+						"type": "string",
+						"const": "archive_craft"
+					},
+					"archived": {
+						"type": "boolean"
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreidhxxbg2djytvptdjp366smdfgt4ssgdhf3wrpw2mn6mvc3eybe3i",
+		"indexedAt": 1797651491598
+	},
+	"references": {
+		"main": [],
+		"revision": [],
+		"linkCraft": [],
+		"saveCraft": [],
+		"archiveCraft": []
+	}
+}

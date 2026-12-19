@@ -6,7 +6,7 @@
 		"defs": {
 			"card": {
 				"type": "object",
-				"description": "One answered card. `answer` is what the user produced (the correct reading is derivable by joining packRef+glyph; not stored, per SPEC §3.2).",
+				"description": "One answered card. `answer` is what the user produced; `expected` (since #219) is what the card asked for. Records written before #219 carry no `expected`.",
 				"required": [
 					"glyph",
 					"type",
@@ -23,11 +23,12 @@
 					},
 					"mode": {
 						"type": "string",
-						"description": "How the card was answered. tap = pick the romaji reading, type = write it out, meaning = pick the English gloss (a word, or a derived verb form — see `type`), choice = pick the answer to a grammar prompt from its authored options.",
+						"description": "How the card was answered. tap = pick the romaji reading, type = write it out, meaning = pick the English gloss (a word, or a derived verb form — see `type`), yomi = pick the kana reading of a word shown as its bare written form, no furigana (#189; `answer` and `distractors` are kana words), choice = pick the answer to a grammar prompt from its authored options.",
 						"knownValues": [
 							"tap",
 							"type",
 							"meaning",
+							"yomi",
 							"choice"
 						]
 					},
@@ -35,9 +36,17 @@
 						"type": "string",
 						"description": "Open string; matches the pack item's type. `conjugation` is a de-conjugation card (#146) — a verb form derived at session time rather than authored in the pack, keyed on the conjugated surface."
 					},
+					"faded": {
+						"type": "boolean",
+						"description": "True when a meaning card was attempted with its furigana hidden (#143, recorded since #219). Absent otherwise."
+					},
 					"glyph": {
 						"type": "string",
 						"description": "The item's SRS state key: the prompt glyph for a recognition card, `grammar:<id>` for a grammar one (which has no glyph)."
+					},
+					"kanji": {
+						"type": "boolean",
+						"description": "True when the card exercised the written-form recognition ladder: a meaning card whose prompt carried usable ruby (#171, recorded since #219). Absent otherwise."
 					},
 					"answer": {
 						"type": "string",
@@ -54,9 +63,13 @@
 						"type": "integer",
 						"description": "render -> submit (tap: == parseMs)."
 					},
+					"expected": {
+						"type": "string",
+						"description": "What the card asked for (#219): the romaji on a tap/type card, the gloss on a meaning card, the kana reading on a yomi card, the authored answer on a choice card. Optional: absent on records written before #219."
+					},
 					"distractors": {
 						"type": "array",
-						"description": "The other options offered beside the answer: romaji on a tap card, English glosses on a meaning card. Absent for type, which has no grid.",
+						"description": "The other options offered beside the answer: romaji on a tap card, English glosses on a meaning card, kana readings on a yomi card. Absent for type, which has no grid.",
 						"items": {
 							"type": "string"
 						}
@@ -100,6 +113,14 @@
 							"format": "at-uri",
 							"description": "at:// URI of the lesson.pack record that drove this session."
 						},
+						"packRefs": {
+							"type": "array",
+							"description": "at:// URIs of every lesson.pack record blended into a multi-pack session (#219), which has no single `packRef`. Absent for a single-pack session. A pack whose record does not exist is left out, so the list can be shorter than the blend.",
+							"items": {
+								"type": "string",
+								"format": "at-uri"
+							}
+						},
 						"startedAt": {
 							"type": "string",
 							"format": "datetime"
@@ -121,6 +142,17 @@
 						"type": "string",
 						"description": "Open. all | hiragana | katakana."
 					},
+					"forms": {
+						"type": "array",
+						"description": "Verb forms expanded into de-conjugation cards for this session (#146, recorded since #219). Absent when none were drilled.",
+						"items": {
+							"type": "string"
+						}
+					},
+					"setId": {
+						"type": "string",
+						"description": "The course set the session was started from (#219). Absent on the Library path."
+					},
 					"length": {
 						"type": "integer",
 						"description": "10 | 20 | full-count."
@@ -128,6 +160,10 @@
 					"recall": {
 						"type": "string",
 						"description": "Open. tap | mixed | type | meaning | read (type + meaning)."
+					},
+					"courseId": {
+						"type": "string",
+						"description": "The course the session was started from (#219). Absent on the Library path."
 					},
 					"cardStyle": {
 						"type": "string",
@@ -154,8 +190,42 @@
 					"correct": {
 						"type": "integer"
 					},
+					"progress": {
+						"type": "ref",
+						"ref": "#progress"
+					},
 					"medianParseMs": {
 						"type": "integer"
+					}
+				}
+			},
+			"progress": {
+				"type": "object",
+				"description": "Where the learner stood once this session was folded into the SRS state (#219). `at.kotoba.state` is overwritten, so this snapshot is the only history of it. Optional as a whole; absent on records written before #219.",
+				"required": [
+					"boxes",
+					"pageReady",
+					"pageDrilled"
+				],
+				"properties": {
+					"boxes": {
+						"type": "array",
+						"description": "How many drilled items sit in each kana-reading Leitner box, index 0 = box 1 through index 4 = box 5.",
+						"items": {
+							"type": "integer",
+							"minimum": 0
+						},
+						"maxLength": 5
+					},
+					"pageReady": {
+						"type": "integer",
+						"description": "Library words whose written form is drilled without furigana (#143).",
+						"minimum": 0
+					},
+					"pageDrilled": {
+						"type": "integer",
+						"description": "Library words whose written form has been drilled at all; the denominator of `pageReady`.",
+						"minimum": 0
 					}
 				}
 			}
@@ -163,13 +233,14 @@
 		"$type": "com.atproto.lexicon.schema"
 	},
 	"meta": {
-		"cid": "bafyreiau2yszseeyy6qssxivgavbwnnr7ngyt6hnleugrmldfdiestnqg4",
-		"indexedAt": 1796553371232
+		"cid": "bafyreia4pkh4qnkq4fueupx55ywzvahffkmxx4d5d3pmrorqp2tqdy2rom",
+		"indexedAt": 1797651491598
 	},
 	"references": {
 		"card": [],
 		"main": [],
 		"config": [],
-		"rollup": []
+		"rollup": [],
+		"progress": []
 	}
 }
