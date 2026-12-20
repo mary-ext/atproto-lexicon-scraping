@@ -349,6 +349,8 @@
 							"Messages",
 							"Reactions",
 							"Share",
+							"Zine",
+							"ZineMaker",
 							"Tree",
 							"Chain",
 							"Gallery",
@@ -384,7 +386,7 @@
 					},
 					"items": {
 						"type": "array",
-						"description": "A List's, Messages', Share's, Tree's, Chain's, Gallery's, Slides', Covers', Player's or Map's items, each as #listItem, #messageItem, #shareItem, #treeItem (a Tree's and a Chain's), #galleryItem, #slideItem, #coverItem, #playerItem or #mapPin describes.",
+						"description": "A List's, Messages', Share's, Tree's, Chain's, Gallery's, Slides', Covers', Player's, Map's or ZineMaker's items, each as #listItem, #messageItem, #shareItem, #treeItem (a Tree's and a Chain's), #galleryItem, #slideItem, #coverItem, #playerItem, #mapPin or #zineGroup describes.",
 						"items": {
 							"type": "unknown"
 						}
@@ -1132,6 +1134,107 @@
 					}
 				}
 			},
+			"zineMark": {
+				"type": "object",
+				"description": "A photo (photo) or a line of words (text) on a sheet, its place in ten-thousandths of the sheet's width and height.",
+				"required": [
+					"x",
+					"y"
+				],
+				"properties": {
+					"x": {
+						"type": "integer",
+						"minimum": -10000,
+						"maximum": 10000
+					},
+					"y": {
+						"type": "integer",
+						"minimum": -10000,
+						"maximum": 10000
+					},
+					"size": {
+						"type": "integer",
+						"description": "The words' size, in ten-thousandths of the sheet's width.",
+						"minimum": 1,
+						"maximum": 10000
+					},
+					"text": {
+						"type": "string",
+						"description": "A line of words, not wrapped, its top left corner at x and y.",
+						"maxLength": 400
+					},
+					"blend": {
+						"type": "string",
+						"maxLength": 32,
+						"knownValues": [
+							"multiply"
+						]
+					},
+					"color": {
+						"type": "string",
+						"description": "The words' colour, #rrggbb; black where absent.",
+						"maxLength": 7
+					},
+					"photo": {
+						"type": "integer",
+						"description": "The photo, by its place in photos.",
+						"minimum": 0,
+						"maximum": 99
+					},
+					"width": {
+						"type": "integer",
+						"description": "A photo's.",
+						"minimum": 1,
+						"maximum": 20000
+					},
+					"border": {
+						"type": "integer",
+						"description": "A line around it, inside its box, in ten-thousandths of the sheet's width.",
+						"minimum": 1,
+						"maximum": 1000
+					},
+					"effect": {
+						"type": "string",
+						"maxLength": 32,
+						"knownValues": [
+							"blackAndWhite",
+							"photocopy"
+						]
+					},
+					"focusX": {
+						"type": "integer",
+						"description": "The point of the photo its box keeps in view, with focusY; its middle where absent.",
+						"minimum": 0,
+						"maximum": 10000
+					},
+					"focusY": {
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 10000
+					},
+					"height": {
+						"type": "integer",
+						"description": "A photo's.",
+						"minimum": 1,
+						"maximum": 20000
+					},
+					"rotation": {
+						"type": "integer",
+						"description": "Degrees clockwise.",
+						"minimum": -180,
+						"maximum": 180
+					},
+					"vertical": {
+						"type": "boolean",
+						"description": "The words run down the sheet. Present only when true."
+					},
+					"borderColor": {
+						"type": "string",
+						"description": "#rrggbb; black where absent.",
+						"maxLength": 7
+					}
+				}
+			},
 			"blockItem": {
 				"type": "object",
 				"description": "A list's item, or a footnote.",
@@ -1554,6 +1657,10 @@
 						"type": "string",
 						"description": "A heading over it, drawn only when it has items."
 					},
+					"scroll": {
+						"type": "boolean",
+						"description": "Chips' alone, true where given: on one line that scrolls sideways, rather than wrapping. Since HUD 0.56.0."
+					},
 					"columns": {
 						"type": "integer",
 						"description": "The most tiles across a grid draws, however wide its box is.",
@@ -1907,6 +2014,164 @@
 						"knownValues": [
 							"face"
 						]
+					}
+				}
+			},
+			"zineGroup": {
+				"type": "object",
+				"description": "A ZineMaker's item: a set of the person's photos, as one of their galleries, to choose some from.",
+				"required": [
+					"photos"
+				],
+				"properties": {
+					"time": {
+						"type": "string",
+						"description": "When it was made.",
+						"maxLength": 64
+					},
+					"title": {
+						"type": "string",
+						"maxLength": 3000
+					},
+					"photos": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#zinePhoto"
+						},
+						"minLength": 1,
+						"maxLength": 100
+					}
+				}
+			},
+			"zinePhoto": {
+				"type": "object",
+				"description": "A photo a zine places, or may. Its ratio, width over height, is a number with a fraction, so not declared here.",
+				"required": [
+					"src",
+					"alt"
+				],
+				"nullable": [
+					"alt"
+				],
+				"properties": {
+					"alt": {
+						"type": "string"
+					},
+					"cid": {
+						"type": "string",
+						"description": "A ZineMaker's: its record's.",
+						"maxLength": 256
+					},
+					"src": {
+						"type": "ref",
+						"ref": "#picture"
+					},
+					"uri": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "A ZineMaker's: its record."
+					},
+					"srcset": {
+						"type": "string",
+						"description": "As a Gallery's.",
+						"maxLength": 8192
+					}
+				}
+			},
+			"zineProps": {
+				"type": "object",
+				"description": "Photos laid out as a small magazine's pages: its cover, then its spreads.",
+				"required": [
+					"title",
+					"photos",
+					"sheets"
+				],
+				"properties": {
+					"open": {
+						"type": "ref",
+						"ref": "#open"
+					},
+					"story": {
+						"type": "ref",
+						"ref": "#zineStory"
+					},
+					"style": {
+						"type": "string",
+						"description": "cover: its cover alone, opening what it opens. Absent: to be read.",
+						"maxLength": 16,
+						"knownValues": [
+							"cover"
+						]
+					},
+					"title": {
+						"type": "string",
+						"maxLength": 3000
+					},
+					"photos": {
+						"type": "array",
+						"description": "The photos its sheets place, each once, named there by their place here.",
+						"items": {
+							"type": "ref",
+							"ref": "#zinePhoto"
+						},
+						"maxLength": 100
+					},
+					"sheets": {
+						"type": "array",
+						"description": "Its cover, three wide to four tall, then its spreads, each two facing pages, three wide to two tall; of style cover, its cover alone.",
+						"items": {
+							"type": "ref",
+							"ref": "#zineSheet"
+						},
+						"minLength": 1,
+						"maxLength": 21
+					}
+				}
+			},
+			"zineSheet": {
+				"type": "object",
+				"description": "A cover or a spread.",
+				"required": [
+					"items"
+				],
+				"properties": {
+					"items": {
+						"type": "array",
+						"description": "What is on it, each drawn over those before.",
+						"items": {
+							"type": "ref",
+							"ref": "#zineMark"
+						},
+						"maxLength": 30
+					},
+					"paper": {
+						"type": "string",
+						"description": "Its colour, #rrggbb; white where absent.",
+						"maxLength": 7
+					}
+				}
+			},
+			"zineStory": {
+				"type": "object",
+				"description": "The story sharing a zine writes: its record, to which the client adds media, aspectRatio, alt and links, the cover drawn into a picture, a link over it to the zine.",
+				"required": [
+					"collection",
+					"record",
+					"link"
+				],
+				"properties": {
+					"link": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "The zine."
+					},
+					"record": {
+						"type": "unknown"
+					},
+					"collection": {
+						"type": "string",
+						"format": "nsid"
 					}
 				}
 			},
@@ -2725,6 +2990,14 @@
 						"type": "ref",
 						"description": "The aside's width beside the main; sm where absent.",
 						"ref": "#size"
+					},
+					"beside": {
+						"type": "string",
+						"description": "first, with side start and a main that is a Stack: in a box narrower than 32rem, only the main's first child is beside the aside, the rest of it under both at the whole width; from 32rem the whole main is. Since HUD 0.56.0.",
+						"maxLength": 8,
+						"knownValues": [
+							"first"
+						]
 					}
 				}
 			},
@@ -2765,6 +3038,23 @@
 						"knownValues": [
 							"content"
 						]
+					}
+				}
+			},
+			"zineCreate": {
+				"type": "object",
+				"description": "The record a ZineMaker writes, to which the client adds title, cover and spreads.",
+				"required": [
+					"collection",
+					"record"
+				],
+				"properties": {
+					"record": {
+						"type": "unknown"
+					},
+					"collection": {
+						"type": "string",
+						"format": "nsid"
 					}
 				}
 			},
@@ -3649,6 +3939,10 @@
 						"description": "Text or line: shown while it is empty.",
 						"maxLength": 800,
 						"maxGraphemes": 80
+					},
+					"videoLibrary": {
+						"type": "boolean",
+						"description": "Photos (a story's, with video; since 0.56.0): videos from the device are taken beside photos, each trimmed to a clip of at most video's before it is added. Present where its view says, false where its flag is off for the viewer. A kit before 0.56.0 ignores it, taking photos alone."
 					}
 				}
 			},
@@ -4485,6 +4779,44 @@
 					}
 				}
 			},
+			"zineMakerProps": {
+				"type": "object",
+				"description": "Lays the signed-in person's photos out as a Zine and writes it.",
+				"required": [
+					"photos",
+					"create"
+				],
+				"properties": {
+					"next": {
+						"type": "ref",
+						"description": "As a List's: the call for the groups after its items.",
+						"ref": "#call"
+					},
+					"place": {
+						"type": "string",
+						"description": "A word it may set large on a page.",
+						"maxLength": 3000
+					},
+					"title": {
+						"type": "string",
+						"description": "What its title starts as.",
+						"maxLength": 3000
+					},
+					"create": {
+						"type": "ref",
+						"ref": "#zineCreate"
+					},
+					"photos": {
+						"type": "array",
+						"description": "In the order they read.",
+						"items": {
+							"type": "ref",
+							"ref": "#zinePhoto"
+						},
+						"maxLength": 100
+					}
+				}
+			},
 			"composeOfferExif": {
 				"type": "object",
 				"description": "An offered picture's camera settings, as words to show (social.grain.photo.defs#exifView): only these keys, each one line. A number the view gave fNumber, exposureTime or focalLengthIn35mmFormat is written as words.",
@@ -4650,8 +4982,8 @@
 		"$type": "com.atproto.lexicon.schema"
 	},
 	"meta": {
-		"cid": "bafyreia2sftznbzmf32u2d4uqqaf7ua3ub2obgixa54bkfvyuqpgyk5vqm",
-		"indexedAt": 1797651491598
+		"cid": "bafyreicqxcmfj3scptbq4vhakn3ocrsvuwwzhzxmmyldhfmzpfolkzs2qi",
+		"indexedAt": 1797736899663
 	},
 	"references": {
 		"run": [],
@@ -4685,6 +5017,7 @@
 		"rowProps": [],
 		"slideBox": [],
 		"treeItem": [],
+		"zineMark": [],
 		"blockItem": [],
 		"countNoun": [],
 		"coverItem": [],
@@ -4704,6 +5037,11 @@
 		"textProps": [],
 		"timeProps": [],
 		"treeProps": [],
+		"zineGroup": [],
+		"zinePhoto": [],
+		"zineProps": [],
+		"zineSheet": [],
+		"zineStory": [],
 		"blockImage": [],
 		"chainProps": [],
 		"coverBadge": [],
@@ -4725,6 +5063,7 @@
 		"spaceStart": [],
 		"splitProps": [],
 		"stackProps": [],
+		"zineCreate": [],
 		"actionProps": [],
 		"choiceProps": [],
 		"composeSend": [],
@@ -4770,6 +5109,7 @@
 		"composeWarning": [],
 		"reactionChoice": [],
 		"reactionsProps": [],
+		"zineMakerProps": [],
 		"composeOfferExif": [],
 		"feedContextProps": [],
 		"actionInteraction": [],

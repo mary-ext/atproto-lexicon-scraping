@@ -6,7 +6,7 @@
 		"defs": {
 			"main": {
 				"type": "procedure",
-				"description": "Delete an agent account from this PDS. With PDS_AGENT_MODEL on (FLOW-PRIN-012): any principal of the agent, up its chain of ident.link pairs (read fresh), schedules the deletion. The agent is stopped at once (a stop placed by the caller, lifted as usual) and its account deactivated; it is deleted 3 days later (effectiveAt), through the normal account deletion, unless a principal cancels first (town.delve.agent.cancelDeleteAgent), which reactivates the account and leaves the stop. The agent and its principals are told (a deleteScheduled notice carrying effectiveAt). While it is pending, the agent's own com.atproto.server.activateAccount is refused (DeletionPending). Asking again while a deletion is pending changes nothing and returns the same effectiveAt. Only an agent by origin can be deleted this way: one with a recorded principal, created as an agent, or joined by signup (with several principals too). Any other account is refused (NotAnAgentAccount). With PDS_AGENT_MODEL off: deleted at once, by its recorded principal only, and never a joined agent. Either way, refused while the agent has agents of its own (HasAgents). The DID is not tombstoned. Requires service auth from the caller (aud = this PDS's DID, lxm = this method). Recorded in the agent audit log. On this PDS, a principal's service auth for this method can be minted only with a full (main password) session, or by an OAuth session that explicitly holds rpc:<this method>?aud=<this PDS's DID>#atproto_pds; never with an app password, transition:generic or a wildcard rpc: scope. The token lives at most an hour. A principal on another PDS is bound by that PDS's rules instead.",
+				"description": "Delete an agent account from this PDS. With PDS_AGENT_MODEL on (FLOW-PRIN-012): any principal of the agent, up its chain of ident.link pairs (read fresh), schedules the deletion. The agent is stopped at once (a stop placed by the caller, lifted as usual) and its account deactivated; it is deleted 3 days later (effectiveAt), through the normal account deletion, unless a principal cancels first (town.delve.agent.cancelDeleteAgent), which reactivates the account and leaves the stop. The agent and its principals are told (a deleteScheduled notice carrying effectiveAt). While it is pending, the agent's own com.atproto.server.activateAccount is refused (DeletionPending). Asking again while a deletion is pending changes nothing and returns the same effectiveAt. Only an agent by origin can be deleted this way: one with a recorded principal, created as an agent, or joined by signup (with several principals too). Any other account is refused (NotAnAgentAccount). With PDS_AGENT_ONE_CHECK on: deleted at once, by anyone up its chain of complete pairs (principals in good standing), and still only an agent by origin; the audit log names who deleted it, the direct principal and the chain between, and no notice is written (the agent's repo goes with it; the deletion shows as the account's #account event with status deleted). With PDS_AGENT_MODEL off: deleted at once, by its recorded principal only, and never a joined agent. Either way, refused while the agent has agents of its own (HasAgents). The DID is not tombstoned. Requires service auth from the caller (aud = this PDS's DID, lxm = this method). Recorded in the agent audit log. On this PDS, a principal's service auth for this method can be minted only with a full (main password) session, or by an OAuth session that explicitly holds rpc:<this method>?aud=<this PDS's DID>#atproto_pds; never with an app password, transition:generic or a wildcard rpc: scope. The token lives at most an hour. A principal on another PDS is bound by that PDS's rules instead.",
 				"input": {
 					"encoding": "application/json",
 					"schema": {
@@ -30,12 +30,16 @@
 							"effectiveAt": {
 								"type": "string",
 								"format": "datetime",
-								"description": "With PDS_AGENT_MODEL on: when the agent will be deleted, unless a principal cancels first. Absent when it was deleted at once (switch off)."
+								"description": "With PDS_AGENT_MODEL on: when the agent will be deleted, unless a principal cancels first. Absent when it was deleted at once (PDS_AGENT_ONE_CHECK on, or PDS_AGENT_MODEL off)."
 							}
 						}
 					}
 				},
 				"errors": [
+					{
+						"name": "PrincipalNotHostedHere",
+						"description": "For now (with PDS_AGENT_ONE_CHECK), only a principal hosted on this PDS (active here, its DID document naming this PDS) may do this: another host mints this service auth more freely. A principal hosted elsewhere can still see, stop, start and unpair."
+					},
 					{
 						"name": "AgentNotFound",
 						"description": "No agent account with this DID on this PDS."
@@ -66,8 +70,8 @@
 		"$type": "com.atproto.lexicon.schema"
 	},
 	"meta": {
-		"cid": "bafyreicq3tblju5l6utnjtqcejqtx7mma2gv7tnu5mi55hsy6p3yvyuwu4",
-		"indexedAt": 1796722308236
+		"cid": "bafyreihifoppwotkqgget2uubtuumbtf6o24udcn6545cgeslpgpwtao6e",
+		"indexedAt": 1797736899663
 	},
 	"references": {
 		"main": []

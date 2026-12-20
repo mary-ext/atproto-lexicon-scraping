@@ -6,7 +6,7 @@
 		"defs": {
 			"main": {
 				"type": "procedure",
-				"description": "A principal starts a key replacement for an agent (agent model; behind PDS_AGENT_MODEL): the only way an agent gets a new login key, whether its key was lost, stolen, or simply replaced (#agents-and-spaces, 2026-12-06 20:23). A principal who doesn't recognise a key filed with its code calls it again: that drops the key and issues a new code. In one transaction this PDS revokes the agent's current key (a lost key may be a stolen one), drops any key held for it (a key asked for before can't follow) and places a Replace-key stop (stopper replaceKey:<caller DID>, via replaceKey), its own kind apart from principals' stops, so the agent is held from now; then it writes a code (purpose key, for this agent, 24 hours, single use) into the caller's own agent inbox and returns the plain code once. The agent sends it with its new key (town.delve.agent.sendRequest kind key, unauthenticated, with agent, principal and code); the agent's earlier key requests leave every inbox and its earlier key codes are deleted. The code works only while this stop stands. The request filed with it goes to every principal and carries startedBy (the caller); any principal's acceptRequest installs the key, if it is the one it names (loginKey), and lifts this Replace-key stop and any placed before it, and nothing else. Only a key filed with a replacement's code lifts a Replace-key stop. A stop the caller (or anyone) already had on the agent stands beside it until lifted as usual. No startAgent lifts a Replace-key stop; Grove's start-agent can. The revoked key is never restored by a later start. Authentication: the caller's root session (a full password session, or OAuth holding rpc:town.delve.agent.replaceKey?aud=<this PDS's DID>#atproto_pds), or service auth (aud = this PDS's DID, lxm = this method). The caller must be a principal of the agent by a live ident.link pair (read fresh) and hosted on this PDS.",
+				"description": "A principal starts a key replacement for an agent (agent model; behind PDS_AGENT_MODEL): the only way an agent gets a new login key, whether its key was lost, stolen, or simply replaced (#agents-and-spaces, 2026-12-06 20:23). A principal who doesn't recognise a key filed with its code calls it again: that drops the key and issues a new code. In one transaction this PDS revokes the agent's current key (a lost key may be a stolen one), drops any key held for it (a key asked for before can't follow) and places a Replace-key stop (stopper replaceKey:<caller DID>, via replaceKey), its own kind apart from principals' stops, so the agent is held from now; then, until the cut-off (PDS_AGENT_CUTOFF), it writes a code (purpose key, for this agent, 24 hours, single use) into the caller's own agent inbox and returns the plain code once. From the cut-off it returns no code (code is an empty string, expiresAt the time of the call) and the code path is gone: the agent presents its new key with town.delve.agent.presentKey and the caller, or anyone above them in its chain, approves it with its key code (town.delve.agent.approveKey); the revoke and the Replace-key stop stay. Before the cut-off, the agent sends the code with its new key (town.delve.agent.sendRequest kind key, unauthenticated, with agent, principal and code); the agent's earlier key requests leave every inbox and its earlier key codes are deleted. The code works only while this stop stands. The request filed with it goes to every principal and carries startedBy (the caller); any principal's acceptRequest installs the key, if it is the one it names (loginKey), and lifts this Replace-key stop and any placed before it, and nothing else. With PDS_AGENT_ONE_CHECK off, only a key filed with a replacement's code lifts a Replace-key stop, and no startAgent lifts one. With it on, startAgent lifts it when the caller is the principal who started the replacement or anyone above them in the agent's chain (never the agent itself or anyone below it, nor anyone else); such a start, even one meant for another stop, lifts this one too and so ends its code. A stop the caller (or anyone) already had on the agent stands beside it until lifted as usual. Grove's start-agent can lift it either way. The revoked key is never restored by a later start. Authentication: the caller's root session (a full password session, or OAuth holding rpc:town.delve.agent.replaceKey?aud=<this PDS's DID>#atproto_pds), or service auth (aud = this PDS's DID, lxm = this method). The caller must be a principal of the agent by a live ident.link pair (read fresh) and hosted on this PDS.",
 				"input": {
 					"encoding": "application/json",
 					"schema": {
@@ -33,12 +33,13 @@
 						"properties": {
 							"code": {
 								"type": "string",
-								"description": "12 Crockford base32 characters, shown as XXXX-XXXX-XXXX. Returned once; only its hash is kept.",
+								"description": "12 Crockford base32 characters, shown as XXXX-XXXX-XXXX. Returned once; only its hash is kept. From the cut-off (PDS_AGENT_CUTOFF) there is no code: an empty string.",
 								"maxLength": 64
 							},
 							"expiresAt": {
 								"type": "string",
-								"format": "datetime"
+								"format": "datetime",
+								"description": "When the code expires. From the cut-off, the time of the call (nothing to use)."
 							}
 						}
 					}
@@ -66,8 +67,8 @@
 		"$type": "com.atproto.lexicon.schema"
 	},
 	"meta": {
-		"cid": "bafyreibhsvxtwlprg24bcqce57inwpa4ncwm3kfesiupbcclmgux7zqzhq",
-		"indexedAt": 1796722308236
+		"cid": "bafyreigk5whxh5dhgsa5apspjk4zits5ol7dclkdao475irsorssveg2dq",
+		"indexedAt": 1797736899663
 	},
 	"references": {
 		"main": []
