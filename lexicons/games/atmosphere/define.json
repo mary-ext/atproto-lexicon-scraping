@@ -1,0 +1,831 @@
+{
+	"authority": "did:plc:q2fua5gykeuir2hs2gkssygo",
+	"schema": {
+		"lexicon": 1,
+		"id": "games.atmosphere.define",
+		"description": "A game definition: what it is, what a player needs to play it, and what records it uses.",
+		"defs": {
+			"all": {
+				"type": "object",
+				"description": "Passes only when every rule passes.",
+				"required": [
+					"check",
+					"rules"
+				],
+				"properties": {
+					"check": {
+						"type": "string",
+						"const": "all"
+					},
+					"label": {
+						"type": "string",
+						"maxLength": 120
+					},
+					"rules": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#rule"
+						},
+						"minLength": 1,
+						"maxLength": 16
+					},
+					"acquire": {
+						"type": "string",
+						"format": "uri"
+					}
+				}
+			},
+			"any": {
+				"type": "object",
+				"description": "Passes when at least one rule passes.",
+				"required": [
+					"check",
+					"rules"
+				],
+				"properties": {
+					"check": {
+						"type": "string",
+						"const": "any"
+					},
+					"label": {
+						"type": "string",
+						"maxLength": 120
+					},
+					"rules": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#rule"
+						},
+						"minLength": 1,
+						"maxLength": 16
+					},
+					"acquire": {
+						"type": "string",
+						"format": "uri"
+					}
+				}
+			},
+			"not": {
+				"type": "object",
+				"description": "Passes only when the nested rule fails.",
+				"required": [
+					"check",
+					"rule"
+				],
+				"properties": {
+					"rule": {
+						"type": "ref",
+						"ref": "#rule"
+					},
+					"check": {
+						"type": "string",
+						"const": "not"
+					},
+					"label": {
+						"type": "string",
+						"maxLength": 120
+					}
+				}
+			},
+			"main": {
+				"type": "record",
+				"description": "One game definition per record, published in the developer's own repo. Keep the same rkey to update it in place.",
+				"key": "any",
+				"record": {
+					"type": "object",
+					"required": [
+						"name",
+						"url",
+						"publisher",
+						"category",
+						"createdAt"
+					],
+					"properties": {
+						"url": {
+							"type": "string",
+							"format": "uri",
+							"description": "Where to play, download, or access the game."
+						},
+						"icon": {
+							"type": "blob",
+							"description": "Square icon. 256x256 recommended.",
+							"accept": [
+								"image/png",
+								"image/webp"
+							],
+							"maxSize": 512000
+						},
+						"name": {
+							"type": "string",
+							"description": "Display name.",
+							"maxLength": 100
+						},
+						"tags": {
+							"type": "array",
+							"description": "Freeform search tags.",
+							"items": {
+								"type": "string",
+								"maxLength": 32
+							},
+							"maxLength": 12
+						},
+						"uses": {
+							"type": "array",
+							"description": "Other records this game reads or writes. Not required to play.",
+							"items": {
+								"type": "ref",
+								"ref": "#recordUse"
+							},
+							"maxLength": 32
+						},
+						"cover": {
+							"type": "blob",
+							"description": "Card thumbnail image. 16:9 recommended.",
+							"accept": [
+								"image/png",
+								"image/jpeg",
+								"image/webp"
+							],
+							"maxSize": 4000000
+						},
+						"media": {
+							"type": "array",
+							"description": "Extra screenshots, banners, and key art.",
+							"items": {
+								"type": "ref",
+								"ref": "#mediaItem"
+							},
+							"maxLength": 24
+						},
+						"status": {
+							"type": "string",
+							"description": "Current availability.",
+							"knownValues": [
+								"live",
+								"beta",
+								"coming",
+								"archived",
+								"unlisted"
+							]
+						},
+						"catalog": {
+							"type": "array",
+							"description": "Links to matching entries in other game catalogs. Purely supplementary; never affects eligibility.",
+							"items": {
+								"type": "ref",
+								"ref": "#catalogRef"
+							},
+							"maxLength": 8
+						},
+						"tagline": {
+							"type": "string",
+							"description": "One-line summary.",
+							"maxLength": 200
+						},
+						"category": {
+							"type": "string",
+							"description": "Type of experience.",
+							"maxLength": 30,
+							"knownValues": [
+								"browser",
+								"download",
+								"physical",
+								"other"
+							]
+						},
+						"requires": {
+							"type": "array",
+							"description": "Hard gates. Every rule must pass before a player can use this game.",
+							"items": {
+								"type": "ref",
+								"ref": "#rule"
+							},
+							"maxLength": 16
+						},
+						"trailers": {
+							"type": "array",
+							"description": "Video trailers or gameplay clips.",
+							"items": {
+								"type": "ref",
+								"ref": "#video"
+							},
+							"maxLength": 8
+						},
+						"community": {
+							"type": "string",
+							"format": "uri",
+							"description": "Optional community invite or hub URL where players can gather.",
+							"maxLength": 2048
+						},
+						"createdAt": {
+							"type": "string",
+							"format": "datetime"
+						},
+						"developer": {
+							"type": "ref",
+							"description": "The studio or person who made this. Set developer.did whenever the developer's account is known — it is the durable identity anchor used to resolve their current handle and to authorize claiming this record; developer.name/url are display text only and are not trusted for identity.",
+							"ref": "#party"
+						},
+						"legacyIds": {
+							"type": "array",
+							"description": "Old IDs used for this same game by other catalogs or tools.",
+							"items": {
+								"type": "string",
+								"maxLength": 80
+							},
+							"maxLength": 12
+						},
+						"publisher": {
+							"type": "string",
+							"format": "at-uri",
+							"description": "AT-URI of the repo that owns this record. Must match this record's own repo."
+						},
+						"updatedAt": {
+							"type": "string",
+							"format": "datetime"
+						},
+						"releasedAt": {
+							"type": "string",
+							"format": "datetime",
+							"description": "When this became available."
+						},
+						"webtileUri": {
+							"type": "string",
+							"format": "at-uri",
+							"description": "Optional AT-URI of an ing.dasl.masl Web Tile. The DID identifies its publishing repository, which may differ from this definition's repository."
+						},
+						"description": {
+							"type": "string",
+							"description": "Full description.",
+							"maxLength": 2000
+						},
+						"claimAllowed": {
+							"type": "array",
+							"description": "Extra accounts (DIDs and/or handles) allowed to claim this record besides developer.did, for records held on a developer's behalf (e.g. by atmosphere.games) before they publish their own. Prefer DIDs — handles are resolved best-effort and go stale if the account renames.",
+							"items": {
+								"type": "string",
+								"maxLength": 128
+							},
+							"maxLength": 12
+						}
+					}
+				}
+			},
+			"rule": {
+				"type": "object",
+				"description": "One playability rule. 'check' selects the variant: record, field, matches, vouch, all, any, or not. A rule may include verify for an additional required proof. An unknown check must never pass.",
+				"required": [
+					"check"
+				],
+				"properties": {
+					"op": {
+						"type": "string",
+						"description": "Comparison operator.",
+						"knownValues": [
+							"exists",
+							"notExists",
+							"isPlayer",
+							"eq",
+							"neq",
+							"gt",
+							"gte",
+							"lt",
+							"lte"
+						]
+					},
+					"nsid": {
+						"type": "string",
+						"format": "nsid",
+						"description": "Collection to read."
+					},
+					"rkey": {
+						"type": "string",
+						"description": "Record key. For field checks, omitted means 'self'; for record, matches, and vouch checks, omitted means 'any'. Explicit 'any' scans the collection.",
+						"maxLength": 50
+					},
+					"rule": {
+						"type": "ref",
+						"description": "Nested rule for not.",
+						"ref": "#rule"
+					},
+					"check": {
+						"type": "string",
+						"description": "Rule type.",
+						"knownValues": [
+							"record",
+							"field",
+							"matches",
+							"vouch",
+							"all",
+							"any",
+							"not"
+						]
+					},
+					"field": {
+						"type": "string",
+						"description": "Dot-path to test.",
+						"maxLength": 200
+					},
+					"label": {
+						"type": "string",
+						"description": "Why this is required.",
+						"maxLength": 120
+					},
+					"rules": {
+						"type": "array",
+						"description": "Nested rules for all/any.",
+						"items": {
+							"type": "ref",
+							"ref": "#rule"
+						},
+						"minLength": 1,
+						"maxLength": 16
+					},
+					"value": {
+						"type": "unknown",
+						"description": "Comparison value."
+					},
+					"verify": {
+						"type": "ref",
+						"description": "Additional proof that must also pass when this rule is used in requires[].",
+						"ref": "#rule"
+					},
+					"acquire": {
+						"type": "string",
+						"format": "uri",
+						"description": "Where to get this."
+					},
+					"filters": {
+						"type": "array",
+						"description": "Conditions for matches or vouch.",
+						"items": {
+							"type": "ref",
+							"ref": "#filter"
+						},
+						"minLength": 1,
+						"maxLength": 8
+					},
+					"authority": {
+						"type": "string",
+						"format": "did",
+						"description": "DID of the trusted issuer, for vouch."
+					}
+				}
+			},
+			"field": {
+				"type": "object",
+				"description": "Passes if a field on the player's record meets a condition.",
+				"required": [
+					"check",
+					"nsid",
+					"field",
+					"op"
+				],
+				"properties": {
+					"op": {
+						"type": "string",
+						"description": "Comparison operator.",
+						"knownValues": [
+							"exists",
+							"notExists",
+							"isPlayer",
+							"eq",
+							"neq",
+							"gt",
+							"gte",
+							"lt",
+							"lte"
+						]
+					},
+					"nsid": {
+						"type": "string",
+						"format": "nsid"
+					},
+					"rkey": {
+						"type": "string",
+						"description": "Record key. Defaults to 'self'; 'any' scans the collection.",
+						"maxLength": 50
+					},
+					"check": {
+						"type": "string",
+						"const": "field"
+					},
+					"field": {
+						"type": "string",
+						"description": "Dot-path to the property to test.",
+						"maxLength": 200
+					},
+					"label": {
+						"type": "string",
+						"maxLength": 120
+					},
+					"value": {
+						"type": "unknown",
+						"description": "Comparison value."
+					},
+					"acquire": {
+						"type": "string",
+						"format": "uri"
+					}
+				}
+			},
+			"party": {
+				"type": "object",
+				"description": "An entity associated with the experience, such as its developer.",
+				"required": [
+					"name"
+				],
+				"properties": {
+					"did": {
+						"type": "string",
+						"format": "did",
+						"description": "DID of this entity's account, if it has one. This is the durable identity anchor: set it whenever known so the current handle can be resolved and kept fresh, and so the real developer can claim a held record."
+					},
+					"url": {
+						"type": "string",
+						"format": "uri",
+						"description": "Website."
+					},
+					"name": {
+						"type": "string",
+						"description": "Display name. Cosmetic only — never used to authorize claims or credit; do not rely on it staying accurate after an account renames.",
+						"maxLength": 100
+					}
+				}
+			},
+			"video": {
+				"type": "object",
+				"description": "A trailer or gameplay clip.",
+				"required": [
+					"title"
+				],
+				"properties": {
+					"url": {
+						"type": "string",
+						"format": "uri",
+						"description": "Direct URL, used when no platform/videoId is given."
+					},
+					"title": {
+						"type": "string",
+						"description": "Clip title.",
+						"maxLength": 120
+					},
+					"videoId": {
+						"type": "string",
+						"description": "Platform video id.",
+						"maxLength": 120
+					},
+					"platform": {
+						"type": "string",
+						"description": "Where the video lives.",
+						"knownValues": [
+							"youtube",
+							"vimeo",
+							"twitch",
+							"direct"
+						]
+					},
+					"thumbnail": {
+						"type": "blob",
+						"description": "Still frame shown before playing.",
+						"accept": [
+							"image/png",
+							"image/jpeg",
+							"image/webp"
+						],
+						"maxSize": 2000000
+					}
+				}
+			},
+			"vouch": {
+				"type": "object",
+				"description": "Passes if a trusted authority's repo holds a matching record. Use for grants, awards, or approvals one account issues about another.",
+				"required": [
+					"check",
+					"authority",
+					"nsid",
+					"filters"
+				],
+				"properties": {
+					"nsid": {
+						"type": "string",
+						"format": "nsid",
+						"description": "Collection to look for in the authority's repo."
+					},
+					"rkey": {
+						"type": "string",
+						"description": "Optional record key in the authority's repo. Omitted or 'any' scans the collection; 'self' or another key checks only that record.",
+						"maxLength": 50
+					},
+					"check": {
+						"type": "string",
+						"const": "vouch"
+					},
+					"label": {
+						"type": "string",
+						"maxLength": 120
+					},
+					"acquire": {
+						"type": "string",
+						"format": "uri"
+					},
+					"filters": {
+						"type": "array",
+						"description": "Conditions the record must meet. Use 'isPlayer' to require it name the signed-in player.",
+						"items": {
+							"type": "ref",
+							"ref": "#filter"
+						},
+						"minLength": 1,
+						"maxLength": 8
+					},
+					"authority": {
+						"type": "string",
+						"format": "did",
+						"description": "DID of the account that issues the record."
+					}
+				}
+			},
+			"filter": {
+				"type": "object",
+				"description": "One field condition, used by matches and vouch. 'isPlayer' passes when the field names the signed-in player.",
+				"required": [
+					"field",
+					"op"
+				],
+				"properties": {
+					"op": {
+						"type": "string",
+						"description": "Comparison operator.",
+						"knownValues": [
+							"exists",
+							"notExists",
+							"isPlayer",
+							"eq",
+							"neq",
+							"gt",
+							"gte",
+							"lt",
+							"lte"
+						]
+					},
+					"field": {
+						"type": "string",
+						"description": "Dot-path to the field.",
+						"maxLength": 200
+					},
+					"value": {
+						"type": "unknown",
+						"description": "Comparison value."
+					}
+				}
+			},
+			"record": {
+				"type": "object",
+				"description": "Passes if the player holds a record in this collection at the selected key. An omitted key or 'any' scans the collection.",
+				"required": [
+					"check",
+					"nsid"
+				],
+				"properties": {
+					"nsid": {
+						"type": "string",
+						"format": "nsid",
+						"description": "Collection to check."
+					},
+					"rkey": {
+						"type": "string",
+						"description": "Optional record key. Omitted or 'any' scans the collection; 'self' or another key checks only that record.",
+						"maxLength": 50
+					},
+					"check": {
+						"type": "string",
+						"const": "record"
+					},
+					"label": {
+						"type": "string",
+						"description": "Why this is required.",
+						"maxLength": 120
+					},
+					"acquire": {
+						"type": "string",
+						"format": "uri",
+						"description": "Where to get this."
+					}
+				}
+			},
+			"matches": {
+				"type": "object",
+				"description": "Passes if one record satisfies all filters.",
+				"required": [
+					"check",
+					"nsid",
+					"filters"
+				],
+				"properties": {
+					"nsid": {
+						"type": "string",
+						"format": "nsid"
+					},
+					"rkey": {
+						"type": "string",
+						"description": "Optional record key. Omitted or 'any' scans the collection; 'self' or another key checks only that record.",
+						"maxLength": 50
+					},
+					"check": {
+						"type": "string",
+						"const": "matches"
+					},
+					"label": {
+						"type": "string",
+						"maxLength": 120
+					},
+					"acquire": {
+						"type": "string",
+						"format": "uri"
+					},
+					"filters": {
+						"type": "array",
+						"description": "All filters must match on the same record.",
+						"items": {
+							"type": "ref",
+							"ref": "#filter"
+						},
+						"minLength": 1,
+						"maxLength": 8
+					}
+				}
+			},
+			"mediaItem": {
+				"type": "object",
+				"description": "One image in the media gallery.",
+				"required": [
+					"image"
+				],
+				"properties": {
+					"alt": {
+						"type": "string",
+						"description": "Accessibility caption.",
+						"maxLength": 300
+					},
+					"type": {
+						"type": "string",
+						"description": "Kind of image.",
+						"knownValues": [
+							"screenshot",
+							"banner",
+							"artwork",
+							"poster",
+							"background",
+							"logo",
+							"thumbnail"
+						]
+					},
+					"image": {
+						"type": "blob",
+						"description": "The image blob.",
+						"accept": [
+							"image/png",
+							"image/jpeg",
+							"image/webp",
+							"image/gif"
+						],
+						"maxSize": 8000000
+					},
+					"width": {
+						"type": "integer",
+						"description": "Pixel width, if known."
+					},
+					"height": {
+						"type": "integer",
+						"description": "Pixel height, if known."
+					}
+				}
+			},
+			"recordUse": {
+				"type": "object",
+				"description": "An optional record this game reads or writes. Never gates play; use requires[] for hard gates.",
+				"required": [
+					"role",
+					"nsid"
+				],
+				"properties": {
+					"nsid": {
+						"type": "string",
+						"format": "nsid",
+						"description": "Collection to read."
+					},
+					"path": {
+						"type": "string",
+						"description": "Dot-path to the relevant value inside the record.",
+						"maxLength": 200
+					},
+					"rkey": {
+						"type": "string",
+						"description": "Record key. Defaults to 'self'; 'any' scans the collection.",
+						"maxLength": 50
+					},
+					"role": {
+						"type": "string",
+						"description": "What this record is used for.",
+						"knownValues": [
+							"character",
+							"perk",
+							"cosmetic",
+							"interop",
+							"stats",
+							"activity",
+							"leaderboard",
+							"profile",
+							"session",
+							"inventory",
+							"other"
+						]
+					},
+					"label": {
+						"type": "string",
+						"description": "Short label for this use.",
+						"maxLength": 120
+					},
+					"verify": {
+						"type": "ref",
+						"description": "Optional rule confirming this use is genuine.",
+						"ref": "#rule"
+					},
+					"acquire": {
+						"type": "string",
+						"format": "uri",
+						"description": "Where to create or manage this record."
+					},
+					"filters": {
+						"type": "array",
+						"description": "Conditions to match, used with rkey 'any' or an authority.",
+						"items": {
+							"type": "ref",
+							"ref": "#filter"
+						},
+						"maxLength": 8
+					},
+					"purpose": {
+						"type": "string",
+						"description": "Why this record matters.",
+						"maxLength": 300
+					},
+					"authority": {
+						"type": "string",
+						"format": "did",
+						"description": "DID of the repo holding this record, if not the player's own."
+					}
+				}
+			},
+			"catalogRef": {
+				"type": "object",
+				"description": "A reference to a matching entry in another AT Protocol game catalog. Purely supplementary; never affects eligibility.",
+				"required": [
+					"uri"
+				],
+				"properties": {
+					"uri": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "AT-URI of the external catalog record."
+					},
+					"name": {
+						"type": "string",
+						"description": "Display name of the referenced entry.",
+						"maxLength": 100
+					},
+					"source": {
+						"type": "string",
+						"description": "Short name of the catalog (e.g. cartridge.dev, gamesgamesgamesgames.games).",
+						"maxLength": 60
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreidelozk7ygasopaizwl5zlywbfrrxckwgt5sfmwgthfqg73pfdd2i",
+		"indexedAt": 1797824544359
+	},
+	"references": {
+		"all": [],
+		"any": [],
+		"not": [],
+		"main": [],
+		"rule": [],
+		"field": [],
+		"party": [],
+		"video": [],
+		"vouch": [],
+		"filter": [],
+		"record": [],
+		"matches": [],
+		"mediaItem": [],
+		"recordUse": [],
+		"catalogRef": []
+	}
+}

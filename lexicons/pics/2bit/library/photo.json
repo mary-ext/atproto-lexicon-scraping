@@ -1,0 +1,112 @@
+{
+	"authority": "did:plc:sbmntiflmknij2axeck3w6u7",
+	"schema": {
+		"lexicon": 1,
+		"id": "pics.2bit.library.photo",
+		"defs": {
+			"main": {
+				"type": "record",
+				"description": "One photo in a private 2bit.pics Library. Lives in the owner's personal atproto space (type pics.2bit.library, space key `self`) on their PDS, never in the public repo. Its pixels are a blob the PDS keeps private to the space, in the same `content` shapes a public pics.2bit.feed.photo uses. When changing a photo, keep any field you don't recognize.",
+				"key": "tid",
+				"record": {
+					"type": "object",
+					"required": [
+						"content",
+						"sourceHash",
+						"createdAt"
+					],
+					"properties": {
+						"day": {
+							"type": "string",
+							"description": "The day the photo was taken, as far as it is known: a date (YYYY-MM-DD), a month (YYYY-MM) or a year (YYYY). Absent when it isn't known at all. A calendar date, not an instant: it has no time and no time zone, and reads as the same day everywhere. The library sorts by it; a day known only to the month or year sorts before the dates within it, and photos without one before all the rest.",
+							"maxLength": 10
+						},
+						"tags": {
+							"type": "array",
+							"description": "Free-form tags for filtering the library, kept as typed. Two tags are the same when they match with A-Z folded to a-z and nothing else, so `GameBoy` and `gameboy` are one tag but `Été` and `été` are two.",
+							"items": {
+								"type": "string",
+								"maxLength": 640,
+								"maxGraphemes": 64
+							},
+							"maxLength": 20
+						},
+						"flags": {
+							"type": "array",
+							"description": "Markings the app puts on the photo, apart from its tags so they take none of the owner's places. Each is independent, on or off by itself; a choice where only one value can hold belongs in a field of its own. not-junk: the owner says the photo isn't junk, so the Probably Junk smart album stops offering it. The set is open: a writer adds or removes the flags it means to and keeps every other one, including ones it doesn't recognize.",
+							"items": {
+								"type": "string",
+								"maxLength": 64,
+								"knownValues": [
+									"not-junk"
+								]
+							},
+							"maxLength": 16
+						},
+						"frame": {
+							"type": "string",
+							"format": "record-key",
+							"description": "The key of the pics.2bit.library.frame, in this same space and repo, that this photo is displayed in, if any. A reference rather than a copy, so retouching a frame retouches every photo wearing it. A key rather than a URI, so the record can be copied to another space as it is."
+						},
+						"order": {
+							"type": "string",
+							"description": "Where the photo comes among the others of its day, earliest first: a fractional index, compared with the other photos' as plain strings, byte by byte and never by locale, since the keys mix upper and lower case. A photo is put between two others by giving it a key between theirs. Photos whose keys are equal or absent fall back to createdAt.",
+							"maxLength": 64
+						},
+						"title": {
+							"type": "string",
+							"description": "Short human title, usually derived from the imported file's name.",
+							"maxLength": 1000,
+							"maxGraphemes": 100
+						},
+						"content": {
+							"type": "union",
+							"description": "The photo's pixels and palette. Exactly one shape. Readers skip a $type they don't recognize rather than render it broken; this union must never be closed.",
+							"refs": [
+								"pics.2bit.image#mono",
+								"pics.2bit.image#trichrome"
+							]
+						},
+						"createdAt": {
+							"type": "string",
+							"format": "datetime",
+							"description": "When the photo entered the library."
+						},
+						"postedUri": {
+							"type": "string",
+							"format": "at-uri",
+							"description": "The public pics.2bit.feed.photo this photo was posted as, while it is posted. Cleared when the post is taken down; absent means the photo is private. Setting it doesn't post the photo."
+						},
+						"updatedAt": {
+							"type": "string",
+							"format": "datetime",
+							"description": "When the photo's metadata last changed."
+						},
+						"sourceHash": {
+							"type": "string",
+							"description": "Lowercase hex SHA-256 of the photo's first plane: the 3,584 bytes of 2bpp tile data that follow the 16-byte header of the blob in `content`. Identifies a photo that is already in the library, so importing it again can skip it, and lets a reader check a blob it fetched.",
+							"minLength": 64,
+							"maxLength": 64
+						},
+						"description": {
+							"type": "string",
+							"description": "Free-text notes about the photo. Private like everything else here; becomes the caption if the photo is posted.",
+							"maxLength": 5000,
+							"maxGraphemes": 500
+						}
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreia6l43b72uujyby6udcutn4qq2sxk4vqijz27j4xn55w5i4zqr2uy",
+		"indexedAt": 1797824544359
+	},
+	"references": {
+		"main": [
+			"pics.2bit.image"
+		]
+	}
+}

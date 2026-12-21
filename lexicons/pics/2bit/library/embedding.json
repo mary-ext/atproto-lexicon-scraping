@@ -1,0 +1,68 @@
+{
+	"authority": "did:plc:sbmntiflmknij2axeck3w6u7",
+	"schema": {
+		"lexicon": 1,
+		"id": "pics.2bit.library.embedding",
+		"defs": {
+			"main": {
+				"type": "record",
+				"description": "The image embedding of one pics.2bit.library.photo, for the Library's text and similarity search. Derived data: the Library computes it in the owner's browser and can compute it again, so it is kept apart from the photo and a change of model never rewrites the photos. Keyed by the photo's rkey and the model's revision, a number the Library assigns - `<photo rkey>.r<revision>`, or the photo's rkey alone for revision 1 - so a photo has at most one embedding per model. An embedding gives away what its photo shows, so treat it as being as private as the photo and never copy it to a public record.",
+				"key": "any",
+				"record": {
+					"type": "object",
+					"required": [
+						"photo",
+						"model",
+						"vector",
+						"dims",
+						"imageHash",
+						"createdAt"
+					],
+					"properties": {
+						"dims": {
+							"type": "integer",
+							"description": "How many floats `vector` holds; its byte length is twice this.",
+							"minimum": 1,
+							"maximum": 2048
+						},
+						"model": {
+							"type": "string",
+							"description": "Which encoder, weights precision and preprocessing produced `vector`, e.g. `mobileclip-s0/fp16-vision+int8-text/gray-pad4/1`. Vectors from different models can't be compared: only use records whose `model` is the one you search with.",
+							"maxLength": 128
+						},
+						"photo": {
+							"type": "string",
+							"format": "record-key",
+							"description": "The key of the pics.2bit.library.photo this embeds, in this same space and repo: this record's own rkey without its `.r<revision>` suffix."
+						},
+						"vector": {
+							"type": "bytes",
+							"description": "The embedding as `dims` little-endian IEEE 754 half-precision floats (binary16), 2 bytes each. Scaled to unit length, so a dot product is the cosine similarity.",
+							"minLength": 2,
+							"maxLength": 4096
+						},
+						"createdAt": {
+							"type": "string",
+							"format": "datetime",
+							"description": "When the embedding was computed."
+						},
+						"imageHash": {
+							"type": "string",
+							"description": "The photo's sourceHash when it was embedded. A photo whose sourceHash no longer matches has been replaced, and its embedding is stale.",
+							"minLength": 64,
+							"maxLength": 64
+						}
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreiazmk3mxfim2yuomk4ro5x2jqnfhtg7hpefb467l3dfhdd6oznkrq",
+		"indexedAt": 1797824544359
+	},
+	"references": {
+		"main": []
+	}
+}
