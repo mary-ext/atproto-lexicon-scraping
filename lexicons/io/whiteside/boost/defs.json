@@ -1,0 +1,215 @@
+{
+	"authority": "did:plc:voaulu4vdmpdwevimf4i6lnj",
+	"schema": {
+		"lexicon": 1,
+		"id": "io.whiteside.boost.defs",
+		"defs": {
+			"rule": {
+				"type": "object",
+				"description": "One targeting rule. The dimension is a context key: app and surface (where the request comes from), user.* keys (the viewer), or day, date and dateRange (the current UTC time). A rule on a key the request didn't send doesn't match.",
+				"required": [
+					"dimension",
+					"operator"
+				],
+				"properties": {
+					"value": {
+						"type": "string",
+						"description": "The value to compare with, for every operator but oneOf and notOneOf. For dateRange: start|end as YYYY-MM-DD.",
+						"maxLength": 2048
+					},
+					"values": {
+						"type": "array",
+						"description": "For oneOf and notOneOf, such as [\"mackinac\"] on dimension app.",
+						"items": {
+							"type": "string",
+							"maxLength": 2048
+						},
+						"maxLength": 1000
+					},
+					"operator": {
+						"type": "string",
+						"description": "equals and notEquals compare as text; greaterThan and lessThan compare numbers; in and notIn test whether a list in the context includes value; oneOf and notOneOf test whether the context value (or any entry of a list) is one of values; contains and notContains apply to dateRange.",
+						"knownValues": [
+							"equals",
+							"notEquals",
+							"contains",
+							"notContains",
+							"greaterThan",
+							"lessThan",
+							"in",
+							"notIn",
+							"oneOf",
+							"notOneOf"
+						]
+					},
+					"dimension": {
+						"type": "string",
+						"description": "The context key, such as app, surface, user.id, user.follows or day.",
+						"minLength": 1,
+						"maxLength": 128
+					}
+				}
+			},
+			"ruleGroup": {
+				"type": "object",
+				"description": "Rules that must all match. A placement's targeting is a list of groups, and it matches when any one group does; no groups means it shows everywhere its type is asked for. A group matched through a viewer or time rule puts the placement ahead of those with no such rule; app and surface rules only limit where it may show.",
+				"required": [
+					"rules"
+				],
+				"properties": {
+					"rules": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#rule"
+						},
+						"maxLength": 50
+					}
+				}
+			},
+			"placementType": {
+				"type": "string",
+				"description": "What kind of content a placement boosts. A caller lists the types its spot can show, and each result says which one it is.",
+				"knownValues": [
+					"profile",
+					"feed",
+					"post",
+					"record",
+					"publication"
+				]
+			},
+			"placementView": {
+				"type": "object",
+				"description": "A placement as stored, for the admin methods.",
+				"required": [
+					"id",
+					"type",
+					"uri",
+					"protocol",
+					"active",
+					"targeting",
+					"metadata",
+					"createdAt",
+					"updatedAt"
+				],
+				"nullable": [
+					"position",
+					"createdFor"
+				],
+				"properties": {
+					"id": {
+						"type": "integer",
+						"description": "The placement's id."
+					},
+					"uri": {
+						"type": "string",
+						"description": "The boosted content: an at:// URI, or an https:// URL for ActivityPub.",
+						"maxLength": 2048
+					},
+					"type": {
+						"type": "ref",
+						"ref": "#placementType"
+					},
+					"active": {
+						"type": "boolean",
+						"description": "Only active placements are recommended."
+					},
+					"metadata": {
+						"type": "unknown",
+						"description": "The placement's metadata object, returned with each recommendation."
+					},
+					"position": {
+						"type": "integer",
+						"description": "Display order; lower comes first."
+					},
+					"protocol": {
+						"type": "string",
+						"description": "The network the content is on.",
+						"knownValues": [
+							"atproto",
+							"nostr",
+							"activitypub"
+						]
+					},
+					"createdAt": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"targeting": {
+						"type": "array",
+						"description": "The targeting as stored: a list of ruleGroup objects, or (for older placements) a flat list of rule objects that counts as one group. An empty list shows everywhere its type is asked for.",
+						"items": {
+							"type": "unknown"
+						}
+					},
+					"updatedAt": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"createdFor": {
+						"type": "string",
+						"description": "The app in the URL of the REST route that created it, kept as a label. It does not limit where the placement shows; app rules in targeting do. Null for placements made through XRPC."
+					}
+				}
+			},
+			"recommendation": {
+				"type": "object",
+				"description": "One boosted placement chosen for the caller, with its content filled in where it could be fetched.",
+				"required": [
+					"id",
+					"type",
+					"uri",
+					"metadata"
+				],
+				"nullable": [
+					"position",
+					"data"
+				],
+				"properties": {
+					"id": {
+						"type": "integer",
+						"description": "The placement's id."
+					},
+					"uri": {
+						"type": "string",
+						"description": "The boosted content: an at:// URI, or an https:// URL for ActivityPub.",
+						"maxLength": 2048
+					},
+					"data": {
+						"type": "unknown",
+						"description": "The content itself (profile, feed, post, record or publication view). Null when it could not be fetched."
+					},
+					"type": {
+						"type": "ref",
+						"description": "What kind of content this is, so a caller can skip a result it can't show.",
+						"ref": "#placementType"
+					},
+					"metadata": {
+						"type": "unknown",
+						"description": "The placement's metadata object, as the app configured it."
+					},
+					"position": {
+						"type": "integer",
+						"description": "Display order; lower comes first."
+					},
+					"hydrationError": {
+						"type": "boolean",
+						"description": "True when the content could not be fetched; data is then null."
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreid7hvo2v3iumeayc7gonypsh6s6i6rexzxk4anecy6dhkm3phmhuq",
+		"indexedAt": 1797916543673
+	},
+	"references": {
+		"rule": [],
+		"ruleGroup": [],
+		"placementType": [],
+		"placementView": [],
+		"recommendation": []
+	}
+}

@@ -1,0 +1,176 @@
+{
+	"authority": "did:plc:nxlxk7yrghbz4bqail664q3x",
+	"schema": {
+		"lexicon": 1,
+		"id": "social.graze.analytics.getFeedGymResults",
+		"defs": {
+			"day": {
+				"type": "object",
+				"required": [
+					"day",
+					"control",
+					"candidate"
+				],
+				"properties": {
+					"day": {
+						"type": "string",
+						"format": "datetime",
+						"description": "Midnight UTC."
+					},
+					"control": {
+						"type": "integer",
+						"description": "Decisive visits that went to the feed's own ordering.",
+						"minimum": 0
+					},
+					"candidate": {
+						"type": "integer",
+						"description": "Decisive visits that went to the tested layer.",
+						"minimum": 0
+					}
+				}
+			},
+			"main": {
+				"type": "query",
+				"description": "One feed's part in the Feed Gym, for its owner: the feed's gym layer, the running experiment with this feed's own counts and its decisive visits by day, the finished experiments this feed took part in, and positive results of at least 0.55 it has not adopted. Fractions are decimal strings. Requires a service-auth token from the feed's owner or an admin.",
+				"parameters": {
+					"type": "params",
+					"required": [
+						"feed"
+					],
+					"properties": {
+						"feed": {
+							"type": "string",
+							"format": "at-uri",
+							"description": "The feed generator record's AT-URI."
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"chart",
+							"history",
+							"suggestions"
+						],
+						"nullable": [
+							"layer",
+							"now"
+						],
+						"properties": {
+							"now": {
+								"type": "ref",
+								"description": "The running experiment and this feed's counts in it.",
+								"ref": "#contribution"
+							},
+							"chart": {
+								"type": "array",
+								"description": "The running experiment's decisive visits on this feed, by day, oldest first.",
+								"items": {
+									"type": "ref",
+									"ref": "#day"
+								}
+							},
+							"layer": {
+								"type": "ref",
+								"description": "The feed's gym layer; null when its live manifest has none, which means it is not taking part.",
+								"ref": "#layer"
+							},
+							"history": {
+								"type": "array",
+								"description": "The newest 25 finished experiments this feed took part in.",
+								"items": {
+									"type": "ref",
+									"ref": "#contribution"
+								}
+							},
+							"suggestions": {
+								"type": "array",
+								"description": "Up to five positive results of at least 0.55 this feed has not adopted, best first.",
+								"items": {
+									"type": "ref",
+									"ref": "social.graze.analytics.getGymResults#experiment"
+								}
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "FeedNotFound",
+						"description": "No feed the caller owns has this URI."
+					},
+					{
+						"name": "FeedGymUnavailable",
+						"description": "The gym's tables could not be read."
+					}
+				]
+			},
+			"layer": {
+				"type": "object",
+				"required": [
+					"paused"
+				],
+				"nullable": [
+					"share"
+				],
+				"properties": {
+					"share": {
+						"type": "string",
+						"description": "Decimal fraction of every page lent to the gym."
+					},
+					"paused": {
+						"type": "boolean",
+						"description": "The share is missing or not above zero."
+					}
+				}
+			},
+			"contribution": {
+				"type": "object",
+				"required": [
+					"experiment",
+					"sessions",
+					"decisive",
+					"wins"
+				],
+				"properties": {
+					"wins": {
+						"type": "integer",
+						"description": "Decisive visits on this feed that went to the tested layer.",
+						"minimum": 0
+					},
+					"decisive": {
+						"type": "integer",
+						"description": "Visits on this feed where a reader preferred one side.",
+						"minimum": 0
+					},
+					"sessions": {
+						"type": "integer",
+						"description": "Visits on this feed.",
+						"minimum": 0
+					},
+					"experiment": {
+						"type": "ref",
+						"ref": "social.graze.analytics.getGymResults#experiment"
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreifr55kfw7yk7el3c2vhdchnp2ihjns5f6b5buojfcc5utcwwbmmde",
+		"indexedAt": 1797916543673
+	},
+	"references": {
+		"day": [],
+		"main": [
+			"social.graze.analytics.getGymResults"
+		],
+		"layer": [],
+		"contribution": [
+			"social.graze.analytics.getGymResults"
+		]
+	}
+}

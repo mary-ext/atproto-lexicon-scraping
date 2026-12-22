@@ -4,58 +4,149 @@
 		"lexicon": 1,
 		"id": "app.scenereport.artifact",
 		"defs": {
+			"link": {
+				"type": "object",
+				"description": "A recording or a video on another site.",
+				"required": [
+					"uri",
+					"kind"
+				],
+				"properties": {
+					"uri": {
+						"type": "string",
+						"format": "uri",
+						"maxLength": 2000
+					},
+					"kind": {
+						"type": "string",
+						"knownValues": [
+							"recording",
+							"video"
+						]
+					},
+					"title": {
+						"type": "string",
+						"maxLength": 3000,
+						"maxGraphemes": 300
+					}
+				}
+			},
 			"main": {
 				"type": "record",
-				"description": "A post-show artifact attached to an event or artist in a Scene Report space.",
+				"description": "Something a person posts about a show: a photo, a review, a link to a recording or video, or a setlist. It lives in a calendar Space of the show's scene, never one more public than the show's.",
 				"key": "tid",
 				"record": {
 					"type": "object",
 					"required": [
-						"kind",
+						"subject",
+						"body",
 						"createdAt"
 					],
 					"properties": {
-						"url": {
-							"type": "string",
-							"format": "uri",
-							"maxLength": 500
+						"act": {
+							"type": "ref",
+							"description": "The one act from the show's lineup this is about, if it is about one.",
+							"ref": "app.scenereport.showDetail#performer"
 						},
-						"kind": {
-							"type": "string",
-							"knownValues": [
-								"recording",
-								"review",
-								"photo"
+						"body": {
+							"type": "union",
+							"description": "What was posted. More kinds may be added; ignore one you do not know.",
+							"refs": [
+								"#photo",
+								"#review",
+								"#link",
+								"#setlist"
 							]
 						},
-						"media": {
-							"type": "ref",
-							"ref": "app.scenereport.defs#image"
-						},
-						"title": {
+						"subject": {
 							"type": "string",
-							"maxLength": 200
-						},
-						"eventUri": {
-							"type": "string",
-							"format": "at-uri"
+							"format": "at-uri",
+							"description": "The show this is about. A record in a Space is addressed with an at:space URI."
 						},
 						"createdAt": {
 							"type": "string",
 							"format": "datetime"
-						},
-						"artistUris": {
-							"type": "array",
-							"items": {
-								"type": "string",
-								"format": "at-uri"
-							},
-							"maxLength": 12
-						},
-						"description": {
-							"type": "string",
-							"maxLength": 1000
 						}
+					}
+				}
+			},
+			"song": {
+				"type": "object",
+				"required": [
+					"title"
+				],
+				"properties": {
+					"note": {
+						"type": "string",
+						"maxLength": 3000,
+						"maxGraphemes": 300
+					},
+					"title": {
+						"type": "string",
+						"maxLength": 2000,
+						"maxGraphemes": 200
+					}
+				}
+			},
+			"photo": {
+				"type": "object",
+				"required": [
+					"image",
+					"alt"
+				],
+				"properties": {
+					"alt": {
+						"type": "string",
+						"description": "Alt text describing the image, for accessibility.",
+						"maxLength": 10000,
+						"maxGraphemes": 1000
+					},
+					"image": {
+						"type": "blob",
+						"accept": [
+							"image/*"
+						],
+						"maxSize": 5242880
+					},
+					"caption": {
+						"type": "string",
+						"maxLength": 10000,
+						"maxGraphemes": 1000
+					},
+					"aspectRatio": {
+						"type": "ref",
+						"ref": "app.scenereport.media#aspectRatio"
+					}
+				}
+			},
+			"review": {
+				"type": "object",
+				"required": [
+					"text"
+				],
+				"properties": {
+					"text": {
+						"type": "string",
+						"maxLength": 30000,
+						"maxGraphemes": 3000
+					}
+				}
+			},
+			"setlist": {
+				"type": "object",
+				"required": [
+					"songs"
+				],
+				"properties": {
+					"songs": {
+						"type": "array",
+						"description": "In the order played.",
+						"items": {
+							"type": "ref",
+							"ref": "#song"
+						},
+						"minLength": 1,
+						"maxLength": 100
 					}
 				}
 			}
@@ -63,13 +154,20 @@
 		"$type": "com.atproto.lexicon.schema"
 	},
 	"meta": {
-		"cid": "bafyreietypuqrovq4s66k5i7xdk5tkhsz33aljdxibiq2neahln2kkbmlu",
-		"indexedAt": 1796622703957,
-		"errorAt": 1796722308236
+		"cid": "bafyreifd3mroe37yaxtr7tdguqs5sp4tzubp7bacpnnyhbdcfmk5pqtbum",
+		"indexedAt": 1797916543673
 	},
 	"references": {
+		"link": [],
 		"main": [
-			"app.scenereport.defs"
-		]
+			"app.scenereport.media",
+			"app.scenereport.showDetail"
+		],
+		"song": [],
+		"photo": [
+			"app.scenereport.media"
+		],
+		"review": [],
+		"setlist": []
 	}
 }

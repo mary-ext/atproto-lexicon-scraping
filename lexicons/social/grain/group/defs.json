@@ -110,7 +110,7 @@
 					},
 					"galleries": {
 						"type": "string",
-						"description": "The group's gallery mode, where its new galleries go: public galleries (ordinary galleries with a social.grain.group.submission), members-only ones (the social.grain.group.pool space), or none yet, for a group Grain is not connected to. A group with a pool goes either way (social.grain.group.setGalleryMode) while its face is anyone's, and keeps the galleries it holds of both kinds: its pool's to its members, and its public ones to its members and, while it is public, to anyone who sees it. A secret group, whose face is its members' alone, is always members-only, whichever way it was set: its new galleries go into its pool, or nowhere until it has one.",
+						"description": "Who sees the group's galleries, and where its new ones go: public (anyone who sees the group), members (its members alone), or none yet, for a group Grain is not connected to and reads no pool of anyone may read. A group with a pool (the social.grain.group.pool space) posts its new galleries there, and is public or members as the pool's policy says (its publicRead), set by an admin (social.grain.group.setGalleryMode) while its face is anyone's: public, every gallery in the pool is anyone's who sees the group. A group with no pool is public: its members' public galleries with a social.grain.group.submission. Public galleries submitted to a group with a pool stay in it. A secret group, whose face is its members' alone, is always members-only: its new galleries go into its pool, or nowhere until it has one.",
 						"knownValues": [
 							"public",
 							"members",
@@ -152,6 +152,32 @@
 						"type": "string",
 						"format": "datetime",
 						"description": "When the group's galleries last changed."
+					}
+				}
+			},
+			"forumImage": {
+				"type": "object",
+				"description": "A picture of a post on redth.at, at a URL grain-serve signed for a while, as it draws the pictures of a group's spaces.",
+				"required": [
+					"thumb",
+					"fullsize"
+				],
+				"properties": {
+					"alt": {
+						"type": "string",
+						"description": "What the picture shows, as its author wrote it; absent where they wrote nothing."
+					},
+					"thumb": {
+						"type": "string",
+						"format": "uri"
+					},
+					"fullsize": {
+						"type": "string",
+						"format": "uri"
+					},
+					"aspectRatio": {
+						"type": "ref",
+						"ref": "social.grain.defs#aspectRatio"
 					}
 				}
 			},
@@ -453,17 +479,27 @@
 						"format": "uri",
 						"description": "Where an admin makes the group's galleries members-only, while it has no pool yet: grain-serve's start of an approval at the group's host that makes the group's pool (social.grain.group.pool) and connects Grain again to read it. For a viewer holding group.configure; the host makes the pool only for those whose roles may make spaces. A secret group needs its pool before anyone posts to it. Once it has a pool, canSetGalleryMode says so instead."
 					},
+					"forumConnectUrl": {
+						"type": "string",
+						"format": "uri",
+						"description": "Where an admin connects Grain again so it may read the group's members-only forum on redth.at (at.redth.forum), while the group lists one that the session Grain holds was not granted, as one given before Grain asked: grain-serve's start of the approval at the group's host. For a viewer holding group.configure. A forum anyone may read needs none."
+					},
 					"inviteDismissed": {
 						"type": "boolean",
 						"description": "The viewer dismissed this group's invite in Grain (social.grain.group.dismissInvite), so Grain shows it no more. Only on a group's profile."
 					},
 					"canSetGalleryMode": {
 						"type": "boolean",
-						"description": "The viewer may set the group's gallery mode, members-only or public, at once (social.grain.group.setGalleryMode): their roles hold group.configure, the group has its pool, and its face is anyone's, as a secret group's galleries are members-only."
+						"description": "The viewer may set the group's gallery mode, members-only or public, at once (social.grain.group.setGalleryMode): their roles hold group.configure, the group has its pool, its face is anyone's, as a secret group's galleries are members-only, and Grain's session as the group may set its pool's policy."
 					},
 					"spacesUnsupported": {
 						"type": "boolean",
 						"description": "Members-only galleries in the group's pool, and the viewer's PDS serves no spaces."
+					},
+					"galleryModeConnectUrl": {
+						"type": "string",
+						"format": "uri",
+						"description": "Where an admin connects Grain again so it may set whether anyone reads the group's pool, while the session Grain holds may not, as one given before Grain asked to: grain-serve's start of the approval at the group's host. For a viewer holding group.configure, in place of canSetGalleryMode."
 					}
 				}
 			},
@@ -581,6 +617,54 @@
 					},
 					"commentCount": {
 						"type": "integer"
+					}
+				}
+			},
+			"forumPostView": {
+				"type": "object",
+				"description": "A member's post on redth.at that shares pictures, an at.redth.forum.post in the group's forum space (at.redth.forum), as Grain shows it beside the group's galleries.",
+				"required": [
+					"uri",
+					"cid",
+					"url",
+					"author",
+					"title",
+					"images",
+					"createdAt"
+				],
+				"properties": {
+					"cid": {
+						"type": "string",
+						"format": "cid"
+					},
+					"uri": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "The post as its author's record, at://<author>/at.redth.forum.post/<rkey>; it is in the group's forum space, not their public repo."
+					},
+					"url": {
+						"type": "string",
+						"format": "uri",
+						"description": "Where the post is read on redth.at, with its comments and votes."
+					},
+					"title": {
+						"type": "string"
+					},
+					"author": {
+						"type": "ref",
+						"ref": "social.grain.actor.defs#profileView"
+					},
+					"images": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#forumImage"
+						},
+						"minLength": 1
+					},
+					"createdAt": {
+						"type": "string",
+						"format": "datetime"
 					}
 				}
 			},
@@ -764,6 +848,10 @@
 						"type": "ref",
 						"ref": "#viewerState"
 					},
+					"poolPublic": {
+						"type": "boolean",
+						"description": "The gallery is in the group's pool, whose policy lets anyone who sees the group read it. Absent for a gallery in a members-only pool, or a public one submitted to the group."
+					},
 					"submission": {
 						"type": "string",
 						"format": "at-uri",
@@ -778,13 +866,16 @@
 		"$type": "com.atproto.lexicon.schema"
 	},
 	"meta": {
-		"cid": "bafyreibh4augiecc34vq6txlak6lzhpdzaavgvdvntnru2gwzwtw32sk6q",
-		"indexedAt": 1796553371232
+		"cid": "bafyreiabmkttj7b5ayvy2vkkpfy7irjngmxsycspixvhspgcribgnowuiu",
+		"indexedAt": 1797916543673
 	},
 	"references": {
 		"rule": [],
 		"groupRef": [],
 		"groupView": [],
+		"forumImage": [
+			"social.grain.defs"
+		],
 		"memberView": [],
 		"photoInput": [
 			"social.grain.defs"
@@ -804,6 +895,11 @@
 		"avatarNotice": [],
 		"memberCounts": [],
 		"poolFeedItem": [
+			"social.grain.defs"
+		],
+		"forumPostView": [
+			"com.atproto.label.defs",
+			"social.grain.actor.defs",
 			"social.grain.defs"
 		],
 		"galleryRecord": [],

@@ -1,0 +1,409 @@
+{
+	"authority": "did:plc:4tr5dqti7nmu6g2czpthntak",
+	"schema": {
+		"lexicon": 1,
+		"id": "space.polana.feed.defs",
+		"defs": {
+			"gif": {
+				"type": "object",
+				"description": "A GIF from KLIPY attached to the post. The media stay with KLIPY and each reader loads them from there; nothing is copied.",
+				"required": [
+					"video",
+					"width",
+					"height"
+				],
+				"properties": {
+					"slug": {
+						"type": "string",
+						"description": "The identifier KLIPY gives the GIF.",
+						"maxLength": 256
+					},
+					"still": {
+						"type": "string",
+						"format": "uri",
+						"description": "A still frame of the GIF, at the location KLIPY gave, unchanged."
+					},
+					"title": {
+						"type": "string",
+						"description": "What the GIF shows, as KLIPY titles it. Stands in for the GIF where it cannot be shown.",
+						"maxLength": 2000,
+						"maxGraphemes": 200
+					},
+					"video": {
+						"type": "string",
+						"format": "uri",
+						"description": "The silent, looping video, at the location KLIPY gave, unchanged."
+					},
+					"width": {
+						"type": "integer",
+						"minimum": 1
+					},
+					"height": {
+						"type": "integer",
+						"minimum": 1
+					}
+				}
+			},
+			"link": {
+				"type": "object",
+				"required": [
+					"uri"
+				],
+				"properties": {
+					"uri": {
+						"type": "string",
+						"format": "uri"
+					}
+				}
+			},
+			"poll": {
+				"type": "object",
+				"description": "A casual poll attached to the post. The question is the text of the post. Votes are space.polana.feed.pollVote records in the voters' repos. The result binds nobody.",
+				"required": [
+					"options"
+				],
+				"properties": {
+					"options": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#pollOption"
+						},
+						"minLength": 2,
+						"maxLength": 10
+					},
+					"closesAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "Votes noticed after this moment are not counted. Absent when the poll stays open."
+					},
+					"multiple": {
+						"type": "boolean",
+						"description": "Whether a voter may choose more than one option."
+					}
+				}
+			},
+			"tile": {
+				"type": "object",
+				"description": "A Web Tile (an ing.dasl.masl record) attached to the post. It runs only when the reader starts it, in a frame apart from the page, and is told nothing of the post or of its reader.",
+				"required": [
+					"tile",
+					"manifest",
+					"name"
+				],
+				"properties": {
+					"name": {
+						"type": "string",
+						"description": "The name of the tile when it was attached. Stands in for the tile where it cannot be shown.",
+						"minLength": 1,
+						"maxLength": 1000,
+						"maxGraphemes": 100
+					},
+					"tile": {
+						"type": "ref",
+						"description": "The ing.dasl.masl record, at the version attached.",
+						"ref": "com.atproto.repo.strongRef"
+					},
+					"manifest": {
+						"type": "string",
+						"format": "cid",
+						"description": "The CID of the tile's manifest at the version attached. It stays the same when the same content is published again."
+					},
+					"description": {
+						"type": "string",
+						"description": "What the tile says of itself, when it was attached.",
+						"maxLength": 3000,
+						"maxGraphemes": 300
+					}
+				}
+			},
+			"emoji": {
+				"type": "object",
+				"description": "The range is the name of a custom emoji between colons, such as :kiri:, and is shown as that emoji. Where the emoji cannot be shown, the text stays as written.",
+				"required": [
+					"emoji"
+				],
+				"properties": {
+					"emoji": {
+						"type": "ref",
+						"description": "The space.polana.graphic.emoji record, at the version used.",
+						"ref": "com.atproto.repo.strongRef"
+					}
+				}
+			},
+			"event": {
+				"type": "object",
+				"description": "An event the post announces: a name, when it is, and optionally where. Answers, when the author collects them, are the #poll attached to the same post, which closes when the event ends.",
+				"required": [
+					"name",
+					"startsAt"
+				],
+				"properties": {
+					"name": {
+						"type": "string",
+						"minLength": 1,
+						"maxLength": 600,
+						"maxGraphemes": 60
+					},
+					"allDay": {
+						"type": "boolean",
+						"description": "Whether the event takes whole days, so that only the dates of startsAt and endsAt matter."
+					},
+					"endsAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "When the event ends. For an all-day event, the start of its last day in the event's time zone. Absent when no end is given."
+					},
+					"status": {
+						"type": "string",
+						"description": "Whether the event still takes place. Absent means scheduled.",
+						"maxLength": 512,
+						"knownValues": [
+							"scheduled",
+							"cancelled"
+						]
+					},
+					"revised": {
+						"type": "array",
+						"description": "What the change at revisedAt moved: its time, its place, or both.",
+						"items": {
+							"type": "string",
+							"maxLength": 512,
+							"knownValues": [
+								"time",
+								"location"
+							]
+						}
+					},
+					"location": {
+						"type": "string",
+						"description": "Where the event is, as free text.",
+						"maxLength": 1000,
+						"maxGraphemes": 100
+					},
+					"startsAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "When the event starts. For an all-day event, the start of its first day in the event's time zone."
+					},
+					"timezone": {
+						"type": "string",
+						"description": "The IANA time zone the author gave the times in, such as Asia/Tokyo. Dates and times are shown in this zone.",
+						"maxLength": 64
+					},
+					"revisedAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "When the author last moved the event in time or changed where it is. A change of the name alone does not set it."
+					},
+					"cancelledAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "When the author called the event off."
+					}
+				}
+			},
+			"image": {
+				"type": "object",
+				"required": [
+					"image"
+				],
+				"properties": {
+					"alt": {
+						"type": "string",
+						"maxLength": 20000,
+						"maxGraphemes": 2000
+					},
+					"image": {
+						"type": "blob",
+						"accept": [
+							"image/*"
+						]
+					},
+					"width": {
+						"type": "integer",
+						"minimum": 1
+					},
+					"height": {
+						"type": "integer",
+						"minimum": 1
+					},
+					"spoiler": {
+						"type": "boolean",
+						"description": "Hidden until the reader chooses to see it."
+					}
+				}
+			},
+			"mention": {
+				"type": "object",
+				"required": [
+					"did"
+				],
+				"properties": {
+					"did": {
+						"type": "string",
+						"format": "did"
+					}
+				}
+			},
+			"spoiler": {
+				"type": "object",
+				"description": "The range is hidden until the reader chooses to see it.",
+				"properties": {}
+			},
+			"sticker": {
+				"type": "object",
+				"description": "A sticker attached to the post, shown large and without a frame.",
+				"required": [
+					"sticker",
+					"name"
+				],
+				"properties": {
+					"name": {
+						"type": "string",
+						"description": "The name of the sticker when it was attached. Stands in for the image where it cannot be shown.",
+						"minLength": 1,
+						"maxLength": 320,
+						"maxGraphemes": 32
+					},
+					"sticker": {
+						"type": "ref",
+						"description": "The space.polana.graphic.sticker record, at the version used.",
+						"ref": "com.atproto.repo.strongRef"
+					}
+				}
+			},
+			"linkCard": {
+				"type": "object",
+				"description": "A preview of a web page linked from the post, as it was when the post was written.",
+				"required": [
+					"uri"
+				],
+				"properties": {
+					"uri": {
+						"type": "string",
+						"format": "uri"
+					},
+					"thumb": {
+						"type": "blob",
+						"accept": [
+							"image/*"
+						]
+					},
+					"title": {
+						"type": "string",
+						"maxLength": 3000,
+						"maxGraphemes": 300
+					},
+					"description": {
+						"type": "string",
+						"maxLength": 10000,
+						"maxGraphemes": 1000
+					}
+				}
+			},
+			"byteRange": {
+				"type": "object",
+				"description": "A range of the UTF-8 encoded text. Start is inclusive, end is exclusive.",
+				"required": [
+					"start",
+					"end"
+				],
+				"properties": {
+					"end": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"start": {
+						"type": "integer",
+						"minimum": 0
+					}
+				}
+			},
+			"annotation": {
+				"type": "object",
+				"description": "Marks a range of the text: a mention of an account, a link, a part hidden until the reader chooses to see it, or the name of a custom emoji. Ranges may overlap.",
+				"required": [
+					"range",
+					"features"
+				],
+				"properties": {
+					"range": {
+						"type": "ref",
+						"ref": "#byteRange"
+					},
+					"features": {
+						"type": "array",
+						"items": {
+							"type": "union",
+							"refs": [
+								"#mention",
+								"#link",
+								"#spoiler",
+								"#emoji"
+							]
+						}
+					}
+				}
+			},
+			"pollOption": {
+				"type": "object",
+				"required": [
+					"text"
+				],
+				"properties": {
+					"text": {
+						"type": "string",
+						"minLength": 1,
+						"maxLength": 600,
+						"maxGraphemes": 60
+					}
+				}
+			},
+			"communityCard": {
+				"type": "object",
+				"description": "A community shown as a card in the post. Only the community is named: its name, its icon, what it says about itself and how one joins it are looked up when the card is shown.",
+				"required": [
+					"community"
+				],
+				"properties": {
+					"community": {
+						"type": "string",
+						"format": "did",
+						"description": "The DID of the community."
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreifzq3paud62yyk6ezzonvsipaqgkzk3kwfnspysoqw4gv72ugu77q",
+		"indexedAt": 1797916543673
+	},
+	"references": {
+		"gif": [],
+		"link": [],
+		"poll": [],
+		"tile": [
+			"com.atproto.repo.strongRef"
+		],
+		"emoji": [
+			"com.atproto.repo.strongRef"
+		],
+		"event": [],
+		"image": [],
+		"mention": [],
+		"spoiler": [],
+		"sticker": [
+			"com.atproto.repo.strongRef"
+		],
+		"linkCard": [],
+		"byteRange": [],
+		"annotation": [
+			"com.atproto.repo.strongRef"
+		],
+		"pollOption": [],
+		"communityCard": []
+	}
+}
