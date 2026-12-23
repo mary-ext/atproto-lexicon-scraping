@@ -6,24 +6,71 @@
 		"defs": {
 			"main": {
 				"type": "query",
-				"description": "Finds coffee records of every account that the brewbar index holds, by words of the coffee's name or its roaster's name. Each word must appear. Coffees whose name starts with the query come first, then the coffees with the most bags.",
+				"description": "Finds coffee records of every account that the brewbar index holds, by words of the coffee's name, its roaster, its origin (country, region, farm, producer), its varieties, its process, its roaster's tasting notes, the brew style that it is roasted for, or 'decaf'. Each word of the query must start a word of the coffee. Coffees whose name starts with the query come first, then the coffees that match in the name and the roaster alone, then the others. The coffees with the most bags lead each group. An empty query lists every coffee that passes the filters. With `actor`, the coffees that the actor recorded or has a bag of come before all others, then those of `friends`, then the coffees that anyone has a bag of.",
 				"parameters": {
 					"type": "params",
-					"required": [
-						"q"
-					],
 					"properties": {
 						"q": {
 							"type": "string",
-							"description": "Words of the coffee's name or its roaster's name, case ignored.",
-							"minLength": 2,
+							"description": "Words to find. Case, accents and punctuation are ignored. A country goes by its English name. Two letters or more, or none.",
 							"maxLength": 100
+						},
+						"actor": {
+							"type": "string",
+							"format": "did",
+							"description": "The account whose coffees come first."
 						},
 						"limit": {
 							"type": "integer",
 							"default": 10,
 							"minimum": 1,
-							"maximum": 25
+							"maximum": 100
+						},
+						"cursor": {
+							"type": "string",
+							"description": "The `cursor` of the page before.",
+							"maxLength": 20
+						},
+						"country": {
+							"type": "string",
+							"description": "Only coffees with an origin in this country, as an ISO 3166-1 alpha-2 code.",
+							"minLength": 2,
+							"maxLength": 2
+						},
+						"friends": {
+							"type": "string",
+							"description": "DIDs separated by spaces. With `actor`, the coffees that these accounts recorded or have a bag of come after the actor's own.",
+							"maxLength": 8000
+						},
+						"process": {
+							"type": "string",
+							"description": "Only coffees whose process, in the roaster's words or as a linked process term, contains this text, such as `washed`, case ignored.",
+							"maxLength": 100
+						},
+						"roaster": {
+							"type": "string",
+							"description": "Only coffees of the roaster with exactly this name.",
+							"maxLength": 800
+						},
+						"variety": {
+							"type": "string",
+							"description": "Only coffees with exactly this variety, case ignored.",
+							"maxLength": 800
+						},
+						"roastedFor": {
+							"type": "string",
+							"description": "Only coffees roasted for this, such as `filter`.",
+							"maxLength": 128
+						},
+						"roasterUri": {
+							"type": "string",
+							"format": "at-uri",
+							"description": "Only coffees whose roaster links to this party record."
+						},
+						"processTerm": {
+							"type": "string",
+							"format": "at-uri",
+							"description": "Only coffees with an origin whose process links to this term of the admin's process vocabulary or to a term under it. An origin with no linked process passes when its words name one of those terms, case ignored."
 						}
 					}
 				},
@@ -35,6 +82,15 @@
 							"coffees"
 						],
 						"properties": {
+							"total": {
+								"type": "integer",
+								"description": "Coffees that match, on all pages.",
+								"minimum": 0
+							},
+							"cursor": {
+								"type": "string",
+								"description": "Gives the next page. Absent on the last one."
+							},
 							"coffees": {
 								"type": "array",
 								"items": {
@@ -53,7 +109,8 @@
 					"cid",
 					"value",
 					"bagCount",
-					"peopleCount"
+					"peopleCount",
+					"holders"
 				],
 				"properties": {
 					"cid": {
@@ -67,6 +124,15 @@
 					"value": {
 						"type": "unknown",
 						"description": "The club.brewbar.alpha.coffee record."
+					},
+					"holders": {
+						"type": "array",
+						"description": "Accounts with a bag of this coffee, 50 at most.",
+						"items": {
+							"type": "string",
+							"format": "did"
+						},
+						"maxLength": 50
 					},
 					"bagCount": {
 						"type": "integer",
@@ -84,8 +150,8 @@
 		"$type": "com.atproto.lexicon.schema"
 	},
 	"meta": {
-		"cid": "bafyreih7wfvl5z37vzcjqfwtuehsqq232p6dk3gyralowwh6qqhchprqjm",
-		"indexedAt": 1797565328042
+		"cid": "bafyreihqthg57dchhg643lcdonp6rb22r35hcvymbttbc3m4z5zpwje3hq",
+		"indexedAt": 1798000335482
 	},
 	"references": {
 		"main": [],

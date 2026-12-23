@@ -6,7 +6,7 @@
 		"defs": {
 			"main": {
 				"type": "record",
-				"description": "User profile for ATCR registry. Stores preferences like default hold for blob storage.",
+				"description": "An account's profile on the registry: preferences, and the profile its registry page shows. profileSource says which: its Tangled or Bluesky profile, read from that app's record as it changes, or the profile fields of this record, edited on the registry.",
 				"key": "literal:self",
 				"record": {
 					"type": "object",
@@ -14,6 +14,37 @@
 						"createdAt"
 					],
 					"properties": {
+						"links": {
+							"type": "array",
+							"description": "Websites or other profiles to link from the registry profile.",
+							"items": {
+								"type": "string",
+								"format": "uri"
+							},
+							"maxLength": 5
+						},
+						"avatar": {
+							"type": "blob",
+							"description": "Profile picture of the registry profile. An import references the blob of the profile it was copied from, which keeps that blob on the PDS while this record exists.",
+							"accept": [
+								"image/png",
+								"image/jpeg",
+								"image/webp"
+							],
+							"maxSize": 3000000
+						},
+						"location": {
+							"type": "string",
+							"description": "Free-form location text.",
+							"maxLength": 400,
+							"maxGraphemes": 40
+						},
+						"pronouns": {
+							"type": "string",
+							"description": "Preferred pronouns.",
+							"maxLength": 200,
+							"maxGraphemes": 30
+						},
 						"createdAt": {
 							"type": "string",
 							"format": "datetime",
@@ -42,10 +73,41 @@
 							"format": "did",
 							"description": "Default hold DID for blob storage. If null, user has opted out of defaults."
 						},
+						"description": {
+							"type": "string",
+							"description": "Free-form bio shown on the registry profile.",
+							"maxLength": 2560,
+							"maxGraphemes": 256
+						},
+						"displayName": {
+							"type": "string",
+							"description": "Name shown on the registry profile. Absent: the handle is shown.",
+							"maxLength": 640,
+							"maxGraphemes": 64
+						},
+						"profileImport": {
+							"type": "ref",
+							"description": "Where the profile fields were last copied from: an import the account asked for, or the automatic import accounts got at their first sign-in before profileSource existed.",
+							"ref": "#profileImport"
+						},
+						"profileSource": {
+							"type": "string",
+							"description": "Which profile the registry shows for the account. tangled: its Tangled profile (org.tangled.actor.profile, else sh.tangled.actor.profile). bluesky: its Bluesky profile (app.bsky.actor.profile). registry: the profile fields of this record. Absent: Tangled when the account has a Tangled profile, else Bluesky, else this record's fields.",
+							"maxLength": 32,
+							"knownValues": [
+								"tangled",
+								"bluesky",
+								"registry"
+							]
+						},
 						"registryDomain": {
 							"type": "string",
 							"description": "Preferred registry domain for UI display. Must be one of the appview's configured registry domains. Empty means the primary (first configured) domain.",
 							"maxLength": 255
+						},
+						"aiAdvisorEnabled": {
+							"type": "boolean",
+							"description": "Show AI suggestions for the account's images. Absent means off."
 						},
 						"autoRemoveUntagged": {
 							"type": "boolean",
@@ -53,15 +115,50 @@
 						}
 					}
 				}
+			},
+			"profileImport": {
+				"type": "object",
+				"description": "A record of copying profile fields from another app's profile.",
+				"required": [
+					"source",
+					"importedAt"
+				],
+				"properties": {
+					"source": {
+						"type": "string",
+						"description": "The profile the fields were copied from. Tangled's is preferred; fields it lacks come from Bluesky's. none: the account had neither, and nothing was copied.",
+						"maxLength": 32,
+						"knownValues": [
+							"tangled",
+							"bluesky",
+							"none"
+						]
+					},
+					"records": {
+						"type": "array",
+						"description": "The records the values were read from.",
+						"items": {
+							"type": "string",
+							"format": "at-uri"
+						},
+						"maxLength": 4
+					},
+					"importedAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "When the import ran."
+					}
+				}
 			}
 		},
 		"$type": "com.atproto.lexicon.schema"
 	},
 	"meta": {
-		"cid": "bafyreiddhegnrwnt4rlgdfczxe7a45kxz5u4ke53mtakdzzqedkswedvvi",
-		"indexedAt": 1785809013839
+		"cid": "bafyreicn76gw4owj3qg5c3ewqh3vsjrb2joxn3yhs6ovopvsbhqshrk2ty",
+		"indexedAt": 1798000335482
 	},
 	"references": {
-		"main": []
+		"main": [],
+		"profileImport": []
 	}
 }

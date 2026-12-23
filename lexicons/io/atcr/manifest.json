@@ -6,7 +6,7 @@
 		"defs": {
 			"main": {
 				"type": "record",
-				"description": "A container image manifest following OCI specification, stored in ATProto",
+				"description": "A container image manifest following the OCI specification, stored in ATProto. Its config and layers are stored either as blobs on this account's PDS (each reference carries a `blob`) or in S3 behind a hold (`holdDid` is set and no reference carries a `blob`). A manifest is never split between the two.",
 				"key": "tid",
 				"record": {
 					"type": "object",
@@ -39,7 +39,7 @@
 						"holdDid": {
 							"type": "string",
 							"format": "did",
-							"description": "DID of the hold service where blobs are stored (e.g., 'did:web:hold01.atcr.io'). Primary reference for hold resolution."
+							"description": "Written by v1 only: DID of the v1 hold whose S3 storage has this manifest's config and layers (e.g., 'did:web:hold01.atcr.io'). v1 set it whenever the layers are NOT stored as blobs on this account's PDS. Absent when every config and layer reference carries a `blob`. v2 reads it and never writes it."
 						},
 						"subject": {
 							"type": "ref",
@@ -75,14 +75,19 @@
 							"description": "Repository name (e.g., 'myapp'). Scoped to user's DID.",
 							"maxLength": 255
 						},
+						"storageDid": {
+							"type": "string",
+							"format": "did",
+							"description": "Written by v2: set when the config and layers are in the registry's own object storage (the S3 storage option) and not on this account's PDS; the DID of that registry. No reference carries a `blob` then. Absent when every config and layer reference carries a `blob`."
+						},
 						"annotations": {
 							"type": "unknown",
 							"description": "Optional OCI annotation metadata. Map of string keys to string values (e.g., org.opencontainers.image.title → 'My App')."
 						},
-						"holdEndpoint": {
+						"artifactType": {
 							"type": "string",
-							"format": "uri",
-							"description": "Hold service endpoint URL where blobs are stored. DEPRECATED: Use holdDid instead. Kept for backward compatibility."
+							"description": "OCI artifactType of the manifest, when the manifest sets one (OCI image spec 1.1).",
+							"maxLength": 255
 						},
 						"manifestBlob": {
 							"type": "blob",
@@ -135,13 +140,17 @@
 			},
 			"blobReference": {
 				"type": "object",
-				"description": "Reference to a blob stored in S3 or external storage",
+				"description": "Reference to a config or layer blob. When `blob` is present the bytes are a blob on this account's PDS; otherwise they are in the S3 storage of the manifest's `holdDid`.",
 				"required": [
 					"mediaType",
 					"size",
 					"digest"
 				],
 				"properties": {
+					"blob": {
+						"type": "blob",
+						"description": "The same bytes as a blob on this account's PDS. Its CID is a CIDv1 with the raw codec and a SHA-256 multihash, so it carries the same hash as `digest`. Present only when the manifest is stored on the PDS. This reference is what keeps the PDS from treating the blob as unreferenced."
+					},
 					"size": {
 						"type": "integer",
 						"description": "Size in bytes"
@@ -208,8 +217,8 @@
 		"$type": "com.atproto.lexicon.schema"
 	},
 	"meta": {
-		"cid": "bafyreibqqkjhn4r5nxh3jpsrtkifjfcz3xqpde52hvmjnuzse6h4xogs6q",
-		"indexedAt": 1785809013839
+		"cid": "bafyreieawaw4bstcorp65derce57rxsklj7pqh2igo2alqaotrfnt2wpl4",
+		"indexedAt": 1798000335482
 	},
 	"references": {
 		"main": [],
