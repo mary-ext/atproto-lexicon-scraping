@@ -1,0 +1,254 @@
+{
+	"authority": "did:plc:x6njyeyi47bqs2kueuv3mrg5",
+	"schema": {
+		"lexicon": 1,
+		"id": "com.professorbutts.sports.eventCard",
+		"description": "Promo cards for games and events.",
+		"defs": {
+			"cta": {
+				"type": "object",
+				"required": [
+					"label",
+					"url"
+				],
+				"properties": {
+					"url": {
+						"type": "string",
+						"format": "uri",
+						"maxLength": 1024
+					},
+					"label": {
+						"type": "string",
+						"maxLength": 240,
+						"maxGraphemes": 24
+					}
+				}
+			},
+			"hero": {
+				"type": "object",
+				"required": [
+					"image",
+					"alt"
+				],
+				"properties": {
+					"alt": {
+						"type": "string",
+						"maxLength": 10000,
+						"maxGraphemes": 1000
+					},
+					"focus": {
+						"type": "ref",
+						"ref": "#focus"
+					},
+					"image": {
+						"type": "blob",
+						"accept": [
+							"image/png",
+							"image/jpeg",
+							"image/webp"
+						],
+						"maxSize": 2000000
+					},
+					"credit": {
+						"type": "string",
+						"maxLength": 1280,
+						"maxGraphemes": 128
+					}
+				}
+			},
+			"main": {
+				"type": "record",
+				"description": "A promo card for a game, contest, event or season. The matchup, seeds, teams and status come from the subject record; this adds the headline, hero image, broadcast and sponsors, in the look of the organizer's brand kit. Each app picks its own layout.",
+				"key": "any",
+				"record": {
+					"type": "object",
+					"required": [
+						"subject",
+						"headline",
+						"createdAt"
+					],
+					"properties": {
+						"cta": {
+							"type": "ref",
+							"ref": "#cta"
+						},
+						"hero": {
+							"type": "ref",
+							"ref": "#hero"
+						},
+						"brand": {
+							"type": "string",
+							"format": "at-uri",
+							"description": "The organizer's com.professorbutts.sports.brandKit record. Apps use it only when this card is in the same repo as the kit; otherwise they use their own look."
+						},
+						"eyebrow": {
+							"type": "string",
+							"description": "Small line above the headline, e.g. '2026 FCS Playoffs'.",
+							"maxLength": 800,
+							"maxGraphemes": 80
+						},
+						"subject": {
+							"type": "string",
+							"format": "at-uri",
+							"description": "A com.professorbutts.sports.game, contest, event or season record. Not a strongRef: these records are updated in place."
+						},
+						"headline": {
+							"type": "string",
+							"description": "e.g. 'Semifinals'.",
+							"maxLength": 600,
+							"maxGraphemes": 60
+						},
+						"sponsors": {
+							"type": "array",
+							"items": {
+								"type": "ref",
+								"ref": "#sponsor"
+							},
+							"maxLength": 4
+						},
+						"startsAt": {
+							"type": "string",
+							"format": "datetime"
+						},
+						"createdAt": {
+							"type": "string",
+							"format": "datetime"
+						},
+						"sponsored": {
+							"type": "boolean",
+							"description": "Paid promotion. Apps show a 'Sponsored' notice with the card."
+						},
+						"updatedAt": {
+							"type": "string",
+							"format": "datetime"
+						},
+						"broadcasts": {
+							"type": "array",
+							"items": {
+								"type": "ref",
+								"ref": "#broadcast"
+							},
+							"maxLength": 4
+						},
+						"layoutHints": {
+							"type": "array",
+							"items": {
+								"type": "string",
+								"maxLength": 32,
+								"knownValues": [
+									"poster",
+									"square",
+									"wide",
+									"story",
+									"row"
+								]
+							},
+							"maxLength": 8
+						},
+						"displayTimezone": {
+							"type": "string",
+							"description": "IANA zone the organizer shows times in, e.g. 'America/Denver'.",
+							"maxLength": 64
+						}
+					}
+				}
+			},
+			"focus": {
+				"type": "object",
+				"description": "The point to keep in view when a layout crops the image, as percents of width and height.",
+				"required": [
+					"x",
+					"y"
+				],
+				"properties": {
+					"x": {
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 100
+					},
+					"y": {
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 100
+					}
+				}
+			},
+			"sponsor": {
+				"type": "object",
+				"description": "A sponsor named by the card's author. The sponsor's kit supplies its logo; naming it here is the author's claim, not proof of a deal.",
+				"required": [
+					"name",
+					"role"
+				],
+				"properties": {
+					"url": {
+						"type": "string",
+						"format": "uri",
+						"maxLength": 1024
+					},
+					"name": {
+						"type": "string",
+						"maxLength": 640,
+						"maxGraphemes": 64
+					},
+					"role": {
+						"type": "string",
+						"maxLength": 32,
+						"knownValues": [
+							"presentedBy",
+							"title",
+							"official",
+							"partner"
+						]
+					},
+					"brand": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "The sponsor's own com.professorbutts.sports.brandKit record."
+					},
+					"mustShow": {
+						"type": "boolean",
+						"description": "When true, an app that cannot show this sponsor at its minimum size shows its plain game card instead."
+					}
+				}
+			},
+			"broadcast": {
+				"type": "object",
+				"required": [
+					"name"
+				],
+				"properties": {
+					"url": {
+						"type": "string",
+						"format": "uri",
+						"description": "Where to watch.",
+						"maxLength": 1024
+					},
+					"name": {
+						"type": "string",
+						"maxLength": 640,
+						"maxGraphemes": 64
+					},
+					"brand": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "The broadcaster's com.professorbutts.sports.brandKit record."
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreifph5kormzsjwzpglf5vf6k6bf6dalv2lyvhxeqebxen7bwrf53im",
+		"indexedAt": 1798087146960
+	},
+	"references": {
+		"cta": [],
+		"hero": [],
+		"main": [],
+		"focus": [],
+		"sponsor": [],
+		"broadcast": []
+	}
+}

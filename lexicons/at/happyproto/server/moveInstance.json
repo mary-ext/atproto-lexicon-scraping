@@ -6,7 +6,7 @@
 		"defs": {
 			"main": {
 				"type": "procedure",
-				"description": "Move a project to another group, as an admin of both. It moves at once when nothing bills it or both groups have the same payer. A project on a trial doesn't move until it's subscribed (TrialProject), and one the other group's account would bill doesn't move (ProjectBilled). Customers only.",
+				"description": "Move a project to another group, or ask that group's admins to take it. It moves at once when the caller is an admin of both and nothing carries over: both groups have the same payer, or no subscription bills it and the new group's account wouldn't. Otherwise it waits for an admin of the new group (group.acceptMove), for up to 14 days. A project on a trial does neither until it's subscribed (TrialProject), and one whose payment is overdue doesn't move to another account (PastDue). Customers only.",
 				"input": {
 					"encoding": "application/json",
 					"schema": {
@@ -41,9 +41,14 @@
 							"moved"
 						],
 						"properties": {
+							"move": {
+								"type": "ref",
+								"description": "The request waiting for the new group's admins, when it didn't move now.",
+								"ref": "#move"
+							},
 							"moved": {
 								"type": "boolean",
-								"description": "Whether it moved."
+								"description": "Whether it moved now. False when it waits for the new group's admins."
 							}
 						}
 					}
@@ -170,8 +175,8 @@
 						"description": "The project is on a trial. It moves only once it's subscribed."
 					},
 					{
-						"name": "ProjectBilled",
-						"description": "Another account pays for the group, so the project can't move to it."
+						"name": "PastDue",
+						"description": "The project's payment is overdue. It moves to another account only once it's paid."
 					},
 					{
 						"name": "BillingClosed",
@@ -182,15 +187,39 @@
 						"description": "The provisioner is unreachable, not configured, or answered with an error it does not explain to callers."
 					}
 				]
+			},
+			"move": {
+				"type": "object",
+				"required": [
+					"to",
+					"requestedAt",
+					"expiresAt"
+				],
+				"properties": {
+					"to": {
+						"type": "string",
+						"format": "did"
+					},
+					"expiresAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "When the request lapses if nobody answers it."
+					},
+					"requestedAt": {
+						"type": "string",
+						"format": "datetime"
+					}
+				}
 			}
 		},
 		"$type": "com.atproto.lexicon.schema"
 	},
 	"meta": {
-		"cid": "bafyreiclqr7pdy3wf44tyd2scwlv2uv327l64wipdyp74sslyqnaz2u7be",
-		"indexedAt": 1797565328042
+		"cid": "bafyreifbjf66phkj4liviwfeofbpffxpnvwzlxgubfz4oerbzygoqsrnz4",
+		"indexedAt": 1798087146960
 	},
 	"references": {
-		"main": []
+		"main": [],
+		"move": []
 	}
 }

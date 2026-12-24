@@ -1,0 +1,178 @@
+{
+	"authority": "did:plc:nxlxk7yrghbz4bqail664q3x",
+	"schema": {
+		"lexicon": 1,
+		"id": "social.graze.algorithm.searchFeeds",
+		"defs": {
+			"main": {
+				"type": "query",
+				"description": "Active feeds that are not deleted: the public ones, or with monetized those open to sponsorship, public or not. Optionally only one author's, or only those matching search text. Needs no token.",
+				"parameters": {
+					"type": "params",
+					"properties": {
+						"q": {
+							"type": "string",
+							"description": "Search text, matched against the feed's name and description.",
+							"maxLength": 1000
+						},
+						"sort": {
+							"type": "string",
+							"description": "popularity: times loaded in the last 30 days. complexity: distinct operators. Feeds without a value come last when descending, first when ascending.",
+							"default": "createdAt",
+							"knownValues": [
+								"createdAt",
+								"updatedAt",
+								"name",
+								"popularity",
+								"complexity"
+							]
+						},
+						"limit": {
+							"type": "integer",
+							"default": 10,
+							"minimum": 1,
+							"maximum": 100
+						},
+						"order": {
+							"type": "string",
+							"default": "desc",
+							"knownValues": [
+								"asc",
+								"desc"
+							]
+						},
+						"author": {
+							"type": "string",
+							"format": "did",
+							"description": "Only this account's feeds."
+						},
+						"cursor": {
+							"type": "string"
+						},
+						"monetized": {
+							"type": "boolean",
+							"description": "List the feeds open to sponsorship, public or not, instead of the public ones.",
+							"default": false
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"feeds",
+							"total"
+						],
+						"properties": {
+							"feeds": {
+								"type": "array",
+								"items": {
+									"type": "ref",
+									"ref": "#feedView"
+								}
+							},
+							"total": {
+								"type": "integer",
+								"description": "Feeds matching, on every page.",
+								"minimum": 0
+							},
+							"cursor": {
+								"type": "string"
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "FeedsUnavailable",
+						"description": "The feeds could not be read. Try again later."
+					}
+				]
+			},
+			"feedView": {
+				"type": "object",
+				"required": [
+					"id",
+					"ownerId",
+					"owner",
+					"isVideoFeed",
+					"monetizationAvailable",
+					"days"
+				],
+				"properties": {
+					"id": {
+						"type": "integer",
+						"description": "Graze's internal id, for the Graze web app's own requests only."
+					},
+					"bio": {
+						"type": "string",
+						"description": "When open to sponsorship: what the owner tells sponsors."
+					},
+					"uri": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "Absent for a feed never published."
+					},
+					"days": {
+						"type": "array",
+						"description": "The last 30 days, oldest first.",
+						"items": {
+							"type": "ref",
+							"ref": "social.graze.algorithm.getFeed#dayStatistics"
+						}
+					},
+					"owner": {
+						"type": "string",
+						"format": "did"
+					},
+					"avatar": {
+						"type": "string",
+						"format": "uri"
+					},
+					"ownerId": {
+						"type": "integer",
+						"description": "The owner's Graze account id, for the Graze web app's own requests only."
+					},
+					"cpmCents": {
+						"type": "integer",
+						"description": "When open to sponsorship: the price per thousand impressions, in US cents.",
+						"minimum": 0
+					},
+					"description": {
+						"type": "string"
+					},
+					"displayName": {
+						"type": "string"
+					},
+					"isVideoFeed": {
+						"type": "boolean",
+						"description": "Its live logic requires video at the top level."
+					},
+					"operatorCount": {
+						"type": "integer",
+						"description": "Distinct operators in the feed's logic.",
+						"minimum": 0
+					},
+					"monetizationAvailable": {
+						"type": "boolean",
+						"description": "Open to sponsorship."
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreif6guo5neksmlmkkuruat4gm2sb5aawefbxirmfchzgz7xgfff3vi",
+		"indexedAt": 1798087146960
+	},
+	"references": {
+		"main": [
+			"social.graze.algorithm.getFeed"
+		],
+		"feedView": [
+			"social.graze.algorithm.getFeed"
+		]
+	}
+}

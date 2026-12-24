@@ -21,73 +21,129 @@
 						"audioSizeBytes"
 					],
 					"properties": {
+						"txt": {
+							"type": "array",
+							"description": "Free-form text, including Apple ownership verification with purpose applepodcastsverify. Each entry: value (required), purpose. RSS: podcast:txt.",
+							"items": {
+								"type": "ref",
+								"ref": "place.pod.defs#txt"
+							},
+							"maxLength": 20
+						},
+						"chat": {
+							"type": "ref",
+							"description": "Chat room for the episode. Fields: server (required), protocol (required), accountId, space. RSS: podcast:chat.",
+							"ref": "place.pod.defs#chat"
+						},
 						"guid": {
 							"type": "string",
-							"description": "Globally unique, immutable episode identifier required by Apple and PSP.",
+							"description": "Globally unique, immutable episode identifier required by Apple and PSP. RSS: guid with isPermaLink false.",
 							"maxLength": 255
 						},
 						"link": {
 							"type": "string",
 							"format": "uri",
-							"description": "Public webpage for the episode, corresponding to the RSS item link.",
+							"description": "Public webpage for the episode. RSS: item link.",
 							"maxLength": 2048
 						},
-						"media": {
-							"type": "ref",
-							"description": "Optional portable media delivery. Required when registering an episode with the pod.place resolver.",
-							"ref": "#media"
+						"block": {
+							"type": "boolean",
+							"description": "True hides the episode from Apple Podcasts. RSS: itunes:block with Yes; omitted when false."
 						},
 						"title": {
 							"type": "string",
-							"description": "Title of the episode.",
+							"description": "Title of the episode. RSS: item title.",
 							"maxLength": 200
+						},
+						"value": {
+							"type": "ref",
+							"description": "Listener payment settings. Fields: type (required), method (required), suggested, recipients (required), timeSplits. RSS: podcast:value, with podcast:valueRecipient and podcast:valueTimeSplit.",
+							"ref": "place.pod.defs#value"
+						},
+						"images": {
+							"type": "array",
+							"description": "Additional artwork. Each entry: href (required), alt, aspectRatio, width, height, type, purpose. RSS: podcast:image.",
+							"items": {
+								"type": "ref",
+								"ref": "place.pod.defs#image"
+							},
+							"maxLength": 20
 						},
 						"people": {
 							"type": "array",
-							"description": "Structured episode credits such as hosts, guests, and producers.",
+							"description": "People credited on the episode. Each entry: name (required), role, group, img, href. RSS: one podcast:person per entry.",
 							"items": {
-								"type": "string",
-								"maxLength": 100
-							}
+								"type": "ref",
+								"ref": "place.pod.defs#person"
+							},
+							"maxLength": 50
 						},
 						"artwork": {
 							"type": "blob",
-							"description": "Optional PDS-hosted artwork. The public RSS artwork URL may point to this blob directly or via a CDN.",
+							"description": "Optional PDS-hosted JPEG or PNG artwork, up to 5 MB. Not exported directly: serve it at a public URL and put that URL in imageUrl.",
 							"accept": [
 								"image/jpeg",
 								"image/png"
 							],
 							"maxSize": 5000000
 						},
+						"funding": {
+							"type": "array",
+							"description": "Ways to support the episode. Each entry: url (required), label. RSS: podcast:funding.",
+							"items": {
+								"type": "ref",
+								"ref": "place.pod.defs#funding"
+							},
+							"maxLength": 10
+						},
+						"license": {
+							"type": "ref",
+							"description": "Content license. Fields: id (required), url. RSS: podcast:license.",
+							"ref": "place.pod.defs#license"
+						},
 						"showUri": {
 							"type": "string",
 							"format": "uri",
-							"description": "AT Protocol URI of the parent place.pod.show record."
+							"description": "AT Protocol URI of the parent place.pod.show record. Not exported: it decides which feed carries the episode."
 						},
 						"audioUrl": {
 							"type": "string",
 							"format": "uri",
-							"description": "Public HTTPS RSS enclosure URL. For resolver-enabled episodes, use the stable pod.place URL and repeat it in media.url.",
+							"description": "Public HTTPS URL of the episode audio. RSS: enclosure url.",
 							"maxLength": 2048
 						},
 						"explicit": {
 							"type": "boolean",
-							"description": "Whether this specific episode contains explicit content."
+							"description": "Whether this specific episode contains explicit content. RSS: itunes:explicit."
 						},
 						"imageUrl": {
 							"type": "string",
 							"format": "uri",
-							"description": "Episode-specific artwork URL. Falls back to show cover if omitted.",
+							"description": "Episode artwork URL. Falls back to show cover if omitted. RSS: itunes:image href.",
 							"maxLength": 2048
 						},
 						"createdAt": {
 							"type": "string",
 							"format": "datetime",
-							"description": "ISO 8601 timestamp of when the episode record was created."
+							"description": "ISO 8601 timestamp of when the episode record was created. Not exported to RSS."
+						},
+						"locations": {
+							"type": "array",
+							"description": "Places the episode is about or made in. Each entry: name (required), rel, geo, osm, country. RSS: podcast:location.",
+							"items": {
+								"type": "ref",
+								"ref": "place.pod.defs#location"
+							},
+							"maxLength": 10
+						},
+						"seasonName": {
+							"type": "string",
+							"description": "Name of the season. RSS: podcast:season name attribute.",
+							"maxLength": 128
 						},
 						"soundbites": {
 							"type": "array",
-							"description": "Optional Podcasting 2.0 highlights with start times and durations.",
+							"description": "Highlights with start times and durations. RSS: podcast:soundbite.",
 							"items": {
 								"type": "string",
 								"maxLength": 255
@@ -96,17 +152,17 @@
 						"chaptersUrl": {
 							"type": "string",
 							"format": "uri",
-							"description": "URL to a chapters file.",
+							"description": "URL to a chapters file. RSS: podcast:chapters url.",
 							"maxLength": 2048
 						},
 						"description": {
 							"type": "string",
-							"description": "Inline episode summary for RSS and directories. May contain basic formatting. Full published show notes can be linked via showNotesUri.",
+							"description": "Inline episode summary. May contain basic formatting. Full published show notes can be linked via showNotesUri. RSS: item description.",
 							"maxGraphemes": 4000
 						},
 						"episodeType": {
 							"type": "string",
-							"description": "Apple episode type. Full is the default when omitted.",
+							"description": "Apple episode type. Full is the default when omitted. RSS: itunes:episodeType.",
 							"maxLength": 20,
 							"knownValues": [
 								"full",
@@ -114,14 +170,19 @@
 								"bonus"
 							]
 						},
+						"itunesTitle": {
+							"type": "string",
+							"description": "A title specific to Apple Podcasts, without episode or season numbers. RSS: itunes:title.",
+							"maxLength": 200
+						},
 						"publishedAt": {
 							"type": "string",
 							"format": "datetime",
-							"description": "ISO 8601 timestamp when the episode was published. May differ from createdAt."
+							"description": "ISO 8601 timestamp when the episode was published. May differ from createdAt. RSS: pubDate, in RFC 2822 format."
 						},
 						"transcripts": {
 							"type": "array",
-							"description": "Typed transcript files. When present, prefer this list over the legacy transcript URL and MIME type.",
+							"description": "Transcript files. Each entry: url (required), mimeType (required), language, rel. RSS: one podcast:transcript per entry, with mimeType as type.",
 							"items": {
 								"type": "ref",
 								"ref": "#transcriptRef"
@@ -129,164 +190,71 @@
 							"minLength": 1,
 							"maxLength": 10
 						},
+						"contentLinks": {
+							"type": "array",
+							"description": "Other places to follow the episode. Each entry: href (required), text. RSS: podcast:contentLink.",
+							"items": {
+								"type": "ref",
+								"ref": "place.pod.defs#contentLink"
+							},
+							"maxLength": 10
+						},
 						"seasonNumber": {
 							"type": "integer",
-							"description": "Season number the episode belongs to."
+							"description": "Season number the episode belongs to. RSS: itunes:season and podcast:season."
 						},
 						"showNotesUri": {
 							"type": "string",
 							"format": "at-uri",
-							"description": "AT URI of the published site.standard.document containing the episode's show notes. Publishers set this when publishing an episode with full show notes; optional for legacy records and episodes without full notes."
+							"description": "AT URI of the published site.standard.document containing the episode's show notes. Set when publishing an episode with full show notes. Not exported to RSS."
 						},
 						"audioMimeType": {
 							"type": "string",
-							"description": "MIME type for the RSS enclosure, such as audio/mpeg or audio/mp4.",
+							"description": "MIME type of the episode audio, such as audio/mpeg or audio/mp4. RSS: enclosure type.",
 							"maxLength": 100
 						},
 						"episodeNumber": {
 							"type": "integer",
-							"description": "Episode number within the season or series."
-						},
-						"transcriptUrl": {
-							"type": "string",
-							"format": "uri",
-							"description": "URL to a transcript file.",
-							"maxLength": 2048
+							"description": "Episode number within the season or series. RSS: itunes:episode and podcast:episode."
 						},
 						"audioSizeBytes": {
 							"type": "integer",
-							"description": "Audio file size in bytes for the RSS enclosure length attribute.",
+							"description": "Audio file size in bytes. RSS: enclosure length.",
 							"minimum": 0
+						},
+						"episodeDisplay": {
+							"type": "string",
+							"description": "Episode label shown instead of the number. RSS: podcast:episode display attribute.",
+							"maxLength": 32
+						},
+						"socialInteract": {
+							"type": "array",
+							"description": "Where the conversation about the episode happens. Each entry: protocol (required), uri, accountId, accountUrl, priority. RSS: podcast:socialInteract.",
+							"items": {
+								"type": "ref",
+								"ref": "place.pod.defs#socialInteract"
+							},
+							"maxLength": 10
 						},
 						"durationSeconds": {
 							"type": "integer",
-							"description": "Length of the episode in whole seconds. Strongly recommended for player UX.",
+							"description": "Length of the episode in whole seconds. RSS: itunes:duration.",
 							"minimum": 0
 						},
 						"chaptersMimeType": {
 							"type": "string",
-							"description": "MIME type for chaptersUrl; required when exporting podcast:chapters.",
-							"maxLength": 100
-						},
-						"transcriptMimeType": {
-							"type": "string",
-							"description": "MIME type for transcriptUrl; required when exporting podcast:transcript.",
+							"description": "MIME type for chaptersUrl. Use application/json+chapters for JSON chapters. RSS: podcast:chapters type.",
 							"maxLength": 100
 						},
 						"alternateEnclosures": {
 							"type": "array",
-							"description": "Optional Podcasting 2.0 alternate media files with technical metadata.",
+							"description": "Other versions of the episode media. Each entry: type (required), length, bitrate, height, lang, title, rel, codecs, default, sources (required), integrity. Never publish application/octet-stream as the type. RSS: podcast:alternateEnclosure, with podcast:source and podcast:integrity.",
 							"items": {
-								"type": "string",
-								"maxLength": 2048
-							}
+								"type": "ref",
+								"ref": "place.pod.defs#alternateEnclosure"
+							},
+							"maxLength": 10
 						}
-					}
-				}
-			},
-			"media": {
-				"type": "object",
-				"required": [
-					"url",
-					"length",
-					"type",
-					"primary"
-				],
-				"properties": {
-					"url": {
-						"type": "string",
-						"format": "uri",
-						"description": "Stable https://pod.place/e/{id} enclosure URL, identical to audioUrl.",
-						"maxLength": 2048
-					},
-					"type": {
-						"type": "string",
-						"description": "Primary audio MIME type, identical to audioMimeType.",
-						"maxLength": 100
-					},
-					"length": {
-						"type": "integer",
-						"description": "Primary audio size in bytes, identical to audioSizeBytes.",
-						"minimum": 0
-					},
-					"source": {
-						"type": "ref",
-						"ref": "#source"
-					},
-					"primary": {
-						"type": "ref",
-						"ref": "#origin"
-					}
-				}
-			},
-			"origin": {
-				"type": "object",
-				"required": [
-					"url",
-					"length",
-					"type"
-				],
-				"properties": {
-					"url": {
-						"type": "string",
-						"format": "uri",
-						"description": "Public HTTPS delivery URL managed by the publisher or authorized media host.",
-						"maxLength": 2048
-					},
-					"type": {
-						"type": "string",
-						"maxLength": 100
-					},
-					"length": {
-						"type": "integer",
-						"minimum": 0
-					}
-				}
-			},
-			"source": {
-				"type": "object",
-				"description": "Optional unedited source audio reference, not a redirect fallback. Primary audio may use dynamic ad insertion.",
-				"required": [
-					"url",
-					"length",
-					"type"
-				],
-				"properties": {
-					"url": {
-						"type": "string",
-						"format": "uri",
-						"maxLength": 2048
-					},
-					"type": {
-						"type": "string",
-						"maxLength": 100
-					},
-					"length": {
-						"type": "integer",
-						"minimum": 0
-					},
-					"contentHash": {
-						"type": "ref",
-						"ref": "#contentHash"
-					}
-				}
-			},
-			"contentHash": {
-				"type": "object",
-				"required": [
-					"algorithm",
-					"value"
-				],
-				"properties": {
-					"value": {
-						"type": "string",
-						"description": "SHA-256 digest of the unedited source bytes, encoded as hexadecimal.",
-						"minLength": 64,
-						"maxLength": 64
-					},
-					"algorithm": {
-						"type": "string",
-						"const": "sha-256"
 					}
 				}
 			},
@@ -297,17 +265,25 @@
 					"mimeType"
 				],
 				"properties": {
+					"rel": {
+						"type": "string",
+						"description": "podcast:transcript rel; captions marks a closed-caption file.",
+						"maxLength": 32
+					},
 					"url": {
 						"type": "string",
 						"format": "uri",
+						"description": "RSS: url attribute.",
 						"maxLength": 2048
 					},
 					"language": {
 						"type": "string",
-						"format": "language"
+						"format": "language",
+						"description": "RSS: language attribute."
 					},
 					"mimeType": {
 						"type": "string",
+						"description": "RSS: type attribute.",
 						"maxLength": 100
 					}
 				}
@@ -316,15 +292,13 @@
 		"$type": "com.atproto.lexicon.schema"
 	},
 	"meta": {
-		"cid": "bafyreifqen2kklssemsxmihoy3y7bngflwwkskx2tx33dtxb5idn2v5h6i",
-		"indexedAt": 1796906271504
+		"cid": "bafyreig6xctnnun6idvx6fyjfwvcvhnsb6okvncxztkfe2tiptm7ni4yga",
+		"indexedAt": 1798087146960
 	},
 	"references": {
-		"main": [],
-		"media": [],
-		"origin": [],
-		"source": [],
-		"contentHash": [],
+		"main": [
+			"place.pod.defs"
+		],
 		"transcriptRef": []
 	}
 }

@@ -1,0 +1,467 @@
+{
+	"authority": "did:plc:ytm5cxhve72kphmr5u4bh5mc",
+	"schema": {
+		"lexicon": 1,
+		"id": "ai.belo.notebook.exports",
+		"defs": {
+			"fact": {
+				"type": "object",
+				"required": [
+					"key",
+					"value",
+					"evidence"
+				],
+				"properties": {
+					"key": {
+						"type": "string",
+						"maxLength": 64
+					},
+					"value": {
+						"type": "string",
+						"maxLength": 256
+					},
+					"evidence": {
+						"type": "string",
+						"enum": [
+							"explicit",
+							"derived",
+							"inferred",
+							"unknown",
+							"conflicting"
+						]
+					}
+				}
+			},
+			"file": {
+				"type": "object",
+				"description": "An immutable file at a public HTTPS location or as a repository blob.",
+				"required": [
+					"mediaType"
+				],
+				"properties": {
+					"uri": {
+						"type": "string",
+						"format": "uri",
+						"maxLength": 2048
+					},
+					"blob": {
+						"type": "blob",
+						"maxSize": 8388608
+					},
+					"sha256": {
+						"type": "string",
+						"minLength": 64,
+						"maxLength": 64
+					},
+					"mediaType": {
+						"type": "string",
+						"maxLength": 128
+					}
+				}
+			},
+			"item": {
+				"type": "object",
+				"required": [
+					"id",
+					"name",
+					"kind",
+					"version",
+					"resource"
+				],
+				"properties": {
+					"id": {
+						"type": "string",
+						"description": "Stable member identifier within this record. Never reused for a different member.",
+						"minLength": 1,
+						"maxLength": 128
+					},
+					"data": {
+						"type": "ref",
+						"description": "Optional immutable HTTPS bytes of a table member, readable by any producer or consumer without the resource's reader. The original resource, selector, version and output evidence stay authoritative. For a snapshot, sha256 must equal the snapshot's sha256. Never a repository blob or data URI.",
+						"ref": "#file"
+					},
+					"kind": {
+						"type": "string",
+						"maxLength": 32,
+						"knownValues": [
+							"table",
+							"scalar",
+							"file",
+							"chart"
+						]
+					},
+					"name": {
+						"type": "string",
+						"description": "Display and default import name. Editable without changing identity.",
+						"minLength": 1,
+						"maxLength": 256
+					},
+					"unit": {
+						"type": "string",
+						"maxLength": 128
+					},
+					"facts": {
+						"type": "array",
+						"description": "Producer-asserted semantic facts for this member. Keys are unique within the array.",
+						"items": {
+							"type": "ref",
+							"ref": "#fact"
+						},
+						"maxLength": 32
+					},
+					"schema": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#column"
+						},
+						"maxLength": 512
+					},
+					"license": {
+						"type": "string",
+						"maxLength": 512
+					},
+					"version": {
+						"type": "string",
+						"description": "Opaque member version, scoped to the issuer, record and member.",
+						"minLength": 1,
+						"maxLength": 128
+					},
+					"corrects": {
+						"type": "string",
+						"description": "An earlier version of this member that the current version corrects. Never moves a pinned import.",
+						"minLength": 1,
+						"maxLength": 128
+					},
+					"coverage": {
+						"type": "ref",
+						"ref": "#coverage"
+					},
+					"releases": {
+						"type": "array",
+						"description": "Optional publication history of a table member with a known table resource, each release attested by the issuer. Release IDs are unique within the member. The resource, version and data stay authoritative for the current state.",
+						"items": {
+							"type": "ref",
+							"ref": "#release"
+						},
+						"minLength": 1,
+						"maxLength": 64
+					},
+					"resource": {
+						"type": "union",
+						"refs": [
+							"#file",
+							"#snapshot",
+							"#source",
+							"#result"
+						]
+					},
+					"replacement": {
+						"type": "ref",
+						"description": "A member the issuer suggests instead of this one. A consumer must accept it after the usual compatibility check, even when it reuses this member's name. It never moves an import or starts a computation.",
+						"ref": "#memberRef"
+					},
+					"supportEnded": {
+						"type": "boolean",
+						"description": "True when the issuer states that it no longer maintains this member. The member stays readable and existing imports keep their binding. A missing source or withdrawn access never implies it."
+					}
+				}
+			},
+			"main": {
+				"type": "record",
+				"description": "Named Datasets and Outputs an issuer shares for reuse under one update boundary and audience. A repository commit to this record is the update signal. The issuer is the repository DID.",
+				"key": "any",
+				"record": {
+					"type": "object",
+					"required": [
+						"path",
+						"items"
+					],
+					"properties": {
+						"path": {
+							"type": "string",
+							"description": "Issuer-scoped lookup path, for example ibge/ipca. Lowercase segments separated by '/'.",
+							"minLength": 1,
+							"maxLength": 512
+						},
+						"items": {
+							"type": "array",
+							"items": {
+								"type": "ref",
+								"ref": "#item"
+							},
+							"minLength": 1,
+							"maxLength": 256
+						},
+						"title": {
+							"type": "string",
+							"maxLength": 1024
+						},
+						"upstream": {
+							"type": "array",
+							"description": "Approved strong references to the shared members this record was derived from, for credit.",
+							"items": {
+								"type": "ref",
+								"ref": "#upstreamRef"
+							},
+							"maxLength": 64
+						}
+					}
+				}
+			},
+			"column": {
+				"type": "object",
+				"required": [
+					"name",
+					"type"
+				],
+				"properties": {
+					"name": {
+						"type": "string",
+						"minLength": 1,
+						"maxLength": 256
+					},
+					"type": {
+						"type": "string",
+						"minLength": 1,
+						"maxLength": 64
+					},
+					"unit": {
+						"type": "string",
+						"maxLength": 128
+					},
+					"facts": {
+						"type": "array",
+						"description": "Producer-asserted semantic facts for this column. Keys are unique within the array.",
+						"items": {
+							"type": "ref",
+							"ref": "#fact"
+						},
+						"maxLength": 32
+					}
+				}
+			},
+			"result": {
+				"type": "object",
+				"description": "An approved named Output of a computation, served by its issuer under read and use grants.",
+				"required": [
+					"output",
+					"digest"
+				],
+				"properties": {
+					"digest": {
+						"type": "string",
+						"minLength": 64,
+						"maxLength": 64
+					},
+					"output": {
+						"type": "string",
+						"minLength": 1,
+						"maxLength": 256
+					},
+					"edition": {
+						"type": "string",
+						"format": "at-uri",
+						"maxLength": 4096
+					},
+					"editionCid": {
+						"type": "string",
+						"format": "cid",
+						"description": "CID of the exact Edition record named by edition. Invalid without edition.",
+						"maxLength": 128
+					}
+				}
+			},
+			"source": {
+				"type": "object",
+				"description": "Data read on demand from an original publisher through a documented adapter profile.",
+				"required": [
+					"uri",
+					"selector"
+				],
+				"properties": {
+					"uri": {
+						"type": "string",
+						"format": "uri",
+						"maxLength": 2048
+					},
+					"profile": {
+						"type": "string",
+						"maxLength": 256
+					},
+					"selector": {
+						"type": "string",
+						"minLength": 1,
+						"maxLength": 1024
+					},
+					"publisher": {
+						"type": "string",
+						"maxLength": 256
+					},
+					"observedAt": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"releasedAt": {
+						"type": "string",
+						"format": "datetime"
+					}
+				}
+			},
+			"release": {
+				"type": "object",
+				"description": "One publication of a table member, as attested by its issuer. Dates are never inferred. A release without data is known but its bytes are unavailable.",
+				"required": [
+					"releaseId",
+					"observationPeriod",
+					"publishedAt"
+				],
+				"properties": {
+					"data": {
+						"type": "ref",
+						"description": "Immutable public HTTPS bytes of this release under the rules for item data. The snapshot sha256 binds only item data, not earlier releases.",
+						"ref": "#file"
+					},
+					"original": {
+						"type": "boolean",
+						"description": "True for the first publication of its observation period. At most one per period, and no release of that period is published before it."
+					},
+					"releaseId": {
+						"type": "string",
+						"description": "Issuer release identifier, unique within the member.",
+						"minLength": 1,
+						"maxLength": 128
+					},
+					"publishedAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "When the issuer published this release."
+					},
+					"observationPeriod": {
+						"type": "string",
+						"description": "Observation period the release covers, labelled by the issuer, for example 2024-05.",
+						"minLength": 1,
+						"maxLength": 128
+					},
+					"predecessorReleaseId": {
+						"type": "string",
+						"description": "An earlier-published release of this member that this release supersedes.",
+						"minLength": 1,
+						"maxLength": 128
+					}
+				}
+			},
+			"coverage": {
+				"type": "object",
+				"properties": {
+					"from": {
+						"type": "string",
+						"maxLength": 32
+					},
+					"through": {
+						"type": "string",
+						"maxLength": 32
+					},
+					"frequency": {
+						"type": "string",
+						"maxLength": 32
+					}
+				}
+			},
+			"snapshot": {
+				"type": "object",
+				"description": "A managed Dataset Snapshot resolved through an authorized reader. The locator is opaque.",
+				"required": [
+					"locator",
+					"sha256"
+				],
+				"properties": {
+					"sha256": {
+						"type": "string",
+						"minLength": 64,
+						"maxLength": 64
+					},
+					"locator": {
+						"type": "string",
+						"minLength": 1,
+						"maxLength": 512
+					},
+					"rowCount": {
+						"type": "integer",
+						"minimum": 0
+					}
+				}
+			},
+			"memberRef": {
+				"type": "object",
+				"description": "The durable address of a shared member, independent of its name, path and version.",
+				"required": [
+					"uri",
+					"item"
+				],
+				"properties": {
+					"uri": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "DID-based public address of the exports record that holds the member.",
+						"maxLength": 4096
+					},
+					"item": {
+						"type": "string",
+						"description": "Stable identifier of the member within that record.",
+						"minLength": 1,
+						"maxLength": 128
+					}
+				}
+			},
+			"upstreamRef": {
+				"type": "object",
+				"required": [
+					"uri",
+					"cid",
+					"item"
+				],
+				"properties": {
+					"cid": {
+						"type": "string",
+						"format": "cid",
+						"maxLength": 128
+					},
+					"uri": {
+						"type": "string",
+						"format": "at-uri",
+						"maxLength": 4096
+					},
+					"item": {
+						"type": "string",
+						"minLength": 1,
+						"maxLength": 128
+					},
+					"version": {
+						"type": "string",
+						"maxLength": 128
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreihhy5br32cmfeh7zlhdzhhwwsnsc5s5f736g24ih6e2vu5qam66pq",
+		"indexedAt": 1798087146960
+	},
+	"references": {
+		"fact": [],
+		"file": [],
+		"item": [],
+		"main": [],
+		"column": [],
+		"result": [],
+		"source": [],
+		"release": [],
+		"coverage": [],
+		"snapshot": [],
+		"memberRef": [],
+		"upstreamRef": []
+	}
+}

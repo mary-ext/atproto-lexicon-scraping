@@ -1,0 +1,175 @@
+{
+	"authority": "did:plc:4tr5dqti7nmu6g2czpthntak",
+	"schema": {
+		"lexicon": 1,
+		"id": "space.polana.feed.getExchanges",
+		"defs": {
+			"at": {
+				"type": "object",
+				"required": [
+					"scope",
+					"did",
+					"rkey"
+				],
+				"properties": {
+					"did": {
+						"type": "string",
+						"format": "did"
+					},
+					"rkey": {
+						"type": "string",
+						"format": "record-key"
+					},
+					"scope": {
+						"type": "string",
+						"knownValues": [
+							"public",
+							"members"
+						]
+					}
+				}
+			},
+			"main": {
+				"type": "query",
+				"description": "What the viewer and a person said to each other, one entry for each conversation, the one answered last first: their answers to each other and the posts those answer, across communities. Only posts the viewer can read are answered. Requires auth.",
+				"parameters": {
+					"type": "params",
+					"required": [
+						"did"
+					],
+					"properties": {
+						"did": {
+							"type": "string",
+							"format": "did"
+						},
+						"cursor": {
+							"type": "string",
+							"maxLength": 600
+						},
+						"community": {
+							"type": "string",
+							"format": "did",
+							"description": "Only what was said in this community."
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"exchanges"
+						],
+						"properties": {
+							"cursor": {
+								"type": "string"
+							},
+							"exchanges": {
+								"type": "array",
+								"items": {
+									"type": "ref",
+									"ref": "#exchange"
+								}
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "PersonNotFound"
+					}
+				]
+			},
+			"exchange": {
+				"type": "object",
+				"required": [
+					"key",
+					"community",
+					"name",
+					"posts"
+				],
+				"properties": {
+					"at": {
+						"type": "ref",
+						"description": "The latest answer, to open the conversation at. Absent when its first post is gone and it cannot be opened.",
+						"ref": "#at"
+					},
+					"key": {
+						"type": "string",
+						"description": "Tells the conversation from the others in the list."
+					},
+					"name": {
+						"type": "string",
+						"description": "The name of the community."
+					},
+					"posts": {
+						"type": "array",
+						"description": "The latest of the posts, the oldest first.",
+						"items": {
+							"type": "ref",
+							"ref": "#exchangedPost"
+						}
+					},
+					"channel": {
+						"type": "ref",
+						"ref": "space.polana.actor.getProfile#channelRef"
+					},
+					"community": {
+						"type": "string",
+						"format": "did"
+					}
+				}
+			},
+			"exchangedPost": {
+				"type": "object",
+				"required": [
+					"post",
+					"lost"
+				],
+				"properties": {
+					"lost": {
+						"type": "boolean",
+						"description": "Whether what the post answers cannot be read any more."
+					},
+					"post": {
+						"type": "ref",
+						"ref": "space.polana.feed.defs#postView"
+					},
+					"above": {
+						"type": "ref",
+						"description": "What the post answers, where that is not one of the posts beside it.",
+						"ref": "space.polana.feed.searchPosts#above"
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreifbovqwbpnfzdbttlnspmsdt6r3i2gndf2wsuyvf2ci2waqy4bhrm",
+		"indexedAt": 1798087146960
+	},
+	"references": {
+		"at": [],
+		"main": [
+			"space.polana.actor.defs",
+			"space.polana.actor.getProfile",
+			"space.polana.feed.createPost",
+			"space.polana.feed.defs",
+			"space.polana.feed.searchPosts"
+		],
+		"exchange": [
+			"space.polana.actor.defs",
+			"space.polana.actor.getProfile",
+			"space.polana.feed.createPost",
+			"space.polana.feed.defs",
+			"space.polana.feed.searchPosts"
+		],
+		"exchangedPost": [
+			"space.polana.actor.defs",
+			"space.polana.feed.createPost",
+			"space.polana.feed.defs",
+			"space.polana.feed.searchPosts"
+		]
+	}
+}

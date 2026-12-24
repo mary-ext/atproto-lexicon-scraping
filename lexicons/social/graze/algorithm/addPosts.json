@@ -1,0 +1,113 @@
+{
+	"authority": "did:plc:nxlxk7yrghbz4bqail664q3x",
+	"schema": {
+		"lexicon": 1,
+		"id": "social.graze.algorithm.addPosts",
+		"defs": {
+			"main": {
+				"type": "procedure",
+				"description": "Put posts into a feed by hand. Needs a service-auth token from the viewer's PDS for this method. The owner or an admin may; a collaborator needs `add_posts_organic`, or `add_posts_promoted` to promote. Each post is read from the Bluesky AppView; a post the feed already holds is left as it is. A new post keeps its own time, so it sits where the feed's order puts it, unless `promote` stamps it now so it appears at the top of a newest-first feed. Each post is recorded in the feed's history.",
+				"input": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"feed",
+							"posts"
+						],
+						"properties": {
+							"feed": {
+								"type": "string",
+								"format": "at-uri",
+								"description": "The feed, by AT-URI (`at://<did>/app.bsky.feed.generator/<rkey>`)."
+							},
+							"posts": {
+								"type": "array",
+								"description": "The posts. A repeat is acted on once.",
+								"items": {
+									"type": "string",
+									"description": "A post: its AT-URI (`at://<did>/app.bsky.feed.post/<rkey>`), an AT-URI with a handle in place of the DID, or a web link of the form `https://<any atproto client>/profile/<handle or DID>/post/<rkey>`. A handle is resolved to its DID.",
+									"maxLength": 3000
+								},
+								"minLength": 1,
+								"maxLength": 50
+							},
+							"promote": {
+								"type": "boolean",
+								"description": "Stamp the new posts now instead of with their own time.",
+								"default": false
+							}
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"posts",
+							"added",
+							"notFound"
+						],
+						"properties": {
+							"added": {
+								"type": "array",
+								"description": "The posts put into the feed by this call.",
+								"items": {
+									"type": "string",
+									"format": "at-uri"
+								}
+							},
+							"posts": {
+								"type": "array",
+								"description": "Each post's AT-URI by DID, in the order given, repeats dropped.",
+								"items": {
+									"type": "string",
+									"format": "at-uri"
+								}
+							},
+							"notFound": {
+								"type": "array",
+								"description": "The posts the AppView does not have (deleted, or never existed); nothing was done with them.",
+								"items": {
+									"type": "string",
+									"format": "at-uri"
+								}
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "AccountNotFound",
+						"description": "The viewer has never signed in to Graze."
+					},
+					{
+						"name": "NotPermitted",
+						"description": "The viewer collaborates on a named feed but does not hold the capability this needs."
+					},
+					{
+						"name": "PostNotFound",
+						"description": "A post was given with a handle that no account has."
+					},
+					{
+						"name": "PostsUnavailable",
+						"description": "A store could not be read or written. Nothing is undone: repeating the call is safe."
+					},
+					{
+						"name": "FeedNotFound",
+						"description": "The feed does not exist, is deleted, or the viewer has no standing on it."
+					}
+				]
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreifqp2bxzzakesota5bnfdwfnkanyrbeqftgerikvccx4r3jw32t6y",
+		"indexedAt": 1798087146960
+	},
+	"references": {
+		"main": []
+	}
+}

@@ -1,0 +1,416 @@
+{
+	"authority": "did:plc:4tr5dqti7nmu6g2czpthntak",
+	"schema": {
+		"lexicon": 1,
+		"id": "space.polana.feed.createPost",
+		"defs": {
+			"gif": {
+				"type": "object",
+				"description": "A GIF from KLIPY, with its places as KLIPY gave them.",
+				"required": [
+					"video",
+					"width",
+					"height"
+				],
+				"properties": {
+					"slug": {
+						"type": "string",
+						"maxLength": 256
+					},
+					"still": {
+						"type": "string"
+					},
+					"title": {
+						"type": "string",
+						"maxLength": 2000,
+						"maxGraphemes": 200
+					},
+					"video": {
+						"type": "string"
+					},
+					"width": {
+						"type": "integer",
+						"minimum": 1
+					},
+					"height": {
+						"type": "integer",
+						"minimum": 1
+					}
+				}
+			},
+			"card": {
+				"type": "object",
+				"description": "A preview of a linked page, as space.polana.feed.getCard gives it.",
+				"required": [
+					"uri"
+				],
+				"properties": {
+					"uri": {
+						"type": "string",
+						"format": "uri"
+					},
+					"thumb": {
+						"type": "blob",
+						"accept": [
+							"image/*"
+						]
+					},
+					"title": {
+						"type": "string",
+						"maxLength": 3000,
+						"maxGraphemes": 300
+					},
+					"description": {
+						"type": "string",
+						"maxLength": 10000,
+						"maxGraphemes": 1000
+					}
+				}
+			},
+			"main": {
+				"type": "procedure",
+				"description": "Write a post in a community, in the viewer's repo. An answer goes in the space of the post it answers. Requires auth.",
+				"input": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"community",
+							"scope",
+							"text"
+						],
+						"properties": {
+							"text": {
+								"type": "string",
+								"maxLength": 100000,
+								"maxGraphemes": 10000
+							},
+							"scope": {
+								"type": "string",
+								"knownValues": [
+									"public",
+									"members"
+								]
+							},
+							"emojis": {
+								"type": "array",
+								"description": "Names of custom emoji in the text.",
+								"items": {
+									"type": "ref",
+									"ref": "#emojiSpan"
+								}
+							},
+							"parent": {
+								"type": "ref",
+								"description": "The post this answers.",
+								"ref": "space.polana.feed.defs#postRef"
+							},
+							"prompt": {
+								"type": "string",
+								"description": "The title of a prompt the post asks the members to answer.",
+								"maxLength": 1000,
+								"maxGraphemes": 100
+							},
+							"channel": {
+								"type": "string",
+								"format": "record-key"
+							},
+							"spoilers": {
+								"type": "array",
+								"description": "Parts of the text hidden until the reader chooses to see them.",
+								"items": {
+									"type": "ref",
+									"ref": "#span"
+								}
+							},
+							"community": {
+								"type": "string",
+								"format": "did"
+							},
+							"promptDays": {
+								"type": "integer",
+								"description": "For how many days the answers to the prompt are shown only to those who have answered: 1, 3 or 7. Absent or 0 when they are open from the start.",
+								"minimum": 0
+							},
+							"attachments": {
+								"type": "array",
+								"items": {
+									"type": "union",
+									"refs": [
+										"#image",
+										"#card",
+										"#poll",
+										"#event",
+										"#sticker",
+										"#gif",
+										"#tile",
+										"#communityCard",
+										"#postCard"
+									]
+								},
+								"maxLength": 8
+							}
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"post"
+						],
+						"properties": {
+							"post": {
+								"type": "ref",
+								"ref": "space.polana.feed.defs#postRef"
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "InvalidText"
+					},
+					{
+						"name": "InvalidAttachments",
+						"description": "The attachments cannot go together or are not as they should be."
+					},
+					{
+						"name": "CarriedPostNotFound",
+						"description": "The post brought from another community is gone, or is not the viewer's to bring."
+					},
+					{
+						"name": "InvalidPrompt",
+						"description": "The prompt cannot be asked with this post."
+					},
+					{
+						"name": "MembersOnly"
+					},
+					{
+						"name": "ChannelNotFound"
+					},
+					{
+						"name": "PostNotFound",
+						"description": "The post it answers is gone."
+					},
+					{
+						"name": "Unavailable",
+						"description": "The community does not take posts now."
+					}
+				]
+			},
+			"poll": {
+				"type": "object",
+				"required": [
+					"options"
+				],
+				"properties": {
+					"days": {
+						"type": "integer",
+						"description": "How many days the poll stays open: 1, 3 or 7. Absent or 0 when it stays open. With an event, the poll closes when the event ends.",
+						"minimum": 0
+					},
+					"options": {
+						"type": "array",
+						"items": {
+							"type": "string",
+							"maxLength": 600,
+							"maxGraphemes": 60
+						},
+						"maxLength": 10
+					},
+					"multiple": {
+						"type": "boolean"
+					}
+				}
+			},
+			"span": {
+				"type": "object",
+				"description": "A range of the text, in UTF-16 code units. Start is inclusive, end is exclusive.",
+				"required": [
+					"start",
+					"end"
+				],
+				"properties": {
+					"end": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"start": {
+						"type": "integer",
+						"minimum": 0
+					}
+				}
+			},
+			"tile": {
+				"type": "object",
+				"required": [
+					"uri"
+				],
+				"properties": {
+					"uri": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "The tile record. Which version is attached is read on writing."
+					}
+				}
+			},
+			"event": {
+				"type": "object",
+				"required": [
+					"name",
+					"startsAt"
+				],
+				"properties": {
+					"name": {
+						"type": "string",
+						"maxLength": 600,
+						"maxGraphemes": 60
+					},
+					"allDay": {
+						"type": "boolean"
+					},
+					"endsAt": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"location": {
+						"type": "string",
+						"maxLength": 1000,
+						"maxGraphemes": 100
+					},
+					"startsAt": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"timezone": {
+						"type": "string",
+						"maxLength": 64
+					}
+				}
+			},
+			"image": {
+				"type": "object",
+				"description": "An image uploaded with space.polana.feed.uploadImage.",
+				"required": [
+					"image"
+				],
+				"properties": {
+					"alt": {
+						"type": "string",
+						"maxLength": 20000,
+						"maxGraphemes": 2000
+					},
+					"image": {
+						"type": "blob",
+						"accept": [
+							"image/*"
+						]
+					},
+					"width": {
+						"type": "integer",
+						"minimum": 1
+					},
+					"height": {
+						"type": "integer",
+						"minimum": 1
+					},
+					"spoiler": {
+						"type": "boolean"
+					}
+				}
+			},
+			"sticker": {
+				"type": "object",
+				"required": [
+					"uri"
+				],
+				"properties": {
+					"uri": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "The space.polana.graphic.sticker record."
+					}
+				}
+			},
+			"postCard": {
+				"type": "object",
+				"description": "A post of another community, brought along: any of the viewer's own, or a public one.",
+				"required": [
+					"community",
+					"post"
+				],
+				"properties": {
+					"post": {
+						"type": "ref",
+						"ref": "space.polana.feed.defs#postRef"
+					},
+					"community": {
+						"type": "string",
+						"format": "did"
+					}
+				}
+			},
+			"emojiSpan": {
+				"type": "object",
+				"description": "A range of the text, in UTF-16 code units, that names a custom emoji.",
+				"required": [
+					"start",
+					"end",
+					"uri"
+				],
+				"properties": {
+					"end": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"uri": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "The space.polana.graphic.emoji record."
+					},
+					"start": {
+						"type": "integer",
+						"minimum": 0
+					}
+				}
+			},
+			"communityCard": {
+				"type": "object",
+				"required": [
+					"community"
+				],
+				"properties": {
+					"community": {
+						"type": "string",
+						"format": "did"
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreiabmejnyf4bgmf27bz2qft2rnmfbxpom2yst6le7ibw2puvlmtvva",
+		"indexedAt": 1798087146960
+	},
+	"references": {
+		"gif": [],
+		"card": [],
+		"main": [
+			"space.polana.feed.defs"
+		],
+		"poll": [],
+		"span": [],
+		"tile": [],
+		"event": [],
+		"image": [],
+		"sticker": [],
+		"postCard": [
+			"space.polana.feed.defs"
+		],
+		"emojiSpan": [],
+		"communityCard": []
+	}
+}

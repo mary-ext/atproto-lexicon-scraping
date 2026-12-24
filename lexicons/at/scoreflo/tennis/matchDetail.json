@@ -1,0 +1,215 @@
+{
+	"authority": "did:plc:yzgzwgxzahpyzsim4s2bgra6",
+	"schema": {
+		"lexicon": 1,
+		"id": "at.scoreflo.tennis.matchDetail",
+		"defs": {
+			"main": {
+				"type": "object",
+				"description": "Sport-specific current state on at.scoreflo.match for a tennis match. A match has exactly two sides; a side is one player (singles) or two (doubles, mixed doubles). Tennis has no home or away: the envelope home is side 1 and away is side 2, in the source's draw order, and the envelope score is sets won. There is no clock and no period other than the set.",
+				"required": [
+					"sides"
+				],
+				"properties": {
+					"draw": {
+						"type": "string",
+						"description": "The event (draw) within the tournament that this match belongs to.",
+						"maxLength": 32,
+						"knownValues": [
+							"mens-singles",
+							"womens-singles",
+							"mens-doubles",
+							"womens-doubles",
+							"mixed-doubles"
+						]
+					},
+					"sets": {
+						"type": "array",
+						"description": "Every set started so far, in order, the set in play last. Empty or absent before the first serve and for a walkover.",
+						"items": {
+							"type": "ref",
+							"ref": "#setScore"
+						},
+						"maxLength": 5
+					},
+					"sides": {
+						"type": "array",
+						"description": "The two sides, side 1 first.",
+						"items": {
+							"type": "ref",
+							"ref": "#side"
+						},
+						"minLength": 2,
+						"maxLength": 2
+					},
+					"bestOf": {
+						"type": "integer",
+						"description": "Most sets the match can last: 3 or 5. Absent when not known. A doubles match whose deciding set is a match tiebreak is best of 3.",
+						"minimum": 1,
+						"maximum": 5
+					},
+					"server": {
+						"type": "integer",
+						"description": "The side serving the current game. Absent during a changeover, before and after the match, and when not known.",
+						"minimum": 1,
+						"maximum": 2
+					},
+					"winner": {
+						"type": "integer",
+						"description": "The side that won the match. Absent while the match is not finished.",
+						"minimum": 1,
+						"maximum": 2
+					},
+					"outcome": {
+						"type": "string",
+						"description": "How a finished match ended. completed = played to the end; retired = the losing side stopped during the match, the last set is unfinished; walkover = the losing side did not start, no set was played. Absent while the match is not finished.",
+						"maxLength": 32,
+						"knownValues": [
+							"completed",
+							"retired",
+							"walkover"
+						]
+					},
+					"currentSet": {
+						"type": "integer",
+						"description": "The set in play, counting from 1. After the match: the number of the last set played. Absent before the first serve and for a walkover.",
+						"minimum": 1,
+						"maximum": 5
+					}
+				}
+			},
+			"side": {
+				"type": "object",
+				"description": "One side of the match. Players are not a team: the side has no identity of its own and a pair is only its two players.",
+				"required": [
+					"side",
+					"players"
+				],
+				"properties": {
+					"seed": {
+						"type": "integer",
+						"description": "The side's seed in this draw. Absent when unseeded.",
+						"minimum": 1
+					},
+					"side": {
+						"type": "integer",
+						"description": "1 or 2: the source's draw order. It does not mean home or away.",
+						"minimum": 1,
+						"maximum": 2
+					},
+					"players": {
+						"type": "array",
+						"description": "One player in singles, two in doubles, in the source's order.",
+						"items": {
+							"type": "ref",
+							"ref": "#player"
+						},
+						"minLength": 1,
+						"maxLength": 2
+					}
+				}
+			},
+			"player": {
+				"type": "object",
+				"required": [
+					"person"
+				],
+				"properties": {
+					"nation": {
+						"type": "string",
+						"description": "Three-letter code of the country shown for the player, upper case, e.g. ESP. An attribute, never an identity. Absent when not known or not shown.",
+						"maxLength": 3
+					},
+					"person": {
+						"type": "ref",
+						"ref": "at.scoreflo.defs#personRef"
+					},
+					"neutral": {
+						"type": "boolean",
+						"description": "True when the player competes as a neutral athlete: show no flag or national colours for them, whatever nation says. Absent = not neutral."
+					},
+					"shortName": {
+						"type": "string",
+						"description": "Short display name, e.g. C. Alcaraz.",
+						"maxGraphemes": 40
+					}
+				}
+			},
+			"setScore": {
+				"type": "object",
+				"required": [
+					"set",
+					"games"
+				],
+				"properties": {
+					"set": {
+						"type": "integer",
+						"minimum": 1,
+						"maximum": 5
+					},
+					"kind": {
+						"type": "string",
+						"description": "set = a set of games. matchTiebreak = a deciding set played as one tiebreak game (usually to 10 points); its games read 1-0 for the winner and its points are in tiebreak. Absent = set.",
+						"maxLength": 32,
+						"knownValues": [
+							"set",
+							"matchTiebreak"
+						]
+					},
+					"games": {
+						"type": "ref",
+						"description": "Games won by each side in this set.",
+						"ref": "#sideCount"
+					},
+					"winner": {
+						"type": "integer",
+						"description": "The side that won the set. Absent while the set is in play and for a set left unfinished by a retirement.",
+						"minimum": 1,
+						"maximum": 2
+					},
+					"tiebreak": {
+						"type": "ref",
+						"description": "Points won by each side in the set's tiebreak game, or in a match tiebreak. Absent when the set had no tiebreak, and while a tiebreak is in play (the source gives tiebreak points only when it ends).",
+						"ref": "#sideCount"
+					}
+				}
+			},
+			"sideCount": {
+				"type": "object",
+				"description": "One count per side: sets, games or points.",
+				"required": [
+					"side1",
+					"side2"
+				],
+				"properties": {
+					"side1": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"side2": {
+						"type": "integer",
+						"minimum": 0
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreihgmit5tmyipk56xlrsybhzi4w3vcxmq3jifouxt3hgnxkghokczm",
+		"indexedAt": 1798087146960
+	},
+	"references": {
+		"main": [
+			"at.scoreflo.defs"
+		],
+		"side": [
+			"at.scoreflo.defs"
+		],
+		"player": [
+			"at.scoreflo.defs"
+		],
+		"setScore": [],
+		"sideCount": []
+	}
+}

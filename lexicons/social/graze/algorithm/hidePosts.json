@@ -1,0 +1,105 @@
+{
+	"authority": "did:plc:nxlxk7yrghbz4bqail664q3x",
+	"schema": {
+		"lexicon": 1,
+		"id": "social.graze.algorithm.hidePosts",
+		"defs": {
+			"main": {
+				"type": "procedure",
+				"description": "Keep posts out of feeds: a hidden post is never served by the feed, however often it matches. Needs a service-auth token from the viewer's PDS for this method. On a feed the viewer owns (or as an admin) the post is marked hidden. On a feed someone else owns the viewer needs the `remove_posts` capability; the removal is then also recorded with the viewer and `reason`, so it shows in the feed's history and can be undone with unhidePosts, and the post's stored copy in the feed is deleted. Every feed is checked before anything is written.",
+				"input": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"posts"
+						],
+						"properties": {
+							"feeds": {
+								"type": "array",
+								"description": "The feeds, by AT-URI (`at://<did>/app.bsky.feed.generator/<rkey>`). Left out: every feed the viewer owns that is not deleted.",
+								"items": {
+									"type": "string",
+									"format": "at-uri"
+								},
+								"minLength": 1,
+								"maxLength": 100
+							},
+							"posts": {
+								"type": "array",
+								"description": "The posts. A repeat is acted on once.",
+								"items": {
+									"type": "string",
+									"description": "A post: its AT-URI (`at://<did>/app.bsky.feed.post/<rkey>`), an AT-URI with a handle in place of the DID, or a web link of the form `https://<any atproto client>/profile/<handle or DID>/post/<rkey>`. A handle is resolved to its DID.",
+									"maxLength": 3000
+								},
+								"minLength": 1,
+								"maxLength": 50
+							},
+							"reason": {
+								"type": "string",
+								"description": "Why, kept with a collaborator's removal. Ignored on a feed the viewer owns.",
+								"maxLength": 2000
+							}
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"posts",
+							"feedCount"
+						],
+						"properties": {
+							"posts": {
+								"type": "array",
+								"description": "Each post's AT-URI by DID, in the order given, repeats dropped.",
+								"items": {
+									"type": "string",
+									"format": "at-uri"
+								}
+							},
+							"feedCount": {
+								"type": "integer",
+								"description": "How many feeds were acted on.",
+								"minimum": 0
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "AccountNotFound",
+						"description": "The viewer has never signed in to Graze."
+					},
+					{
+						"name": "FeedNotFound",
+						"description": "A named feed does not exist, is deleted, or the viewer has no standing on it; or `feeds` was left out and the viewer owns no feed."
+					},
+					{
+						"name": "NotPermitted",
+						"description": "The viewer collaborates on a named feed but does not hold the capability this needs."
+					},
+					{
+						"name": "PostNotFound",
+						"description": "A post was given with a handle that no account has."
+					},
+					{
+						"name": "PostsUnavailable",
+						"description": "A store could not be read or written. Nothing is undone: repeating the call is safe."
+					}
+				]
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreigdmq5pihvs5uwlzucsmuvwes6hf5vuwgy2asgqodv4yd2ga2fuzm",
+		"indexedAt": 1798087146960
+	},
+	"references": {
+		"main": []
+	}
+}

@@ -1,0 +1,836 @@
+{
+	"authority": "did:plc:4tr5dqti7nmu6g2czpthntak",
+	"schema": {
+		"lexicon": 1,
+		"id": "space.polana.actor.getHome",
+		"defs": {
+			"ask": {
+				"type": "object",
+				"description": "A vote asked of the viewer: on a person, or on a change to a community they are a member of.",
+				"required": [
+					"key",
+					"kind",
+					"community",
+					"name",
+					"closesAt",
+					"ended",
+					"approvals",
+					"opposes",
+					"required"
+				],
+				"properties": {
+					"id": {
+						"type": "integer",
+						"description": "The procedure to vote on with castVote, for a vote on a person.",
+						"minimum": 1
+					},
+					"key": {
+						"type": "string",
+						"description": "Stands for it wherever the same vote is asked."
+					},
+					"kind": {
+						"type": "string",
+						"knownValues": [
+							"join",
+							"invite",
+							"kick",
+							"ban",
+							"unban",
+							"proposal"
+						]
+					},
+					"name": {
+						"type": "string"
+					},
+					"note": {
+						"type": "string"
+					},
+					"ended": {
+						"type": "boolean",
+						"description": "It was decided, or ran out, within the last minutes without the viewer's vote."
+					},
+					"author": {
+						"type": "ref",
+						"description": "Who put a change forward.",
+						"ref": "space.polana.actor.defs#face"
+					},
+					"change": {
+						"type": "ref",
+						"ref": "#change"
+					},
+					"person": {
+						"type": "ref",
+						"description": "Whom it is about. Absent for a change to the community.",
+						"ref": "space.polana.actor.defs#face"
+					},
+					"opposes": {
+						"type": "integer"
+					},
+					"closesAt": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"proposal": {
+						"type": "ref",
+						"description": "The proposal to vote on with voteProposal, for a change.",
+						"ref": "space.polana.community.getOverview#proposalAt"
+					},
+					"required": {
+						"type": "integer"
+					},
+					"approvals": {
+						"type": "integer"
+					},
+					"community": {
+						"type": "string",
+						"format": "did"
+					}
+				}
+			},
+			"main": {
+				"type": "query",
+				"description": "What the home of the viewer shows: their communities, what asks something of them, what was addressed to them, what their communities have for them, and communities to look at. Requires auth.",
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"communities",
+							"invitations",
+							"asks",
+							"addressed",
+							"caught",
+							"suggested",
+							"fresh"
+						],
+						"properties": {
+							"asks": {
+								"type": "array",
+								"items": {
+									"type": "ref",
+									"ref": "#ask"
+								}
+							},
+							"fresh": {
+								"type": "array",
+								"description": "New communities, given only while the viewer is a member of none.",
+								"items": {
+									"type": "ref",
+									"ref": "#fresh"
+								}
+							},
+							"caught": {
+								"type": "ref",
+								"ref": "#caught"
+							},
+							"addressed": {
+								"type": "ref",
+								"ref": "#addressed"
+							},
+							"suggested": {
+								"type": "array",
+								"items": {
+									"type": "ref",
+									"ref": "#suggestion"
+								}
+							},
+							"communities": {
+								"type": "array",
+								"items": {
+									"type": "ref",
+									"ref": "space.polana.community.defs#joinedView"
+								}
+							},
+							"invitations": {
+								"type": "array",
+								"items": {
+									"type": "ref",
+									"ref": "#invitation"
+								}
+							}
+						}
+					}
+				}
+			},
+			"word": {
+				"type": "object",
+				"description": "A reply to the viewer, or a post that names them.",
+				"required": [
+					"community",
+					"name",
+					"scope",
+					"did",
+					"rkey",
+					"author",
+					"at"
+				],
+				"properties": {
+					"at": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"did": {
+						"type": "string",
+						"format": "did"
+					},
+					"name": {
+						"type": "string"
+					},
+					"rkey": {
+						"type": "string",
+						"format": "record-key"
+					},
+					"text": {
+						"type": "string"
+					},
+					"scope": {
+						"type": "string",
+						"knownValues": [
+							"public",
+							"members"
+						]
+					},
+					"author": {
+						"type": "string"
+					},
+					"avatar": {
+						"type": "string"
+					},
+					"community": {
+						"type": "string",
+						"format": "did"
+					}
+				}
+			},
+			"asked": {
+				"type": "object",
+				"required": [
+					"community",
+					"name",
+					"thing"
+				],
+				"properties": {
+					"name": {
+						"type": "string"
+					},
+					"thing": {
+						"type": "ref",
+						"ref": "#openThing"
+					},
+					"community": {
+						"type": "string",
+						"format": "did"
+					}
+				}
+			},
+			"fresh": {
+				"type": "object",
+				"required": [
+					"did",
+					"name",
+					"members",
+					"joinMode",
+					"madeAt"
+				],
+				"properties": {
+					"did": {
+						"type": "string",
+						"format": "did"
+					},
+					"name": {
+						"type": "string"
+					},
+					"madeAt": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"members": {
+						"type": "integer"
+					},
+					"joinMode": {
+						"type": "string",
+						"knownValues": [
+							"open",
+							"request",
+							"invite"
+						]
+					}
+				}
+			},
+			"caught": {
+				"type": "object",
+				"description": "What the viewer's communities have for them since they looked.",
+				"required": [
+					"lately",
+					"open",
+					"soon",
+					"results"
+				],
+				"properties": {
+					"open": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#asked"
+						}
+					},
+					"soon": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#asked"
+						}
+					},
+					"ended": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#finished"
+						}
+					},
+					"lately": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#lately"
+						}
+					},
+					"results": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#asked"
+						}
+					}
+				}
+			},
+			"change": {
+				"type": "object",
+				"description": "A change to a community put to its members.",
+				"required": [
+					"kind"
+				],
+				"properties": {
+					"kind": {
+						"type": "string",
+						"knownValues": [
+							"name",
+							"join-mode",
+							"join-approvals",
+							"visibility-default",
+							"channel-visibility",
+							"channel-name",
+							"channel-removal",
+							"close"
+						]
+					},
+					"name": {
+						"type": "string"
+					},
+					"count": {
+						"type": "integer"
+					},
+					"channel": {
+						"type": "string"
+					},
+					"joinMode": {
+						"type": "string"
+					},
+					"visibility": {
+						"type": "string"
+					}
+				}
+			},
+			"closed": {
+				"type": "object",
+				"description": "A community of the viewer that was closed.",
+				"required": [
+					"community",
+					"name",
+					"at"
+				],
+				"properties": {
+					"at": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"name": {
+						"type": "string"
+					},
+					"community": {
+						"type": "string",
+						"format": "did"
+					}
+				}
+			},
+			"lately": {
+				"type": "object",
+				"description": "What one community has to tell the viewer that they have not seen.",
+				"required": [
+					"community",
+					"name",
+					"waits",
+					"gists",
+					"posts",
+					"noted"
+				],
+				"properties": {
+					"name": {
+						"type": "string"
+					},
+					"text": {
+						"type": "string",
+						"description": "A few sentences written for the viewer. Absent when none is kept."
+					},
+					"basis": {
+						"type": "string",
+						"description": "Names the notes a text is written from."
+					},
+					"gists": {
+						"type": "array",
+						"items": {
+							"type": "string"
+						}
+					},
+					"noted": {
+						"type": "boolean",
+						"description": "There are topics to read on the overview."
+					},
+					"posts": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "space.polana.feed.defs#postView"
+						}
+					},
+					"since": {
+						"type": "string",
+						"format": "datetime",
+						"description": "Since when they have not had any of it on screen. Absent for someone who has only just come in."
+					},
+					"waits": {
+						"type": "boolean",
+						"description": "A text can be written: getHomeNotes writes it."
+					},
+					"community": {
+						"type": "string",
+						"format": "did"
+					}
+				}
+			},
+			"outcome": {
+				"type": "object",
+				"required": [
+					"id",
+					"community",
+					"name",
+					"kind",
+					"at"
+				],
+				"properties": {
+					"at": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"id": {
+						"type": "integer"
+					},
+					"kind": {
+						"type": "string",
+						"knownValues": [
+							"joined",
+							"not-joined",
+							"kicked",
+							"banned",
+							"unbanned"
+						]
+					},
+					"name": {
+						"type": "string"
+					},
+					"community": {
+						"type": "string",
+						"format": "did"
+					}
+				}
+			},
+			"through": {
+				"type": "object",
+				"description": "Members of another community of the viewer are members of it.",
+				"required": [
+					"name",
+					"count",
+					"faces"
+				],
+				"properties": {
+					"name": {
+						"type": "string"
+					},
+					"count": {
+						"type": "integer"
+					},
+					"faces": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "space.polana.actor.defs#face"
+						}
+					}
+				}
+			},
+			"finished": {
+				"type": "object",
+				"required": [
+					"community",
+					"name",
+					"thing"
+				],
+				"properties": {
+					"name": {
+						"type": "string"
+					},
+					"thing": {
+						"type": "ref",
+						"ref": "space.polana.community.defs#endedView"
+					},
+					"community": {
+						"type": "string",
+						"format": "did"
+					}
+				}
+			},
+			"followed": {
+				"type": "object",
+				"required": [
+					"count",
+					"faces"
+				],
+				"properties": {
+					"count": {
+						"type": "integer"
+					},
+					"faces": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "space.polana.actor.defs#face"
+						}
+					}
+				}
+			},
+			"interest": {
+				"type": "object",
+				"required": [
+					"field",
+					"from"
+				],
+				"properties": {
+					"from": {
+						"type": "string",
+						"knownValues": [
+							"chosen",
+							"posts",
+							"bluesky"
+						]
+					},
+					"field": {
+						"type": "string"
+					}
+				}
+			},
+			"addressed": {
+				"type": "object",
+				"description": "What was addressed to the viewer lately.",
+				"required": [
+					"outcomes",
+					"takenDown",
+					"replies",
+					"mentions",
+					"closed"
+				],
+				"properties": {
+					"closed": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#closed"
+						}
+					},
+					"replies": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#word"
+						}
+					},
+					"mentions": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#word"
+						}
+					},
+					"outcomes": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#outcome"
+						}
+					},
+					"takenDown": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#takenDown"
+						}
+					}
+				}
+			},
+			"channelAt": {
+				"type": "object",
+				"required": [
+					"rkey",
+					"name"
+				],
+				"properties": {
+					"name": {
+						"type": "string"
+					},
+					"rkey": {
+						"type": "string",
+						"format": "record-key"
+					}
+				}
+			},
+			"openThing": {
+				"type": "object",
+				"description": "A poll, an event or a question that waits for the viewer.",
+				"required": [
+					"post",
+					"fresh",
+					"answered",
+					"closing",
+					"stale",
+					"waits"
+				],
+				"properties": {
+					"post": {
+						"type": "ref",
+						"ref": "space.polana.feed.defs#postView"
+					},
+					"fresh": {
+						"type": "boolean"
+					},
+					"stale": {
+						"type": "boolean"
+					},
+					"until": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"waits": {
+						"type": "boolean"
+					},
+					"changed": {
+						"type": "string",
+						"knownValues": [
+							"time",
+							"location",
+							"both",
+							"cancelled"
+						]
+					},
+					"channel": {
+						"type": "ref",
+						"ref": "#channelAt"
+					},
+					"closing": {
+						"type": "boolean"
+					},
+					"answered": {
+						"type": "boolean"
+					},
+					"answeredAt": {
+						"type": "string",
+						"format": "datetime"
+					}
+				}
+			},
+			"takenDown": {
+				"type": "object",
+				"description": "A post of the viewer that was taken down.",
+				"required": [
+					"community",
+					"name",
+					"scope",
+					"rkey",
+					"at"
+				],
+				"properties": {
+					"at": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"name": {
+						"type": "string"
+					},
+					"rkey": {
+						"type": "string",
+						"format": "record-key"
+					},
+					"text": {
+						"type": "string"
+					},
+					"scope": {
+						"type": "string",
+						"knownValues": [
+							"public",
+							"members",
+							"void"
+						]
+					},
+					"community": {
+						"type": "string",
+						"format": "did"
+					}
+				}
+			},
+			"invitation": {
+				"type": "object",
+				"description": "An invitation the viewer has yet to answer.",
+				"required": [
+					"id",
+					"did",
+					"name"
+				],
+				"properties": {
+					"id": {
+						"type": "integer"
+					},
+					"did": {
+						"type": "string",
+						"format": "did",
+						"description": "The community."
+					},
+					"name": {
+						"type": "string"
+					}
+				}
+			},
+			"suggestion": {
+				"type": "object",
+				"description": "A community suggested to the viewer, and why.",
+				"required": [
+					"did",
+					"name",
+					"members",
+					"joinMode",
+					"nearVoid",
+					"blocked"
+				],
+				"properties": {
+					"did": {
+						"type": "string",
+						"format": "did"
+					},
+					"name": {
+						"type": "string"
+					},
+					"blocked": {
+						"type": "integer"
+					},
+					"members": {
+						"type": "integer"
+					},
+					"through": {
+						"type": "ref",
+						"ref": "#through"
+					},
+					"followed": {
+						"type": "ref",
+						"ref": "#followed"
+					},
+					"interest": {
+						"type": "ref",
+						"ref": "#interest"
+					},
+					"joinMode": {
+						"type": "string",
+						"knownValues": [
+							"open",
+							"request",
+							"invite"
+						]
+					},
+					"nearVoid": {
+						"type": "boolean"
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreif25lvivv6wdalmbuqurakseh2eomavxbdlqps53pmnvheuitsxzu",
+		"indexedAt": 1798087146960
+	},
+	"references": {
+		"ask": [
+			"space.polana.actor.defs",
+			"space.polana.community.getOverview"
+		],
+		"main": [
+			"space.polana.actor.defs",
+			"space.polana.community.defs",
+			"space.polana.community.getOverview",
+			"space.polana.feed.createPost",
+			"space.polana.feed.defs"
+		],
+		"word": [],
+		"asked": [
+			"space.polana.actor.defs",
+			"space.polana.feed.createPost",
+			"space.polana.feed.defs"
+		],
+		"fresh": [],
+		"caught": [
+			"space.polana.actor.defs",
+			"space.polana.community.defs",
+			"space.polana.feed.createPost",
+			"space.polana.feed.defs"
+		],
+		"change": [],
+		"closed": [],
+		"lately": [
+			"space.polana.actor.defs",
+			"space.polana.feed.createPost",
+			"space.polana.feed.defs"
+		],
+		"outcome": [],
+		"through": [
+			"space.polana.actor.defs"
+		],
+		"finished": [
+			"space.polana.actor.defs",
+			"space.polana.community.defs",
+			"space.polana.feed.createPost",
+			"space.polana.feed.defs"
+		],
+		"followed": [
+			"space.polana.actor.defs"
+		],
+		"interest": [],
+		"addressed": [],
+		"channelAt": [],
+		"openThing": [
+			"space.polana.actor.defs",
+			"space.polana.feed.createPost",
+			"space.polana.feed.defs"
+		],
+		"takenDown": [],
+		"invitation": [],
+		"suggestion": [
+			"space.polana.actor.defs"
+		]
+	}
+}

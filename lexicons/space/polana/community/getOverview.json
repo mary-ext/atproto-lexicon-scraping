@@ -1,0 +1,717 @@
+{
+	"authority": "did:plc:4tr5dqti7nmu6g2czpthntak",
+	"schema": {
+		"lexicon": 1,
+		"id": "space.polana.community.getOverview",
+		"defs": {
+			"ask": {
+				"type": "object",
+				"description": "A vote asked of the viewer: on a person (cast with castVote and its id), or on a change (cast with voteProposal and its proposal).",
+				"required": [
+					"key",
+					"kind",
+					"closesAt",
+					"ended",
+					"approvals",
+					"opposes",
+					"required"
+				],
+				"properties": {
+					"id": {
+						"type": "integer",
+						"minimum": 1
+					},
+					"key": {
+						"type": "string"
+					},
+					"kind": {
+						"type": "string",
+						"knownValues": [
+							"join",
+							"invite",
+							"kick",
+							"ban",
+							"unban",
+							"proposal"
+						]
+					},
+					"note": {
+						"type": "string"
+					},
+					"ended": {
+						"type": "boolean",
+						"description": "It was decided, or ran out, within the last minutes without the viewer's vote."
+					},
+					"author": {
+						"type": "ref",
+						"ref": "space.polana.actor.defs#face"
+					},
+					"change": {
+						"type": "ref",
+						"ref": "#change"
+					},
+					"person": {
+						"type": "ref",
+						"ref": "space.polana.actor.defs#face"
+					},
+					"opposes": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"closesAt": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"proposal": {
+						"type": "ref",
+						"ref": "#proposalAt"
+					},
+					"required": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"approvals": {
+						"type": "integer",
+						"minimum": 0
+					}
+				}
+			},
+			"away": {
+				"type": "object",
+				"required": [
+					"lines"
+				],
+				"properties": {
+					"lines": {
+						"type": "array",
+						"description": "One for each of earlier, in order.",
+						"items": {
+							"type": "ref",
+							"ref": "#awayLine"
+						}
+					},
+					"whole": {
+						"type": "string",
+						"description": "A few sentences on all of it; ** marks what stands out."
+					}
+				}
+			},
+			"card": {
+				"type": "object",
+				"description": "One tile of the summary. What it carries besides its kind depends on the kind.",
+				"required": [
+					"kind"
+				],
+				"properties": {
+					"at": {
+						"type": "ref",
+						"ref": "space.polana.feed.defs#postRef"
+					},
+					"by": {
+						"type": "string"
+					},
+					"kind": {
+						"type": "string",
+						"knownValues": [
+							"decided",
+							"came",
+							"prompt",
+							"made",
+							"grew",
+							"answered",
+							"members",
+							"join"
+						]
+					},
+					"mode": {
+						"type": "string",
+						"knownValues": [
+							"open",
+							"request",
+							"invite"
+						]
+					},
+					"when": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"count": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"faces": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "space.polana.actor.defs#face"
+						}
+					},
+					"title": {
+						"type": "string"
+					},
+					"change": {
+						"type": "ref",
+						"ref": "#change"
+					},
+					"answered": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"approvals": {
+						"type": "integer",
+						"minimum": 0
+					}
+				}
+			},
+			"main": {
+				"type": "query",
+				"description": "The overview of a community, as its page gives it: what is asked of the viewer, what waits for them, what was said while they were away, and what came of it. Does not require auth; with auth, the answer is that of the viewer.",
+				"parameters": {
+					"type": "params",
+					"required": [
+						"community"
+					],
+					"properties": {
+						"zone": {
+							"type": "string",
+							"description": "The IANA zone of the viewer's calendar, by which the folded days are cut. UTC when not given or not known.",
+							"maxLength": 64
+						},
+						"community": {
+							"type": "string",
+							"format": "did"
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"community",
+							"member",
+							"first",
+							"recent",
+							"since",
+							"asOf",
+							"forYou",
+							"moreForYou",
+							"open",
+							"soon",
+							"results",
+							"told",
+							"earlier",
+							"cards",
+							"maker",
+							"asks",
+							"zone"
+						],
+						"properties": {
+							"asOf": {
+								"type": "string",
+								"format": "datetime"
+							},
+							"asks": {
+								"type": "array",
+								"description": "Votes asked of the viewer in this community, the first to close first.",
+								"items": {
+									"type": "ref",
+									"ref": "#ask"
+								}
+							},
+							"away": {
+								"type": "ref",
+								"description": "What is written for a member long away, as far as it is already written. Not there when there is none to write.",
+								"ref": "#away"
+							},
+							"open": {
+								"type": "array",
+								"items": {
+									"type": "ref",
+									"ref": "#openThing"
+								}
+							},
+							"soon": {
+								"type": "array",
+								"items": {
+									"type": "ref",
+									"ref": "#openThing"
+								}
+							},
+							"told": {
+								"type": "array",
+								"items": {
+									"type": "ref",
+									"ref": "#told"
+								}
+							},
+							"zone": {
+								"type": "string",
+								"description": "The zone the days were cut by."
+							},
+							"cards": {
+								"type": "array",
+								"description": "The tiles of the summary the page shows to this viewer.",
+								"items": {
+									"type": "ref",
+									"ref": "#card"
+								}
+							},
+							"ended": {
+								"type": "array",
+								"items": {
+									"type": "ref",
+									"ref": "space.polana.community.defs#endedView"
+								}
+							},
+							"first": {
+								"type": "boolean",
+								"description": "A member who has not had the overview before them until now."
+							},
+							"maker": {
+								"type": "ref",
+								"ref": "#maker"
+							},
+							"since": {
+								"type": "string",
+								"format": "datetime"
+							},
+							"forYou": {
+								"type": "array",
+								"items": {
+									"type": "ref",
+									"ref": "#forYou"
+								}
+							},
+							"member": {
+								"type": "boolean"
+							},
+							"recent": {
+								"type": "boolean",
+								"description": "Nothing was said since the member last looked: what is told is the last days."
+							},
+							"earlier": {
+								"type": "array",
+								"items": {
+									"type": "ref",
+									"ref": "#earlier"
+								}
+							},
+							"results": {
+								"type": "array",
+								"items": {
+									"type": "ref",
+									"ref": "#openThing"
+								}
+							},
+							"community": {
+								"type": "ref",
+								"ref": "space.polana.community.defs#communityView"
+							},
+							"moreForYou": {
+								"type": "integer",
+								"minimum": 0
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "CommunityNotFound"
+					},
+					{
+						"name": "Inactive",
+						"description": "The community is not open: it has no overview."
+					}
+				]
+			},
+			"told": {
+				"type": "object",
+				"required": [
+					"follows",
+					"unread",
+					"seconds",
+					"gists",
+					"topics",
+					"posts",
+					"morePosts"
+				],
+				"properties": {
+					"gists": {
+						"type": "array",
+						"items": {
+							"type": "string"
+						}
+					},
+					"posts": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "space.polana.feed.defs#postView"
+						}
+					},
+					"topics": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#topic"
+						}
+					},
+					"unread": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"channel": {
+						"type": "ref",
+						"description": "Not there for the community's own conversation.",
+						"ref": "#channelAt"
+					},
+					"follows": {
+						"type": "boolean"
+					},
+					"seconds": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"morePosts": {
+						"type": "integer",
+						"minimum": 0
+					}
+				}
+			},
+			"maker": {
+				"type": "object",
+				"required": [
+					"name",
+					"when"
+				],
+				"properties": {
+					"name": {
+						"type": "string"
+					},
+					"when": {
+						"type": "string",
+						"format": "datetime"
+					}
+				}
+			},
+			"topic": {
+				"type": "object",
+				"required": [
+					"title",
+					"summary",
+					"people",
+					"posts",
+					"need",
+					"kind",
+					"at",
+					"waits"
+				],
+				"properties": {
+					"at": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"kind": {
+						"type": "string"
+					},
+					"need": {
+						"type": "string",
+						"knownValues": [
+							"act",
+							"know",
+							"skim"
+						]
+					},
+					"posts": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "space.polana.feed.defs#postRef"
+						}
+					},
+					"title": {
+						"type": "string"
+					},
+					"waits": {
+						"type": "boolean"
+					},
+					"people": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "space.polana.actor.defs#face"
+						}
+					},
+					"channel": {
+						"type": "ref",
+						"description": "Not there for the community's own conversation.",
+						"ref": "#channelAt"
+					},
+					"summary": {
+						"type": "string"
+					}
+				}
+			},
+			"under": {
+				"type": "object",
+				"required": [
+					"at",
+					"author"
+				],
+				"properties": {
+					"at": {
+						"type": "ref",
+						"ref": "space.polana.feed.defs#postRef"
+					},
+					"text": {
+						"type": "string"
+					},
+					"title": {
+						"type": "string"
+					},
+					"author": {
+						"type": "string"
+					}
+				}
+			},
+			"change": {
+				"type": "object",
+				"required": [
+					"kind"
+				],
+				"properties": {
+					"kind": {
+						"type": "string",
+						"knownValues": [
+							"name",
+							"join-mode",
+							"join-approvals",
+							"visibility-default",
+							"channel-visibility",
+							"channel-name",
+							"channel-removal",
+							"close"
+						]
+					},
+					"name": {
+						"type": "string"
+					},
+					"count": {
+						"type": "integer"
+					},
+					"channel": {
+						"type": "string"
+					},
+					"joinMode": {
+						"type": "string"
+					},
+					"visibility": {
+						"type": "string"
+					}
+				}
+			},
+			"forYou": {
+				"type": "object",
+				"required": [
+					"post",
+					"why"
+				],
+				"properties": {
+					"why": {
+						"type": "string",
+						"knownValues": [
+							"answer",
+							"named",
+							"thread"
+						]
+					},
+					"post": {
+						"type": "ref",
+						"ref": "space.polana.feed.defs#postView"
+					},
+					"under": {
+						"type": "ref",
+						"ref": "#under"
+					},
+					"channel": {
+						"type": "ref",
+						"ref": "#channelAt"
+					}
+				}
+			},
+			"earlier": {
+				"type": "object",
+				"required": [
+					"from",
+					"through",
+					"topics"
+				],
+				"properties": {
+					"from": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"topics": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#topic"
+						}
+					},
+					"through": {
+						"type": "string",
+						"format": "datetime"
+					}
+				}
+			},
+			"awayLine": {
+				"type": "object",
+				"properties": {
+					"text": {
+						"type": "string"
+					}
+				}
+			},
+			"channelAt": {
+				"type": "object",
+				"required": [
+					"rkey",
+					"name"
+				],
+				"properties": {
+					"name": {
+						"type": "string"
+					},
+					"rkey": {
+						"type": "string",
+						"format": "record-key"
+					}
+				}
+			},
+			"openThing": {
+				"type": "object",
+				"required": [
+					"post",
+					"fresh",
+					"answered",
+					"closing",
+					"stale",
+					"waits"
+				],
+				"properties": {
+					"post": {
+						"type": "ref",
+						"ref": "space.polana.feed.defs#postView"
+					},
+					"fresh": {
+						"type": "boolean"
+					},
+					"stale": {
+						"type": "boolean"
+					},
+					"until": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"waits": {
+						"type": "boolean"
+					},
+					"changed": {
+						"type": "string",
+						"knownValues": [
+							"time",
+							"location",
+							"both",
+							"cancelled",
+							"opened"
+						]
+					},
+					"channel": {
+						"type": "ref",
+						"ref": "#channelAt"
+					},
+					"closing": {
+						"type": "boolean"
+					},
+					"answered": {
+						"type": "boolean"
+					},
+					"answeredAt": {
+						"type": "string",
+						"format": "datetime"
+					}
+				}
+			},
+			"proposalAt": {
+				"type": "object",
+				"required": [
+					"did",
+					"rkey"
+				],
+				"properties": {
+					"did": {
+						"type": "string",
+						"format": "did"
+					},
+					"rkey": {
+						"type": "string",
+						"format": "record-key"
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreifcom35lg7f5am7362w5zdn7redudjrg2mfmilp2tx47n3tn4fcw4",
+		"indexedAt": 1798087146960
+	},
+	"references": {
+		"ask": [
+			"space.polana.actor.defs"
+		],
+		"away": [],
+		"card": [
+			"space.polana.actor.defs",
+			"space.polana.feed.defs"
+		],
+		"main": [
+			"space.polana.actor.defs",
+			"space.polana.community.defs",
+			"space.polana.feed.createPost",
+			"space.polana.feed.defs"
+		],
+		"told": [
+			"space.polana.actor.defs",
+			"space.polana.feed.createPost",
+			"space.polana.feed.defs"
+		],
+		"maker": [],
+		"topic": [
+			"space.polana.actor.defs",
+			"space.polana.feed.defs"
+		],
+		"under": [
+			"space.polana.feed.defs"
+		],
+		"change": [],
+		"forYou": [
+			"space.polana.actor.defs",
+			"space.polana.feed.createPost",
+			"space.polana.feed.defs"
+		],
+		"earlier": [
+			"space.polana.actor.defs",
+			"space.polana.feed.defs"
+		],
+		"awayLine": [],
+		"channelAt": [],
+		"openThing": [
+			"space.polana.actor.defs",
+			"space.polana.feed.createPost",
+			"space.polana.feed.defs"
+		],
+		"proposalAt": []
+	}
+}
