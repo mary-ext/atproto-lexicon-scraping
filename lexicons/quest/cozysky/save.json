@@ -226,6 +226,12 @@
 							},
 							"maxLength": 16
 						},
+						"name": {
+							"type": "string",
+							"description": "The name the player goes by in Cozysky, when they chose one of their own. Absent: their profile's.",
+							"maxLength": 320,
+							"maxGraphemes": 32
+						},
 						"tags": {
 							"type": "array",
 							"description": "Cast hashtag portals standing on the map: single-use portals to a trail of that tag's posts (held tags are in tokens).",
@@ -416,6 +422,15 @@
 							"type": "string",
 							"format": "datetime"
 						},
+						"collection": {
+							"type": "array",
+							"description": "What the player keeps: posts, photos, pictures, videos, tags and links, each by kind and id. Merged as a union; the earlier keeping stands.",
+							"items": {
+								"type": "ref",
+								"ref": "#collected"
+							},
+							"maxLength": 512
+						},
 						"cairnWishes": {
 							"type": "ref",
 							"description": "What the player's tumbled cairns ask before they can be raised, and which one is being tended.",
@@ -470,6 +485,15 @@
 						"wentIncognito": {
 							"type": "boolean",
 							"description": "The player has gone incognito at least once (never when, or how often). The cozysky.quest account gives such players the incognito mask as an equipment.rpg.give."
+						},
+						"plantedShrooms": {
+							"type": "array",
+							"description": "The player's own quotes and reposts that stand where they chose, by the post they quote or repost.",
+							"items": {
+								"type": "ref",
+								"ref": "#plantedShroom"
+							},
+							"maxLength": 256
 						}
 					}
 				}
@@ -666,6 +690,11 @@
 						"description": "Posts and quotes made anywhere on Bluesky, as the relay saw them.",
 						"minimum": 0
 					},
+					"collected": {
+						"type": "integer",
+						"description": "Things kept in the collection (posts, pictures, videos, links, tags).",
+						"minimum": 0
+					},
 					"feedsHeld": {
 						"type": "integer",
 						"description": "Hashtags collected.",
@@ -691,6 +720,11 @@
 						"description": "Areas unlocked.",
 						"minimum": 0
 					},
+					"tagsPopped": {
+						"type": "integer",
+						"description": "Tag charms popped off trees and picked up.",
+						"minimum": 0
+					},
 					"bskyReplies": {
 						"type": "integer",
 						"description": "Replies made anywhere on Bluesky, as the relay saw them.",
@@ -714,6 +748,11 @@
 					"postsOpened": {
 						"type": "integer",
 						"description": "Posts (trees) opened.",
+						"minimum": 0
+					},
+					"sheepPhotos": {
+						"type": "integer",
+						"description": "Pictures taken with a sheep in them, and the player.",
 						"minimum": 0
 					},
 					"cairnsRaised": {
@@ -776,6 +815,11 @@
 						"description": "Reposts opened.",
 						"minimum": 0
 					},
+					"sheepStartled": {
+						"type": "integer",
+						"description": "Sheep sent running by walking up to them.",
+						"minimum": 0
+					},
 					"tagsCollected": {
 						"type": "integer",
 						"description": "Hashtag tokens collected from unlocked posts.",
@@ -806,9 +850,19 @@
 						"description": "Town portals dropped.",
 						"minimum": 0
 					},
+					"blackSheepPhotos": {
+						"type": "integer",
+						"description": "Pictures taken with a black sheep in them, and the player.",
+						"minimum": 0
+					},
 					"titleDragSprites": {
 						"type": "integer",
 						"description": "Flowers and mushrooms left on the title screen by dragging across it.",
+						"minimum": 0
+					},
+					"sheepThroughDoors": {
+						"type": "integer",
+						"description": "Sheep chased through a filled door.",
 						"minimum": 0
 					},
 					"sharedCairnsThrown": {
@@ -819,6 +873,11 @@
 					"sharedCairnsStacked": {
 						"type": "integer",
 						"description": "Cairns stacked together in a Cozyspace: one of those stacking when it stood.",
+						"minimum": 0
+					},
+					"blackSheepPairPhotos": {
+						"type": "integer",
+						"description": "Pictures taken with two black sheep in them, and the player.",
 						"minimum": 0
 					}
 				}
@@ -1138,6 +1197,39 @@
 					}
 				}
 			},
+			"collected": {
+				"type": "object",
+				"required": [
+					"kind",
+					"id",
+					"at"
+				],
+				"properties": {
+					"at": {
+						"type": "string",
+						"format": "datetime",
+						"description": "When it was kept."
+					},
+					"id": {
+						"type": "string",
+						"description": "Which: an at:// uri for a post or video, a picture's address, a link, or a tag (lower case, no #).",
+						"maxLength": 512
+					},
+					"kind": {
+						"type": "string",
+						"description": "What it is.",
+						"maxLength": 16,
+						"knownValues": [
+							"post",
+							"photo",
+							"image",
+							"video",
+							"tag",
+							"link"
+						]
+					}
+				}
+			},
 			"deviceKey": {
 				"type": "object",
 				"required": [
@@ -1317,13 +1409,48 @@
 						"maxLength": 16
 					}
 				}
+			},
+			"plantedShroom": {
+				"type": "object",
+				"required": [
+					"k",
+					"off",
+					"re",
+					"kind"
+				],
+				"properties": {
+					"k": {
+						"type": "string",
+						"description": "The record key of the player's app.bsky.feed.post (a quote) or app.bsky.feed.repost.",
+						"maxLength": 64
+					},
+					"re": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "The post quoted or reposted.",
+						"maxLength": 512
+					},
+					"off": {
+						"type": "ref",
+						"description": "Where it stands, from the tree of the post it quotes or reposts.",
+						"ref": "#point"
+					},
+					"kind": {
+						"type": "string",
+						"maxLength": 16,
+						"knownValues": [
+							"quote",
+							"repost"
+						]
+					}
+				}
 			}
 		},
 		"$type": "com.atproto.lexicon.schema"
 	},
 	"meta": {
-		"cid": "bafyreiaxvfyfvel2ldknyk75kqlfk44xwshuai25uw6qp2yeqa42d5aqm4",
-		"indexedAt": 1797481400687
+		"cid": "bafyreicrklu4c26z3wz6svkb7sdo7dbvulweg7sck77cuol63yjxbz7dl4",
+		"indexedAt": 1798172403521
 	},
 	"references": {
 		"tag": [],
@@ -1351,6 +1478,7 @@
 		"cairnAsk": [],
 		"progress": [],
 		"cairnWish": [],
+		"collected": [],
 		"deviceKey": [],
 		"arcadeBest": [],
 		"islandName": [],
@@ -1358,6 +1486,7 @@
 		"groupAnswer": [],
 		"pebbleCount": [],
 		"cairnPicture": [],
-		"commonsWishes": []
+		"commonsWishes": [],
+		"plantedShroom": []
 	}
 }

@@ -1,0 +1,253 @@
+{
+	"authority": "did:plc:d3dxmnets3bsqzyrkuja6alw",
+	"schema": {
+		"lexicon": 1,
+		"id": "com.opendatingprotocol.profile",
+		"description": "Draft portable dating profile owned by one AT Protocol account, which may represent one or several adults.",
+		"defs": {
+			"main": {
+				"type": "record",
+				"description": "The account's portable dating profile. Keep it in a permissioned Space, never a public repository.",
+				"key": "literal:self",
+				"record": {
+					"type": "object",
+					"required": [
+						"kind",
+						"displayName",
+						"people"
+					],
+					"properties": {
+						"kind": {
+							"type": "string",
+							"description": "Who this account represents; readers must handle unfamiliar values.",
+							"minLength": 1,
+							"maxLength": 40,
+							"knownValues": [
+								"single",
+								"couple",
+								"group"
+							]
+						},
+						"about": {
+							"type": "string",
+							"maxLength": 2000
+						},
+						"images": {
+							"type": "array",
+							"description": "Ordered profile images; the first is the lead image. Each blob lives on the author's PDS.",
+							"items": {
+								"type": "ref",
+								"ref": "#profileImage"
+							},
+							"minLength": 1,
+							"maxLength": 12
+						},
+						"people": {
+							"type": "array",
+							"items": {
+								"type": "ref",
+								"ref": "#person"
+							},
+							"minLength": 1,
+							"maxLength": 12
+						},
+						"videos": {
+							"type": "array",
+							"description": "Up to three ordered short videos. Video order is separate from images; clients show images before videos by default.",
+							"items": {
+								"type": "ref",
+								"ref": "#profileVideo"
+							},
+							"minLength": 1,
+							"maxLength": 3
+						},
+						"example": {
+							"type": "boolean",
+							"description": "True only for an operator-owned, clearly fictional demonstration profile. Clients must not present it as a real person."
+						},
+						"picture": {
+							"type": "blob",
+							"description": "Legacy lead image for clients that do not read images. If both are present, it must equal images[0].image.",
+							"accept": [
+								"image/webp",
+								"image/jpeg",
+								"image/png"
+							],
+							"maxSize": 1048576
+						},
+						"homeBase": {
+							"type": "string",
+							"description": "Broad location only; precise location is not part of this record.",
+							"maxLength": 160
+						},
+						"displayName": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 160
+						},
+						"pictureKind": {
+							"type": "string",
+							"description": "Legacy lead image kind. If both are present, it must equal images[0].kind.",
+							"maxLength": 40,
+							"knownValues": [
+								"photo",
+								"avatar",
+								"game-character"
+							]
+						}
+					}
+				}
+			},
+			"person": {
+				"type": "object",
+				"description": "One adult represented by the account. A linked DID is optional and does not attest to consent.",
+				"required": [
+					"name"
+				],
+				"properties": {
+					"age": {
+						"type": "integer",
+						"minimum": 18,
+						"maximum": 120
+					},
+					"did": {
+						"type": "string",
+						"format": "did"
+					},
+					"name": {
+						"type": "string",
+						"minLength": 1,
+						"maxLength": 80
+					},
+					"genders": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "com.opendatingprotocol.defs#term"
+						}
+					},
+					"pronouns": {
+						"type": "string",
+						"maxLength": 80
+					},
+					"interests": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "com.opendatingprotocol.defs#term"
+						}
+					},
+					"memberKey": {
+						"type": "string",
+						"description": "Stable unique key for this person within the profile. Preserve it across edits and reordering; do not reuse it for a different person.",
+						"minLength": 1,
+						"maxLength": 80
+					},
+					"boundaries": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "com.opendatingprotocol.defs#term"
+						}
+					},
+					"orientation": {
+						"type": "string",
+						"maxLength": 120
+					}
+				}
+			},
+			"profileImage": {
+				"type": "object",
+				"description": "One image in the ordered profile gallery.",
+				"required": [
+					"image"
+				],
+				"properties": {
+					"alt": {
+						"type": "string",
+						"maxLength": 300
+					},
+					"kind": {
+						"type": "string",
+						"maxLength": 40,
+						"knownValues": [
+							"photo",
+							"avatar",
+							"game-character"
+						]
+					},
+					"image": {
+						"type": "blob",
+						"accept": [
+							"image/webp",
+							"image/jpeg",
+							"image/png"
+						],
+						"maxSize": 1048576
+					}
+				}
+			},
+			"profileVideo": {
+				"type": "object",
+				"description": "One short profile video. The source and poster blobs live on the author's PDS, not at a video website URL.",
+				"required": [
+					"video",
+					"poster",
+					"durationMs"
+				],
+				"properties": {
+					"alt": {
+						"type": "string",
+						"description": "Short description for people who cannot play the video.",
+						"maxLength": 300
+					},
+					"video": {
+						"type": "blob",
+						"accept": [
+							"video/mp4",
+							"video/webm"
+						],
+						"maxSize": 16777216
+					},
+					"poster": {
+						"type": "blob",
+						"accept": [
+							"image/webp",
+							"image/jpeg",
+							"image/png"
+						],
+						"maxSize": 1048576
+					},
+					"captions": {
+						"type": "blob",
+						"description": "Optional WebVTT timed captions.",
+						"accept": [
+							"text/vtt"
+						],
+						"maxSize": 262144
+					},
+					"durationMs": {
+						"type": "integer",
+						"minimum": 1,
+						"maximum": 30000
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreihoabpubngi6l7cqb5jvaczepasptq66a3h34chkr6xnwgjdvefnq",
+		"indexedAt": 1798172403521
+	},
+	"references": {
+		"main": [
+			"com.opendatingprotocol.defs"
+		],
+		"person": [
+			"com.opendatingprotocol.defs"
+		],
+		"profileImage": [],
+		"profileVideo": []
+	}
+}

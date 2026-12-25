@@ -1,0 +1,179 @@
+{
+	"authority": "did:plc:gmvwumglpc4sn5s77uzb2bth",
+	"schema": {
+		"lexicon": 1,
+		"id": "com.sidefield.tally.sheet",
+		"defs": {
+			"main": {
+				"type": "record",
+				"description": "What each person put in and ended with at one com.sidefield.community.event, and who pays whom to settle it. Owned by the community DID, one per event. Amounts are integers in minor units of currency. The entries balance: the sum of endedWith equals the sum of paidIn. rkey is a TID.",
+				"key": "tid",
+				"record": {
+					"type": "object",
+					"required": [
+						"event",
+						"currency",
+						"entries",
+						"payments",
+						"status",
+						"createdAt",
+						"updatedAt"
+					],
+					"properties": {
+						"event": {
+							"type": "string",
+							"format": "at-uri",
+							"description": "The com.sidefield.community.event this sheet belongs to. An `at://` URI (`at://<community DID>/<collection>/<rkey>`), never an `at:space` URI. When the target is members-only it lives in that DID's `com.sidefield.community.space`, key `self`."
+						},
+						"status": {
+							"type": "string",
+							"description": "settled: every payment is marked paid.",
+							"maxLength": 64,
+							"knownValues": [
+								"open",
+								"settled"
+							]
+						},
+						"entries": {
+							"type": "array",
+							"items": {
+								"type": "ref",
+								"ref": "#entry"
+							},
+							"maxLength": 64
+						},
+						"currency": {
+							"type": "string",
+							"description": "An ISO 4217 code.",
+							"minLength": 3,
+							"maxLength": 3
+						},
+						"payments": {
+							"type": "array",
+							"items": {
+								"type": "ref",
+								"ref": "#payment"
+							},
+							"maxLength": 64
+						},
+						"createdAt": {
+							"type": "string",
+							"format": "datetime"
+						},
+						"createdBy": {
+							"type": "string",
+							"format": "did",
+							"description": "Optional: in a public community it would publish an admin's personal DID. Readers must not rely on it."
+						},
+						"updatedAt": {
+							"type": "string",
+							"format": "datetime"
+						},
+						"adjustment": {
+							"type": "string",
+							"description": "How a difference between what was put in and what was counted was resolved. spread: the difference was shared evenly among the entries and endedWith holds the shared values. manual: a count was corrected by hand.",
+							"maxLength": 64,
+							"knownValues": [
+								"none",
+								"spread",
+								"manual"
+							]
+						},
+						"lastEditedBy": {
+							"type": "string",
+							"format": "did",
+							"description": "Optional: in a public community it would publish an admin's personal DID. Readers must not rely on it."
+						}
+					}
+				}
+			},
+			"entry": {
+				"type": "object",
+				"description": "One person: a member by DID, or a guest by name.",
+				"required": [
+					"key",
+					"paidIn",
+					"endedWith"
+				],
+				"properties": {
+					"key": {
+						"type": "string",
+						"description": "Names the entry within the sheet, for payments.",
+						"minLength": 1,
+						"maxLength": 32
+					},
+					"name": {
+						"type": "string",
+						"description": "For a guest, or as the member was called on the night.",
+						"maxLength": 1200,
+						"maxGraphemes": 120
+					},
+					"buyIns": {
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 1000
+					},
+					"member": {
+						"type": "string",
+						"format": "did"
+					},
+					"paidIn": {
+						"type": "integer",
+						"description": "Everything this person put in, rebuys included, in minor units.",
+						"minimum": 0,
+						"maximum": 100000000
+					},
+					"endedWith": {
+						"type": "integer",
+						"description": "What this person ended with, in minor units.",
+						"minimum": 0,
+						"maximum": 100000000
+					}
+				}
+			},
+			"payment": {
+				"type": "object",
+				"required": [
+					"from",
+					"to",
+					"amount"
+				],
+				"properties": {
+					"to": {
+						"type": "string",
+						"description": "The key of the entry who is paid.",
+						"minLength": 1,
+						"maxLength": 32
+					},
+					"from": {
+						"type": "string",
+						"description": "The key of the entry who pays.",
+						"minLength": 1,
+						"maxLength": 32
+					},
+					"amount": {
+						"type": "integer",
+						"description": "In minor units.",
+						"minimum": 1,
+						"maximum": 100000000
+					},
+					"paidAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "When it was marked paid. Absent: not paid yet."
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreicf366i4stx5zqgsizgvvgn3smthgbprhnynxobpbsvnfrdhybq2m",
+		"indexedAt": 1798172403521
+	},
+	"references": {
+		"main": [],
+		"entry": [],
+		"payment": []
+	}
+}
