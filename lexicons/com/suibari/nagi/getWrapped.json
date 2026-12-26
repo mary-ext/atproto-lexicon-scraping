@@ -20,6 +20,14 @@
 						"actor": {
 							"type": "string",
 							"format": "at-identifier"
+						},
+						"preview": {
+							"type": "boolean",
+							"description": "運営者の公開前プレビュー。AppView が運営者と認めた本人が、公開前に自分の分を見るときだけ効く。それ以外は無視して通常どおり返す。プレビューでは何も保存しない（総評・流行語大賞はサーバーのメモリにだけ仮に置く）。"
+						},
+						"refresh": {
+							"type": "boolean",
+							"description": "プレビューの総評・流行語大賞を作り直す。preview が効いているときだけ効き、それ以外は無視する。作り直しているあいだも前の結果か集計を返す。"
 						}
 					}
 				},
@@ -87,6 +95,10 @@
 									"empty"
 								]
 							},
+							"preview": {
+								"type": "boolean",
+								"description": "公開前プレビュー（保存していない仮の集計）。シェアはできない。通常の応答には付かない。"
+							},
 							"botActor": {
 								"type": "unknown",
 								"description": "流行語大賞の一言に添える botたん（名前・アバター）。buzzwords があるときだけ返す。"
@@ -100,13 +112,18 @@
 							},
 							"buzzwords": {
 								"type": "array",
-								"description": "全肯定流行語大賞（言葉と botたんの一言）。先頭が大賞、続く最大2語がノミネート。回数は含めない。",
+								"description": "全肯定流行語大賞。1語ずつ、言葉（term）・botたんの一言（comment）・代表ポストの AT-URI（postUri。その言葉が出てくる公開投稿のうち、いちばん古いもの）を持つ。先頭が大賞、続く最大2語がノミネート。回数は含めない。代表ポストを持つ前に作った結果には postUri が無い。",
 								"items": {
 									"type": "unknown"
 								}
 							},
 							"reviewLang": {
 								"type": "string"
+							},
+							"previewGeneration": {
+								"type": "ref",
+								"description": "プレビューで仮に書く総評・流行語大賞の状態。プレビューで、まだ結果の行が無いときだけ付く。書けたものは review / buzzwords に入る（作り直し中は前の結果）。",
+								"ref": "#previewGeneration"
 							}
 						}
 					}
@@ -119,15 +136,38 @@
 						"name": "InvalidRequest"
 					}
 				]
+			},
+			"previewGeneration": {
+				"type": "object",
+				"required": [
+					"state"
+				],
+				"properties": {
+					"state": {
+						"type": "string",
+						"description": "generating: 書いている（作り直し中を含む）。ready: 書けた。failed: 書けなかった（集計だけ。refresh まで書き直さない）。",
+						"knownValues": [
+							"generating",
+							"ready",
+							"failed"
+						]
+					},
+					"generatedAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "書き終えた時刻。作り直し中は前の結果の時刻。"
+					}
+				}
 			}
 		},
 		"$type": "com.atproto.lexicon.schema"
 	},
 	"meta": {
-		"cid": "bafyreics3swxgeo3bo4c54kkxjhj33lpivqr23hg37f6z54o2kevgufjsi",
-		"indexedAt": 1797357573427
+		"cid": "bafyreiaa5m7hpo5zlkhvsc3ha7svhq6zdj34jsb5tftikqdjbauh4x3j74",
+		"indexedAt": 1798258699555
 	},
 	"references": {
-		"main": []
+		"main": [],
+		"previewGeneration": []
 	}
 }

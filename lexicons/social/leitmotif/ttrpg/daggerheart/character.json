@@ -1,0 +1,727 @@
+{
+	"authority": "did:plc:unmf7lcus237r7iknqfwxzcx",
+	"schema": {
+		"lexicon": 1,
+		"id": "social.leitmotif.ttrpg.daggerheart.character",
+		"defs": {
+			"item": {
+				"type": "object",
+				"description": "An item in loadout or stash",
+				"required": [
+					"name"
+				],
+				"properties": {
+					"name": {
+						"type": "string",
+						"description": "Item name",
+						"maxLength": 1000,
+						"maxGraphemes": 100
+					},
+					"range": {
+						"type": "string",
+						"description": "Weapon range",
+						"maxLength": 500,
+						"maxGraphemes": 50
+					},
+					"slots": {
+						"type": "integer",
+						"description": "Number of loadout slots used",
+						"minimum": 0
+					},
+					"damage": {
+						"type": "string",
+						"description": "Weapon damage dice",
+						"maxLength": 500,
+						"maxGraphemes": 50
+					},
+					"quantity": {
+						"type": "integer",
+						"description": "Number of items",
+						"default": 1,
+						"minimum": 0
+					},
+					"properties": {
+						"type": "array",
+						"description": "Item properties and tags",
+						"items": {
+							"type": "string",
+							"maxLength": 1000,
+							"maxGraphemes": 100
+						}
+					},
+					"description": {
+						"type": "string",
+						"description": "Item description",
+						"maxLength": 8000,
+						"maxGraphemes": 2000
+					}
+				}
+			},
+			"main": {
+				"type": "record",
+				"description": "A Daggerheart character. Class, subclass, ancestry, community, transformation and domain cards are references to content records; the character holds only its own choices and play state.",
+				"key": "tid",
+				"record": {
+					"type": "object",
+					"required": [
+						"name",
+						"stats",
+						"createdAt"
+					],
+					"properties": {
+						"hope": {
+							"type": "integer",
+							"description": "Current Hope tokens",
+							"minimum": 0
+						},
+						"name": {
+							"type": "string",
+							"description": "Character name",
+							"maxLength": 1000,
+							"maxGraphemes": 100
+						},
+						"level": {
+							"type": "integer",
+							"description": "Character level",
+							"minimum": 1,
+							"maximum": 10
+						},
+						"stash": {
+							"type": "array",
+							"description": "Items in stash (not currently carried)",
+							"items": {
+								"type": "ref",
+								"ref": "#item"
+							}
+						},
+						"stats": {
+							"type": "ref",
+							"description": "Character statistics (Agility, Strength, Finesse, Instinct, Presence, Knowledge)",
+							"ref": "#stats"
+						},
+						"stress": {
+							"type": "ref",
+							"description": "Stress tracking",
+							"ref": "#stress"
+						},
+						"classes": {
+							"type": "array",
+							"description": "The character's class and subclass. A second entry is a multiclass.",
+							"items": {
+								"type": "ref",
+								"ref": "#classSelection"
+							},
+							"maxLength": 2
+						},
+						"evasion": {
+							"type": "integer",
+							"description": "Evasion score",
+							"minimum": 0
+						},
+						"loadout": {
+							"type": "array",
+							"description": "Items currently in loadout",
+							"items": {
+								"type": "ref",
+								"ref": "#item"
+							}
+						},
+						"ancestry": {
+							"type": "ref",
+							"description": "The character's ancestry, or two for a mixed ancestry",
+							"ref": "#ancestrySelection"
+						},
+						"isPublic": {
+							"type": "boolean",
+							"description": "Whether this record is publicly discoverable. Defaults to true when absent."
+						},
+						"pronouns": {
+							"type": "string",
+							"description": "Character pronouns",
+							"maxLength": 500,
+							"maxGraphemes": 50
+						},
+						"backstory": {
+							"type": "string",
+							"description": "Character backstory and description",
+							"maxLength": 50000,
+							"maxGraphemes": 10000
+						},
+						"cardState": {
+							"type": "array",
+							"description": "Play state on any referenced card: tokens placed on it and uses spent",
+							"items": {
+								"type": "ref",
+								"ref": "#cardState"
+							},
+							"maxLength": 100
+						},
+						"community": {
+							"type": "ref",
+							"description": "The character's community record",
+							"ref": "social.leitmotif.ttrpg.daggerheart.defs#cardRef"
+						},
+						"createdAt": {
+							"type": "string",
+							"format": "datetime",
+							"description": "When the character was created"
+						},
+						"equipment": {
+							"type": "array",
+							"description": "Items the character has, each a reference to an item record of the game it plays in: equipped (armor, primary and secondary weapon) or in the inventory. Replaces activeArmor, loadout and stash, which are kept for older records.",
+							"items": {
+								"type": "ref",
+								"ref": "#equippedItem"
+							},
+							"maxLength": 50
+						},
+						"hitPoints": {
+							"type": "ref",
+							"description": "Hit point tracking",
+							"ref": "#hitPoints"
+						},
+						"inventory": {
+							"type": "array",
+							"description": "Older records only: items the app wrote here before `equipment` (2026-11-30), each a name the player typed, not a reference. Shown read only; never written to a new character. In the lexicon so that saving such a character keeps what its player wrote.",
+							"items": {
+								"type": "ref",
+								"ref": "#legacyInventoryItem"
+							}
+						},
+						"updatedAt": {
+							"type": "string",
+							"format": "datetime",
+							"description": "Last update timestamp"
+						},
+						"armorScore": {
+							"type": "integer",
+							"description": "Armor score",
+							"minimum": 0
+						},
+						"forkedFrom": {
+							"type": "ref",
+							"description": "The character this one was copied from to play in another game. Each game has its own copy, so gear and progression can diverge.",
+							"ref": "com.atproto.repo.strongRef"
+						},
+						"fullAvatar": {
+							"type": "blob",
+							"description": "Character full-body picture",
+							"accept": [
+								"image/png",
+								"image/jpeg",
+								"image/webp"
+							],
+							"maxSize": 5242880
+						},
+						"activeArmor": {
+							"type": "ref",
+							"description": "Currently equipped armor",
+							"ref": "#armor"
+						},
+						"connections": {
+							"type": "array",
+							"description": "Connections to other characters",
+							"items": {
+								"type": "ref",
+								"ref": "#connection"
+							}
+						},
+						"domainCards": {
+							"type": "array",
+							"description": "Domain cards the character has acquired, in the loadout or the vault",
+							"items": {
+								"type": "ref",
+								"ref": "#ownedCard"
+							},
+							"maxLength": 100
+						},
+						"experiences": {
+							"type": "array",
+							"description": "Character experiences (advancement)",
+							"items": {
+								"type": "ref",
+								"ref": "#experience"
+							}
+						},
+						"legacyNames": {
+							"type": "ref",
+							"description": "Older records only: the class, subclass, ancestry, community and domain cards a record from before card references (2026-11-08) named as text. Shown beside the pickers until its owner chooses the matching cards; never written to a new character. In the lexicon so that saving such a character keeps what its player wrote.",
+							"ref": "#legacyNames"
+						},
+						"evasionBonus": {
+							"type": "integer",
+							"description": "Unused since 2026-11-30: the player keeps evasion up to date. Kept so records that carry it stay valid."
+						},
+						"majorThreshold": {
+							"type": "integer",
+							"description": "Major damage threshold",
+							"minimum": 0
+						},
+						"portraitAvatar": {
+							"type": "blob",
+							"description": "Character portrait",
+							"accept": [
+								"image/png",
+								"image/jpeg",
+								"image/webp"
+							],
+							"maxSize": 5242880
+						},
+						"thresholdBonus": {
+							"type": "integer",
+							"description": "Unused since 2026-11-30: the player keeps the thresholds up to date. Kept so records that carry it stay valid."
+						},
+						"transformation": {
+							"type": "ref",
+							"description": "The character's transformation record, if any",
+							"ref": "social.leitmotif.ttrpg.daggerheart.defs#cardRef"
+						},
+						"armorScoreBonus": {
+							"type": "integer",
+							"description": "Unused since 2026-11-30: the player keeps armorScore up to date. Kept so records that carry it stay valid."
+						},
+						"severeThreshold": {
+							"type": "integer",
+							"description": "Severe damage threshold",
+							"minimum": 0
+						},
+						"armorSlotsMarked": {
+							"type": "integer",
+							"description": "Number of armor slots currently marked (out of armor score)",
+							"minimum": 0
+						}
+					}
+				}
+			},
+			"stat": {
+				"type": "object",
+				"description": "A stat with modifier",
+				"required": [
+					"modifier"
+				],
+				"properties": {
+					"modifier": {
+						"type": "integer",
+						"description": "Stat modifier (typically -1 to +3)"
+					}
+				}
+			},
+			"armor": {
+				"type": "object",
+				"description": "An armor piece",
+				"required": [
+					"name"
+				],
+				"properties": {
+					"name": {
+						"type": "string",
+						"description": "Armor name",
+						"maxLength": 1000,
+						"maxGraphemes": 100
+					},
+					"evasion": {
+						"type": "integer",
+						"description": "Evasion modifier from this armor"
+					},
+					"armorScore": {
+						"type": "integer",
+						"description": "Armor score provided by this armor",
+						"minimum": 0
+					},
+					"description": {
+						"type": "string",
+						"description": "Armor description",
+						"maxLength": 3000,
+						"maxGraphemes": 1000
+					},
+					"majorThreshold": {
+						"type": "integer",
+						"description": "Major damage threshold (before adding level)",
+						"minimum": 0
+					},
+					"severeThreshold": {
+						"type": "integer",
+						"description": "Severe damage threshold (before adding level)",
+						"minimum": 0
+					}
+				}
+			},
+			"stats": {
+				"type": "object",
+				"description": "Daggerheart statistics",
+				"required": [
+					"agility",
+					"strength",
+					"finesse",
+					"instinct",
+					"presence",
+					"knowledge"
+				],
+				"properties": {
+					"agility": {
+						"type": "ref",
+						"ref": "#stat"
+					},
+					"finesse": {
+						"type": "ref",
+						"ref": "#stat"
+					},
+					"instinct": {
+						"type": "ref",
+						"ref": "#stat"
+					},
+					"presence": {
+						"type": "ref",
+						"ref": "#stat"
+					},
+					"strength": {
+						"type": "ref",
+						"ref": "#stat"
+					},
+					"knowledge": {
+						"type": "ref",
+						"ref": "#stat"
+					}
+				}
+			},
+			"stress": {
+				"type": "object",
+				"description": "Stress tracking",
+				"required": [
+					"maximum",
+					"current"
+				],
+				"properties": {
+					"current": {
+						"type": "integer",
+						"description": "Current stress"
+					},
+					"maximum": {
+						"type": "integer",
+						"description": "Maximum stress",
+						"minimum": 1
+					}
+				}
+			},
+			"cardState": {
+				"type": "object",
+				"description": "Play state on one referenced card",
+				"required": [
+					"card"
+				],
+				"properties": {
+					"card": {
+						"type": "ref",
+						"description": "The card this state belongs to",
+						"ref": "com.atproto.repo.strongRef"
+					},
+					"tokens": {
+						"type": "integer",
+						"description": "Tokens currently placed on the card",
+						"minimum": 0
+					},
+					"featureUses": {
+						"type": "array",
+						"description": "Uses spent on the card's limited features",
+						"items": {
+							"type": "ref",
+							"ref": "#featureUse"
+						},
+						"maxLength": 20
+					}
+				}
+			},
+			"hitPoints": {
+				"type": "object",
+				"description": "Hit point tracking",
+				"required": [
+					"maximum",
+					"current"
+				],
+				"properties": {
+					"current": {
+						"type": "integer",
+						"description": "Current hit points"
+					},
+					"maximum": {
+						"type": "integer",
+						"description": "Maximum hit points",
+						"minimum": 0
+					}
+				}
+			},
+			"ownedCard": {
+				"type": "object",
+				"description": "A domain card the character has acquired",
+				"required": [
+					"card",
+					"location"
+				],
+				"properties": {
+					"card": {
+						"type": "ref",
+						"description": "The domain card record",
+						"ref": "social.leitmotif.ttrpg.daggerheart.defs#cardRef"
+					},
+					"location": {
+						"type": "string",
+						"description": "Whether the card is active or stored",
+						"maxLength": 20,
+						"knownValues": [
+							"loadout",
+							"vault"
+						]
+					}
+				}
+			},
+			"connection": {
+				"type": "object",
+				"description": "A connection to another character",
+				"required": [
+					"name"
+				],
+				"properties": {
+					"did": {
+						"type": "string",
+						"format": "did",
+						"description": "DID of the connected character's record (if on ATProto)"
+					},
+					"name": {
+						"type": "string",
+						"description": "Name of connected character",
+						"maxLength": 1000,
+						"maxGraphemes": 100
+					},
+					"relationship": {
+						"type": "string",
+						"description": "Nature of the relationship",
+						"maxLength": 5000,
+						"maxGraphemes": 500
+					}
+				}
+			},
+			"experience": {
+				"type": "object",
+				"description": "An experience earned through play",
+				"required": [
+					"name"
+				],
+				"properties": {
+					"name": {
+						"type": "string",
+						"description": "Experience name/description",
+						"maxLength": 2000,
+						"maxGraphemes": 200
+					},
+					"marks": {
+						"type": "integer",
+						"description": "Number of marks on this experience",
+						"minimum": 0,
+						"maximum": 4
+					}
+				}
+			},
+			"featureUse": {
+				"type": "object",
+				"description": "Uses spent on one feature",
+				"required": [
+					"feature",
+					"spent"
+				],
+				"properties": {
+					"spent": {
+						"type": "integer",
+						"description": "Uses spent since the last reset",
+						"minimum": 0
+					},
+					"feature": {
+						"type": "string",
+						"description": "Which feature, as '<property>/<index>' into the record, e.g. 'features/0', 'classFeatures/1' or 'hopeFeature'",
+						"maxLength": 1000,
+						"maxGraphemes": 100
+					}
+				}
+			},
+			"legacyNames": {
+				"type": "object",
+				"description": "Names an older record held as text where a card reference now belongs. Each goes once a reference takes its place.",
+				"properties": {
+					"className": {
+						"type": "string",
+						"maxLength": 1000
+					},
+					"ancestryName": {
+						"type": "string",
+						"maxLength": 1000
+					},
+					"subclassName": {
+						"type": "string",
+						"maxLength": 1000
+					},
+					"communityName": {
+						"type": "string",
+						"maxLength": 1000
+					},
+					"domainCardNames": {
+						"type": "array",
+						"items": {
+							"type": "string",
+							"maxLength": 1000
+						},
+						"maxLength": 100
+					}
+				}
+			},
+			"equippedItem": {
+				"type": "object",
+				"description": "An item the character has. Whether an equipped item is armor or a primary or secondary weapon comes from the item record. Equipping changes none of the character's numbers.",
+				"required": [
+					"item",
+					"location"
+				],
+				"properties": {
+					"item": {
+						"type": "ref",
+						"description": "The item record, pinned to the version chosen",
+						"ref": "social.leitmotif.ttrpg.daggerheart.defs#cardRef"
+					},
+					"location": {
+						"type": "string",
+						"description": "Equipped (worn or wielded) or carried in the inventory",
+						"maxLength": 20,
+						"knownValues": [
+							"equipped",
+							"inventory"
+						]
+					},
+					"quantity": {
+						"type": "integer",
+						"description": "How many the character carries",
+						"minimum": 1
+					}
+				}
+			},
+			"classSelection": {
+				"type": "object",
+				"description": "A class the character has taken, with its subclass",
+				"required": [
+					"class"
+				],
+				"properties": {
+					"class": {
+						"type": "ref",
+						"description": "The class record",
+						"ref": "social.leitmotif.ttrpg.daggerheart.defs#cardRef"
+					},
+					"subclass": {
+						"type": "ref",
+						"description": "The subclass record",
+						"ref": "social.leitmotif.ttrpg.daggerheart.defs#cardRef"
+					},
+					"subclassTier": {
+						"type": "string",
+						"description": "How far the subclass has advanced",
+						"maxLength": 20,
+						"knownValues": [
+							"foundation",
+							"specialization",
+							"mastery"
+						]
+					}
+				}
+			},
+			"ancestrySelection": {
+				"type": "object",
+				"description": "The character's ancestry. With a secondary, the first ancestry feature comes from the primary and the second from the secondary.",
+				"required": [
+					"primary"
+				],
+				"properties": {
+					"primary": {
+						"type": "ref",
+						"description": "The ancestry record",
+						"ref": "social.leitmotif.ttrpg.daggerheart.defs#cardRef"
+					},
+					"secondary": {
+						"type": "ref",
+						"description": "The second ancestry record, for a mixed ancestry",
+						"ref": "social.leitmotif.ttrpg.daggerheart.defs#cardRef"
+					}
+				}
+			},
+			"legacyInventoryItem": {
+				"type": "object",
+				"description": "An item of the older `inventory` list: free text, as the player typed it. No limits beyond length, so every record already written fits.",
+				"required": [
+					"name"
+				],
+				"properties": {
+					"name": {
+						"type": "string",
+						"description": "Item name",
+						"maxLength": 1000
+					},
+					"location": {
+						"type": "string",
+						"description": "Where it was kept",
+						"maxLength": 50,
+						"knownValues": [
+							"loadout",
+							"stash"
+						]
+					},
+					"quantity": {
+						"type": "integer",
+						"description": "Number of items"
+					},
+					"description": {
+						"type": "string",
+						"description": "Item description",
+						"maxLength": 20000
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreihl4hq757rjef3nnhju7ncffby6pohvzbcnrfbcgs3o3x7fwcemyu",
+		"indexedAt": 1798258699555
+	},
+	"references": {
+		"item": [],
+		"main": [
+			"com.atproto.repo.strongRef",
+			"social.leitmotif.ttrpg.daggerheart.defs"
+		],
+		"stat": [],
+		"armor": [],
+		"stats": [],
+		"stress": [],
+		"cardState": [
+			"com.atproto.repo.strongRef"
+		],
+		"hitPoints": [],
+		"ownedCard": [
+			"com.atproto.repo.strongRef",
+			"social.leitmotif.ttrpg.daggerheart.defs"
+		],
+		"connection": [],
+		"experience": [],
+		"featureUse": [],
+		"legacyNames": [],
+		"equippedItem": [
+			"com.atproto.repo.strongRef",
+			"social.leitmotif.ttrpg.daggerheart.defs"
+		],
+		"classSelection": [
+			"com.atproto.repo.strongRef",
+			"social.leitmotif.ttrpg.daggerheart.defs"
+		],
+		"ancestrySelection": [
+			"com.atproto.repo.strongRef",
+			"social.leitmotif.ttrpg.daggerheart.defs"
+		],
+		"legacyInventoryItem": []
+	}
+}

@@ -1,0 +1,161 @@
+{
+	"authority": "did:plc:yykl2qldpspy4hcqzaif4jdb",
+	"schema": {
+		"lexicon": 1,
+		"id": "space.chatmo.inviteList",
+		"defs": {
+			"main": {
+				"type": "query",
+				"description": "List incoming, outgoing, or all friend invites involving the authenticated DID.",
+				"parameters": {
+					"type": "params",
+					"properties": {
+						"limit": {
+							"type": "integer",
+							"description": "Maximum number of invites to return.",
+							"default": 50,
+							"minimum": 1,
+							"maximum": 100
+						},
+						"cursor": {
+							"type": "string",
+							"description": "Pagination cursor from a previous response.",
+							"maxLength": 512
+						},
+						"direction": {
+							"type": "string",
+							"description": "Which side of the invites to list.",
+							"default": "all",
+							"enum": [
+								"incoming",
+								"outgoing",
+								"all"
+							]
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"invites"
+						],
+						"properties": {
+							"invites": {
+								"type": "array",
+								"description": "Invites visible to the authenticated DID, newest first.",
+								"items": {
+									"type": "ref",
+									"ref": "#inviteView"
+								}
+							},
+							"nextCursor": {
+								"type": "string",
+								"description": "Cursor for the next page; omitted when there are no more invites.",
+								"maxLength": 512
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "InvalidRequest",
+						"description": "Malformed query parameters or invalid cursor."
+					},
+					{
+						"name": "Unauthorized",
+						"description": "Missing, invalid, or replayed service-auth token."
+					},
+					{
+						"name": "ServiceUnavailable",
+						"description": "Service-auth DID resolution failed or the verifier is busy."
+					},
+					{
+						"name": "MethodNotAllowed",
+						"description": "Wrong HTTP method for this endpoint."
+					},
+					{
+						"name": "InternalError",
+						"description": "Unexpected server failure."
+					}
+				]
+			},
+			"inviteView": {
+				"type": "object",
+				"description": "A pending or finished friend invite as seen by either party.",
+				"required": [
+					"id",
+					"inviterDid",
+					"inviteeDid",
+					"status",
+					"createdAt",
+					"expiresAt",
+					"requiresSecret"
+				],
+				"nullable": [
+					"inviteeDid"
+				],
+				"properties": {
+					"id": {
+						"type": "string",
+						"description": "Opaque rendezvous invite id."
+					},
+					"status": {
+						"type": "string",
+						"description": "Current invite state.",
+						"enum": [
+							"pending",
+							"accepting",
+							"accepted",
+							"declined"
+						]
+					},
+					"createdAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "ISO 8601 creation timestamp."
+					},
+					"expiresAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "ISO 8601 expiry timestamp."
+					},
+					"inviteeDid": {
+						"type": "string",
+						"format": "did",
+						"description": "Addressed or accepting DID; null for an open link invite before it is claimed."
+					},
+					"inviterDid": {
+						"type": "string",
+						"format": "did",
+						"description": "DID of the account that created the invite."
+					},
+					"respondedAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "ISO 8601 time the invite was accepted or declined; omitted until then."
+					},
+					"claimExpiresAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "ISO 8601 claim lease expiry while the invite is accepting; omitted otherwise."
+					},
+					"requiresSecret": {
+						"type": "boolean",
+						"description": "True when the invite is an open link protected by a capability secret."
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreia2ed4abv67hwpxmrybah3mts5nl3xd44trs3ljb3dk3uq3softwa",
+		"indexedAt": 1798258699555
+	},
+	"references": {
+		"main": [],
+		"inviteView": []
+	}
+}
