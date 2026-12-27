@@ -6,7 +6,7 @@
 		"defs": {
 			"main": {
 				"type": "record",
-				"description": "A dictionary entry of the Leksis dictionary. Records prove authorship, not ownership: any user may publish an entry record, and a record carrying a `subject` reference is a proposed new version of the entry that record belongs to — the AppView treats the latest version as current and archives previous ones. The record is the source of truth for its content; the AppView indexes only what search needs.",
+				"description": "A dictionary entry of the Leksis dictionary. Records prove authorship, not ownership: any user may publish an entry record, and a record carrying a `subject` reference is a proposed new version of the entry that record belongs to — the AppView treats the latest version as current and archives previous ones. The record is the source of truth for its content; the AppView indexes only what search needs. The entry is homolingual: every piece of text it carries — definitions, notes, references — is written in the entry's own language (`languageID`), for a reader of that language. It carries no reader-facing labels of its own: those are tags, and the language record binds each one to a name in that language.",
 				"key": "tid",
 				"record": {
 					"type": "object",
@@ -23,10 +23,19 @@
 							"description": "Pending-work notes: each item is one task this version still needs (e.g. an ingestion bot flagging one unverified aspect), so several bots or editors can each track their own item. Empty or absent means nothing is pending. The AppView indexes only whether any item exists, as a boolean flag.",
 							"items": {
 								"type": "string",
-								"maxLength": 2048,
+								"maxLength": 10240,
 								"maxGraphemes": 1024
 							},
 							"maxLength": 64
+						},
+						"notes": {
+							"type": "array",
+							"description": "Entry-level free-text notes shown below the definitions (usage remarks, provenance, editorial comments). Freeform prose, not abbreviations.",
+							"items": {
+								"type": "string",
+								"maxLength": 10240,
+								"maxGraphemes": 1024
+							}
 						},
 						"deleted": {
 							"type": "boolean",
@@ -37,22 +46,27 @@
 							"format": "at-uri",
 							"description": "AT URI of the entry record version this record modifies. Absent for a brand-new entry; present on a proposed modification, so the AppView can attach this version to the existing entry."
 						},
-						"botSource": {
-							"type": "string",
-							"description": "Identifier of the external source this record was derived from (a URL or a source-internal ID), set by ingestion bots so a record can be traced back to its origin for maintenance. Not indexed by the AppView — it lives on the record only.",
-							"maxLength": 2048
-						},
 						"createdAt": {
 							"type": "string",
 							"format": "datetime",
 							"description": "Client-declared creation time of this record version."
 						},
+						"etymology": {
+							"type": "array",
+							"description": "The word's history, as prose paragraphs written in the entry's own language — one item per paragraph, for a competing or complementary account as much as for a long one. Prose deliberately, and not a graph: a word's history is a chain of forms across historical languages, carrying dates, uncertainty, mechanisms whose borders blur (inherited, borrowed, calqued, derived) and disagreement between sources, and formalizing it would encode false precision while reading worse for the person the entry is for. What IS formalized is the simple, machine-checkable half of the same knowledge: that two words share an origin, asserted between entries as an eu.leksis.cognate record. So a historical form named in this prose becomes a cognate link once that language and that form have records of their own — the prose tells the story, the cognate network makes it traversable. Record-only content, not indexed by the AppView.",
+							"items": {
+								"type": "string",
+								"maxLength": 20480,
+								"maxGraphemes": 2048
+							},
+							"maxLength": 16
+						},
 						"categories": {
 							"type": "array",
-							"description": "Ordered grammatical categories of the entry (e.g. \"n.\"/\"noun\", \"f.\"/\"feminine\"). Freeform, not an enforced vocabulary.",
+							"description": "Ordered grammatical categories of the entry, as tags — machine identifiers, never reader-facing text. The label a reader sees comes from the language record, which binds each tag to a name in that language. Non-grammatical headword labels (\"vulg.\", \"arch.\", \"fam.\") are not categories: they go in `notes` as prose, or become tags in their own right once the language mints and binds a feature for them. Order is the entry author's. May be empty: a language whose grammar nobody has declared yet stays fully authorable.",
 							"items": {
 								"type": "ref",
-								"ref": "#annotation"
+								"ref": "eu.leksis.defs#tag"
 							}
 						},
 						"languageID": {
@@ -60,14 +74,30 @@
 							"description": "Well-formed IETF BCP 47 tag of the entry's language, normalized to lowercase (e.g. \"br\", \"br-gw\").",
 							"maxLength": 64
 						},
+						"otherForms": {
+							"type": "array",
+							"description": "Other grammatical forms of the word (plural, gerund, construct state…), each a tag saying which form it is plus its spelling (e.g. Number=Plur + \"bugale\"). The label a reader sees comes from the language record, as it does for the entry's categories. The AppView indexes each form's spelling for search, so an inflected form leads back to its entry.",
+							"items": {
+								"type": "ref",
+								"ref": "#inflectedForm"
+							}
+						},
 						"redirectTo": {
 							"type": "string",
 							"description": "When `deleted` is true and the reason is a duplicate, the entryKey of the correct entry to redirect readers to.",
 							"maxLength": 254
 						},
+						"references": {
+							"type": "array",
+							"description": "Bibliographic references and sources for the entry, shown at the bottom of the entry.",
+							"items": {
+								"type": "ref",
+								"ref": "#reference"
+							}
+						},
 						"definitions": {
 							"type": "array",
-							"description": "The entry's definitions as a flat list, each carrying its coordinate (`place`) in a hierarchy of up to three dimensions. The array is sorted by `place` (lexicographic reading order). Coordinates are meaningful: future fields reference a definition by its place.",
+							"description": "The entry's definitions as a flat list, each item a node of a hierarchy of up to three dimensions addressed by its `place`. A node whose place ends in a non-zero index is a leaf (the definition proper: it carries `text`); a node whose place ends in 0 is a group node (a heading that carries notes but no text — e.g. the \"transitive\" grouping over several senses). Bare grouping (a group with no notes) is left implicit — it need not appear as its own item; the hierarchy is inferred from the leaves. The array is sorted by `place` in reading order.",
 							"items": {
 								"type": "ref",
 								"ref": "#definition"
@@ -79,71 +109,155 @@
 							"description": "Valid spellings of the word: variants, archaic forms, regional spellings. The first item is the canonical form.",
 							"items": {
 								"type": "string",
-								"maxLength": 256,
+								"maxLength": 1280,
 								"maxGraphemes": 128
 							},
 							"minLength": 1
 						},
+						"transcription": {
+							"type": "string",
+							"description": "Phonetic transcription of the word in the International Phonetic Alphabet (IPA), e.g. \"[ˈbrɛːzɔ̃nɛk]\". Record-only content, not indexed by the AppView.",
+							"maxLength": 1280,
+							"maxGraphemes": 128
+						},
 						"deletionReason": {
 							"type": "string",
 							"description": "Required when `deleted` is true: why this entry was withdrawn (e.g. \"duplicate of br-gwerzenn-1b76\", \"not an attested word\").",
-							"maxLength": 2048,
+							"maxLength": 10240,
 							"maxGraphemes": 1024
 						}
 					}
 				}
 			},
-			"annotation": {
+			"example": {
 				"type": "object",
+				"description": "One example sentence for a definition: the sentence, and optionally the work it was taken from.",
 				"required": [
-					"long"
+					"text"
 				],
 				"properties": {
-					"long": {
+					"text": {
 						"type": "string",
-						"description": "Full form (e.g. \"noun\", \"botany\") — the only required half: a lone form is always the full one, displayed directly with nothing revealed on hover.",
-						"maxLength": 256,
-						"maxGraphemes": 128
+						"description": "The sentence itself, written in the entry's own language, as the entry's every other piece of text is. Long enough for a short passage rather than a single clause, because a citation that has to be truncated to fit stops attesting what it was quoted for.",
+						"minLength": 1,
+						"maxLength": 10240,
+						"maxGraphemes": 1024
 					},
-					"short": {
+					"source": {
+						"type": "ref",
+						"description": "The work this sentence was taken from, when it was taken from one. Absent means an unsourced example — constructed by the entry's author, or heard rather than read — which is a legitimate lexicographic object and not an incomplete citation.",
+						"ref": "#exampleSource"
+					}
+				}
+			},
+			"reference": {
+				"type": "object",
+				"required": [
+					"text"
+				],
+				"properties": {
+					"url": {
 						"type": "string",
-						"description": "Optional abbreviated display form (e.g. \"n.\", \"bot.\"); when present it is shown instead of the full form, which appears on hover.",
-						"maxLength": 64,
-						"maxGraphemes": 32
+						"description": "Optional URL the reference links to.",
+						"maxLength": 2048
+					},
+					"text": {
+						"type": "string",
+						"description": "The reference's display text (a citation, source name or note).",
+						"maxLength": 2560,
+						"maxGraphemes": 256
 					}
 				}
 			},
 			"definition": {
 				"type": "object",
 				"required": [
-					"place",
-					"notes",
-					"text"
+					"place"
 				],
 				"properties": {
 					"text": {
 						"type": "string",
-						"description": "The definition text.",
-						"maxLength": 4096,
+						"description": "The definition text. Required on and only on a leaf (place ending in a non-zero index); a group node (place ending in 0) must not carry text.",
+						"maxLength": 20480,
 						"maxGraphemes": 2048
 					},
 					"notes": {
 						"type": "array",
-						"description": "Ordered lexicographic notes shown before the definition text (e.g. \"by ext.\"/\"by extension\", \"arch.\"/\"archaic\"). May be empty.",
+						"description": "Free-text remarks shown before the node's content — neither labels nor part of the definition text. Allowed on leaves and group nodes alike.",
 						"items": {
-							"type": "ref",
-							"ref": "#annotation"
+							"type": "string",
+							"maxLength": 10240,
+							"maxGraphemes": 1024
 						}
 					},
 					"place": {
 						"type": "array",
-						"description": "Coordinate of the definition in the entry's hierarchy: one 0-based index per dimension, deepest last, so the length is the definition's own depth (e.g. [0] = first top-level definition; [1, 0] = first sub-definition of the second). Across the entry, places must be sorted, sibling indices contiguous from 0, and no place a prefix of another (a definition cannot also be a group). Display numbering follows the deepest place length used: 1 → arabic; 2 → roman, arabic; 3 → letters, roman, arabic.",
+						"description": "Address of the node in the entry's tree: one index per dimension, deepest last. The LAST index is the node type — non-zero means a leaf (the definition proper, so `text` is required), 0 means a group node (a heading carrying notes but no text). A non-last index of 0 means \"no grouping at that dimension\", so a place can render shallower than its length (e.g. [0,1,1] = I. 1., [1] = [0,1] = [0,0,1] = 1.). In display each non-zero index n shows as the n-th label of its dimension and each 0 is skipped; numbering by displayed depth: 1 → arabic; 2 → roman, arabic; 3 → letters, roman, arabic (so [1,2,0] = A. II., [1,1,1] = A. I. 1.). Across the entry, places are sorted in reading order and sibling indices are contiguous from 1.",
 						"items": {
 							"type": "integer",
 							"minimum": 0
 						},
 						"minLength": 1,
 						"maxLength": 3
+					},
+					"examples": {
+						"type": "array",
+						"description": "Sentences illustrating THIS sense, in the entry's own language. Allowed on a leaf only: an example exemplifies one meaning, and a group node is a heading with no meaning of its own to exemplify — the same asymmetry as `text`. A leaf may carry several, from several sources or from none.",
+						"items": {
+							"type": "ref",
+							"ref": "#example"
+						},
+						"maxLength": 16
+					},
+					"categories": {
+						"type": "array",
+						"description": "Grammatical tags of this sense — a verb is VERB at the entry level and transitive on one sense group, intransitive on another. Same type as the entry's `categories`, at a different altitude. Allowed on leaves and group nodes alike.",
+						"items": {
+							"type": "ref",
+							"ref": "eu.leksis.defs#tag"
+						}
+					}
+				}
+			},
+			"exampleSource": {
+				"type": "object",
+				"description": "Where an example sentence comes from: which work, and where in it. The work is referenced by its OCLC number rather than by the AT URI of an eu.leksis.source record, deliberately — the number is the work's identity, so the reference stays valid across every version of that record and is valid before anybody has published one at all. A citation can therefore only degrade (the reader sees the bare number), never break. Everything a reader sees of the work — the short and long citation forms — is rendered from the eu.leksis.source record for this number, so a mistyped citation is corrected once for every entry that quotes the work.",
+				"required": [
+					"oclc"
+				],
+				"properties": {
+					"oclc": {
+						"type": "string",
+						"description": "OCLC number of the cited work, in normal form: digits only, without the \"(OCoLC)\" wrapper, the \"ocm\"/\"ocn\"/\"on\" prefixes, or leading zeros. The same normal form an eu.leksis.source record is keyed on — that is what makes the two meet. No grapheme cap: the value is ASCII digits by construction.",
+						"minLength": 1,
+						"maxLength": 16
+					},
+					"locator": {
+						"type": "string",
+						"description": "Where in the source the sentence is: \"p. 142\", \"s.v. gwerzenn\", \"§4\", \"f. 12v\", \"14:03\". Free text rather than a page number, because pagination, column, folio, headword and timestamp locators do not share a schema, and an integer field would be false precision the moment the source is a dictionary, a manuscript or a recording. Optional: a whole work is a legitimate source for a sentence (a proverb collection cited in bulk).",
+						"maxLength": 1280,
+						"maxGraphemes": 128
+					}
+				}
+			},
+			"inflectedForm": {
+				"type": "object",
+				"description": "One other grammatical form of the word: which form it is, and how it is spelled.",
+				"required": [
+					"tag",
+					"form"
+				],
+				"properties": {
+					"tag": {
+						"type": "ref",
+						"description": "Which form this is, as a tag — one bundle, because the tag is the form's address in the paradigm: a dictionary's \"gen. pl.\" is one coordinate in two dimensions, so it carries Case=Gen and Number=Plur together. The values are the ones the language declares as `axes` of the entry's category, though nothing requires it: an axis declaration is a menu and never a whitelist, and a form matching no declared axis simply stays in the flat list.",
+						"ref": "eu.leksis.defs#tag"
+					},
+					"form": {
+						"type": "string",
+						"description": "The spelling of the inflected form (e.g. \"bugale\").",
+						"maxLength": 1280,
+						"maxGraphemes": 128
 					}
 				}
 			}
@@ -151,12 +265,21 @@
 		"$type": "com.atproto.lexicon.schema"
 	},
 	"meta": {
-		"cid": "bafyreiawzr66ilzo76x6zxoz7qmzlmztp7hnfc7nwhrzhqww2u6em5ihnm",
-		"indexedAt": 1796553371232
+		"cid": "bafyreia6wcb4dnniz4xdgad2nr3lkedejvw5tom3dxj3c46gjm2shikke4",
+		"indexedAt": 1798343862496
 	},
 	"references": {
-		"main": [],
-		"annotation": [],
-		"definition": []
+		"main": [
+			"eu.leksis.defs"
+		],
+		"example": [],
+		"reference": [],
+		"definition": [
+			"eu.leksis.defs"
+		],
+		"exampleSource": [],
+		"inflectedForm": [
+			"eu.leksis.defs"
+		]
 	}
 }

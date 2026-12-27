@@ -21,10 +21,29 @@
 							"description": "Well-formed IETF BCP 47 language tag, normalized to lowercase (e.g. \"br\", \"br-gw\").",
 							"maxLength": 64
 						},
+						"grammar": {
+							"type": "ref",
+							"description": "The grammatical vocabulary this language uses, each atom bound to a label written in this language. Optional: a language with nothing declared stays fully usable, and unbound tags on its entries still render. It must be COHERENT to be indexed: every row above layer 1 may only name atoms, feature names and values this same object binds, no two rows may key the same, a category of two or more atoms must be reachable by removing one inherent feature at a time, a feature is inherent to a category XOR the axis of it, an annotation names a default value iff its category names an axis and no two share one, and a lexicographic label set is used nowhere in the grammatical layers. The retired `axes` and `layout` arrays are refused outright: what they declared now lives on the category and in the eu.leksis.paradigm record. The AppView refuses a version that breaks any of these and keeps the previous one current — not because the vocabulary is wrong (a language may bind anything well-formed, minted or documented) but because the editing interface navigates these relations, so a row hanging off something undeclared can be neither reached nor repaired there. The declared maxLength of every array here is likewise enforced, not advisory.",
+							"ref": "#grammar"
+						},
+						"spelling": {
+							"type": "ref",
+							"description": "What no text shows of how this language is written, for applications that cut words into letters. Optional; when present it says everything: an empty object is a language where every character is a letter.",
+							"ref": "#spelling"
+						},
 						"createdAt": {
 							"type": "string",
 							"format": "datetime",
 							"description": "Client-declared creation time of this record version."
+						},
+						"keyboards": {
+							"type": "array",
+							"description": "On-screen keyboards to write this language with, the preferred one first. Applications that ask for text in this language show the first.",
+							"items": {
+								"type": "ref",
+								"ref": "#keyboard"
+							},
+							"maxLength": 4
 						},
 						"translations": {
 							"type": "array",
@@ -35,6 +54,190 @@
 							},
 							"minLength": 1
 						}
+					}
+				}
+			},
+			"label": {
+				"type": "object",
+				"description": "How this language names the bound item, for a reader of this language — a Breton binding says \"anv-kadarn\", never \"noun\".",
+				"required": [
+					"long"
+				],
+				"properties": {
+					"long": {
+						"type": "string",
+						"description": "Full form — the only required half: a lone form is always the full one.",
+						"maxLength": 1280,
+						"maxGraphemes": 128
+					},
+					"short": {
+						"type": "string",
+						"description": "Optional abbreviated display form; when present it is shown instead of the full form, which appears on hover.",
+						"maxLength": 320,
+						"maxGraphemes": 32
+					}
+				}
+			},
+			"grammar": {
+				"type": "object",
+				"description": "A language's declared grammatical inventory. Binding is how a language declares what it uses, so these arrays are its vocabulary: what is absent is simply not offered when authoring. Only authored rows are stored — there is no skeleton of unbound atoms, since absence already means unbound. Layer 1 declares the atoms (`pos`, `features`, `values`); layer 2 declares which features define a headword (`inherent`) and the categories they combine into (`categories`), one abbreviation each. What a word's forms vary over is NOT declared here at all: it belongs to the eu.leksis.paradigm record, which draws its cells one by one. They share one object because they reference each other: unbinding an atom orphans every higher row that uses it, and one self-contained object means a single write keeps the whole cascade consistent. Two further declarations here are lexicography rather than grammar and take part in no cascade: a feature flagged `lexicographic` (register, domain, editorial usage) and the plain `abbreviations`.",
+				"properties": {
+					"pos": {
+						"type": "array",
+						"description": "Parts of speech this language uses.",
+						"items": {
+							"type": "ref",
+							"ref": "#posBinding"
+						},
+						"maxLength": 64
+					},
+					"values": {
+						"type": "array",
+						"description": "Feature values this language uses, each stating which feature it is an option of.",
+						"items": {
+							"type": "ref",
+							"ref": "#valueBinding"
+						},
+						"maxLength": 2048
+					},
+					"features": {
+						"type": "array",
+						"description": "Grammatical feature names this language uses. A feature name must be bound before any of its values can be.",
+						"items": {
+							"type": "ref",
+							"ref": "#featureBinding"
+						},
+						"maxLength": 256
+					},
+					"inherent": {
+						"type": "array",
+						"description": "Which features define a headword of which category — a property of the word as it is cited, not a property of one of its forms: gender for a French noun, aspect for a Slavic verb, and number for a Breton anv-kadarn stroll, which is cited in the plural. This is what a headword can be tagged with, what the entry editor offers one step at a time, and what a paradigm's selector is matched on. A feature declared here may perfectly well also vary across the word's forms — that is the ordinary case for number, and it is the paradigm's tables that say which cells exist.",
+						"items": {
+							"type": "ref",
+							"ref": "#inherentDeclaration"
+						},
+						"maxLength": 512
+					},
+					"categories": {
+						"type": "array",
+						"description": "The headword categories this language names: a part of speech plus the features that identify a kind of word, each with the one abbreviation a reader sees — French \"nf.\" for NOUN + Gender=Fem, where a language that prints \"n. f.\" simply binds the two atoms separately and never adds a row here. A category of two or more atoms must be reachable through the `inherent` declarations that build it up. A category declares NOTHING about what its forms vary over: the paradigm records draw the cells that exist, one by one.",
+						"items": {
+							"type": "ref",
+							"ref": "#categoryDeclaration"
+						},
+						"maxLength": 1024
+					},
+					"abbreviations": {
+						"type": "array",
+						"description": "Traditional dictionary abbreviations, standing for no tag at all — \"udb.\" for \"un dra bennak\". They reference nothing here and nothing references them; they live in this object because a contributor opening \"the labels of this language\" means one shelf, and splitting a dictionary's front matter across two records would buy nothing.",
+						"items": {
+							"type": "ref",
+							"ref": "#abbreviation"
+						},
+						"maxLength": 512
+					}
+				}
+			},
+			"keyboard": {
+				"type": "object",
+				"description": "One on-screen keyboard, without the space, delete and enter keys, which every application adds itself.",
+				"required": [
+					"rows"
+				],
+				"properties": {
+					"name": {
+						"type": "string",
+						"description": "What this keyboard is called, in the language itself.",
+						"maxLength": 640,
+						"maxGraphemes": 64
+					},
+					"rows": {
+						"type": "array",
+						"description": "The rows from top to bottom. The keys of a row are separated by one space; a key may write several characters (Breton c'h).",
+						"items": {
+							"type": "string",
+							"maxLength": 640,
+							"maxGraphemes": 128
+						},
+						"minLength": 1,
+						"maxLength": 8
+					}
+				}
+			},
+			"spelling": {
+				"type": "object",
+				"description": "The letters written with several characters, and the use of capitals.",
+				"properties": {
+					"letters": {
+						"type": "array",
+						"description": "The letters of the alphabet written with several characters, in lowercase (Breton ch and c'h), each once. Only letters and apostrophes; every kind of apostrophe is the same one.",
+						"items": {
+							"type": "string",
+							"maxLength": 80,
+							"maxGraphemes": 8
+						},
+						"maxLength": 64
+					},
+					"capitalNouns": {
+						"type": "boolean",
+						"description": "Every noun takes a capital, as in German, so a capital does not show a name."
+					}
+				}
+			},
+			"reference": {
+				"type": "object",
+				"required": [
+					"text"
+				],
+				"properties": {
+					"url": {
+						"type": "string",
+						"description": "Optional URL the reference links to.",
+						"maxLength": 2048
+					},
+					"text": {
+						"type": "string",
+						"description": "The reference's display text (a citation, source name or note).",
+						"maxLength": 2560,
+						"maxGraphemes": 256
+					}
+				}
+			},
+			"posBinding": {
+				"type": "object",
+				"required": [
+					"value",
+					"label"
+				],
+				"properties": {
+					"note": {
+						"type": "string",
+						"description": "Free prose about this part of speech, written in this language for a reader of it — which words fall under it and how they are cited. A bare part of speech has no category row of its own (its tag is the one this row binds, so a second row would be two labels for one tag), which is why this prose lives here. Record-only content, indexed nowhere.",
+						"maxLength": 10240,
+						"maxGraphemes": 1024
+					},
+					"label": {
+						"type": "ref",
+						"ref": "#label"
+					},
+					"value": {
+						"type": "string",
+						"description": "Part-of-speech name, e.g. \"NOUN\". One of Universal Dependencies' 17 tags, or a name this language minted when none of them fits.",
+						"maxLength": 64
+					},
+					"scheme": {
+						"type": "string",
+						"description": "Provenance. Absent means the item is documented by Universal Dependencies; otherwise the BCP 47 tag of the language that minted it.",
+						"maxLength": 64
+					},
+					"references": {
+						"type": "array",
+						"description": "Where this binding's claim comes from. A UD item's documentation URL is derivable and is not stored; on a minted item the reference is what documents the addition, which is the condition UD's extension licence attaches to it.",
+						"items": {
+							"type": "ref",
+							"ref": "#reference"
+						},
+						"maxLength": 16
 					}
 				}
 			},
@@ -53,8 +256,179 @@
 					"translation": {
 						"type": "string",
 						"description": "The language's name written in the language identified by languageID.",
-						"maxLength": 256,
+						"maxLength": 1280,
 						"maxGraphemes": 128
+					}
+				}
+			},
+			"abbreviation": {
+				"type": "object",
+				"description": "A traditional dictionary abbreviation: \"udb.\" for \"un dra bennak\", \"s.o.\" for \"someone\". A shallow primitive standing for no tag at all — not a feature, not a value, not an option to pick from a list. Its `value` is its identity and its `short` is what is printed: an identifier is ASCII and shapeless where a printed abbreviation carries stops and its own script, and keying on the printed form made correcting it impossible. It carries no provenance: the only possible answer would be this language's own lexicographic tradition.",
+				"required": [
+					"value",
+					"short",
+					"long"
+				],
+				"properties": {
+					"long": {
+						"type": "string",
+						"description": "What it stands for, written out.",
+						"maxLength": 1280,
+						"maxGraphemes": 128
+					},
+					"note": {
+						"type": "string",
+						"description": "Free prose about what the abbreviation covers, written in this language for a reader of it — `long` is the expansion, and an expansion is not always an explanation. Record-only content, indexed nowhere.",
+						"maxLength": 10240,
+						"maxGraphemes": 1024
+					},
+					"short": {
+						"type": "string",
+						"description": "The abbreviated form, exactly as this dictionary prints it.",
+						"maxLength": 320,
+						"maxGraphemes": 32
+					},
+					"value": {
+						"type": "string",
+						"description": "The row's identity, unique within a language: ASCII letters and digits, [A-Za-z0-9]+. Never displayed — it is what a label lookup and a document key travel through.",
+						"maxLength": 64
+					},
+					"references": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#reference"
+						},
+						"maxLength": 16
+					}
+				}
+			},
+			"valueBinding": {
+				"type": "object",
+				"required": [
+					"feature",
+					"value",
+					"label"
+				],
+				"properties": {
+					"note": {
+						"type": "string",
+						"description": "Free prose about the nature of this value, written in this language for a reader of it — what it covers, where its border with a sibling value falls, which words or forms take it. Distinct from `label`, which names it, and from `references`, which say where the claim comes from. Record-only content, indexed nowhere.",
+						"maxLength": 10240,
+						"maxGraphemes": 1024
+					},
+					"label": {
+						"type": "ref",
+						"ref": "#label"
+					},
+					"value": {
+						"type": "string",
+						"description": "The value, e.g. \"Fem\". Universal Dependencies requires the form [A-Z0-9][A-Za-z0-9]*, so a value may begin with a digit; several comma-separated values mean the item spans them all (\"Gender=Fem,Masc\").",
+						"maxLength": 64
+					},
+					"scheme": {
+						"type": "string",
+						"description": "Provenance of the feature/value pair as a whole. Absent means documented by Universal Dependencies; otherwise the BCP 47 tag of the minting language — which is how a value minted on a UD feature is expressed (\"Number=Sgv\", scheme \"br\").",
+						"maxLength": 64
+					},
+					"feature": {
+						"type": "string",
+						"description": "The feature this value is an option of, e.g. \"Gender\". Must itself be bound in `features`.",
+						"maxLength": 64
+					},
+					"references": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#reference"
+						},
+						"maxLength": 16
+					}
+				}
+			},
+			"featureBinding": {
+				"type": "object",
+				"required": [
+					"feature",
+					"label"
+				],
+				"properties": {
+					"note": {
+						"type": "string",
+						"description": "Free prose about the nature of this item, written in this language for a reader of it — what it covers here, how it differs from a neighbouring one, when a contributor should reach for it. Distinct from the fields beside it: `label` NAMES the item, `references` say where the claim comes from, and this explains the thing itself — what the front matter of a printed dictionary says in a sentence under each heading. Offered here and on a value because those two shapes carry the meaning a label cannot fit, and they are what grammatical features, inflection classes and lexicographic label sets are all made of. Record-only content: the AppView indexes nothing of it, exactly as it indexes nothing of a layout.",
+						"maxLength": 10240,
+						"maxGraphemes": 1024
+					},
+					"label": {
+						"type": "ref",
+						"ref": "#label"
+					},
+					"scheme": {
+						"type": "string",
+						"description": "Provenance. Absent means documented by Universal Dependencies; otherwise the BCP 47 tag of the minting language.",
+						"maxLength": 64
+					},
+					"feature": {
+						"type": "string",
+						"description": "Feature name, e.g. \"Gender\" or the layered \"Number[psor]\". Universal Dependencies requires the form [A-Z][A-Za-z0-9]*(\\[[a-z0-9]+\\])?.",
+						"maxLength": 64
+					},
+					"references": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#reference"
+						},
+						"maxLength": 16
+					},
+					"lexicographic": {
+						"type": "boolean",
+						"description": "True when this is a lexicographic label set rather than a grammatical feature: register, domain, editorial usage (\"archaic\", \"neologism\", \"by extension\"). Its values are ordinary tags an entry or a sense may carry, rendering and binding exactly like any other; the flag withholds only participation in the grammatical layers, so such a feature is never inherent to a category, never the axis of one and never part of a category's own bundle — none of those describe it. A record saying otherwise is refused rather than indexed and flagged: the editing interface navigates these relations, so it could not have published one."
+					}
+				}
+			},
+			"categoryDeclaration": {
+				"type": "object",
+				"description": "A headword category this language names, and the one abbreviation a reader sees for it. One flavour, one category, one abbreviation: an ordinary Breton masculine noun is {NOUN, Gender=Masc} cited in the singular, and an anv-kadarn stroll — cited in the plural, its singulative derived by rule — is {NOUN, Gender=Masc, Number=Plur}, a category of its own on a row of its own. A category says nothing about what its forms vary over: the paradigm records draw the cells that exist.",
+				"required": [
+					"category",
+					"label"
+				],
+				"properties": {
+					"note": {
+						"type": "string",
+						"description": "Free prose about this category, written in this language for a reader of it — which words fall under it, where its border with a sibling category falls, how it is cited. Distinct from `label`, which names it. Record-only content, indexed nowhere.",
+						"maxLength": 10240,
+						"maxGraphemes": 1024
+					},
+					"label": {
+						"type": "ref",
+						"ref": "#label"
+					},
+					"category": {
+						"type": "ref",
+						"description": "The category being named, e.g. NOUN, or NOUN + Gender=Fem. A single atom is allowed — a part of speech on its own is a headword category like any other — and a combination of two or more must be reachable through the `inherent` declarations that build it up.",
+						"ref": "eu.leksis.defs#tag"
+					}
+				}
+			},
+			"inherentDeclaration": {
+				"type": "object",
+				"description": "\"For this category, this feature is inherent.\" Both halves are variables and no category is privileged: VERB × Aspect, ADJ × Degree, ADP × Conjugation (Breton conjugates its prepositions) are as ordinary as NOUN × Gender. Since the category is itself a tag, inherence can be declared on a combination — declaring a declension inherent to {NOUN, Gender=Fem} rather than to {NOUN} is what makes the entry editor ask for the gender first. That ordering is a lexicographic judgement, and it is the language's to make.",
+				"required": [
+					"category",
+					"feature"
+				],
+				"properties": {
+					"feature": {
+						"type": "string",
+						"description": "Name of the inherent feature, e.g. \"Gender\". Must itself be bound in `features`; matched by name, as a value is matched to its feature, so a value minted on a Universal Dependencies feature needs no special case.",
+						"maxLength": 64
+					},
+					"category": {
+						"type": "ref",
+						"description": "The category the feature is inherent to: a single atom this language has bound (a part of speech, or a feature value), or a combination of them.",
+						"ref": "eu.leksis.defs#tag"
 					}
 				}
 			}
@@ -62,11 +436,30 @@
 		"$type": "com.atproto.lexicon.schema"
 	},
 	"meta": {
-		"cid": "bafyreigttcelhzxap4s23vkopacjrnoigqs7wdypclgvc7ji5x34ctli2u",
-		"indexedAt": 1796553371232
+		"cid": "bafyreihjieesghabxaxzllsdo7dj5ls2mqizkwxlwmcuk5w2mcn4bikg2e",
+		"indexedAt": 1798343862496
 	},
 	"references": {
-		"main": [],
-		"translation": []
+		"main": [
+			"eu.leksis.defs"
+		],
+		"label": [],
+		"grammar": [
+			"eu.leksis.defs"
+		],
+		"keyboard": [],
+		"spelling": [],
+		"reference": [],
+		"posBinding": [],
+		"translation": [],
+		"abbreviation": [],
+		"valueBinding": [],
+		"featureBinding": [],
+		"categoryDeclaration": [
+			"eu.leksis.defs"
+		],
+		"inherentDeclaration": [
+			"eu.leksis.defs"
+		]
 	}
 }

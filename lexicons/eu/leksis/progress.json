@@ -1,0 +1,221 @@
+{
+	"authority": "did:plc:nidmwiy3qhrf3idipbfjt6b6",
+	"schema": {
+		"lexicon": 1,
+		"id": "eu.leksis.progress",
+		"defs": {
+			"main": {
+				"type": "record",
+				"description": "Where a learner stands on Leksis: their level in each language, the languages they hide, their courses and finished lessons. It lets progress follow the account from one device to another. Client-side data: the browser writes it to the learner's own PDS and reads it back, and the AppView does not index it. Like any record it is public, so the app says so before writing the first one. A singleton (rkey \"self\").",
+				"key": "literal:self",
+				"record": {
+					"type": "object",
+					"required": [
+						"languages",
+						"hidden",
+						"courses",
+						"createdAt"
+					],
+					"properties": {
+						"hidden": {
+							"type": "array",
+							"description": "Languages hidden from the progress page, or shown again: the last change of each.",
+							"items": {
+								"type": "ref",
+								"ref": "#hidden"
+							},
+							"maxLength": 1000
+						},
+						"courses": {
+							"type": "array",
+							"description": "Courses added, removed or begun, each listed once.",
+							"items": {
+								"type": "ref",
+								"ref": "#course"
+							},
+							"maxLength": 100
+						},
+						"createdAt": {
+							"type": "string",
+							"format": "datetime",
+							"description": "Client-declared creation time of this record version."
+						},
+						"languages": {
+							"type": "array",
+							"description": "The languages practised, each listed once.",
+							"items": {
+								"type": "ref",
+								"ref": "#language"
+							},
+							"maxLength": 1000
+						}
+					}
+				}
+			},
+			"part": {
+				"type": "object",
+				"required": [
+					"id",
+					"rounds",
+					"undone"
+				],
+				"properties": {
+					"id": {
+						"type": "string",
+						"description": "A random name for one device, used nowhere else. It gives access to nothing.",
+						"maxLength": 32
+					},
+					"rounds": {
+						"type": "integer",
+						"description": "Rated rounds played on that device.",
+						"minimum": 0
+					},
+					"undone": {
+						"type": "integer",
+						"description": "Rounds taken back there by contesting the exercise.",
+						"minimum": 0
+					}
+				}
+			},
+			"course": {
+				"type": "object",
+				"required": [
+					"plugin",
+					"added",
+					"lessons"
+				],
+				"properties": {
+					"added": {
+						"type": "boolean",
+						"description": "False once the learner removed the course."
+					},
+					"plugin": {
+						"type": "string",
+						"description": "Id of the plugin that carries the course.",
+						"maxLength": 64
+					},
+					"lessons": {
+						"type": "array",
+						"description": "The lessons finished, each listed once: as many as a course may have, the latest ones if there are more.",
+						"items": {
+							"type": "ref",
+							"ref": "#lesson"
+						},
+						"maxLength": 1000
+					},
+					"changedAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "When it was added or removed."
+					}
+				}
+			},
+			"hidden": {
+				"type": "object",
+				"required": [
+					"language",
+					"hidden",
+					"changedAt"
+				],
+				"properties": {
+					"hidden": {
+						"type": "boolean"
+					},
+					"language": {
+						"type": "string",
+						"format": "language"
+					},
+					"changedAt": {
+						"type": "string",
+						"format": "datetime"
+					}
+				}
+			},
+			"lesson": {
+				"type": "object",
+				"required": [
+					"lesson",
+					"listened",
+					"doneAt"
+				],
+				"properties": {
+					"doneAt": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"lesson": {
+						"type": "string",
+						"description": "Id of the lesson within its course.",
+						"maxLength": 32
+					},
+					"listened": {
+						"type": "boolean",
+						"description": "True when its recording was listened to in full."
+					}
+				}
+			},
+			"language": {
+				"type": "object",
+				"required": [
+					"language",
+					"rating",
+					"deviation",
+					"volatility",
+					"lastPlayedAt",
+					"parts"
+				],
+				"properties": {
+					"parts": {
+						"type": "array",
+						"description": "Rounds counted per device, so that two copies merge without losing or repeating any.",
+						"items": {
+							"type": "ref",
+							"ref": "#part"
+						},
+						"maxLength": 100
+					},
+					"rating": {
+						"type": "integer",
+						"description": "Glicko-2 rating.",
+						"minimum": 0,
+						"maximum": 4000
+					},
+					"language": {
+						"type": "string",
+						"format": "language",
+						"description": "BCP 47 tag, lower case."
+					},
+					"deviation": {
+						"type": "integer",
+						"description": "Rating deviation: the rating's uncertainty.",
+						"minimum": 1,
+						"maximum": 350
+					},
+					"volatility": {
+						"type": "integer",
+						"description": "Glicko-2 volatility, in millionths.",
+						"minimum": 1,
+						"maximum": 1000000
+					},
+					"lastPlayedAt": {
+						"type": "string",
+						"format": "datetime"
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreicuqulhl4n54xiaadwachlqoe6ohj6qamfbxrlku5mtll4x2loh3e",
+		"indexedAt": 1798343862496
+	},
+	"references": {
+		"main": [],
+		"part": [],
+		"course": [],
+		"hidden": [],
+		"lesson": [],
+		"language": []
+	}
+}

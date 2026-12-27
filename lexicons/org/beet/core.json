@@ -15,11 +15,6 @@
 					}
 				}
 			},
-			"files": {
-				"type": "object",
-				"description": "A map of string keys to blobs.",
-				"properties": {}
-			},
 			"float": {
 				"type": "object",
 				"description": "A float, as the shortest decimal reading back to the same 64 bit float, `NaN`, `inf`, `-inf` and `-0` included.",
@@ -30,6 +25,12 @@
 					"value": {
 						"type": "string"
 					}
+				}
+			},
+			"slots": {
+				"type": "array",
+				"items": {
+					"type": "string"
 				}
 			},
 			"branch": {
@@ -95,11 +96,6 @@
 					}
 				}
 			},
-			"scenes": {
-				"type": "object",
-				"description": "A map of string keys to `org.beet.core#sceneRef`.",
-				"properties": {}
-			},
 			"blobRef": {
 				"type": "blob"
 			},
@@ -122,13 +118,9 @@
 					"requires"
 				],
 				"properties": {
-					"boot": {
-						"type": "string",
-						"knownValues": [
-							"Never",
-							"Intent",
-							"Immediate"
-						]
+					"need": {
+						"type": "ref",
+						"ref": "org.beet.core#runtimeNeed"
 					},
 					"blobs": {
 						"type": "array",
@@ -176,6 +168,9 @@
 					"name",
 					"platform"
 				],
+				"nullable": [
+					"size_budget_kib"
+				],
 				"properties": {
 					"name": {
 						"type": "string"
@@ -194,11 +189,17 @@
 						"type": "string",
 						"knownValues": [
 							"browser",
+							"thin-web",
 							"linux-x64",
 							"linux-arm64",
 							"macos-arm64",
 							"esp32"
 						]
+					},
+					"size_budget_kib": {
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 4294967295
 					}
 				}
 			},
@@ -234,10 +235,22 @@
 					}
 				}
 			},
-			"loadSets": {
+			"sceneKey": {
 				"type": "object",
-				"description": "A map of string keys to `org.beet.core#loadSet`.",
-				"properties": {}
+				"required": [
+					"body",
+					"cid"
+				],
+				"properties": {
+					"cid": {
+						"type": "string",
+						"format": "cid"
+					},
+					"body": {
+						"type": "string",
+						"format": "cid"
+					}
+				}
 			},
 			"sceneRef": {
 				"type": "object",
@@ -259,11 +272,27 @@
 					},
 					"record": {
 						"type": "ref",
-						"ref": "com.atproto.repo.strongRef"
+						"ref": "org.beet.core#sceneKey"
 					},
 					"patched": {
 						"type": "ref",
-						"ref": "com.atproto.repo.strongRef"
+						"ref": "org.beet.core#sceneKey"
+					}
+				}
+			},
+			"childFile": {
+				"type": "object",
+				"required": [
+					"name",
+					"file"
+				],
+				"properties": {
+					"file": {
+						"type": "ref",
+						"ref": "org.beet.core#packageFile"
+					},
+					"name": {
+						"type": "string"
 					}
 				}
 			},
@@ -312,6 +341,22 @@
 					},
 					"runtime_priority": {
 						"type": "boolean"
+					}
+				}
+			},
+			"folderPart": {
+				"type": "object",
+				"required": [
+					"first",
+					"part"
+				],
+				"properties": {
+					"part": {
+						"type": "string",
+						"format": "cid"
+					},
+					"first": {
+						"type": "string"
 					}
 				}
 			},
@@ -398,6 +443,10 @@
 					}
 				}
 			},
+			"rootFolder": {
+				"type": "string",
+				"format": "cid"
+			},
 			"runtimeRef": {
 				"type": "object",
 				"required": [
@@ -412,6 +461,22 @@
 					},
 					"dependency": {
 						"type": "string"
+					}
+				}
+			},
+			"childFolder": {
+				"type": "object",
+				"required": [
+					"name",
+					"folder"
+				],
+				"properties": {
+					"name": {
+						"type": "string"
+					},
+					"folder": {
+						"type": "string",
+						"format": "cid"
 					}
 				}
 			},
@@ -457,13 +522,53 @@
 					"ref": "org.beet.core#keptPatch"
 				}
 			},
+			"packageFile": {
+				"type": "object",
+				"required": [
+					"blob"
+				],
+				"nullable": [
+					"scene",
+					"load"
+				],
+				"properties": {
+					"blob": {
+						"type": "blob"
+					},
+					"load": {
+						"type": "ref",
+						"ref": "org.beet.core#loadSet"
+					},
+					"scene": {
+						"type": "ref",
+						"ref": "org.beet.core#sceneRef"
+					}
+				}
+			},
 			"runtimeNeed": {
-				"type": "string",
-				"knownValues": [
-					"Never",
-					"Intent",
-					"Immediate"
-				]
+				"type": "object",
+				"required": [
+					"full",
+					"thin"
+				],
+				"properties": {
+					"full": {
+						"type": "string",
+						"knownValues": [
+							"Never",
+							"Intent",
+							"Immediate"
+						]
+					},
+					"thin": {
+						"type": "string",
+						"knownValues": [
+							"Never",
+							"Intent",
+							"Immediate"
+						]
+					}
+				}
 			},
 			"typeSchemas": {
 				"type": "object",
@@ -554,7 +659,8 @@
 					"from",
 					"fields",
 					"fields_document",
-					"seed"
+					"seed",
+					"labels"
 				],
 				"properties": {
 					"key": {
@@ -565,6 +671,13 @@
 						"knownValues": [
 							"home",
 							"public"
+						]
+					},
+					"kept": {
+						"type": "string",
+						"knownValues": [
+							"space",
+							"runtime"
 						]
 					},
 					"name": {
@@ -590,6 +703,10 @@
 					"grants": {
 						"type": "ref",
 						"ref": "org.beet.core#grants"
+					},
+					"labels": {
+						"type": "string",
+						"format": "nsid"
 					},
 					"permissions": {
 						"type": "array",
@@ -625,6 +742,38 @@
 						"type": "unknown"
 					},
 					"description": {
+						"type": "string"
+					}
+				}
+			},
+			"droppedFolders": {
+				"type": "object",
+				"properties": {
+					"blobs": {
+						"type": "array",
+						"items": {
+							"type": "blob"
+						}
+					},
+					"folders": {
+						"type": "array",
+						"items": {
+							"type": "string",
+							"format": "cid"
+						}
+					}
+				}
+			},
+			"entryUserStore": {
+				"type": "object",
+				"required": [
+					"database"
+				],
+				"properties": {
+					"path": {
+						"type": "string"
+					},
+					"database": {
 						"type": "string"
 					}
 				}
@@ -673,17 +822,16 @@
 		"$type": "com.atproto.lexicon.schema"
 	},
 	"meta": {
-		"cid": "bafyreiflpenlu4lmte4l2yxmqr4vlrwpcb3epwezxg4lcarrdmsuor4fvi",
-		"indexedAt": 1797916543673
+		"cid": "bafyreigyi2kuokg5wxls3znlwzhxeu6zc4ybnvtjwx5sqg5pgbzjxc63ti",
+		"indexedAt": 1798343862496
 	},
 	"references": {
 		"home": [],
-		"files": [],
 		"float": [],
+		"slots": [],
 		"branch": [],
 		"grants": [],
 		"import": [],
-		"scenes": [],
 		"blobRef": [],
 		"exports": [],
 		"imports": [],
@@ -692,26 +840,29 @@
 		"runtime": [],
 		"secrets": [],
 		"duration": [],
-		"loadSets": [],
-		"sceneRef": [
-			"com.atproto.repo.strongRef"
-		],
+		"sceneKey": [],
+		"sceneRef": [],
+		"childFile": [],
 		"keptPatch": [
 			"com.atproto.repo.strongRef"
 		],
 		"dependency": [
 			"com.atproto.repo.strongRef"
 		],
+		"folderPart": [],
 		"importEdge": [],
 		"keptStatus": [],
 		"provenance": [],
 		"requireCfg": [],
+		"rootFolder": [],
 		"runtimeRef": [],
+		"childFolder": [],
 		"collections": [],
 		"fieldGrants": [],
 		"keptPatches": [
 			"com.atproto.repo.strongRef"
 		],
+		"packageFile": [],
 		"runtimeNeed": [],
 		"typeSchemas": [],
 		"dependencies": [],
@@ -724,6 +875,8 @@
 		"collectionDecl": [],
 		"derivedFolders": [],
 		"documentSchema": [],
+		"droppedFolders": [],
+		"entryUserStore": [],
 		"exportRuntimes": [],
 		"compileWarnings": [],
 		"resolvedDependency": [
