@@ -6,7 +6,7 @@
 		"defs": {
 			"main": {
 				"type": "record",
-				"description": "A single analytics record: common fields plus typed [`AnalyticsEventData`],\nstored as one row of the `org.beet.net.analyticsEvent` table the moment it happens.\n\nThe fields are what every event shares; [`Self::data`] is the per-kind\npayload and [`Self::event_kind`] is its discriminant. For an\n[`AnalyticsEventKind::PageView`], [`Self::id`] is the client-generated view\nid, so a reader keeps only its newest heartbeat ([`Self::dedupe`]).",
+				"description": "A single analytics record: common fields plus typed `AnalyticsEventData`, stored as one row of the `org.beet.net.analyticsEvent` table the moment it happens.",
 				"key": "tid",
 				"record": {
 					"type": "object",
@@ -25,58 +25,320 @@
 					],
 					"properties": {
 						"id": {
-							"type": "string"
+							"type": "string",
+							"description": "UUIDv7 event ID, time-sortable and stable across page-view heartbeats."
 						},
 						"ip": {
-							"type": "string"
+							"type": "string",
+							"description": "Raw client ip, only populated when `AnalyticsConfig::store_ip` is set; off by default so the default posture collects no personal data."
 						},
 						"key": {
 							"type": "string",
-							"format": "tid"
+							"format": "tid",
+							"description": "The row key, and the event's one clock: a TID of the instant it was recorded (`Self::timestamp`), so a day's events are one key range of the table and its date can never disagree with where it is stored. Two writers collide only by chance, a write retrying a collision with a fresh key (`Self::with_fresh_key`)."
 						},
 						"data": {
 							"type": "unknown",
-							"description": "One key naming the variant, one of `Request`, `PageView`, `Click`, `Scroll`, `Error`, holding its payload."
+							"description": "The variant-specific payload.",
+							"org.beet.core#shape": {
+								"variants": [
+									{
+										"name": "Request",
+										"payload": {
+											"ref": "org.beet.net.analyticsEvent#dataRequest",
+											"type": "ref"
+										}
+									},
+									{
+										"name": "PageView",
+										"payload": {
+											"ref": "org.beet.net.analyticsEvent#dataPageView",
+											"type": "ref"
+										}
+									},
+									{
+										"name": "Click",
+										"payload": {
+											"ref": "org.beet.net.analyticsEvent#dataClick",
+											"type": "ref"
+										}
+									},
+									{
+										"name": "Scroll",
+										"payload": {
+											"ref": "org.beet.net.analyticsEvent#dataScroll",
+											"type": "ref"
+										}
+									},
+									{
+										"name": "Error",
+										"payload": {
+											"ref": "org.beet.net.analyticsEvent#dataError",
+											"type": "ref"
+										}
+									}
+								]
+							}
 						},
 						"path": {
-							"type": "string"
+							"type": "string",
+							"description": "The requested or viewed path, eg `/docs/intro`."
 						},
 						"country": {
-							"type": "string"
+							"type": "string",
+							"description": "ISO 3166-1 alpha-2 country code, a `ClientOrigin`'s: named by a fronting proxy, or looked up from the client ip which is then discarded."
 						},
 						"session": {
-							"type": "string"
+							"type": "string",
+							"description": "The session this event belongs to, if known. A terminal session is its `Navigator`; a web session is the client id."
 						},
 						"event_kind": {
 							"type": "string",
+							"description": "The kind discriminant, mirroring `Self::data`'s variant.",
 							"knownValues": [
 								"Request",
 								"PageView",
 								"Click",
 								"Scroll",
 								"Error"
-							]
+							],
+							"org.beet.core#shape": {
+								"closed": true
+							}
 						},
 						"client_kind": {
 							"type": "string",
+							"description": "The coarse client kind.",
 							"knownValues": [
 								"Web",
 								"Terminal",
 								"Cli",
 								"Unknown"
-							]
+							],
+							"org.beet.core#shape": {
+								"closed": true
+							}
+						}
+					},
+					"org.beet.core#shape": {
+						"order": [
+							"key",
+							"id",
+							"event_kind",
+							"client_kind",
+							"session",
+							"path",
+							"country",
+							"ip",
+							"data"
+						],
+						"closed": true
+					}
+				}
+			},
+			"dataClick": {
+				"type": "object",
+				"required": [
+					"reason",
+					"element"
+				],
+				"properties": {
+					"reason": {
+						"type": "string",
+						"description": "Why it was recorded, eg `anchor-click` / `button-click`."
+					},
+					"element": {
+						"type": "ref",
+						"description": "The clicked element.",
+						"ref": "org.beet.net#clickElement"
+					}
+				},
+				"org.beet.core#shape": {
+					"order": [
+						"reason",
+						"element"
+					],
+					"closed": true
+				}
+			},
+			"dataError": {
+				"type": "object",
+				"required": [
+					"source",
+					"message"
+				],
+				"nullable": [
+					"file",
+					"line",
+					"column"
+				],
+				"properties": {
+					"file": {
+						"type": "string",
+						"description": "The originating file, if any."
+					},
+					"line": {
+						"type": "integer",
+						"description": "The line number, if any.",
+						"minimum": 0,
+						"maximum": 4294967295,
+						"org.beet.core#shape": {
+							"unsigned": true
+						}
+					},
+					"column": {
+						"type": "integer",
+						"description": "The column number, if any.",
+						"minimum": 0,
+						"maximum": 4294967295,
+						"org.beet.core#shape": {
+							"unsigned": true
+						}
+					},
+					"source": {
+						"type": "string",
+						"description": "Where it came from, eg `window` / `console`."
+					},
+					"message": {
+						"type": "string",
+						"description": "The error message."
+					}
+				},
+				"org.beet.core#shape": {
+					"order": [
+						"source",
+						"message",
+						"file",
+						"line",
+						"column"
+					],
+					"closed": true
+				}
+			},
+			"dataScroll": {
+				"type": "object",
+				"required": [
+					"max_percent"
+				],
+				"properties": {
+					"max_percent": {
+						"type": "integer",
+						"description": "The furthest scroll depth reached, as a percentage.",
+						"minimum": 0,
+						"maximum": 4294967295,
+						"org.beet.core#shape": {
+							"unsigned": true
 						}
 					}
+				},
+				"org.beet.core#shape": {
+					"closed": true
+				}
+			},
+			"dataRequest": {
+				"type": "object",
+				"required": [
+					"status",
+					"method"
+				],
+				"nullable": [
+					"user_agent",
+					"referrer"
+				],
+				"properties": {
+					"method": {
+						"type": "string",
+						"description": "The request method."
+					},
+					"status": {
+						"type": "integer",
+						"description": "The response status code.",
+						"minimum": 0,
+						"maximum": 65535,
+						"org.beet.core#shape": {
+							"unsigned": true
+						}
+					},
+					"referrer": {
+						"type": "string",
+						"description": "The `Referer` header, ie the page this request was linked from."
+					},
+					"user_agent": {
+						"type": "string",
+						"description": "The `User-Agent` header, if any."
+					}
+				},
+				"org.beet.core#shape": {
+					"order": [
+						"status",
+						"method",
+						"user_agent",
+						"referrer"
+					],
+					"closed": true
+				}
+			},
+			"dataPageView": {
+				"type": "object",
+				"required": [
+					"duration_ms",
+					"client"
+				],
+				"nullable": [
+					"referrer",
+					"title"
+				],
+				"properties": {
+					"title": {
+						"type": "string",
+						"description": "The document title, if any."
+					},
+					"client": {
+						"type": "ref",
+						"description": "The browser client descriptor (user agent, screen, viewport, ...).",
+						"ref": "org.beet.net#clientDescriptor"
+					},
+					"referrer": {
+						"type": "string",
+						"description": "The referring url, if any."
+					},
+					"duration_ms": {
+						"type": "integer",
+						"description": "Dwell duration in milliseconds: the total once compaction keeps the newest heartbeat.",
+						"minimum": 0,
+						"org.beet.core#shape": {
+							"unsigned": true
+						}
+					}
+				},
+				"org.beet.core#shape": {
+					"order": [
+						"duration_ms",
+						"referrer",
+						"title",
+						"client"
+					],
+					"closed": true
 				}
 			}
 		},
 		"$type": "com.atproto.lexicon.schema"
 	},
 	"meta": {
-		"cid": "bafyreigy6zkh4f5doodfubgtjgvqxdvs55rclqzx7b2m64hoez7cuqhshu",
-		"indexedAt": 1797916543673
+		"cid": "bafyreieqcmem6k24pe5ycljcps6sno2ydngfnythmbs5ag4nvchink4uxu",
+		"indexedAt": 1798431929473
 	},
 	"references": {
-		"main": []
+		"main": [],
+		"dataClick": [
+			"org.beet.net"
+		],
+		"dataError": [],
+		"dataScroll": [],
+		"dataRequest": [],
+		"dataPageView": [
+			"org.beet.core",
+			"org.beet.net"
+		]
 	}
 }

@@ -1,0 +1,483 @@
+{
+	"authority": "did:plc:t6nrcpfchakxdkz7zzeahgkd",
+	"schema": {
+		"lexicon": 1,
+		"id": "app.ethogram.time",
+		"defs": {
+			"goal": {
+				"type": "object",
+				"description": "An optional objective layered on a tracker's data. Shared shape across number/time/list/dataset. `type` absent = open (no goal). streak = do it on a cadence (see #cadence); reach = hit a value via `aggregation` (latest=today's target, sum=cumulative total, mean=average) in `direction`, optional `deadline` (with `startDate` and `checkpoints`, the pace toward it: D-30); range = keep the value between min and max; limit = stay at or under `targetValue` (a cap; direction=decrease, 'days since'/quit is limit with cap 0). `basis` selects what is measured: value (the number substrate's scaled value, default), count (entries/rows/items per period), or field/rollup (a dataset key named by `key`). All scaled ints use the tracker's scale (or the bound field's scale for dataset).",
+				"properties": {
+					"key": {
+						"type": "string",
+						"description": "for dataset goals: the #field or #rollup key this goal is evaluated against (required when basis=field or basis=rollup)",
+						"maxLength": 64
+					},
+					"max": {
+						"type": "integer",
+						"description": "range upper bound (scaled integer)"
+					},
+					"min": {
+						"type": "integer",
+						"description": "range lower bound (scaled integer)"
+					},
+					"type": {
+						"type": "string",
+						"description": "omit for an open tracker (no goal)",
+						"enum": [
+							"streak",
+							"reach",
+							"range",
+							"limit"
+						]
+					},
+					"basis": {
+						"type": "string",
+						"description": "value = the number tracker's scaled value; count = number of entries/rows/items per period (list count goals, dataset row count); field/rollup = a dataset field or computed rollup named by `key`",
+						"default": "value",
+						"enum": [
+							"value",
+							"count",
+							"field",
+							"rollup"
+						]
+					},
+					"scope": {
+						"type": "string",
+						"description": "reach(mean) scope: current=latest bucket/rolling window; overall=all-time mean.",
+						"enum": [
+							"current",
+							"overall"
+						]
+					},
+					"period": {
+						"type": "string",
+						"description": "reach(mean) averaging bucket; rolling uses rollingWindowDays. Distinct from cadence.frequency (which is for streak/limit).",
+						"enum": [
+							"day",
+							"week",
+							"month",
+							"rolling"
+						]
+					},
+					"cadence": {
+						"type": "ref",
+						"description": "streak and limit only: for streak, how often the tracker must be met; for limit, the window the cap applies to (default daily).",
+						"ref": "#cadence"
+					},
+					"deadline": {
+						"type": "string",
+						"format": "datetime",
+						"description": "reach only: optional date to hit the target by"
+					},
+					"countFrom": {
+						"type": "string",
+						"description": "reach that sums with no period (a total in all, a count; D-30): what the goal counts. 'start': only entries on or after startDate's day (a dated goal begun afresh or renewed, '24 books from 1 Jan to 31 Dec'), absent startDate the tracker's createdAt. 'all' (or absent): every entry. Ignored on any other goal.",
+						"knownValues": [
+							"all",
+							"start"
+						]
+					},
+					"direction": {
+						"type": "string",
+						"description": "reach/limit: increase = climbing up to target; decrease = bringing a value down to / under target",
+						"enum": [
+							"increase",
+							"decrease"
+						]
+					},
+					"startDate": {
+						"type": "string",
+						"format": "datetime",
+						"description": "reach with a deadline, checkpoints or countFrom 'start' (decision D-30): when the run toward them began, stamped when the first of them is set. The pace line starts here, from the figure the goal stood at that day. Absent: the tracker's createdAt. It changes what the goal counts only with countFrom 'start'."
+					},
+					"startValue": {
+						"type": "integer",
+						"description": "reach baseline: scaled-int starting value the goal counts up/down from (e.g. current weight). Default 0."
+					},
+					"aggregation": {
+						"type": "string",
+						"description": "reach only: latest = most recent value is current (e.g. weight); sum = values add up (cumulative total); mean = average of values",
+						"enum": [
+							"latest",
+							"sum",
+							"mean"
+						]
+					},
+					"checkpoints": {
+						"type": "array",
+						"description": "reach that builds over time only (a total with no period, a count, a latest reading; D-30): stepping stones short of targetValue, in order (smallest first; largest first when direction=decrease). A dated one bends the pace line between startDate and the deadline; with no deadline, the last dated one ends it. Reached is derived, never stored.",
+						"items": {
+							"type": "ref",
+							"ref": "#checkpoint"
+						},
+						"maxLength": 12
+					},
+					"targetValue": {
+						"type": "integer",
+						"description": "reach/limit target; scaled integer"
+					},
+					"rollingWindowDays": {
+						"type": "integer",
+						"description": "reach(mean) rolling window length in days; only when period=rolling.",
+						"minimum": 1,
+						"maximum": 365
+					}
+				}
+			},
+			"main": {
+				"type": "record",
+				"description": "A time tracker: start/stop-clock sessions about one subject (deep work, practice, reading, freelance projects), each optionally bucketed into a category. Each session is an app.ethogram.entry record with trackerKind 'time', a TID rkey (many per day, time-sortable), `value` = the session duration in whole seconds (scale 0), the picked category in `choice`, and `startedAt`/`endedAt` timestamps for timeline rendering. The running clock is device-local state: a session only becomes a record when it is stopped (or logged manually). `inputMethod` is always `clock`. `categories` is the fixed set of buckets to pick from (same role as a choice list's vocabulary). An optional embedded `goal` (#goal) may be a streak (log time on schedule), a reach on summed/average daily duration, or a limit (cap time per window); omit for an open tracker.",
+				"key": "tid",
+				"record": {
+					"type": "object",
+					"required": [
+						"name",
+						"visibility",
+						"createdAt"
+					],
+					"properties": {
+						"goal": {
+							"type": "ref",
+							"description": "optional objective; for a time tracker streak (log time on schedule), reach on summed or average daily duration (seconds, scale 0), or limit (cap per window) are meaningful. Absent = open tracker.",
+							"ref": "#goal"
+						},
+						"icon": {
+							"type": "string",
+							"description": "emoji glyph or lucide icon name",
+							"maxLength": 64
+						},
+						"name": {
+							"type": "string",
+							"maxLength": 200,
+							"maxGraphemes": 100
+						},
+						"color": {
+							"type": "string",
+							"description": "semantic palette token or hex; UI maps to --color-*",
+							"maxLength": 32
+						},
+						"share": {
+							"type": "ref",
+							"description": "auto cross-post this tracker's logged sessions to Bluesky for public accountability",
+							"ref": "#share"
+						},
+						"prompt": {
+							"type": "string",
+							"description": "The question a check-in asks for this tracker, e.g. 'How far did you run?' (decision D-1). Optional; absent means the client words a question from the name. Public like the rest of the record, and editable anytime (it re-interprets nothing).",
+							"maxLength": 1200,
+							"maxGraphemes": 120
+						},
+						"source": {
+							"type": "ref",
+							"description": "backlink to the tracker this was copied/saved from, if any",
+							"ref": "#source"
+						},
+						"metrics": {
+							"type": "array",
+							"description": "optional figures worked out from the sessions (#metric, decision D-26): the week's time, a category's time, the longest session, the number of sessions. Every figure is in seconds. Derived, never stored; each may carry a reach target. The tracker's own `goal` stays its main goal. Ordered as the owner arranged them; at most 8.",
+							"items": {
+								"type": "ref",
+								"ref": "#metric"
+							},
+							"maxLength": 8
+						},
+						"createdAt": {
+							"type": "string",
+							"format": "datetime"
+						},
+						"reminders": {
+							"type": "array",
+							"items": {
+								"type": "ref",
+								"ref": "#reminder"
+							},
+							"maxLength": 16
+						},
+						"updatedAt": {
+							"type": "string",
+							"format": "datetime"
+						},
+						"archivedAt": {
+							"type": "string",
+							"format": "datetime"
+						},
+						"categories": {
+							"type": "array",
+							"description": "the fixed set of buckets a session may be filed under (stored in entry.choice). Unordered/nominal categories, same role as a choice list's vocabulary.",
+							"items": {
+								"type": "string",
+								"maxLength": 80,
+								"maxGraphemes": 40
+							},
+							"maxLength": 64
+						},
+						"engagement": {
+							"type": "string",
+							"description": "who may engage (like/comment) with this tracker and its entries on the app's social surfaces. Absent = everyone (a viewer can't read the owner's preferences, so the app stamps preferences.defaultEngagement onto new trackers instead). everyone=anyone; followers=accounts that follow you; following=accounts you follow; mutuals=both; nobody=no one. Advisory discoverability control like visibility, enforced at the AppView surface + client affordances, NOT encryption (all PDS records are world-readable).",
+							"enum": [
+								"everyone",
+								"followers",
+								"following",
+								"mutuals",
+								"nobody"
+							]
+						},
+						"visibility": {
+							"type": "string",
+							"description": "public = surfaced by the app's AppView/social features. unlisted = the AppView skips it and the app does not surface it. NOTE: all PDS records are world-readable; unlisted is NOT privacy/encryption.",
+							"default": "unlisted",
+							"enum": [
+								"public",
+								"unlisted"
+							]
+						},
+						"description": {
+							"type": "string",
+							"maxLength": 2000,
+							"maxGraphemes": 1000
+						},
+						"inputMethod": {
+							"type": "string",
+							"description": "clock = start/stop stopwatch (plus manual add/edit of past sessions). The single input method for the time substrate.",
+							"default": "clock",
+							"enum": [
+								"clock"
+							]
+						}
+					}
+				}
+			},
+			"share": {
+				"type": "object",
+				"description": "Auto cross-post to Bluesky. When enabled, logging a session on this tracker publishes an app.bsky.feed.post to the user's own Bluesky account (framed as public accountability), with a link back to the app. Personal automation config: the consumer ignores it. Posts are only created by explicit per-tracker opt-in and can be paused app-wide from Settings.",
+				"required": [
+					"enabled"
+				],
+				"properties": {
+					"every": {
+						"type": "integer",
+						"description": "post once per this many new logs (e.g. 3 = every third log)",
+						"default": 1,
+						"minimum": 1
+					},
+					"enabled": {
+						"type": "boolean",
+						"description": "auto-post this tracker's logs to Bluesky",
+						"default": false
+					},
+					"message": {
+						"type": "string",
+						"description": "optional custom line prepended to the post",
+						"maxLength": 300,
+						"maxGraphemes": 200
+					},
+					"includeStreak": {
+						"type": "boolean",
+						"description": "include streak/progress detail in the post text",
+						"default": true
+					}
+				}
+			},
+			"metric": {
+				"type": "object",
+				"description": "A figure worked out from the tracker's entries over a period (decision D-26): this week's distance, the longest run, a pace. Derived on every read and never stored. The tracker's own `goal` stays its main goal (the one check-ins, challenges and linked milestones read); a metric's goal is only a target on the metric's figure. Shared shape across number/time/dataset. Every figure is a record number: a measured tracker's or column's base unit, seconds for a time tracker and for a duration column whose unit is a time unit, else the record's own unit. `basis` is what each entry gives: value = the entry's value (a number tracker's figure for its day, a time session's seconds); field = the numeric dataset column named by `field`; rollup = the dataset total (#rollup) named by `field`; count = 1 per entry (days logged, sessions, rows); ratio = the total of column `field` over the total of column `over`, across the rows in the period that carry both (pace = time over distance, speed = distance over time), never a mean of per-row ratios. `choice` keeps only the entries whose `choice` is that word (a time tracker's category). `aggregation` folds the period's values and is ignored for count and ratio. `period` is today, the current Monday-start week, the current calendar month or year, or all time, in the reader's local days.",
+				"required": [
+					"key",
+					"label",
+					"basis",
+					"aggregation",
+					"period"
+				],
+				"properties": {
+					"key": {
+						"type": "string",
+						"description": "stable identifier, unique within the tracker; never changes when the label does",
+						"maxLength": 64
+					},
+					"goal": {
+						"type": "ref",
+						"description": "optional target on this metric's figure: only type reach, targetValue and direction (increase = at least, decrease = at most). targetValue is a scaled integer at the metric's own scale: the tracker's scale for value on a number tracker, the column's scale for field, 0 for count, rollup and anything in seconds (time, a duration column with a time unit), and 6 for ratio (record units over record units, so a pace is seconds per metre x 10^6 and a speed metres per second x 10^6).",
+						"ref": "#goal"
+					},
+					"over": {
+						"type": "string",
+						"description": "basis ratio only: the denominator's #field key",
+						"maxLength": 64
+					},
+					"basis": {
+						"type": "string",
+						"description": "what each entry gives (see the def's description); value and count on number and time, field, rollup, count and ratio on dataset",
+						"knownValues": [
+							"value",
+							"field",
+							"rollup",
+							"count",
+							"ratio"
+						]
+					},
+					"field": {
+						"type": "string",
+						"description": "basis field: a #field key; basis rollup: a #rollup key; basis ratio: the numerator's #field key",
+						"maxLength": 64
+					},
+					"label": {
+						"type": "string",
+						"description": "the metric's name as its owner wrote it (e.g. 'This week's distance', 'Longest run')",
+						"maxLength": 640,
+						"maxGraphemes": 64
+					},
+					"choice": {
+						"type": "string",
+						"description": "only the entries filed under this choice (a time tracker's category, one of its categories)",
+						"maxLength": 80,
+						"maxGraphemes": 40
+					},
+					"period": {
+						"type": "string",
+						"description": "the window: day = today, week = the current Monday-start week, month and year = the current calendar ones, all = every entry",
+						"knownValues": [
+							"day",
+							"week",
+							"month",
+							"year",
+							"all"
+						]
+					},
+					"aggregation": {
+						"type": "string",
+						"description": "how the period's values fold into one: sum, mean, max, min, latest (the last by day, then by time), or count (how many entries carry a value). Ignored for basis count and ratio (writers put count and sum).",
+						"knownValues": [
+							"sum",
+							"mean",
+							"max",
+							"min",
+							"latest",
+							"count"
+						]
+					}
+				}
+			},
+			"source": {
+				"type": "object",
+				"description": "Provenance backlink to the public tracker this record was copied from.",
+				"required": [
+					"uri"
+				],
+				"properties": {
+					"did": {
+						"type": "string",
+						"format": "did",
+						"description": "DID of the original creator (denormalized)"
+					},
+					"uri": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "AT-URI of the original tracker record"
+					},
+					"handle": {
+						"type": "string",
+						"description": "handle of the original creator (denormalized; may go stale)",
+						"maxLength": 253
+					}
+				}
+			},
+			"cadence": {
+				"type": "object",
+				"description": "A cadence schedule used by streak and limit goals. `frequency` sets the period; `timesPerPeriod` is how many completions are expected within each period (default 1); for a limit goal it is the window the cap applies to. Optional `rate` (0-100) enables a forgiving streak: the streak holds as long as at least `rate` percent of periods are met.",
+				"required": [
+					"frequency"
+				],
+				"properties": {
+					"rate": {
+						"type": "integer",
+						"description": "optional forgiving-streak target: percent of periods that must be met (e.g. 80 = 'hit 80% of days')",
+						"minimum": 0,
+						"maximum": 100
+					},
+					"frequency": {
+						"type": "string",
+						"enum": [
+							"daily",
+							"weekly",
+							"monthly",
+							"yearly"
+						]
+					},
+					"timesPerPeriod": {
+						"type": "integer",
+						"description": "completions expected per period",
+						"default": 1,
+						"minimum": 1
+					}
+				}
+			},
+			"reminder": {
+				"type": "object",
+				"description": "A local reminder time. Delivery (web push) is a later feature; this only stores intent.",
+				"required": [
+					"time"
+				],
+				"properties": {
+					"time": {
+						"type": "string",
+						"description": "HH:MM, 24-hour, local time",
+						"maxLength": 5
+					},
+					"enabled": {
+						"type": "boolean",
+						"default": true
+					},
+					"daysOfWeek": {
+						"type": "array",
+						"items": {
+							"type": "integer",
+							"minimum": 0,
+							"maximum": 6
+						},
+						"maxLength": 7
+					}
+				}
+			},
+			"checkpoint": {
+				"type": "object",
+				"description": "A stepping stone on the way to a reach goal (D-30): a figure short of the target, scaled like targetValue, with an optional date, on or before the goal's deadline when it has one, and an optional name.",
+				"required": [
+					"value"
+				],
+				"properties": {
+					"date": {
+						"type": "string",
+						"format": "datetime",
+						"description": "optional: the day to reach it by, as noon UTC of its date (full RFC3339), so it is the same day in every zone; an older one may be a local midnight"
+					},
+					"name": {
+						"type": "string",
+						"description": "optional words for it (\"Halfway\")",
+						"maxLength": 300,
+						"maxGraphemes": 60
+					},
+					"value": {
+						"type": "integer",
+						"description": "the figure to reach; scaled integer at the goal's scale, as targetValue"
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreibrdse7cwjv65a6t3objbhdf2mgogtm7sha4iyx5zdgfgwtac6ngi",
+		"indexedAt": 1798431929473
+	},
+	"references": {
+		"goal": [],
+		"main": [],
+		"share": [],
+		"metric": [],
+		"source": [],
+		"cadence": [],
+		"reminder": [],
+		"checkpoint": []
+	}
+}

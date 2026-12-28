@@ -1,0 +1,600 @@
+{
+	"authority": "did:plc:t6nrcpfchakxdkz7zzeahgkd",
+	"schema": {
+		"lexicon": 1,
+		"id": "app.ethogram.challenge",
+		"defs": {
+			"goal": {
+				"type": "object",
+				"description": "An optional objective layered on a tracker's data. Shared shape across number/list/dataset. `type` absent = open (no goal). streak = do it on a cadence (see #cadence); reach = hit a value via `aggregation` (latest=today's target, sum=cumulative total, mean=average) in `direction`, optional `deadline`; range = keep the value between min and max; limit = stay at or under `targetValue` (a cap; direction=decrease, 'days since'/quit is limit with cap 0). `basis` selects what is measured: value (the number substrate's scaled value, default), count (entries/rows/items per period), or field/rollup (a dataset key named by `key`). All scaled ints use the tracker's scale (or the bound field's scale for dataset).",
+				"properties": {
+					"key": {
+						"type": "string",
+						"description": "for dataset goals: the #field or #rollup key this goal is evaluated against (required when basis=field or basis=rollup)",
+						"maxLength": 64
+					},
+					"max": {
+						"type": "integer",
+						"description": "range upper bound (scaled integer)"
+					},
+					"min": {
+						"type": "integer",
+						"description": "range lower bound (scaled integer)"
+					},
+					"type": {
+						"type": "string",
+						"description": "omit for an open tracker (no goal)",
+						"enum": [
+							"streak",
+							"reach",
+							"range",
+							"limit"
+						]
+					},
+					"basis": {
+						"type": "string",
+						"description": "value = the number tracker's scaled value; count = number of entries/rows/items per period (list count goals, dataset row count); field/rollup = a dataset field or computed rollup named by `key`",
+						"default": "value",
+						"enum": [
+							"value",
+							"count",
+							"field",
+							"rollup"
+						]
+					},
+					"scope": {
+						"type": "string",
+						"description": "reach(mean) scope: current=latest bucket/rolling window; overall=all-time mean.",
+						"enum": [
+							"current",
+							"overall"
+						]
+					},
+					"period": {
+						"type": "string",
+						"description": "reach(mean) averaging bucket; rolling uses rollingWindowDays. Distinct from cadence.frequency (which is for streak/limit).",
+						"enum": [
+							"day",
+							"week",
+							"month",
+							"rolling"
+						]
+					},
+					"cadence": {
+						"type": "ref",
+						"description": "streak and limit only: for streak, how often the tracker must be met; for limit, the window the cap applies to (default daily).",
+						"ref": "#cadence"
+					},
+					"deadline": {
+						"type": "string",
+						"format": "datetime",
+						"description": "reach only: optional date to hit the target by"
+					},
+					"direction": {
+						"type": "string",
+						"description": "reach/limit: increase = climbing up to target; decrease = bringing a value down to / under target",
+						"enum": [
+							"increase",
+							"decrease"
+						]
+					},
+					"startValue": {
+						"type": "integer",
+						"description": "reach baseline: scaled-int starting value the goal counts up/down from (e.g. current weight). Default 0."
+					},
+					"aggregation": {
+						"type": "string",
+						"description": "reach only: latest = most recent value is current (e.g. weight); sum = values add up (cumulative total); mean = average of values",
+						"enum": [
+							"latest",
+							"sum",
+							"mean"
+						]
+					},
+					"targetValue": {
+						"type": "integer",
+						"description": "reach/limit target; scaled integer"
+					},
+					"rollingWindowDays": {
+						"type": "integer",
+						"description": "reach(mean) rolling window length in days; only when period=rolling.",
+						"minimum": 1,
+						"maximum": 365
+					}
+				}
+			},
+			"main": {
+				"type": "record",
+				"description": "A shared, goal-driven accountability challenge others can join and compete in. A challenge is built around one `substrate` and an embedded `goal` (the same #goal shape trackers use); the leaderboard ranks participants by their progress toward that goal, derived by the AppView from their public entries. An embedded `template` captures the metric config so joiners can one-tap clone an identical tracker (everyone competes on the same thing); joiners may also bind a compatible existing tracker. An optional allowlist restricts who is scored/shown. IMPORTANT: the allowlist is advisory: all PDS records are world-writable by their owner, so anyone can author a participant record; the AppView enforces the allowlist by only scoring listed DIDs. Cross-user standings light up when the consumer/AppView is deployed; each participant's own progress is derived on-device today.",
+				"key": "tid",
+				"record": {
+					"type": "object",
+					"required": [
+						"name",
+						"substrate",
+						"startDate",
+						"endDate",
+						"createdAt"
+					],
+					"properties": {
+						"goal": {
+							"type": "ref",
+							"description": "the objective the leaderboard ranks toward (streak/reach/range/limit). Byte-identical to the tracker #goal def. Absent = a 'track together' challenge with no ranking objective.",
+							"ref": "#goal"
+						},
+						"icon": {
+							"type": "string",
+							"description": "emoji glyph or lucide icon name",
+							"maxLength": 64
+						},
+						"name": {
+							"type": "string",
+							"maxLength": 200,
+							"maxGraphemes": 100
+						},
+						"endDate": {
+							"type": "string",
+							"format": "datetime"
+						},
+						"template": {
+							"type": "ref",
+							"description": "the metric config joiners can one-tap clone into their own tracker so everyone competes on an identical metric.",
+							"ref": "#template"
+						},
+						"allowlist": {
+							"type": "array",
+							"description": "DIDs invited/allowed to participate. Absent or empty = open to anyone. Advisory-only: enforced by the AppView, which scores only listed DIDs.",
+							"items": {
+								"type": "string",
+								"format": "did"
+							},
+							"maxLength": 500
+						},
+						"createdAt": {
+							"type": "string",
+							"format": "datetime"
+						},
+						"startDate": {
+							"type": "string",
+							"format": "datetime"
+						},
+						"substrate": {
+							"type": "string",
+							"description": "the tracker substrate everyone competes on. Participants bind (or clone) a tracker of this substrate.",
+							"enum": [
+								"number",
+								"time",
+								"list",
+								"dataset",
+								"project"
+							]
+						},
+						"updatedAt": {
+							"type": "string",
+							"format": "datetime"
+						},
+						"visibility": {
+							"type": "string",
+							"description": "public = surfaced by the AppView's challenge discovery. unlisted = joinable by direct link but not listed. NOTE: all PDS records are world-readable regardless.",
+							"default": "public",
+							"enum": [
+								"public",
+								"unlisted"
+							]
+						},
+						"description": {
+							"type": "string",
+							"maxLength": 3000,
+							"maxGraphemes": 1500
+						}
+					}
+				}
+			},
+			"field": {
+				"type": "object",
+				"description": "One column in a structured tracker's schema. `key` is the stable identifier used in entry.fields and in goal/rollup bindings; `type` sets the field's substrate. number/duration store a scaled integer per row (use `scale`); rating stores a bounded integer (use `min`/`max`, optional `labels`); toggle stores 1/0; choice stores one of `vocabulary`; text stores free text.",
+				"required": [
+					"key",
+					"label",
+					"type"
+				],
+				"properties": {
+					"key": {
+						"type": "string",
+						"description": "stable identifier (referenced by entry.fields[].key, #rollup.expr, and goal.key)",
+						"maxLength": 64
+					},
+					"max": {
+						"type": "integer",
+						"description": "for rating fields: highest value"
+					},
+					"min": {
+						"type": "integer",
+						"description": "for rating fields: lowest value"
+					},
+					"type": {
+						"type": "string",
+						"description": "field substrate: number=scaled decimal + unit; text=free text; choice=pick from vocabulary; rating=bounded int; duration=scaled time; toggle=1/0",
+						"enum": [
+							"number",
+							"text",
+							"choice",
+							"rating",
+							"duration",
+							"toggle"
+						]
+					},
+					"unit": {
+						"type": "string",
+						"description": "for number/duration fields (e.g. kg, reps, min)",
+						"maxLength": 32
+					},
+					"label": {
+						"type": "string",
+						"maxLength": 80,
+						"maxGraphemes": 40
+					},
+					"scale": {
+						"type": "integer",
+						"description": "decimal places for number/duration fields: stored integers are realValue*10^scale",
+						"default": 0,
+						"minimum": 0,
+						"maximum": 6
+					},
+					"labels": {
+						"type": "array",
+						"description": "for rating fields: optional label per step, ordered min to max",
+						"items": {
+							"type": "string",
+							"maxLength": 40,
+							"maxGraphemes": 20
+						},
+						"maxLength": 16
+					},
+					"required": {
+						"type": "boolean",
+						"description": "whether a row must supply this field",
+						"default": false
+					},
+					"dimension": {
+						"type": "string",
+						"description": "what this column measures, when it is a physical quantity (decision D-24). Present: every stored figure is in the dimension's base unit at its fixed scale (distance and elevation: metres at scale 3; length: metres at scale 4; mass: grams at scale 1; volume: millilitres at scale 1; temperature: °C at scale 2; speed: metres a second at scale 3), and `unit`/`scale` hold that base unit and scale, so a reader that ignores `dimension` still reads a true figure. Each viewer reads it in their own system (D-25). Absent: `unit` is free text and nothing converts.",
+						"knownValues": [
+							"distance",
+							"elevation",
+							"length",
+							"mass",
+							"volume",
+							"temperature",
+							"speed"
+						]
+					},
+					"vocabulary": {
+						"type": "array",
+						"description": "for choice fields: the fixed set of allowed labels",
+						"items": {
+							"type": "string",
+							"maxLength": 80,
+							"maxGraphemes": 40
+						},
+						"maxLength": 64
+					},
+					"unitOverride": {
+						"type": "string",
+						"description": "the owner's unit for this column when it differs from their system's (a swimmer's yards on a metric account). Only meaningful with `dimension`. The owner types and reads in it; other viewers read its counterpart in their own system. Never changes what is stored.",
+						"maxLength": 16,
+						"knownValues": [
+							"km",
+							"m",
+							"cm",
+							"mm",
+							"mi",
+							"yd",
+							"ft",
+							"in",
+							"kg",
+							"g",
+							"lb",
+							"oz",
+							"ml",
+							"L",
+							"fl oz",
+							"°C",
+							"°F",
+							"km/h",
+							"mph"
+						]
+					}
+				}
+			},
+			"rating": {
+				"type": "object",
+				"description": "Bounds and optional labels for the rating input method. Values are plain integers between min and max (scale is typically 0). labels[] optionally names each step (e.g. ['awful','bad','ok','good','great']).",
+				"required": [
+					"min",
+					"max"
+				],
+				"properties": {
+					"max": {
+						"type": "integer",
+						"description": "highest rating value (e.g. 5)"
+					},
+					"min": {
+						"type": "integer",
+						"description": "lowest rating value (e.g. 1)"
+					},
+					"labels": {
+						"type": "array",
+						"description": "optional label per step, ordered from min to max",
+						"items": {
+							"type": "string",
+							"maxLength": 40,
+							"maxGraphemes": 20
+						},
+						"maxLength": 16
+					}
+				}
+			},
+			"rollup": {
+				"type": "object",
+				"description": "A per-row computed value derived from field keys, evaluated client-side. `expr` is a simple arithmetic expression over numeric/rating/duration/toggle field keys (e.g. 'reps * weight', 'calories / 100'). Rollups are chartable and can carry a goal like any numeric field.",
+				"required": [
+					"key",
+					"expr"
+				],
+				"properties": {
+					"key": {
+						"type": "string",
+						"description": "stable identifier (referenced by goal.key)",
+						"maxLength": 64
+					},
+					"expr": {
+						"type": "string",
+						"description": "arithmetic expression over field keys, e.g. reps * weight. Operates on real (unscaled) values; the result's scale is inferred client-side.",
+						"maxLength": 512
+					},
+					"unit": {
+						"type": "string",
+						"description": "optional display unit for the computed value",
+						"maxLength": 32
+					},
+					"label": {
+						"type": "string",
+						"maxLength": 80,
+						"maxGraphemes": 40
+					},
+					"scale": {
+						"type": "integer",
+						"description": "decimal places for the computed value",
+						"default": 0,
+						"minimum": 0,
+						"maximum": 6
+					},
+					"dimension": {
+						"type": "string",
+						"description": "what the rollup's figure measures, when its expression scales one measured column (reps * weight is a weight). Its figure is then in that dimension's base unit, as the column's is (decision D-24).",
+						"knownValues": [
+							"distance",
+							"elevation",
+							"length",
+							"mass",
+							"volume",
+							"temperature",
+							"speed"
+						]
+					}
+				}
+			},
+			"cadence": {
+				"type": "object",
+				"description": "A cadence schedule used by streak and limit goals. `frequency` sets the period; `timesPerPeriod` is how many completions are expected within each period (default 1); for a limit goal it is the window the cap applies to. Optional `rate` (0-100) enables a forgiving streak: the streak holds as long as at least `rate` percent of periods are met.",
+				"required": [
+					"frequency"
+				],
+				"properties": {
+					"rate": {
+						"type": "integer",
+						"description": "optional forgiving-streak target: percent of periods that must be met (e.g. 80 = 'hit 80% of days')",
+						"minimum": 0,
+						"maximum": 100
+					},
+					"frequency": {
+						"type": "string",
+						"enum": [
+							"daily",
+							"weekly",
+							"monthly",
+							"yearly"
+						]
+					},
+					"timesPerPeriod": {
+						"type": "integer",
+						"description": "completions expected per period",
+						"default": 1,
+						"minimum": 1
+					}
+				}
+			},
+			"template": {
+				"type": "object",
+				"description": "The metric config a joiner clones into their own tracker to compete on an identical measure. Mirrors the substrate record's config subset; only the keys relevant to the challenge's substrate are present. The cloned tracker also adopts the challenge's `goal`.",
+				"properties": {
+					"unit": {
+						"type": "string",
+						"maxLength": 32
+					},
+					"scale": {
+						"type": "integer",
+						"default": 0,
+						"minimum": 0,
+						"maximum": 6
+					},
+					"sport": {
+						"type": "string",
+						"description": "for a workout template: its sport",
+						"knownValues": [
+							"run",
+							"ride",
+							"swim",
+							"walk",
+							"hike",
+							"row"
+						]
+					},
+					"fields": {
+						"type": "array",
+						"description": "for dataset, the ordered column schema",
+						"items": {
+							"type": "ref",
+							"ref": "#field"
+						},
+						"maxLength": 64
+					},
+					"rating": {
+						"type": "ref",
+						"description": "bounds + optional labels when inputMethod=rating",
+						"ref": "#rating"
+					},
+					"rollups": {
+						"type": "array",
+						"description": "for dataset, computed per-row values",
+						"items": {
+							"type": "ref",
+							"ref": "#rollup"
+						},
+						"maxLength": 32
+					},
+					"dimension": {
+						"type": "string",
+						"description": "what the challenge's figure measures, when it is a physical quantity (decision D-24). Present: every stored figure is in the dimension's base unit at its fixed scale (distance and elevation: metres at scale 3; length: metres at scale 4; mass: grams at scale 1; volume: millilitres at scale 1; temperature: °C at scale 2; speed: metres a second at scale 3), and `unit`/`scale` hold that base unit and scale, so a reader that ignores `dimension` still reads a true figure. Each viewer reads it in their own system (D-25). Absent: `unit` is free text and nothing converts.",
+						"knownValues": [
+							"distance",
+							"elevation",
+							"length",
+							"mass",
+							"volume",
+							"temperature",
+							"speed"
+						]
+					},
+					"entryMode": {
+						"type": "string",
+						"description": "for dataset: the form's entryMode (decision D-28), so a challenge made from a workout clones a workout. Absent = generic.",
+						"knownValues": [
+							"generic",
+							"workout"
+						]
+					},
+					"categories": {
+						"type": "array",
+						"description": "for time, the fixed set of category buckets a session may be filed under",
+						"items": {
+							"type": "string",
+							"maxLength": 80,
+							"maxGraphemes": 40
+						},
+						"maxLength": 64
+					},
+					"milestones": {
+						"type": "array",
+						"description": "for project, the milestone list",
+						"items": {
+							"type": "ref",
+							"ref": "#milestone"
+						},
+						"maxLength": 200
+					},
+					"vocabulary": {
+						"type": "array",
+						"description": "for list:choice, the fixed set of allowed labels",
+						"items": {
+							"type": "string",
+							"maxLength": 80,
+							"maxGraphemes": 40
+						},
+						"maxLength": 64
+					},
+					"inputMethod": {
+						"type": "string",
+						"description": "how the metric is entered; absent for project (milestones only)",
+						"enum": [
+							"toggle",
+							"counter",
+							"value",
+							"rating",
+							"timer",
+							"clock",
+							"note",
+							"composer",
+							"choice",
+							"form"
+						]
+					}
+				}
+			},
+			"milestone": {
+				"type": "object",
+				"description": "One milestone for a project-substrate challenge template. MANUAL milestone: omit `trackerUri` and persist completion in `done`. LINKED milestones are not used in a challenge template (a cloned challenge project starts fresh).",
+				"required": [
+					"id",
+					"title"
+				],
+				"properties": {
+					"id": {
+						"type": "string",
+						"description": "stable client-generated id (TID-like) so reorders/edits keep identity",
+						"maxLength": 64
+					},
+					"done": {
+						"type": "boolean",
+						"description": "manual completion flag"
+					},
+					"order": {
+						"type": "integer",
+						"description": "display order"
+					},
+					"title": {
+						"type": "string",
+						"maxLength": 400,
+						"maxGraphemes": 200
+					},
+					"doneAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "when a manual milestone was completed"
+					},
+					"weight": {
+						"type": "integer",
+						"description": "optional weighting for percent-complete",
+						"default": 1,
+						"minimum": 1
+					},
+					"dueDate": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"trackerUri": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "when set, a LINKED milestone that auto-completes from the referenced tracker's goal status"
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreifoskwcc3hzpjgywuq67y7bes4mbvgrhhhf3phbtcniz56fszddva",
+		"indexedAt": 1798431929473
+	},
+	"references": {
+		"goal": [],
+		"main": [],
+		"field": [],
+		"rating": [],
+		"rollup": [],
+		"cadence": [],
+		"template": [],
+		"milestone": []
+	}
+}

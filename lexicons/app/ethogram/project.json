@@ -1,0 +1,221 @@
+{
+	"authority": "did:plc:t6nrcpfchakxdkz7zzeahgkd",
+	"schema": {
+		"lexicon": 1,
+		"id": "app.ethogram.project",
+		"defs": {
+			"main": {
+				"type": "record",
+				"description": "A project tracked by milestones / a checklist. Percent complete = done/total (optionally weighted). Optional pace line from startDate/targetDate. Milestones are embedded; toggling one is a putRecord of the whole record (client serializes read-merge-write). A milestone may be MANUAL (a `done` flag you tick) or LINKED (it backlinks another goal-carrying tracker via `trackerUri`); a linked milestone's completion is derived live from the linked tracker's goal status at read time and is NEVER stored (no `done` written), so a project can mix task-list items and self-completing goal milestones. Project itself carries no Axis-2 goal; its objective is intrinsic (finish the milestones).",
+				"key": "tid",
+				"record": {
+					"type": "object",
+					"required": [
+						"name",
+						"milestones",
+						"visibility",
+						"createdAt"
+					],
+					"properties": {
+						"icon": {
+							"type": "string",
+							"description": "emoji glyph or lucide icon name",
+							"maxLength": 64
+						},
+						"name": {
+							"type": "string",
+							"maxLength": 200,
+							"maxGraphemes": 100
+						},
+						"color": {
+							"type": "string",
+							"maxLength": 32
+						},
+						"share": {
+							"type": "ref",
+							"description": "auto cross-post this tracker's milestone completions to Bluesky for public accountability",
+							"ref": "#share"
+						},
+						"prompt": {
+							"type": "string",
+							"description": "The question a check-in asks for this tracker, e.g. 'How far did you run?' (decision D-1). Optional; absent means the client words a question from the name. Public like the rest of the record, and editable anytime (it re-interprets nothing).",
+							"maxLength": 1200,
+							"maxGraphemes": 120
+						},
+						"source": {
+							"type": "ref",
+							"description": "backlink to the tracker this was copied/saved from, if any",
+							"ref": "#source"
+						},
+						"createdAt": {
+							"type": "string",
+							"format": "datetime"
+						},
+						"startDate": {
+							"type": "string",
+							"format": "datetime"
+						},
+						"updatedAt": {
+							"type": "string",
+							"format": "datetime"
+						},
+						"archivedAt": {
+							"type": "string",
+							"format": "datetime"
+						},
+						"engagement": {
+							"type": "string",
+							"description": "who may engage (like/comment) with this project and its milestones on the app's social surfaces. Absent = everyone (a viewer can't read the owner's preferences, so the app stamps preferences.defaultEngagement onto new trackers instead). everyone=anyone; followers=accounts that follow you; following=accounts you follow; mutuals=both; nobody=no one. Advisory discoverability control like visibility, NOT encryption (all PDS records are world-readable).",
+							"enum": [
+								"everyone",
+								"followers",
+								"following",
+								"mutuals",
+								"nobody"
+							]
+						},
+						"milestones": {
+							"type": "array",
+							"items": {
+								"type": "ref",
+								"ref": "#milestone"
+							},
+							"maxLength": 256
+						},
+						"targetDate": {
+							"type": "string",
+							"format": "datetime"
+						},
+						"visibility": {
+							"type": "string",
+							"default": "unlisted",
+							"enum": [
+								"public",
+								"unlisted"
+							]
+						},
+						"description": {
+							"type": "string",
+							"maxLength": 2000,
+							"maxGraphemes": 1000
+						}
+					}
+				}
+			},
+			"share": {
+				"type": "object",
+				"description": "Auto cross-post to Bluesky. When enabled, completing a milestone on this project publishes an app.bsky.feed.post to the user's own Bluesky account (framed as public accountability), with a link back to the app. Personal automation config: the consumer ignores it. Posts are only created by explicit per-tracker opt-in and can be paused app-wide from Settings.",
+				"required": [
+					"enabled"
+				],
+				"properties": {
+					"every": {
+						"type": "integer",
+						"description": "post once per this many new logs (e.g. 3 = every third log)",
+						"default": 1,
+						"minimum": 1
+					},
+					"enabled": {
+						"type": "boolean",
+						"description": "auto-post this tracker's logs to Bluesky",
+						"default": false
+					},
+					"message": {
+						"type": "string",
+						"description": "optional custom line prepended to the post",
+						"maxLength": 300,
+						"maxGraphemes": 200
+					},
+					"includeStreak": {
+						"type": "boolean",
+						"description": "include streak/progress detail in the post text",
+						"default": true
+					}
+				}
+			},
+			"source": {
+				"type": "object",
+				"description": "Provenance backlink to the public tracker this record was copied from.",
+				"required": [
+					"uri"
+				],
+				"properties": {
+					"did": {
+						"type": "string",
+						"format": "did",
+						"description": "DID of the original creator (denormalized)"
+					},
+					"uri": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "AT-URI of the original tracker record"
+					},
+					"handle": {
+						"type": "string",
+						"description": "handle of the original creator (denormalized; may go stale)",
+						"maxLength": 253
+					}
+				}
+			},
+			"milestone": {
+				"type": "object",
+				"description": "One milestone. MANUAL milestone: omit `trackerUri` and persist completion in `done` (+ optional `doneAt`). LINKED milestone: set `trackerUri` to a goal-carrying number/list/dataset tracker's AT-URI and do NOT store `done`: completion is derived at read time from whether that tracker's goal is currently met (derive-never-store, like leveling), so it can't drift and recomputes identically offline. Linking requires the target tracker to have a goal; linking an open (goal-less) tracker is not offered.",
+				"required": [
+					"id",
+					"title"
+				],
+				"properties": {
+					"id": {
+						"type": "string",
+						"description": "stable client-generated id (TID-like) so reorders/edits keep identity",
+						"maxLength": 64
+					},
+					"done": {
+						"type": "boolean",
+						"description": "manual completion flag. Only stored for manual milestones; for linked milestones (trackerUri set) completion is derived and this field must be omitted."
+					},
+					"order": {
+						"type": "integer",
+						"description": "display order"
+					},
+					"title": {
+						"type": "string",
+						"maxLength": 400,
+						"maxGraphemes": 200
+					},
+					"doneAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "when a manual milestone was completed (omit for linked milestones)"
+					},
+					"weight": {
+						"type": "integer",
+						"description": "optional weighting for percent-complete",
+						"default": 1,
+						"minimum": 1
+					},
+					"dueDate": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"trackerUri": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "when set, this is a LINKED milestone that auto-completes from the referenced goal-carrying tracker's goal status. A durable URI (not a strongRef). `done` is not stored when this is present."
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreihwg4dba6vwyoo3b7xgorcg4safggkbttgv7x47apaschl5wmh66i",
+		"indexedAt": 1798431929473
+	},
+	"references": {
+		"main": [],
+		"share": [],
+		"source": [],
+		"milestone": []
+	}
+}

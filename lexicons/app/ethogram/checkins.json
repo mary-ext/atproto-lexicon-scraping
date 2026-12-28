@@ -1,0 +1,179 @@
+{
+	"authority": "did:plc:t6nrcpfchakxdkz7zzeahgkd",
+	"schema": {
+		"lexicon": 1,
+		"id": "app.ethogram.checkins",
+		"defs": {
+			"main": {
+				"type": "record",
+				"description": "The signed-in user's check-in setup, kept as a singleton record (rkey 'self'). Each check-in is a guided run through an ordered list of trackers, asked one card at a time. This record holds only each check-in's id, name, ordered trackers and the SHAPE of its schedule (decisions D-1, D-11). Clock times, random windows and reminder choices are deliberately NOT stored here: they stay on each device, because every PDS record is world-readable and times would publish the user's routine. Personal UI record: the AppView/consumer ignores this collection. Edits are a read-merge-write putRecord of the whole record (like preferences), so two offline devices editing different check-ins are last-write-wins for the whole record.",
+				"key": "literal:self",
+				"record": {
+					"type": "object",
+					"required": [
+						"checkins",
+						"createdAt"
+					],
+					"properties": {
+						"pauses": {
+							"type": "array",
+							"description": "The account-wide pauses, oldest first, current one included, so the days inside one stay out of every streak after the pause ends (a streak only reads occurrence records, which can't tell a paused day from a missed one). Resuming early ends the current one at that moment. At most 64: the oldest go first. Absent = none recorded; a pausedUntil no pause here explains is read as covering the gap before it.",
+							"items": {
+								"type": "ref",
+								"ref": "#pause"
+							},
+							"maxLength": 64
+						},
+						"checkins": {
+							"type": "array",
+							"description": "Every check-in, in the order the user arranged them. May be empty (someone with no check-ins has a complete app, D-15).",
+							"items": {
+								"type": "ref",
+								"ref": "#checkin"
+							},
+							"maxLength": 32
+						},
+						"createdAt": {
+							"type": "string",
+							"format": "datetime"
+						},
+						"updatedAt": {
+							"type": "string",
+							"format": "datetime"
+						},
+						"pausedUntil": {
+							"type": "string",
+							"format": "datetime",
+							"description": "'Pause check-ins' for the whole account: no check-in is due before this instant. Absent or in the past = not paused. Per-check-in pausing is #checkin.paused."
+						}
+					}
+				}
+			},
+			"pause": {
+				"type": "object",
+				"description": "One stretch of time a check-in (or every check-in) was paused. Public like the rest of this record: it shows when the user took a break, never their clock times.",
+				"required": [
+					"start"
+				],
+				"properties": {
+					"end": {
+						"type": "string",
+						"format": "datetime",
+						"description": "When it ended (resumed, or the pausedUntil it ran to). Absent = still paused."
+					},
+					"start": {
+						"type": "string",
+						"format": "datetime",
+						"description": "When the pause began."
+					}
+				}
+			},
+			"checkin": {
+				"type": "object",
+				"description": "One check-in: a named, ordered set of trackers plus the shape of when it runs.",
+				"required": [
+					"id",
+					"name",
+					"trackers",
+					"schedule"
+				],
+				"properties": {
+					"id": {
+						"type": "string",
+						"description": "Stable id, unique within this record and never reused (not even after the check-in is deleted). It is the prefix of every app.ethogram.checkin occurrence rkey (<id>-<YYYY-MM-DD>-<n>), so it must be record-key safe: lowercase a-z, 0-9 and '-', starting with a letter or digit (e.g. 'morning', 'evening', or a TID for user-created ones). Renaming a check-in changes `name`, never `id`.",
+						"maxLength": 32
+					},
+					"name": {
+						"type": "string",
+						"description": "Display name, e.g. 'Morning', 'Evening', 'Weekend review'.",
+						"maxLength": 640,
+						"maxGraphemes": 64
+					},
+					"paused": {
+						"type": "boolean",
+						"description": "This one check-in is paused (not due, not counted against its streak).",
+						"default": false
+					},
+					"pauses": {
+						"type": "array",
+						"description": "When this check-in was paused, oldest first: the current pause (while `paused`) has no `end`, and resuming sets it. The days inside one never count against the streak, during the pause or after it. At most 64: the oldest go first. Absent = none recorded; a `paused` check-in with no open pause here is read as paused since its last kept day.",
+						"items": {
+							"type": "ref",
+							"ref": "#pause"
+						},
+						"maxLength": 64
+					},
+					"schedule": {
+						"type": "ref",
+						"ref": "#schedule"
+					},
+					"trackers": {
+						"type": "array",
+						"description": "AT-URIs of the trackers this check-in asks about, in the order it asks. A tracker may appear in several check-ins, or in none. Public-repo trackers only: a tracker in a space must not be listed here (a public record holding a space URI leaks it; see utils/spaceUri.js#sameRepo). Deleting a tracker in the app removes it from every check-in; any other missing or archived target is skipped at read time, never pruned silently.",
+						"items": {
+							"type": "string",
+							"format": "at-uri"
+						},
+						"maxLength": 64
+					}
+				}
+			},
+			"schedule": {
+				"type": "object",
+				"description": "The shape of a check-in's schedule (D-11), never its clock times. anytime = no schedule, the user starts it; times = at set times on chosen days (count = times per day; the times themselves are device-local); random = `count` times a day at random within a device-local window, on chosen days; count = `count` times per `period`, whenever the user likes.",
+				"required": [
+					"kind"
+				],
+				"properties": {
+					"days": {
+						"type": "array",
+						"description": "times and random only: the ISO-8601 weekdays it runs on, 1 = Monday ... 7 = Sunday (NOT the 0-6 Sunday-first daysOfWeek of the tracker #reminder def). Absent or empty = every day.",
+						"items": {
+							"type": "integer",
+							"minimum": 1,
+							"maximum": 7
+						},
+						"maxLength": 7
+					},
+					"kind": {
+						"type": "string",
+						"description": "An open set, so a later kind doesn't make older validators reject the record. Clients treat an unknown kind as 'anytime'.",
+						"knownValues": [
+							"anytime",
+							"times",
+							"random",
+							"count"
+						]
+					},
+					"count": {
+						"type": "integer",
+						"description": "times: occurrences per day (one per device-local time); random: draws per day; count: occurrences per `period`. Ignored for anytime.",
+						"default": 1,
+						"minimum": 1,
+						"maximum": 24
+					},
+					"period": {
+						"type": "string",
+						"description": "count only: the window `count` applies to. A week starts on Monday (D-18). Unknown values read as 'day'.",
+						"default": "day",
+						"knownValues": [
+							"day",
+							"week"
+						]
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreiexzitekrginlodwtbh4aulofxcfyts47gukdxllajl7enizdynzm",
+		"indexedAt": 1798431929473
+	},
+	"references": {
+		"main": [],
+		"pause": [],
+		"checkin": [],
+		"schedule": []
+	}
+}

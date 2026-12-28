@@ -1,0 +1,257 @@
+{
+	"authority": "did:plc:t6nrcpfchakxdkz7zzeahgkd",
+	"schema": {
+		"lexicon": 1,
+		"id": "app.ethogram.entry",
+		"defs": {
+			"main": {
+				"type": "record",
+				"description": "A single datapoint for a tracker. Shared across the number, time, list, dataset, and game substrates. NUMBER: one entry per (tracker, date); the client upserts using a deterministic rkey derived from the tracker URI + date, so re-logging a day overwrites rather than duplicates. `value` is a scaled integer (realValue*10^scale, scale lives on the tracker); a toggle uses 1/0, a counter/value/rating/timer uses its scaled magnitude. TIME: a TID rkey (many sessions per day, time-sortable); `value` is the session duration in whole seconds (scale 0), the picked category is in `choice`, and `startedAt`/`endedAt` carry the session interval for timeline rendering (`date` is startedAt's local day). LIST: a TID rkey (many per day, time-sortable), text in `note` (+ optional `title` and `images`); for a choice list the picked label is in `choice`. DATASET: a TID rkey too, with the per-field row values in `fields`; `value` may be omitted (there is no single value). An imported workout's TID is derived from its source (the file's own id and its start), so importing it again upserts the same record. A workout row (entryMode workout, decision D-28) may carry `route`, a simplified line, when its tracker keeps routes Public; a route kept in A private space is in the row's app.ethogram.entryPart instead. A row whose tracker has private columns holds only its public and off-your-profile values here; its private values are a separate app.ethogram.entryPart with the same rkey in the owner's personal space, and this record never names it (the leak rule). GAME: a TID rkey (many matches per day); the match's rounds are in `rounds`, an optional head-to-head opponent is in `opponent`, the win/loss/draw outcome is in `result`, `startedAt`/`endedAt` carry the match interval (endedAt absent = in progress), and `value` may hold the denormalized session total. `date` is the local civil day of the datapoint. `visibility` is denormalized from the parent tracker so the firehose consumer can filter on this record alone.",
+				"key": "any",
+				"record": {
+					"type": "object",
+					"required": [
+						"tracker",
+						"date",
+						"visibility",
+						"createdAt"
+					],
+					"properties": {
+						"auto": {
+							"type": "boolean",
+							"description": "true if this datapoint was derived from a connected lexicon (see the tracker's #connection) rather than logged by hand. Auto entries are owned by the sync: the app overwrites/removes them to match the source, so manual logging is disabled on connected trackers. A dataset row may carry it too: an imported workout (decision D-28: a GPX or FIT file, or the companion app planned later), keyed by its source so a second import upserts it."
+						},
+						"date": {
+							"type": "string",
+							"description": "YYYY-MM-DD, the local civil date of the datapoint",
+							"maxLength": 10
+						},
+						"note": {
+							"type": "string",
+							"description": "the entry's text body (list/logbook page or a dataset row note). maxLength is bytes, sized so any 3000-grapheme text (incl. multibyte) fits.",
+							"maxLength": 30000,
+							"maxGraphemes": 3000
+						},
+						"route": {
+							"type": "ref",
+							"description": "A workout row (a dataset with entryMode workout, decision D-28) whose tracker keeps its routes Public: a simplified line, never the full track, its first and last 500 m already cut off. A private route is in the row's app.ethogram.entryPart instead, and this record never names it. A route already written stays where it is when the tracker's setting changes.",
+							"ref": "#route"
+						},
+						"title": {
+							"type": "string",
+							"description": "optional heading for a list entry",
+							"maxLength": 640,
+							"maxGraphemes": 200
+						},
+						"value": {
+							"type": "integer",
+							"description": "scaled integer datapoint for the number substrate (realValue*10^scale; toggle uses 0/1). A time session stores its duration in whole seconds here (scale 0). Optional: list entries conventionally use 1 (their payload is `note`/`choice`) and dataset rows omit it (the payload is `fields`)."
+						},
+						"choice": {
+							"type": "string",
+							"description": "for a choice-mode list: the picked label from the tracker's vocabulary. For a time session: the picked category from the tracker's categories.",
+							"maxLength": 200,
+							"maxGraphemes": 100
+						},
+						"fields": {
+							"type": "array",
+							"description": "for a dataset row: the per-field values, keyed by the tracker's #field keys. When the tracker has private columns (#field visibility private, decision D-26) this holds only the public and off-your-profile values; the private ones are in an app.ethogram.entryPart with this entry's rkey in the owner's personal space, which this record never names.",
+							"items": {
+								"type": "ref",
+								"ref": "#fieldValue"
+							},
+							"maxLength": 32
+						},
+						"images": {
+							"type": "array",
+							"description": "up to four images attached to a list or dataset entry (blobs on the owner's PDS; world-readable like everything else)",
+							"items": {
+								"type": "ref",
+								"ref": "#image"
+							},
+							"maxLength": 4
+						},
+						"result": {
+							"type": "string",
+							"description": "for a game session: the match outcome (derived from the session totals or set manually). Absent = an in-progress or open-ended match.",
+							"enum": [
+								"win",
+								"loss",
+								"draw"
+							]
+						},
+						"rounds": {
+							"type": "array",
+							"description": "for a game session: the ordered rounds (legs/sets/holes) of the match, each carrying the logged player's per-round values (and the opponent's, for a versus game), keyed by the tracker's roundFields keys",
+							"items": {
+								"type": "ref",
+								"ref": "#round"
+							},
+							"maxLength": 128
+						},
+						"endedAt": {
+							"type": "string",
+							"format": "datetime",
+							"description": "time substrate: when the session's clock stopped. endedAt - startedAt should equal `value` (whole seconds). A workout row may carry it with startedAt (an imported workout); its moving time stays its own column."
+						},
+						"tracker": {
+							"type": "string",
+							"format": "at-uri",
+							"description": "AT-URI of the parent number/list/dataset record. A durable URI (not a strongRef) because trackers are mutable and a pinned CID would go stale."
+						},
+						"backfill": {
+							"type": "boolean",
+							"description": "true if this auto datapoint was captured by a one-off historical backfill (data predating when the tracker was connected), or is an imported workout that started more than 48 hours before it was imported. Surfaces like the global/following feed may hide backfilled entries to avoid flooding the timeline with imported history."
+						},
+						"opponent": {
+							"type": "string",
+							"description": "for a versus game session: the head-to-head opponent's name or handle (free text; not necessarily a resolvable DID)",
+							"maxLength": 200,
+							"maxGraphemes": 100
+						},
+						"createdAt": {
+							"type": "string",
+							"format": "datetime"
+						},
+						"startedAt": {
+							"type": "string",
+							"format": "datetime",
+							"description": "time substrate: when the session's clock started. With endedAt, defines the interval a timeline renders. A workout row (a dataset with entryMode workout, decision D-28) may carry it too: when it started, for a log that asks a start time or an imported workout."
+						},
+						"visibility": {
+							"type": "string",
+							"default": "unlisted",
+							"enum": [
+								"public",
+								"unlisted"
+							]
+						},
+						"trackerKind": {
+							"type": "string",
+							"description": "denormalized parent substrate for cheap consumer routing / queries",
+							"enum": [
+								"number",
+								"time",
+								"list",
+								"dataset",
+								"game"
+							]
+						}
+					}
+				}
+			},
+			"image": {
+				"type": "object",
+				"description": "One attached image. The client downscales before upload (long edge ≤2048px, JPEG) to stay under maxSize.",
+				"required": [
+					"image"
+				],
+				"properties": {
+					"alt": {
+						"type": "string",
+						"description": "alt text describing the image, for accessibility",
+						"maxLength": 2000,
+						"maxGraphemes": 1000
+					},
+					"image": {
+						"type": "blob",
+						"accept": [
+							"image/*"
+						],
+						"maxSize": 1000000
+					}
+				}
+			},
+			"round": {
+				"type": "object",
+				"description": "One round of a game session (a darts leg, a tennis set, a golf hole, a board-game round). `fields` are the logged player's per-round values keyed to the game tracker's roundFields (#field.key); `oppFields` (optional) are the opponent's values under the same schema, present for head-to-head (versus) sessions.",
+				"properties": {
+					"index": {
+						"type": "integer",
+						"description": "0-based round order within the session",
+						"minimum": 0
+					},
+					"fields": {
+						"type": "array",
+						"description": "the logged player's per-round values, keyed by the tracker's roundFields keys",
+						"items": {
+							"type": "ref",
+							"ref": "#fieldValue"
+						},
+						"maxLength": 32
+					},
+					"oppFields": {
+						"type": "array",
+						"description": "for a versus game: the opponent's per-round values under the same roundFields schema",
+						"items": {
+							"type": "ref",
+							"ref": "#fieldValue"
+						},
+						"maxLength": 32
+					}
+				}
+			},
+			"route": {
+				"type": "object",
+				"description": "A workout's route (decision D-28): a simplified line of a few hundred points, never the full track. It takes no times, elevation, heart rate or point count, so the full track can't be stored here.",
+				"required": [
+					"polyline"
+				],
+				"properties": {
+					"trimmed": {
+						"type": "integer",
+						"description": "metres cut along the path from each end before the route was written (at least this many from the start and from the end). Present on a public route; a route kept in a private part is whole and carries none.",
+						"minimum": 0
+					},
+					"polyline": {
+						"type": "string",
+						"description": "the line in Google's encoded polyline algorithm at precision 5 (1e-5 degrees), latitude before longitude, at most a few hundred points (maxLength is 600 points at the worst case of 12 characters each)",
+						"maxLength": 7200
+					}
+				}
+			},
+			"fieldValue": {
+				"type": "object",
+				"description": "One field's value in a dataset row, keyed to a #field on the parent dataset tracker. Exactly one of value/text/choice is set per the field's type: number/rating/duration/toggle use `value` (a scaled integer; toggle 0/1); text uses `text`; choice uses `choice`.",
+				"required": [
+					"key"
+				],
+				"properties": {
+					"key": {
+						"type": "string",
+						"description": "the parent #field.key this value is for",
+						"maxLength": 64
+					},
+					"text": {
+						"type": "string",
+						"description": "text value for a text-typed field. maxLength is bytes, sized so any 3000-grapheme text (incl. multibyte) fits.",
+						"maxLength": 30000,
+						"maxGraphemes": 3000
+					},
+					"value": {
+						"type": "integer",
+						"description": "scaled integer value for number/rating/duration/toggle fields"
+					},
+					"choice": {
+						"type": "string",
+						"description": "value for a choice field (one of the field's vocabulary)",
+						"maxLength": 200,
+						"maxGraphemes": 100
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreiepfqbzv4frqrhhegvqyol32nwtwnlj752ue2j6anr5pxhjxezeay",
+		"indexedAt": 1798431929473
+	},
+	"references": {
+		"main": [],
+		"image": [],
+		"round": [],
+		"route": [],
+		"fieldValue": []
+	}
+}

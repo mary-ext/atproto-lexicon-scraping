@@ -6,7 +6,7 @@
 		"defs": {
 			"main": {
 				"type": "record",
-				"description": "One day of [`AnalyticsEvent`]s reduced to counts, for one\n[`AnalyticsScope`].\n\nAggregates are kept indefinitely, while the raw events they reduce are\narchived once cold. Everything a long-range report\nneeds should still fit this tiny row, so it carries recombinable distributions\nrather than means (a dwell mean is a lie anyway — see [`Buckets::DWELL`]) and\na [`version`](Self::version).\n\nThe [`id`](Self::id) is a pure function of the version, date and scope, so\nre-running a day overwrites its rows in place and a backfill is safe to run\ntwice.",
+				"description": "One day of `AnalyticsEvent`s reduced to counts, for one `AnalyticsScope`.",
 				"key": "any",
 				"record": {
 					"type": "object",
@@ -30,72 +30,172 @@
 					],
 					"properties": {
 						"id": {
-							"type": "string"
+							"type": "string",
+							"description": "The deterministic row id, composed by `Self::row_id`."
 						},
 						"date": {
-							"type": "string"
+							"type": "string",
+							"description": "The UTC day covered, `YYYY-MM-DD`."
 						},
 						"dwell": {
 							"type": "ref",
+							"description": "The page-view dwell distribution, bucketed by `Buckets::DWELL`.",
 							"ref": "org.beet.net#buckets"
 						},
 						"scope": {
-							"type": "string"
+							"type": "string",
+							"description": "What the counts below are scoped to."
 						},
 						"views": {
 							"type": "integer",
+							"description": "Page views: a viewed page, not a served request.",
 							"minimum": 0,
-							"maximum": 4294967295
+							"maximum": 4294967295,
+							"org.beet.core#shape": {
+								"unsigned": true
+							}
 						},
 						"clicks": {
 							"type": "integer",
+							"description": "Clicks on interactive elements.",
 							"minimum": 0,
-							"maximum": 4294967295
+							"maximum": 4294967295,
+							"org.beet.core#shape": {
+								"unsigned": true
+							}
 						},
 						"errors": {
 							"type": "integer",
+							"description": "Client-side errors reported.",
 							"minimum": 0,
-							"maximum": 4294967295
+							"maximum": 4294967295,
+							"org.beet.core#shape": {
+								"unsigned": true
+							}
 						},
 						"scroll": {
 							"type": "ref",
+							"description": "The max-scroll-depth distribution, bucketed by `Buckets::SCROLL`.",
 							"ref": "org.beet.net#buckets"
 						},
 						"visits": {
 							"type": "integer",
+							"description": "Distinct sessions, ie unique VISITS. A session id is a random uuid minted once per browser session and never linked across visits, so this counts visits and never visitors; that is what keeps the pipeline consent-free.",
 							"minimum": 0,
-							"maximum": 4294967295
+							"maximum": 4294967295,
+							"org.beet.core#shape": {
+								"unsigned": true
+							}
 						},
 						"version": {
 							"type": "integer",
+							"description": "The schema this row was written against, so a reader can tell a row it understands from one a later beet wrote. Aggregates outlive their first schema by construction.",
 							"minimum": 0,
-							"maximum": 4294967295
+							"maximum": 4294967295,
+							"org.beet.core#shape": {
+								"unsigned": true
+							}
 						},
 						"requests": {
 							"type": "integer",
+							"description": "Routed server requests, ie the raw traffic log.",
 							"minimum": 0,
-							"maximum": 4294967295
+							"maximum": 4294967295,
+							"org.beet.core#shape": {
+								"unsigned": true
+							}
 						},
 						"by_country": {
 							"type": "unknown",
-							"description": "A map of string keys to integers."
+							"description": "Event counts per ISO 3166-1 alpha-2 country code.",
+							"org.beet.core#shape": {
+								"values": {
+									"type": "integer",
+									"maximum": 4294967295,
+									"minimum": 0,
+									"org.beet.core#shape": {
+										"unsigned": true
+									}
+								}
+							}
 						},
 						"by_referrer": {
 							"type": "unknown",
-							"description": "A map of string keys to integers."
+							"description": "Counts per referring url, across page views and requests alike.",
+							"org.beet.core#shape": {
+								"values": {
+									"type": "integer",
+									"maximum": 4294967295,
+									"minimum": 0,
+									"org.beet.core#shape": {
+										"unsigned": true
+									}
+								}
+							}
 						},
 						"broken_links": {
 							"type": "unknown",
-							"description": "A map of string keys to integers."
+							"description": "The pages that 404'd for a client that was *linked* there, counted per referring url: the broken links, and where they are linked from. A `Path` row names the missing page and this names who points at it, so the report survives the raw window.",
+							"org.beet.core#shape": {
+								"values": {
+									"type": "integer",
+									"maximum": 4294967295,
+									"minimum": 0,
+									"org.beet.core#shape": {
+										"unsigned": true
+									}
+								}
+							}
 						},
 						"by_client_kind": {
 							"type": "unknown",
-							"description": "A map of string keys to integers."
+							"description": "Event counts per coarse client kind.",
+							"org.beet.core#shape": {
+								"values": {
+									"type": "integer",
+									"maximum": 4294967295,
+									"minimum": 0,
+									"org.beet.core#shape": {
+										"unsigned": true
+									}
+								}
+							}
 						},
 						"by_status_class": {
 							"type": "unknown",
-							"description": "A map of string keys to integers."
+							"description": "Request counts per status class, ie `2xx` / `4xx`.",
+							"org.beet.core#shape": {
+								"values": {
+									"type": "integer",
+									"maximum": 4294967295,
+									"minimum": 0,
+									"org.beet.core#shape": {
+										"unsigned": true
+									}
+								}
+							}
 						}
+					},
+					"org.beet.core#shape": {
+						"order": [
+							"id",
+							"version",
+							"date",
+							"scope",
+							"views",
+							"visits",
+							"requests",
+							"clicks",
+							"errors",
+							"by_country",
+							"by_referrer",
+							"by_client_kind",
+							"by_status_class",
+							"broken_links",
+							"dwell",
+							"scroll"
+						],
+						"closed": true
 					}
 				}
 			}
@@ -103,8 +203,8 @@
 		"$type": "com.atproto.lexicon.schema"
 	},
 	"meta": {
-		"cid": "bafyreif4gkt3yrwlnqaehuxfhzf64id3biwqrvfla6vsr4rhsoxcalih6y",
-		"indexedAt": 1797916543673
+		"cid": "bafyreigf6pk7n5d4s3ovp4u4hdqxsd7pju7ewwb67hb4cmzt2a3yogrqkq",
+		"indexedAt": 1798431929473
 	},
 	"references": {
 		"main": [

@@ -44,6 +44,15 @@
 					}
 				}
 			},
+			"bold": {
+				"type": "object",
+				"properties": {}
+			},
+			"code": {
+				"type": "object",
+				"description": "A few words of code within a line.",
+				"properties": {}
+			},
 			"link": {
 				"type": "object",
 				"required": [
@@ -234,6 +243,36 @@
 					}
 				}
 			},
+			"quote": {
+				"type": "object",
+				"description": "Lines that are quoted. Each starts with '> ' in the text, which is not shown.",
+				"properties": {}
+			},
+			"italic": {
+				"type": "object",
+				"properties": {}
+			},
+			"codeRun": {
+				"type": "object",
+				"required": [
+					"text"
+				],
+				"properties": {
+					"text": {
+						"type": "string"
+					},
+					"tone": {
+						"type": "string",
+						"description": "What it is, for its color. Absent for the rest.",
+						"knownValues": [
+							"keyword",
+							"value",
+							"comment",
+							"name"
+						]
+					}
+				}
+			},
 			"gifView": {
 				"type": "object",
 				"description": "A GIF from KLIPY. Without video, only its title is shown.",
@@ -259,6 +298,11 @@
 						"type": "integer"
 					}
 				}
+			},
+			"heading": {
+				"type": "object",
+				"description": "A line that is a heading.",
+				"properties": {}
 			},
 			"mention": {
 				"type": "object",
@@ -379,6 +423,11 @@
 					}
 				}
 			},
+			"listItem": {
+				"type": "object",
+				"description": "A line that is an item of a list. It starts with '- ', or with a number as in '1. ', in the text, after two spaces when it is within the item before it.",
+				"properties": {}
+			},
 			"partLink": {
 				"type": "object",
 				"required": [
@@ -393,6 +442,18 @@
 					"text": {
 						"type": "string",
 						"description": "The link as shown, shortened."
+					},
+					"styles": {
+						"type": "array",
+						"items": {
+							"type": "string",
+							"knownValues": [
+								"bold",
+								"italic",
+								"strikethrough",
+								"code"
+							]
+						}
 					}
 				}
 			},
@@ -404,6 +465,18 @@
 				"properties": {
 					"text": {
 						"type": "string"
+					},
+					"styles": {
+						"type": "array",
+						"items": {
+							"type": "string",
+							"knownValues": [
+								"bold",
+								"italic",
+								"strikethrough",
+								"code"
+							]
+						}
 					}
 				}
 			},
@@ -605,6 +678,20 @@
 					"avatar": {
 						"type": "string"
 					},
+					"blocks": {
+						"type": "array",
+						"description": "The same text, cut into headings, quotes, lists, code and what is between them. Absent when it has none of those.",
+						"items": {
+							"type": "union",
+							"refs": [
+								"#blockText",
+								"#blockHeading",
+								"#blockQuote",
+								"#blockList",
+								"#blockCode"
+							]
+						}
+					},
 					"emojis": {
 						"type": "array",
 						"items": {
@@ -742,6 +829,95 @@
 					}
 				}
 			},
+			"blockCode": {
+				"type": "object",
+				"required": [
+					"runs"
+				],
+				"properties": {
+					"runs": {
+						"type": "array",
+						"description": "The code, in order, cut where its color changes.",
+						"items": {
+							"type": "ref",
+							"ref": "#codeRun"
+						}
+					},
+					"language": {
+						"type": "string"
+					}
+				}
+			},
+			"blockItem": {
+				"type": "object",
+				"required": [
+					"level",
+					"parts"
+				],
+				"properties": {
+					"level": {
+						"type": "integer",
+						"description": "1 for an item within the item before it.",
+						"minimum": 0,
+						"maximum": 1
+					},
+					"parts": {
+						"type": "array",
+						"items": {
+							"type": "union",
+							"refs": [
+								"#partText",
+								"#partMention",
+								"#partLink",
+								"#partEmoji",
+								"#partVeil"
+							]
+						}
+					},
+					"number": {
+						"type": "integer",
+						"description": "Absent when the list is not numbered.",
+						"minimum": 0
+					}
+				}
+			},
+			"blockList": {
+				"type": "object",
+				"required": [
+					"items"
+				],
+				"properties": {
+					"items": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#blockItem"
+						}
+					}
+				}
+			},
+			"blockText": {
+				"type": "object",
+				"description": "Lines that are none of the others.",
+				"required": [
+					"parts"
+				],
+				"properties": {
+					"parts": {
+						"type": "array",
+						"items": {
+							"type": "union",
+							"refs": [
+								"#partText",
+								"#partMention",
+								"#partLink",
+								"#partEmoji",
+								"#partVeil"
+							]
+						}
+					}
+				}
+			},
 			"byteRange": {
 				"type": "object",
 				"description": "A range of the UTF-8 encoded text. Start is inclusive, end is exclusive.",
@@ -757,6 +933,17 @@
 					"start": {
 						"type": "integer",
 						"minimum": 0
+					}
+				}
+			},
+			"codeBlock": {
+				"type": "object",
+				"description": "Lines of code.",
+				"properties": {
+					"language": {
+						"type": "string",
+						"description": "The language it is written in, as its author named it.",
+						"maxLength": 30
 					}
 				}
 			},
@@ -776,6 +963,13 @@
 						"items": {
 							"type": "ref",
 							"ref": "#draftEmoji"
+						}
+					},
+					"styles": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "space.polana.feed.createPost#styleSpan"
 						}
 					},
 					"spoilers": {
@@ -946,7 +1140,7 @@
 			},
 			"annotation": {
 				"type": "object",
-				"description": "Marks a range of the text: a mention of an account, a link, a part hidden until the reader chooses to see it, or the name of a custom emoji. Ranges may overlap.",
+				"description": "Marks a range of the text: a mention of an account, a link, a part hidden until the reader chooses to see it, the name of a custom emoji, or how a part is set. Ranges may overlap. A heading, a quote, an item of a list and a block of code are whole lines.",
 				"required": [
 					"range",
 					"features"
@@ -964,7 +1158,36 @@
 								"#mention",
 								"#link",
 								"#spoiler",
-								"#emoji"
+								"#emoji",
+								"#bold",
+								"#italic",
+								"#strikethrough",
+								"#code",
+								"#heading",
+								"#quote",
+								"#listItem",
+								"#codeBlock"
+							]
+						}
+					}
+				}
+			},
+			"blockQuote": {
+				"type": "object",
+				"required": [
+					"parts"
+				],
+				"properties": {
+					"parts": {
+						"type": "array",
+						"items": {
+							"type": "union",
+							"refs": [
+								"#partText",
+								"#partMention",
+								"#partLink",
+								"#partEmoji",
+								"#partVeil"
 							]
 						}
 					}
@@ -1307,6 +1530,18 @@
 					},
 					"name": {
 						"type": "string"
+					},
+					"styles": {
+						"type": "array",
+						"items": {
+							"type": "string",
+							"knownValues": [
+								"bold",
+								"italic",
+								"strikethrough",
+								"code"
+							]
+						}
 					}
 				}
 			},
@@ -1339,6 +1574,27 @@
 					},
 					"title": {
 						"type": "string"
+					}
+				}
+			},
+			"blockHeading": {
+				"type": "object",
+				"required": [
+					"parts"
+				],
+				"properties": {
+					"parts": {
+						"type": "array",
+						"items": {
+							"type": "union",
+							"refs": [
+								"#partText",
+								"#partMention",
+								"#partLink",
+								"#partEmoji",
+								"#partVeil"
+							]
+						}
 					}
 				}
 			},
@@ -1404,6 +1660,10 @@
 					}
 				}
 			},
+			"strikethrough": {
+				"type": "object",
+				"properties": {}
+			},
 			"pollOptionView": {
 				"type": "object",
 				"required": [
@@ -1426,11 +1686,13 @@
 		"$type": "com.atproto.lexicon.schema"
 	},
 	"meta": {
-		"cid": "bafyreicr2a4364iwvqodhmxokvpaiivgwl43fgnakt5lj47tj6usaygihm",
-		"indexedAt": 1798172403521
+		"cid": "bafyreia6l66pb7d42aqm6iyonhnfvanuhvs2wpx7tdgo6tk5c4wrjqe354",
+		"indexedAt": 1798431929473
 	},
 	"references": {
 		"gif": [],
+		"bold": [],
+		"code": [],
 		"link": [],
 		"poll": [],
 		"tile": [
@@ -1441,7 +1703,11 @@
 		],
 		"event": [],
 		"image": [],
+		"quote": [],
+		"italic": [],
+		"codeRun": [],
 		"gifView": [],
+		"heading": [],
 		"mention": [],
 		"postRef": [],
 		"spoiler": [],
@@ -1450,6 +1716,7 @@
 		],
 		"cardView": [],
 		"linkCard": [],
+		"listItem": [],
 		"partLink": [],
 		"partText": [],
 		"partVeil": [],
@@ -1463,7 +1730,12 @@
 		],
 		"tileFile": [],
 		"tileView": [],
+		"blockCode": [],
+		"blockItem": [],
+		"blockList": [],
+		"blockText": [],
 		"byteRange": [],
+		"codeBlock": [],
 		"draftView": [
 			"space.polana.feed.createPost"
 		],
@@ -1474,6 +1746,7 @@
 		"annotation": [
 			"com.atproto.repo.strongRef"
 		],
+		"blockQuote": [],
 		"draftEmoji": [],
 		"pollOption": [],
 		"promptView": [
@@ -1490,9 +1763,11 @@
 		"partMention": [],
 		"stickerView": [],
 		"threadAbove": [],
+		"blockHeading": [],
 		"postTileView": [],
 		"reactionView": [],
 		"communityCard": [],
+		"strikethrough": [],
 		"pollOptionView": []
 	}
 }

@@ -1,0 +1,95 @@
+{
+	"authority": "did:plc:t6nrcpfchakxdkz7zzeahgkd",
+	"schema": {
+		"lexicon": 1,
+		"id": "app.ethogram.checkin",
+		"defs": {
+			"main": {
+				"type": "record",
+				"description": "One occurrence of a check-in (decision D-2): which trackers were answered and which got a real no ('No run today'). Streaks and 'done' read from these records; entries, aggregations, XP and feeds are untouched, because the answers themselves are ordinary app.ethogram.entry records and a skip is never an entry. The rkey is deterministic, '<checkinId>-<YYYY-MM-DD>-<n>', so two devices starting the same occurrence write the same record and the later write wins (nothing logged is lost: answers are entries). 'Later' is device-local and never stored. Public like every PDS record: it shows when the user checked in and what they said no to. Personal record: the AppView/consumer ignores this collection.",
+				"key": "any",
+				"record": {
+					"type": "object",
+					"required": [
+						"checkin",
+						"date",
+						"n",
+						"startedAt",
+						"createdAt"
+					],
+					"properties": {
+						"n": {
+							"type": "integer",
+							"description": "1-based occurrence number within that day. 1 for a check-in that runs once a day; for times/random the index of the device-local slot or draw; for count/anytime one more than that day's existing occurrences.",
+							"minimum": 1,
+							"maximum": 99
+						},
+						"date": {
+							"type": "string",
+							"description": "YYYY-MM-DD, the local civil day the occurrence belongs to (same convention as entry.date). A weekly `count` check-in still keys by the day it happened.",
+							"maxLength": 10
+						},
+						"checkin": {
+							"type": "string",
+							"description": "The #checkin.id (in the app.ethogram.checkins singleton) this is an occurrence of. Not a URI. An occurrence whose check-in no longer exists is kept as history.",
+							"maxLength": 32
+						},
+						"entries": {
+							"type": "array",
+							"description": "AT-URIs of the app.ethogram.entry records this occurrence wrote for time, list, dataset and game answers (decision D-19), so the summary can edit or delete exactly that entry: those substrates append with fresh rkeys, so a tracker URI alone doesn't say which one. Number answers are found by their deterministic per-day rkey and aren't listed. Absent = none.",
+							"items": {
+								"type": "string",
+								"format": "at-uri"
+							},
+							"maxLength": 128
+						},
+						"skipped": {
+							"type": "array",
+							"description": "AT-URIs of the trackers given a real no ('No run today'). Never an entry, never a 0. Absent = none.",
+							"items": {
+								"type": "string",
+								"format": "at-uri"
+							},
+							"maxLength": 64
+						},
+						"answered": {
+							"type": "array",
+							"description": "AT-URIs of the trackers answered in this occurrence (an entry was logged, or for yes/no a recorded miss, D-21). Absent = none.",
+							"items": {
+								"type": "string",
+								"format": "at-uri"
+							},
+							"maxLength": 64
+						},
+						"createdAt": {
+							"type": "string",
+							"format": "datetime"
+						},
+						"startedAt": {
+							"type": "string",
+							"format": "datetime",
+							"description": "When the occurrence was started."
+						},
+						"updatedAt": {
+							"type": "string",
+							"format": "datetime"
+						},
+						"finishedAt": {
+							"type": "string",
+							"format": "datetime",
+							"description": "When the last card was answered or skipped. Absent = still in progress (or abandoned)."
+						}
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreig4sayyq4giu62obbx3uglxey4rcpt4sog4b577hnxhrc2mjlfxp4",
+		"indexedAt": 1798431929473
+	},
+	"references": {
+		"main": []
+	}
+}

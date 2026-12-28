@@ -1,0 +1,236 @@
+{
+	"authority": "did:plc:t6nrcpfchakxdkz7zzeahgkd",
+	"schema": {
+		"lexicon": 1,
+		"id": "app.ethogram.preferences",
+		"defs": {
+			"main": {
+				"type": "record",
+				"description": "The signed-in user's app preferences, kept as a singleton record (rkey 'self') so device-local settings sync across devices. Handedness (which thumb the log/save controls and FAB sit under), color theme (light/dark mode), color scheme (hue identity), UI style (aesthetic: shape + typeface), and the Quick Log layout are the source of truth here; local storage is only a fast pre-paint cache that this record overwrites on sign-in. These are personal UI settings, not social data: the AppView/consumer ignores this collection.",
+				"key": "literal:self",
+				"record": {
+					"type": "object",
+					"required": [
+						"createdAt"
+					],
+					"properties": {
+						"hand": {
+							"type": "string",
+							"description": "Thumb-zone layout: which hand the primary log/save controls and the + button are optimized for.",
+							"default": "right",
+							"enum": [
+								"right",
+								"left"
+							]
+						},
+						"theme": {
+							"type": "string",
+							"description": "Light/dark appearance: 'system' follows the device (prefers-color-scheme) and is the default when absent; 'light'/'dark' pin it (decision D-5). Older clients read 'system' as 'unpinned, by the local clock'; the enum is unchanged.",
+							"default": "system",
+							"enum": [
+								"system",
+								"light",
+								"dark"
+							]
+						},
+						"units": {
+							"type": "string",
+							"description": "Measurement system the account reads measured figures in: km or miles, kg or lb (decision D-24). Absent: the device's region decides (imperial for the US, Liberia and Myanmar). Applies to every viewer's own reading of everyone's trackers (D-25); never changes what is stored.",
+							"knownValues": [
+								"metric",
+								"imperial"
+							]
+						},
+						"scheme": {
+							"type": "string",
+							"description": "Color scheme (hue identity). Independent of the light/dark theme mode: each scheme works in both. Drives the accent and the monochromatic-plus-complementary palette. The last four (sunset/nebula/aurora/gold) are unlockable rewards from the leveling system; the client only offers them once the user's level qualifies, but any value is accepted here.",
+							"default": "sky",
+							"enum": [
+								"sky",
+								"indigo",
+								"violet",
+								"ocean",
+								"emerald",
+								"rose",
+								"amber",
+								"slate",
+								"sunset",
+								"nebula",
+								"aurora",
+								"gold"
+							]
+						},
+						"haptics": {
+							"type": "boolean",
+							"description": "Whether subtle haptic feedback (vibration) plays on interactions like completing a habit, dragging, and celebrations. Device capability only: no-ops where the Vibration API is unsupported (e.g. iOS). Defaults on.",
+							"default": true
+						},
+						"uiStyle": {
+							"type": "string",
+							"description": "UI style (aesthetic identity). Independent of the color scheme and light/dark mode: it changes only the shape language (corner radii) and typeface, not colors. 'default' is the app's rounded, sans-serif look; 'anisota' is square-edged with a serif face.",
+							"default": "default",
+							"enum": [
+								"default",
+								"anisota"
+							]
+						},
+						"navOrder": {
+							"type": "array",
+							"description": "Custom bottom-tab order, drag-reorderable in Settings. Stored in the right-hand display frame (left→right); left-hand handedness mirrors it. Items are tab keys; unknown/missing keys are ignored and backfilled in default order.",
+							"items": {
+								"type": "string",
+								"enum": [
+									"trackers",
+									"feed",
+									"insights",
+									"challenges",
+									"profile"
+								]
+							},
+							"maxLength": 8
+						},
+						"quickLog": {
+							"type": "ref",
+							"description": "Personal layout for the Quick Log sheet: which trackers are pinned, their order, per-tracker button size, and one-tap folders.",
+							"ref": "#quickLog"
+						},
+						"createdAt": {
+							"type": "string",
+							"format": "datetime"
+						},
+						"updatedAt": {
+							"type": "string",
+							"format": "datetime"
+						},
+						"showStreak": {
+							"type": "boolean",
+							"description": "Show my check-in streak on my profile (decisions D-10, D-16). Absent = off. Other viewers' clients read it from this record, and it hides the streak on this app's surfaces only: the app.ethogram.checkin records are public, so anyone who reads them can still work the streak out.",
+							"default": false
+						},
+						"onboardedAt": {
+							"type": "string",
+							"format": "datetime",
+							"description": "When the user finished (or skipped) first-run onboarding. Absent means the welcome/persona wizard is shown on next sign-in; set once so it doesn't reappear (and so it stays dismissed across devices)."
+						},
+						"defaultEngagement": {
+							"type": "string",
+							"description": "Account-wide default for who may engage (like/comment) with your trackers on the app's social surfaces: stamped onto NEW trackers when the create flow doesn't set one, and onto every tracker by 'Use it for all'. Viewers never read it: a tracker without its own `engagement` is open to everyone. Personal UI setting: the consumer ignores this record. everyone=anyone; followers=accounts that follow you; following=accounts you follow; mutuals=both; nobody=no one.",
+							"default": "everyone",
+							"enum": [
+								"everyone",
+								"followers",
+								"following",
+								"mutuals",
+								"nobody"
+							]
+						},
+						"defaultVisibility": {
+							"type": "string",
+							"description": "Account-wide default visibility stamped onto NEW trackers when the create flow doesn't set one (decision D-6), like defaultEngagement; copies ('Track this too', Duplicate) follow it too (D-20). Absent = unlisted ('Off your profile'). A space is chosen per tracker, never as a default; a tracker created in a space is always unlisted. Personal UI setting; the consumer ignores this record.",
+							"default": "unlisted",
+							"enum": [
+								"public",
+								"unlisted"
+							]
+						}
+					}
+				}
+			},
+			"quickLog": {
+				"type": "object",
+				"description": "The Quick Log arrangement. A tracker that is neither listed in `items` nor in `removed` is shown as a trailing full-size row, so newly-created trackers appear until arranged; an empty layout therefore renders every active tracker as a full row (the pre-customization default).",
+				"properties": {
+					"items": {
+						"type": "array",
+						"description": "Ordered Quick Log entries: full/square tracker buttons and one-tap folders.",
+						"items": {
+							"type": "union",
+							"refs": [
+								"#trackerItem",
+								"#folderItem"
+							]
+						}
+					},
+					"removed": {
+						"type": "array",
+						"description": "AT-URIs of trackers the user explicitly unpinned (kept out of the Quick Log sheet).",
+						"items": {
+							"type": "string",
+							"format": "at-uri"
+						}
+					}
+				}
+			},
+			"folderItem": {
+				"type": "object",
+				"description": "A named group in the Quick Log that expands to reveal nested one-tap buttons.",
+				"required": [
+					"id",
+					"name"
+				],
+				"properties": {
+					"id": {
+						"type": "string",
+						"description": "Client-generated id, unique within the layout."
+					},
+					"icon": {
+						"type": "string",
+						"description": "Optional emoji glyph for the folder."
+					},
+					"name": {
+						"type": "string",
+						"description": "Folder label.",
+						"maxLength": 80
+					},
+					"items": {
+						"type": "array",
+						"description": "The tracker buttons nested in this folder (one level of nesting).",
+						"items": {
+							"type": "ref",
+							"ref": "#trackerItem"
+						}
+					}
+				}
+			},
+			"trackerItem": {
+				"type": "object",
+				"description": "A single tracker in the Quick Log, rendered full-size or as a one-tap square button.",
+				"required": [
+					"uri",
+					"size"
+				],
+				"properties": {
+					"tap": {
+						"type": "string",
+						"description": "The one-tap action for a square button: for numeric trackers the id of the preset logged (defaults to the first preset); for habits 'done' or 'missed'. Ignored for full-size items. Supersedes the legacy 'presetId' field, still read as a fallback."
+					},
+					"uri": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "AT-URI of the tracker record."
+					},
+					"size": {
+						"type": "string",
+						"description": "'full' is a status row with inputs; 'square' is a compact one-tap button.",
+						"default": "full",
+						"enum": [
+							"full",
+							"square"
+						]
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreigecoymqumomcsbax5t6m6ltbyikt655w6m273hhj52ajs7rqh2y4",
+		"indexedAt": 1798431929473
+	},
+	"references": {
+		"main": [],
+		"quickLog": [],
+		"folderItem": [],
+		"trackerItem": []
+	}
+}

@@ -1,0 +1,826 @@
+{
+	"authority": "did:plc:y4chmjzvptnfkswmbydapjrf",
+	"schema": {
+		"lexicon": 1,
+		"id": "ink.savoir.sitePage",
+		"defs": {
+			"bold": {
+				"type": "object",
+				"properties": {}
+			},
+			"code": {
+				"type": "object",
+				"properties": {}
+			},
+			"link": {
+				"type": "object",
+				"description": "An address of the web: `http`, `https` or `mailto`. A reader takes no other.",
+				"required": [
+					"uri"
+				],
+				"properties": {
+					"uri": {
+						"type": "string",
+						"format": "uri",
+						"maxLength": 2048
+					}
+				}
+			},
+			"main": {
+				"type": "record",
+				"description": "A page of a published site, as it was when it was published. It never changes: the record key is made from what the record holds, so a page that changes has another record, and its site (`ink.savoir.site`) says which one is the page. One that its site does not name is a leftover: not shown.",
+				"key": "any",
+				"record": {
+					"type": "object",
+					"required": [
+						"site",
+						"title",
+						"blocks"
+					],
+					"properties": {
+						"icon": {
+							"type": "string",
+							"description": "An emoji, or an icon of a library as `<pack>/<name>` and `#<colour>` if it has one (`phosphor/rocket#blue`). A reader that does not know it shows none.",
+							"maxLength": 256
+						},
+						"site": {
+							"type": "string",
+							"format": "record-key",
+							"description": "The key of the site’s record, in the same repo.",
+							"maxLength": 500
+						},
+						"title": {
+							"type": "string",
+							"description": "Empty for a page with no title.",
+							"maxLength": 20000
+						},
+						"width": {
+							"type": "string",
+							"description": "How wide the page is drawn.",
+							"maxLength": 16,
+							"knownValues": [
+								"narrow",
+								"medium",
+								"full"
+							]
+						},
+						"blocks": {
+							"type": "ref",
+							"ref": "#blocks"
+						},
+						"images": {
+							"type": "array",
+							"description": "The bytes of the images the blocks show, each once.",
+							"items": {
+								"type": "blob",
+								"accept": [
+									"image/jpeg",
+									"image/png",
+									"image/apng",
+									"image/gif",
+									"image/webp"
+								],
+								"maxSize": 5000000
+							},
+							"maxLength": 1000
+						},
+						"markdown": {
+							"type": "string",
+							"description": "The page in Markdown, its title included: what is served beside it as `.md`. Its links to pages of the site are paths of the site, and its images’ addresses `/image/<page id>/<cid>`. Absent: the page has no `.md`.",
+							"maxLength": 1000000
+						},
+						"properties": {
+							"type": "array",
+							"description": "What a database says of the page, when the page is one of its rows: the columns that a published view shows, and no other.",
+							"items": {
+								"type": "ref",
+								"ref": "#property"
+							},
+							"maxLength": 1000
+						}
+					}
+				}
+			},
+			"page": {
+				"type": "object",
+				"description": "A page of the same site, or a block of it.",
+				"required": [
+					"path"
+				],
+				"properties": {
+					"path": {
+						"type": "string",
+						"description": "An address in the site, from its root: `/` for the first page, or `/` and segments with a `/` between them, not percent-encoded.",
+						"maxLength": 2048
+					},
+					"block": {
+						"type": "string",
+						"description": "The block’s `id`.",
+						"maxLength": 256
+					}
+				}
+			},
+			"facet": {
+				"type": "object",
+				"description": "A range of a text, in bytes of its UTF-8, and what it is. Open: a feature a reader does not know is left out, and the words stay.",
+				"required": [
+					"index",
+					"features"
+				],
+				"properties": {
+					"index": {
+						"type": "ref",
+						"ref": "#byteSlice"
+					},
+					"features": {
+						"type": "array",
+						"items": {
+							"type": "union",
+							"refs": [
+								"#bold",
+								"#italic",
+								"#strike",
+								"#code",
+								"#link",
+								"#page"
+							]
+						},
+						"maxLength": 16
+					}
+				}
+			},
+			"image": {
+				"type": "object",
+				"description": "An image, its bytes in the record’s `images`.",
+				"required": [
+					"image"
+				],
+				"properties": {
+					"id": {
+						"type": "string",
+						"description": "A name for the block, unique in its page, on one that a link of the site goes to.",
+						"maxLength": 256
+					},
+					"alt": {
+						"type": "string",
+						"description": "What it shows, for someone who does not see it. Absent when nobody wrote it.",
+						"maxLength": 100000
+					},
+					"image": {
+						"type": "string",
+						"format": "cid",
+						"description": "The CID of one of the record’s `images`."
+					},
+					"width": {
+						"type": "string",
+						"description": "How wide it is drawn. Absent: as the page.",
+						"maxLength": 16,
+						"knownValues": [
+							"narrow",
+							"medium",
+							"full"
+						]
+					},
+					"caption": {
+						"type": "ref",
+						"ref": "#words"
+					},
+					"pixelWidth": {
+						"type": "integer",
+						"minimum": 1,
+						"maximum": 65535
+					},
+					"pixelHeight": {
+						"type": "integer",
+						"minimum": 1,
+						"maximum": 65535
+					}
+				}
+			},
+			"quote": {
+				"type": "object",
+				"required": [
+					"blocks"
+				],
+				"properties": {
+					"id": {
+						"type": "string",
+						"description": "A name for the block, unique in its page, on one that a link of the site goes to.",
+						"maxLength": 256
+					},
+					"blocks": {
+						"type": "ref",
+						"ref": "#blocks"
+					}
+				}
+			},
+			"table": {
+				"type": "object",
+				"description": "A table. Each row has a cell for each column, in order; one with fewer ends with empty cells.",
+				"required": [
+					"columns",
+					"rows"
+				],
+				"properties": {
+					"id": {
+						"type": "string",
+						"description": "A name for the block, unique in its page, on one that a link of the site goes to.",
+						"maxLength": 256
+					},
+					"rows": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#tableRow"
+						},
+						"maxLength": 20000
+					},
+					"width": {
+						"type": "string",
+						"description": "How wide it is drawn. Absent: as the page.",
+						"maxLength": 16,
+						"knownValues": [
+							"narrow",
+							"medium",
+							"full"
+						]
+					},
+					"columns": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#tableColumn"
+						},
+						"maxLength": 1000
+					}
+				}
+			},
+			"words": {
+				"type": "object",
+				"description": "Text on its own, with its facets.",
+				"required": [
+					"text"
+				],
+				"properties": {
+					"text": {
+						"type": "string",
+						"description": "Its words. A line feed breaks a line.",
+						"maxLength": 1000000
+					},
+					"facets": {
+						"type": "array",
+						"description": "Ranges of `text` with what they are.",
+						"items": {
+							"type": "ref",
+							"ref": "#facet"
+						},
+						"maxLength": 20000
+					}
+				}
+			},
+			"blocks": {
+				"type": "array",
+				"description": "Blocks, in order. Open: a reader leaves out a block it does not know, or shows its `text` if it has one.",
+				"items": {
+					"type": "union",
+					"refs": [
+						"#paragraph",
+						"#heading",
+						"#bulletList",
+						"#orderedList",
+						"#taskList",
+						"#quote",
+						"#callout",
+						"#codeBlock",
+						"#divider",
+						"#image",
+						"#table",
+						"#columns",
+						"#pageLink",
+						"#subPages",
+						"#databaseView"
+					]
+				},
+				"maxLength": 20000
+			},
+			"column": {
+				"type": "object",
+				"required": [
+					"blocks"
+				],
+				"properties": {
+					"blocks": {
+						"type": "ref",
+						"ref": "#blocks"
+					}
+				}
+			},
+			"italic": {
+				"type": "object",
+				"properties": {}
+			},
+			"strike": {
+				"type": "object",
+				"properties": {}
+			},
+			"callout": {
+				"type": "object",
+				"description": "A note set apart from the text.",
+				"required": [
+					"tone",
+					"blocks"
+				],
+				"properties": {
+					"id": {
+						"type": "string",
+						"description": "A name for the block, unique in its page, on one that a link of the site goes to.",
+						"maxLength": 256
+					},
+					"tone": {
+						"type": "string",
+						"description": "One a reader does not know is drawn as a note.",
+						"maxLength": 64,
+						"knownValues": [
+							"note",
+							"tip",
+							"warning"
+						]
+					},
+					"blocks": {
+						"type": "ref",
+						"ref": "#blocks"
+					}
+				}
+			},
+			"columns": {
+				"type": "object",
+				"description": "Blocks side by side, one after another on a narrow screen.",
+				"required": [
+					"columns"
+				],
+				"properties": {
+					"id": {
+						"type": "string",
+						"description": "A name for the block, unique in its page, on one that a link of the site goes to.",
+						"maxLength": 256
+					},
+					"columns": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#column"
+						},
+						"maxLength": 100
+					}
+				}
+			},
+			"divider": {
+				"type": "object",
+				"description": "A line across the page.",
+				"properties": {
+					"id": {
+						"type": "string",
+						"description": "A name for the block, unique in its page, on one that a link of the site goes to.",
+						"maxLength": 256
+					}
+				}
+			},
+			"heading": {
+				"type": "object",
+				"description": "A title in the page. The page’s own title is above level 1.",
+				"required": [
+					"text",
+					"level"
+				],
+				"properties": {
+					"id": {
+						"type": "string",
+						"description": "A name for the block, unique in its page, on one that a link of the site goes to.",
+						"maxLength": 256
+					},
+					"text": {
+						"type": "string",
+						"description": "Its words. A line feed breaks a line.",
+						"maxLength": 1000000
+					},
+					"level": {
+						"type": "integer",
+						"minimum": 1,
+						"maximum": 6
+					},
+					"facets": {
+						"type": "array",
+						"description": "Ranges of `text` with what they are.",
+						"items": {
+							"type": "ref",
+							"ref": "#facet"
+						},
+						"maxLength": 20000
+					}
+				}
+			},
+			"listItem": {
+				"type": "object",
+				"required": [
+					"blocks"
+				],
+				"properties": {
+					"id": {
+						"type": "string",
+						"description": "A name for the block, unique in its page, on one that a link of the site goes to.",
+						"maxLength": 256
+					},
+					"blocks": {
+						"type": "ref",
+						"ref": "#blocks"
+					}
+				}
+			},
+			"pageLink": {
+				"type": "object",
+				"description": "A page shown on a line of its own.",
+				"required": [
+					"title"
+				],
+				"properties": {
+					"id": {
+						"type": "string",
+						"description": "A name for the block, unique in its page, on one that a link of the site goes to.",
+						"maxLength": 256
+					},
+					"to": {
+						"type": "union",
+						"description": "Where it goes.",
+						"refs": [
+							"#page",
+							"#link"
+						]
+					},
+					"icon": {
+						"type": "string",
+						"description": "An emoji, or an icon of a library as `<pack>/<name>` and `#<colour>` if it has one (`phosphor/rocket#blue`). A reader that does not know it shows none.",
+						"maxLength": 256
+					},
+					"title": {
+						"type": "string",
+						"description": "Empty for a page with no title.",
+						"maxLength": 20000
+					}
+				}
+			},
+			"property": {
+				"type": "object",
+				"description": "A property of the page: its name, and its value as text.",
+				"required": [
+					"name",
+					"text"
+				],
+				"properties": {
+					"name": {
+						"type": "string",
+						"maxLength": 20000
+					},
+					"text": {
+						"type": "string",
+						"description": "Its words. A line feed breaks a line.",
+						"maxLength": 1000000
+					},
+					"facets": {
+						"type": "array",
+						"description": "Ranges of `text` with what they are.",
+						"items": {
+							"type": "ref",
+							"ref": "#facet"
+						},
+						"maxLength": 20000
+					}
+				}
+			},
+			"subPages": {
+				"type": "object",
+				"description": "The pages of the site right under this one, as they were.",
+				"required": [
+					"pages"
+				],
+				"properties": {
+					"id": {
+						"type": "string",
+						"description": "A name for the block, unique in its page, on one that a link of the site goes to.",
+						"maxLength": 256
+					},
+					"pages": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#pageLink"
+						},
+						"maxLength": 10000
+					}
+				}
+			},
+			"tableRow": {
+				"type": "object",
+				"required": [
+					"cells"
+				],
+				"properties": {
+					"cells": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#words"
+						},
+						"maxLength": 1000
+					}
+				}
+			},
+			"taskItem": {
+				"type": "object",
+				"required": [
+					"checked",
+					"blocks"
+				],
+				"properties": {
+					"id": {
+						"type": "string",
+						"description": "A name for the block, unique in its page, on one that a link of the site goes to.",
+						"maxLength": 256
+					},
+					"blocks": {
+						"type": "ref",
+						"ref": "#blocks"
+					},
+					"checked": {
+						"type": "boolean"
+					}
+				}
+			},
+			"taskList": {
+				"type": "object",
+				"required": [
+					"items"
+				],
+				"properties": {
+					"id": {
+						"type": "string",
+						"description": "A name for the block, unique in its page, on one that a link of the site goes to.",
+						"maxLength": 256
+					},
+					"items": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#taskItem"
+						},
+						"maxLength": 20000
+					}
+				}
+			},
+			"byteSlice": {
+				"type": "object",
+				"description": "From `byteStart`, included, to `byteEnd`, left out.",
+				"required": [
+					"byteStart",
+					"byteEnd"
+				],
+				"properties": {
+					"byteEnd": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"byteStart": {
+						"type": "integer",
+						"minimum": 0
+					}
+				}
+			},
+			"codeBlock": {
+				"type": "object",
+				"required": [
+					"text"
+				],
+				"properties": {
+					"id": {
+						"type": "string",
+						"description": "A name for the block, unique in its page, on one that a link of the site goes to.",
+						"maxLength": 256
+					},
+					"text": {
+						"type": "string",
+						"description": "The code, line feeds included.",
+						"maxLength": 1000000
+					},
+					"language": {
+						"type": "string",
+						"description": "As its writer named it.",
+						"maxLength": 256
+					}
+				}
+			},
+			"paragraph": {
+				"type": "object",
+				"required": [
+					"text"
+				],
+				"properties": {
+					"id": {
+						"type": "string",
+						"description": "A name for the block, unique in its page, on one that a link of the site goes to.",
+						"maxLength": 256
+					},
+					"text": {
+						"type": "string",
+						"description": "Its words. A line feed breaks a line.",
+						"maxLength": 1000000
+					},
+					"facets": {
+						"type": "array",
+						"description": "Ranges of `text` with what they are.",
+						"items": {
+							"type": "ref",
+							"ref": "#facet"
+						},
+						"maxLength": 20000
+					}
+				}
+			},
+			"bulletList": {
+				"type": "object",
+				"required": [
+					"items"
+				],
+				"properties": {
+					"id": {
+						"type": "string",
+						"description": "A name for the block, unique in its page, on one that a link of the site goes to.",
+						"maxLength": 256
+					},
+					"items": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#listItem"
+						},
+						"maxLength": 20000
+					}
+				}
+			},
+			"orderedList": {
+				"type": "object",
+				"required": [
+					"items"
+				],
+				"properties": {
+					"id": {
+						"type": "string",
+						"description": "A name for the block, unique in its page, on one that a link of the site goes to.",
+						"maxLength": 256
+					},
+					"items": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#listItem"
+						},
+						"maxLength": 20000
+					},
+					"start": {
+						"type": "integer",
+						"description": "The first item’s number. Absent: 1.",
+						"minimum": 0
+					}
+				}
+			},
+			"tableColumn": {
+				"type": "object",
+				"description": "A column, and the words at its head.",
+				"required": [
+					"text"
+				],
+				"properties": {
+					"text": {
+						"type": "string",
+						"description": "Its words. A line feed breaks a line.",
+						"maxLength": 1000000
+					},
+					"align": {
+						"type": "string",
+						"maxLength": 16,
+						"knownValues": [
+							"left",
+							"center",
+							"right"
+						]
+					},
+					"facets": {
+						"type": "array",
+						"description": "Ranges of `text` with what they are.",
+						"items": {
+							"type": "ref",
+							"ref": "#facet"
+						},
+						"maxLength": 20000
+					}
+				}
+			},
+			"databaseView": {
+				"type": "object",
+				"description": "A view of a database, as the table it was: its rows, its order and the columns it shows, every value as text. The first column is the rows’ titles.",
+				"required": [
+					"columns",
+					"rows"
+				],
+				"properties": {
+					"id": {
+						"type": "string",
+						"description": "A name for the block, unique in its page, on one that a link of the site goes to.",
+						"maxLength": 256
+					},
+					"to": {
+						"type": "union",
+						"description": "The database’s own page, when it is published and is another than this one.",
+						"refs": [
+							"#page",
+							"#link"
+						]
+					},
+					"rows": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#tableRow"
+						},
+						"maxLength": 20000
+					},
+					"view": {
+						"type": "string",
+						"description": "The view’s name, when it has one.",
+						"maxLength": 20000
+					},
+					"title": {
+						"type": "string",
+						"description": "The database’s title: empty for none, and absent on the database’s own page.",
+						"maxLength": 20000
+					},
+					"width": {
+						"type": "string",
+						"description": "How wide it is drawn. Absent: as the page.",
+						"maxLength": 16,
+						"knownValues": [
+							"narrow",
+							"medium",
+							"full"
+						]
+					},
+					"columns": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#tableColumn"
+						},
+						"maxLength": 1000
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreicnpdyva27n62haodmt5dg76eman5q6djhzjiaz7futsn5filrcea",
+		"indexedAt": 1798431929473
+	},
+	"references": {
+		"bold": [],
+		"code": [],
+		"link": [],
+		"main": [],
+		"page": [],
+		"facet": [],
+		"image": [],
+		"quote": [],
+		"table": [],
+		"words": [],
+		"blocks": [],
+		"column": [],
+		"italic": [],
+		"strike": [],
+		"callout": [],
+		"columns": [],
+		"divider": [],
+		"heading": [],
+		"listItem": [],
+		"pageLink": [],
+		"property": [],
+		"subPages": [],
+		"tableRow": [],
+		"taskItem": [],
+		"taskList": [],
+		"byteSlice": [],
+		"codeBlock": [],
+		"paragraph": [],
+		"bulletList": [],
+		"orderedList": [],
+		"tableColumn": [],
+		"databaseView": []
+	}
+}
