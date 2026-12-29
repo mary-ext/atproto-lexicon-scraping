@@ -1,0 +1,169 @@
+{
+	"authority": "did:web:isnot.at",
+	"schema": {
+		"lexicon": 1,
+		"id": "at.isnot.review",
+		"defs": {
+			"tag": {
+				"type": "object",
+				"required": [
+					"direction",
+					"adjective"
+				],
+				"properties": {
+					"adjective": {
+						"type": "string",
+						"description": "An adjective, in any language, that the subject either is, or is not.",
+						"maxLength": 160,
+						"minGraphemes": 1,
+						"maxGraphemes": 16
+					},
+					"direction": {
+						"type": "integer",
+						"description": "Whether the subject *is* the adjective (1), *is not* the adjective (-1) or, less commonly, *really* is (2), or *really* isn't (-2). A value of zero is an explicit 'no comment', uncertainty, or lack of opinion.",
+						"enum": [
+							-2,
+							-1,
+							0,
+							1,
+							2
+						]
+					}
+				}
+			},
+			"main": {
+				"type": "record",
+				"description": "A person's review of one thing: which adjectives it is, and is not. One record per subject and locale per repo; update it rather than creating another. If a repo ever holds more than one review of the same subject in the same locale, merge them into the earliest-created one (tag conflicts: latest updatedAt wins, then direction nearer 0, then positive) and delete the rest.",
+				"key": "tid",
+				"record": {
+					"type": "object",
+					"required": [
+						"subject",
+						"tags",
+						"createdAt",
+						"updatedAt"
+					],
+					"properties": {
+						"tags": {
+							"type": "array",
+							"description": "The adjectives this review applies to the subject. An adjective should appear at most once; readers keep the last entry when it repeats.",
+							"items": {
+								"type": "ref",
+								"ref": "#tag"
+							},
+							"minLength": 1,
+							"maxLength": 32
+						},
+						"locale": {
+							"type": "string",
+							"format": "language",
+							"description": "The language the whole review is meant to be read in (BCP 47), not the language of any one adjective. Readers may render the sentence in this locale."
+						},
+						"subject": {
+							"type": "ref",
+							"description": "The thing being tagged, described well enough to display without fetching the referenced record. Readers can decide whether the cid must match for their purposes, or whether the at-uri alone is enough.",
+							"ref": "#subject"
+						},
+						"createdAt": {
+							"type": "string",
+							"format": "datetime"
+						},
+						"updatedAt": {
+							"type": "string",
+							"format": "datetime"
+						}
+					}
+				}
+			},
+			"subject": {
+				"type": "object",
+				"required": [
+					"uri",
+					"cid",
+					"title",
+					"type"
+				],
+				"properties": {
+					"cid": {
+						"type": "string",
+						"format": "cid",
+						"description": "The uri's cid when this tag was last updated."
+					},
+					"uri": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "The atproto record that represents the thing being tagged."
+					},
+					"type": {
+						"type": "string",
+						"description": "The kind of thing the subject is. Open set; add values as lenses support them.",
+						"maxLength": 64,
+						"knownValues": [
+							"movie",
+							"tv-show",
+							"tv-season",
+							"tv-episode",
+							"book",
+							"book-series",
+							"webcomic",
+							"album",
+							"music-track",
+							"music-artist",
+							"video-game",
+							"post",
+							"publication",
+							"app",
+							"web-page",
+							"web-stream",
+							"code-repo"
+						]
+					},
+					"title": {
+						"type": "string",
+						"description": "The name of the thing being tagged, usually copied from a field on the subject record.",
+						"maxLength": 2560,
+						"minGraphemes": 1,
+						"maxGraphemes": 256
+					},
+					"identifiers": {
+						"type": "array",
+						"description": "External identifiers for the subject, such as imdbId or isbn13.",
+						"items": {
+							"type": "ref",
+							"ref": "#identifier"
+						},
+						"maxLength": 32
+					}
+				}
+			},
+			"identifier": {
+				"type": "object",
+				"required": [
+					"key",
+					"value"
+				],
+				"properties": {
+					"key": {
+						"type": "string",
+						"maxLength": 64
+					},
+					"value": {
+						"type": "string",
+						"maxLength": 512
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreigymgwfr6o54lvprww4gfvczjoxvlra747uxbnvetrase2ry5f4cq",
+		"indexedAt": 1798556975846
+	},
+	"references": {
+		"tag": [],
+		"main": [],
+		"subject": [],
+		"identifier": []
+	}
+}
