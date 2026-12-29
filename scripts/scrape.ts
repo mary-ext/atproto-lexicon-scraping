@@ -126,11 +126,17 @@ const DEFINITIVE_LIST_RECORDS_ERRORS = new Set([
 ]);
 
 const formatError = (err: unknown): string => {
-	if (err instanceof Error) {
-		return `${err.name}: ${err.message}`;
+	if (!(err instanceof Error)) {
+		return String(err);
 	}
 
-	return String(err);
+	// connection failures to hosts with several addresses only carry details in the nested errors
+	if (err instanceof AggregateError) {
+		return `${err.name}: ${err.errors.map(formatError).join('; ')}`;
+	}
+
+	const message = `${err.name}: ${err.message}`;
+	return err.cause === undefined ? message : `${message} (${formatError(err.cause)})`;
 };
 
 const classifyListRecordsError = (err: unknown): 'definitive_fail' | 'transient_fail' => {
