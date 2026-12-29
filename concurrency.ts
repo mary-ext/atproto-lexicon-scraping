@@ -102,6 +102,7 @@ export interface RateLimitedFetchOptions {
 	baseRetryDelayMs: number;
 }
 
+/** longest server-requested delay worth waiting out within a run */
 const MAX_RETRY_AFTER_MS = 30_000;
 
 const parseRetryAfterMs = (header: string | null): number | undefined => {
@@ -111,12 +112,12 @@ const parseRetryAfterMs = (header: string | null): number | undefined => {
 
 	const seconds = Number(header);
 	if (!Number.isNaN(seconds) && seconds >= 0) {
-		return Math.min(seconds * 1_000, MAX_RETRY_AFTER_MS);
+		return seconds * 1_000;
 	}
 
 	const dateMs = Date.parse(header);
 	if (!Number.isNaN(dateMs)) {
-		return Math.min(Math.max(0, dateMs - Date.now()), MAX_RETRY_AFTER_MS);
+		return Math.max(0, dateMs - Date.now());
 	}
 
 	return undefined;
@@ -175,7 +176,9 @@ const extractHostname = (input: string | URL | Request): string => {
 
 /**
  * creates a `fetch`-compatible function with per-host concurrency caps, `Retry-After` backoff gates,
- * per-attempt timeouts, and transient retries.
+ * per-attempt timeouts, and transient retries. a response asking for a longer `Retry-After` than is worth
+ * waiting out is returned as-is; if it was a 429, later requests to that host reject until the window has
+ * nearly passed.
  *
  * @param options rate limiting and retry configuration
  * @returns wrapped `fetch` function
@@ -213,6 +216,10 @@ export const createRateLimitedFetch = (options: RateLimitedFetchOptions): typeof
 		}
 
 		const remaining = until - Date.now();
+		if (remaining > MAX_RETRY_AFTER_MS) {
+			throw new Error(`${host} is rate limited for another ${Math.ceil(remaining / 1_000)}s`);
+		}
+
 		if (remaining > 0) {
 			await sleep(remaining, undefined, { signal: signal ?? undefined });
 		}
@@ -252,12 +259,9 @@ export const createRateLimitedFetch = (options: RateLimitedFetchOptions): typeof
 
 			if (outcome.ok) {
 				const { response } = outcome;
-				if (!isRetryableStatus(response.status) || attempt >= maxRetries) {
+				if (!isRetryableStatus(response.status)) {
 					return response;
 				}
-
-				// oxlint-disable-next-line no-await-in-loop -- drain body before retry so socket can be reused
-				await response.body?.cancel();
 
 				const retryAfterMs = parseRetryAfterMs(response.headers.get('retry-after'));
 				const jitter = Math.random() * 250;
@@ -266,6 +270,14 @@ export const createRateLimitedFetch = (options: RateLimitedFetchOptions): typeof
 				if (response.status === 429) {
 					setCooldown(host, delayMs);
 				}
+
+				// retrying sooner than asked would only fail again
+				if (attempt >= maxRetries || delayMs > MAX_RETRY_AFTER_MS) {
+					return response;
+				}
+
+				// oxlint-disable-next-line no-await-in-loop -- drain body before retry so socket can be reused
+				await response.body?.cancel();
 
 				// oxlint-disable-next-line no-await-in-loop -- backoff wait before next attempt
 				await sleep(delayMs, undefined, { signal: callerSignal ?? undefined });
