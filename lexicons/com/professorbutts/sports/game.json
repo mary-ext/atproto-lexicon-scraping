@@ -7,7 +7,7 @@
 		"defs": {
 			"main": {
 				"type": "record",
-				"description": "Record key is '<league>-<ESPN event id>', e.g. 'nfl-401873078'. A readable slug like 'nfl-2026-11-09-cin-pit' is published as a com.professorbutts.sports.alias record.",
+				"description": "Record key is '<league>-<ESPN event id>', e.g. 'nfl-401873078'. A readable slug like 'nfl-2026-11-09-cin-pit' is published as a com.professorbutts.sports.alias record. <league> is the leagueKey. With another source than ESPN use an ID of your own with a letter in it, so nobody takes it for ESPN's.",
 				"key": "any",
 				"record": {
 					"type": "object",
@@ -24,6 +24,18 @@
 						"away": {
 							"type": "ref",
 							"ref": "com.professorbutts.sports.defs#competitor"
+						},
+						"draw": {
+							"type": "string",
+							"description": "Which draw of the tournament (eventRef) this match belongs to.",
+							"maxLength": 64,
+							"knownValues": [
+								"mens-singles",
+								"womens-singles",
+								"mens-doubles",
+								"womens-doubles",
+								"mixed-doubles"
+							]
 						},
 						"home": {
 							"type": "ref",
@@ -51,7 +63,7 @@
 						},
 						"round": {
 							"type": "string",
-							"description": "Stage of the season. Playoff rounds get a badge on the card.",
+							"description": "Stage of the season. Playoff rounds get a badge on the card. round-of-N counts the sides left, byes included: the first full round of March Madness is round-of-64. A tennis draw of 96 has byes for 32, so its first round is round-of-128 and its second is round-of-64. Use first-round and second-round only where the competition names its rounds that way and N doesn't say it, as in the college football playoffs. Never both for one round.",
 							"knownValues": [
 								"preseason",
 								"regular",
@@ -64,7 +76,15 @@
 								"second-round",
 								"quarterfinal",
 								"semifinal",
-								"final"
+								"final",
+								"qualifying",
+								"group",
+								"first-four",
+								"round-of-128",
+								"round-of-64",
+								"round-of-32",
+								"round-of-16",
+								"third-place"
 							]
 						},
 						"sport": {
@@ -75,7 +95,19 @@
 								"basketball",
 								"baseball",
 								"hockey",
-								"soccer"
+								"soccer",
+								"volleyball",
+								"tennis",
+								"cricket",
+								"rugby",
+								"sumo",
+								"chess",
+								"softball",
+								"lacrosse",
+								"australian-football",
+								"mma",
+								"boxing",
+								"snooker"
 							]
 						},
 						"stats": {
@@ -88,7 +120,11 @@
 									"com.professorbutts.sports.defs#lineScore",
 									"com.professorbutts.sports.defs#footballBoxScore",
 									"com.professorbutts.sports.defs#baseballBoxScore",
-									"com.professorbutts.sports.defs#basketballBoxScore"
+									"com.professorbutts.sports.defs#basketballBoxScore",
+									"com.professorbutts.sports.defs#soccerBoxScore",
+									"com.professorbutts.sports.cricket#scorecard",
+									"com.professorbutts.sports.combat#bout",
+									"com.professorbutts.sports.chess#game"
 								]
 							},
 							"maxLength": 4
@@ -103,6 +139,21 @@
 							"type": "string",
 							"maxLength": 256
 						},
+						"bestOf": {
+							"type": "integer",
+							"description": "Most sets, games or frames the match can last, e.g. 3 or 5 in tennis. Left out when not known.",
+							"minimum": 1
+						},
+						"gender": {
+							"type": "string",
+							"description": "Who plays in this game: 'men', 'women', or 'mixed' only when men and women play together on one side, as in mixed doubles. Never copy 'mixed' from the league's record: there it can mean that the league has both men's and women's games, and each game then says which it is. Left out when none of them fits. Set it whenever it is known, above all in such a league. Names don't tell a men's game from a women's: without this, here or on the league record, another app can't match the game by its league key and names.",
+							"maxLength": 16,
+							"knownValues": [
+								"men",
+								"women",
+								"mixed"
+							]
+						},
 						"league": {
 							"type": "string",
 							"description": "League short code, e.g. NFL, NBA, MLS.",
@@ -110,6 +161,7 @@
 						},
 						"period": {
 							"type": "ref",
+							"description": "The period being played, kept while play is stopped. On a finished game it is only set when it went past its regular length, e.g. {number: 5, label: 'OT'}.",
 							"ref": "com.professorbutts.sports.defs#period"
 						},
 						"result": {
@@ -128,18 +180,27 @@
 						},
 						"status": {
 							"type": "string",
+							"description": "'delayed': held up before play (no period yet) or during it (period says where), and expected to go on the same day, e.g. for rain. 'suspended': stopped, to be finished on another day; startsAt, startDay and gameNumber stay as they were. 'interval': a planned stop of about ten minutes or more, such as between hockey periods, between two sessions of a snooker match, or lunch, tea and the end of a day's play in cricket. The break halfway through a game is 'halftime'; a break of a few minutes, such as between quarters, sets or half-innings, is still 'live'. None of the three means that the game is over. Show a value you don't know as it is, and don't take it for the end of the game.",
 							"knownValues": [
 								"scheduled",
 								"live",
 								"halftime",
 								"final",
 								"postponed",
-								"canceled"
+								"canceled",
+								"delayed",
+								"suspended",
+								"interval"
 							]
+						},
+						"endedAt": {
+							"type": "string",
+							"format": "datetime",
+							"description": "When play ended, if known. A game that was stopped and finished on another day ends on a later day than it started."
 						},
 						"scoring": {
 							"type": "array",
-							"description": "Scoring plays in order, as one compact list. For low-scoring sports; use playByPlay when the list would not fit.",
+							"description": "Scoring plays in order, as one compact list. For low-scoring sports; use playByPlay when the list would not fit. Not for sports won in sets, such as tennis and volleyball: their games and points go in a com.professorbutts.sports.playLog record.",
 							"items": {
 								"type": "ref",
 								"ref": "com.professorbutts.sports.defs#scoringEvent"
@@ -176,9 +237,15 @@
 							"maxLength": 1400,
 							"maxGraphemes": 140
 						},
+						"startDay": {
+							"type": "string",
+							"description": "Calendar day the game starts at the venue, YYYY-MM-DD. It can differ from the UTC day in startsAt. Set it on every game whose day is known, also when the time is. Missing without startTimeTbd only means that nobody filled it in.",
+							"maxLength": 10
+						},
 						"startsAt": {
 							"type": "string",
-							"format": "datetime"
+							"format": "datetime",
+							"description": "The planned start. It changes when the game is moved to another time (the old one then goes in previousStartsAt), not when play begins late, or stops and goes on another day. With startTimeTbd it is only a placeholder."
 						},
 						"venueRef": {
 							"type": "string",
@@ -187,8 +254,13 @@
 						},
 						"leagueKey": {
 							"type": "string",
-							"description": "Key of the com.professorbutts.sports.league record, lowercase, e.g. 'nfl' or 'cfb'. The league field holds the display code, e.g. 'NCAAF'.",
+							"description": "Key of the com.professorbutts.sports.league record, lowercase, e.g. 'nfl' or 'cfb'. The league field holds the display code, e.g. 'NCAAF'. That record is in the same account as this one. A game in another account with the same key is in the same league when both games say who plays, in gender here or on their league records, and it is the same, unless their league records differ in sport, country, age group or kind of game (discipline), or have different IDs from one source. Otherwise a com.professorbutts.sports.identityClaim statement has to join the two leagues.",
 							"maxLength": 32
+						},
+						"resumesAt": {
+							"type": "string",
+							"format": "datetime",
+							"description": "When play is expected to begin or go on, while the status is delayed, suspended or interval. Left out when not known, and once play is on again."
 						},
 						"seasonKey": {
 							"type": "string",
@@ -197,13 +269,16 @@
 						},
 						"situation": {
 							"type": "union",
-							"description": "Sport-specific live detail. Each value carries its $type.",
+							"description": "Sport-specific live detail. Each value carries its $type. Kept while play is stopped, left out once the game is over.",
 							"refs": [
 								"com.professorbutts.sports.defs#footballSituation",
 								"com.professorbutts.sports.defs#baseballSituation",
 								"com.professorbutts.sports.defs#basketballSituation",
 								"com.professorbutts.sports.defs#hockeySituation",
-								"com.professorbutts.sports.defs#soccerSituation"
+								"com.professorbutts.sports.defs#soccerSituation",
+								"com.professorbutts.sports.defs#tennisSituation",
+								"com.professorbutts.sports.cricket#situation",
+								"com.professorbutts.sports.chess#situation"
 							]
 						},
 						"successor": {
@@ -228,6 +303,11 @@
 								"NFC"
 							]
 						},
+						"gameNumber": {
+							"type": "integer",
+							"description": "Which game this is when the same two sides meet more than once on one day, e.g. 2 for the second game of a doubleheader. The organizer's number, never worked out from start times. Not the number in a series: the only game of a day is 1, or has none.",
+							"minimum": 1
+						},
 						"playByPlay": {
 							"type": "ref",
 							"description": "The full play-by-play as an attached file.",
@@ -243,11 +323,15 @@
 						},
 						"neutralSite": {
 							"type": "boolean",
-							"description": "True when neither side is at home."
+							"description": "True when neither side is at home. Left out in a sport where it is always so, such as tennis."
+						},
+						"startTimeTbd": {
+							"type": "boolean",
+							"description": "True while the start time isn't set. startsAt is then only a placeholder: the last minute of startDay at the venue. With no startDay the day isn't known either, and startsAt says nothing: it holds the last real start the game had or, if it never had one, the last minute of the last day it could be played. Don't show startsAt as a time, count down to it, or take it as the start. A last minute that was made up never goes in previousStartsAt. A real start that was kept does, as soon as the game is postponed or moved. Removed when the time is set, or when the game begins and its start is known; until then a live game can still have it."
 						},
 						"statusReason": {
 							"type": "string",
-							"description": "Why it was postponed, canceled or abandoned, e.g. 'Lightning'. A game that started and was abandoned has status 'final' and result outcome 'no-result'; one that never started has status 'canceled'.",
+							"description": "Why it was postponed, canceled or abandoned, e.g. 'Lightning'. A game that started and was abandoned has status 'final' and result outcome 'no-result'; one that never started has status 'canceled'. Also why it is 'delayed' or 'suspended', e.g. 'Rain'. A walkover or forfeit isn't canceled, though it never started: it is final, with a result.",
 							"maxLength": 1280,
 							"maxGraphemes": 128
 						},
@@ -267,12 +351,15 @@
 		"$type": "com.atproto.lexicon.schema"
 	},
 	"meta": {
-		"cid": "bafyreidvybiux2ztwr3hf2o7kbcymm6oudrizw5wxa6az5t3rbhpyvgfa4",
-		"indexedAt": 1798087146960
+		"cid": "bafyreifnmh5ufrh5zuigrnyh2fsuwmtj2becuxvnk2wf2qsfj5yb2mke6y",
+		"indexedAt": 1798522865694
 	},
 	"references": {
 		"main": [
 			"com.professorbutts.sports.biathlon",
+			"com.professorbutts.sports.chess",
+			"com.professorbutts.sports.combat",
+			"com.professorbutts.sports.cricket",
 			"com.professorbutts.sports.defs",
 			"com.professorbutts.sports.play",
 			"com.professorbutts.sports.sealed"

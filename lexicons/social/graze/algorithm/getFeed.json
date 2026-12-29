@@ -24,17 +24,19 @@
 			},
 			"main": {
 				"type": "query",
-				"description": "A feed as its public page shows it: name, owner link, daily statistics for the last 30 days, and the saved draft of its logic. No authentication is needed. With a service-auth token from the feed's owner, a collaborator holding any capability on it, or a Graze admin, the answer adds `manage`, what the feed's management pages show, and a private feed can be read. For anyone else a feed that is private, deleted or unknown is FeedNotFound, so a private feed's existence is not revealed.",
+				"description": "A feed as its public page shows it: name, owner link, daily statistics for the last 30 days, and the saved draft of its logic. No authentication is needed. With a service-auth token from the feed's owner, a collaborator holding any capability on it, or a Graze admin, the answer adds `manage`, what the feed's management pages show, and a private feed can be read. For anyone else a feed that is private, deleted or unknown is FeedNotFound, so a private feed's existence is not revealed. A feed never published is named by `draftId`, with a token from its owner; the answer then has `draftId` in place of `uri`. Give exactly one of `feed` and `draftId`.",
 				"parameters": {
 					"type": "params",
-					"required": [
-						"feed"
-					],
 					"properties": {
 						"feed": {
 							"type": "string",
 							"format": "at-uri",
 							"description": "The feed generator record, `at://<did>/app.bsky.feed.generator/<rkey>`. Where more than one Graze feed has carried this URI, the newest one not deleted is meant, active feeds first."
+						},
+						"draftId": {
+							"type": "string",
+							"format": "tid",
+							"description": "The id createFeed gave a feed the viewer owns and has not published. Needs a service-auth token."
 						}
 					}
 				},
@@ -56,7 +58,7 @@
 				"errors": [
 					{
 						"name": "FeedNotFound",
-						"description": "No feed this viewer may see has this URI."
+						"description": "No feed this viewer may see has this URI, or the viewer has no draft with this id."
 					},
 					{
 						"name": "FeedUnavailable",
@@ -111,18 +113,18 @@
 				"type": "object",
 				"required": [
 					"id",
-					"uri",
 					"ownerId",
 					"days"
 				],
 				"properties": {
 					"id": {
 						"type": "integer",
-						"description": "Graze's internal id, for links into the Graze web app only. No method accepts it: name a feed by `uri`."
+						"description": "Graze's internal id, for links into the Graze web app only. No method accepts it: name a feed by `uri`, or by `draftId` before it has one."
 					},
 					"uri": {
 						"type": "string",
-						"format": "at-uri"
+						"format": "at-uri",
+						"description": "The feed generator record. Absent for a feed never published, which has a `draftId`."
 					},
 					"days": {
 						"type": "array",
@@ -145,6 +147,11 @@
 						"type": "ref",
 						"description": "What the feed's management pages show. Present only for a viewer who may manage the feed.",
 						"ref": "#manageView"
+					},
+					"draftId": {
+						"type": "string",
+						"format": "tid",
+						"description": "The id createFeed gave the feed. Absent once it has a `uri`."
 					},
 					"ownerId": {
 						"type": "integer",
@@ -218,7 +225,7 @@
 					},
 					"recordName": {
 						"type": "string",
-						"description": "The feed generator record's key, as stored."
+						"description": "The feed generator record's key, as stored. Absent for a feed never published."
 					},
 					"draftPending": {
 						"type": "boolean",
@@ -293,8 +300,8 @@
 		"$type": "com.atproto.lexicon.schema"
 	},
 	"meta": {
-		"cid": "bafyreidzo3yax3ttgiwrh2i7ybwml5vysj2pv7t33ahluapkbnhth5mboy",
-		"indexedAt": 1796906271504
+		"cid": "bafyreie4o3idrjen6lsnzaah4tnnavo36hia257dvhviu2u5vvz5nymchy",
+		"indexedAt": 1798522865694
 	},
 	"references": {
 		"tag": [],

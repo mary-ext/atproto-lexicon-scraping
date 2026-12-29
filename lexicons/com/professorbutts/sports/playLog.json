@@ -1,0 +1,533 @@
+{
+	"authority": "did:plc:x6njyeyi47bqs2kueuv3mrg5",
+	"schema": {
+		"lexicon": 1,
+		"id": "com.professorbutts.sports.playLog",
+		"description": "The play-by-play of a game, match, race or bout, line by line, for any sport. An app can show it without knowing the sport: print the text, clock and score of each play, and skip plays that have a status or a parentId.",
+		"defs": {
+			"fact": {
+				"type": "object",
+				"description": "A labeled value.",
+				"required": [
+					"name",
+					"value"
+				],
+				"properties": {
+					"name": {
+						"type": "string",
+						"description": "What it is. Use the names of the sport's CFU profile, so that every app has the same ones, e.g. 'down', 'pitch_number', 'spin_rpm', 'san'. They are under detail of each action type and under detail_keys, in the sport's profile and in those it extends: https://github.com/shitrus/competition-format-universal/tree/main/profiles. Five more are the same in every sport: 'distance', 'speed', 'duration_ms', 'attempt' and 'target'. For anything else start the name with 'x_', and readers know it is your own.",
+						"maxLength": 64
+					},
+					"unit": {
+						"type": "string",
+						"description": "Unit, when the name doesn't say it, e.g. 'yd', 'mph'.",
+						"maxLength": 32
+					},
+					"value": {
+						"type": "string",
+						"description": "The value as text, decimals included, e.g. '96.4'.",
+						"maxLength": 1280
+					}
+				}
+			},
+			"main": {
+				"type": "record",
+				"description": "One page of plays. Record key is '<record key of the subject>.<page>', e.g. 'nfl-401873078.1'. Read page 1, then nextPage until there is none. Pages are in order, and so are the plays on a page. Pages are updated in place: replace your whole copy when one changes.",
+				"key": "any",
+				"record": {
+					"type": "object",
+					"required": [
+						"subject",
+						"sport",
+						"page",
+						"plays",
+						"updatedAt"
+					],
+					"properties": {
+						"page": {
+							"type": "integer",
+							"description": "This page's number, counted from 1.",
+							"minimum": 1
+						},
+						"frame": {
+							"type": "string",
+							"description": "What the positions in spot are measured from and in: 'cfu/<profile>' names the coordinates of that sport's Competition Format - Universal (CFU) profile, e.g. 'cfu/basketball' is feet from center court, x along the court. A profile that has a frame says where zero is, the unit and which way x and y point, under units.coordinates: https://github.com/shitrus/competition-format-universal/tree/main/profiles. If it has none, leave out frame and spot. In sports with two goals or baskets, except American football, the view is that of the side that made the play, so x grows towards the goal or basket it attacks, whichever end that is. To draw both sides on one field, turn one side's spots around. In American football there is only y: the yards left to the goal line that the side with the ball attacks, also on a foul by the defense.",
+							"maxLength": 64
+						},
+						"plays": {
+							"type": "array",
+							"description": "Plays in the order they happened. A late entry goes where it belongs in the list. Writers should start a new page at about 50 plays, long before the limit.",
+							"items": {
+								"type": "ref",
+								"ref": "#play"
+							},
+							"maxLength": 500
+						},
+						"sport": {
+							"type": "string",
+							"description": "Same value as on the subject, e.g. 'football', 'cricket', 'sumo'.",
+							"maxLength": 64
+						},
+						"title": {
+							"type": "string",
+							"description": "What this is, for apps that don't load the subject, e.g. 'Bills at Broncos'.",
+							"maxLength": 1280,
+							"maxGraphemes": 128
+						},
+						"covers": {
+							"type": "string",
+							"description": "How much the log lists. 'all': every play a viewer would follow (smaller steps such as pitches or touches may be only in the game's playByPlay file). 'key-moments': a selection. 'scoring': scoring plays only.",
+							"maxLength": 32,
+							"knownValues": [
+								"all",
+								"key-moments",
+								"scoring"
+							]
+						},
+						"people": {
+							"type": "array",
+							"description": "Everyone credited on this page, listed once. Plays point here by position, counted from 0. Positions can change when the page is updated.",
+							"items": {
+								"type": "ref",
+								"ref": "#person"
+							},
+							"maxLength": 1000
+						},
+						"sources": {
+							"type": "array",
+							"description": "Where the plays came from. Viewers show the attribution lines.",
+							"items": {
+								"type": "ref",
+								"ref": "com.professorbutts.sports.defs#source"
+							},
+							"maxLength": 16
+						},
+						"subject": {
+							"type": "string",
+							"format": "at-uri",
+							"description": "What the plays belong to: a com.professorbutts.sports.game record, or a leaderboard or event record when there are no two sides."
+						},
+						"awayName": {
+							"type": "string",
+							"description": "Short name of the side listed as away.",
+							"maxLength": 1280,
+							"maxGraphemes": 128
+						},
+						"finished": {
+							"type": "boolean",
+							"description": "True on the last page once no more plays will come. Corrections still can."
+						},
+						"homeName": {
+							"type": "string",
+							"description": "Short name of the side listed as home on the game record. Left out when there are no two sides.",
+							"maxLength": 1280,
+							"maxGraphemes": 128
+						},
+						"idScheme": {
+							"type": "string",
+							"description": "Whose play IDs these are, unchanged. Left out when the writer made them up or added to them.",
+							"maxLength": 32,
+							"knownValues": [
+								"espn",
+								"nfl",
+								"nba",
+								"mlb",
+								"nhl",
+								"ncaa",
+								"nflverse",
+								"sportsdataverse",
+								"statsbomb"
+							]
+						},
+						"nextPage": {
+							"type": "integer",
+							"description": "Number of the next page. Left out on the newest page. If it is set and that page is missing, part of the log is missing.",
+							"minimum": 2
+						},
+						"updatedAt": {
+							"type": "string",
+							"format": "datetime"
+						}
+					}
+				}
+			},
+			"play": {
+				"type": "object",
+				"description": "One thing that happened: a play, shot, pitch, ball, rally, point, move, lap, pit stop, dive or bout.",
+				"required": [
+					"playId",
+					"text"
+				],
+				"properties": {
+					"mark": {
+						"type": "string",
+						"description": "Result of this play when it is measured or judged, as shown: a time, distance, weight or score, e.g. '1:37.420', '8.31 m', '72.85'. Don't repeat it in facts. How someone won isn't a mark; that goes in subtype.",
+						"maxLength": 64
+					},
+					"side": {
+						"type": "string",
+						"description": "Side that made the play. In cricket, baseball and softball a ball, a pitch or a turn at bat belongs to the side that is batting, also when it is a wicket, a dot ball or a strikeout. For an own goal, the side of the player who put it in. Left out when there are no two sides; see credits.",
+						"maxLength": 8,
+						"knownValues": [
+							"home",
+							"away"
+						]
+					},
+					"spot": {
+						"type": "ref",
+						"description": "Where it happened.",
+						"ref": "#spot"
+					},
+					"text": {
+						"type": "string",
+						"description": "What happened, readable without the other fields, e.g. 'Smith makes 17-foot jumper'.",
+						"maxLength": 20000,
+						"maxGraphemes": 2000
+					},
+					"clock": {
+						"type": "string",
+						"description": "Clock or place in the period as shown, e.g. '4:12', \"67'\", '14.3', 'Lap 22', 'Prone 1'.",
+						"maxLength": 64
+					},
+					"facts": {
+						"type": "array",
+						"description": "Details of this sport as labeled values. Safe to show as they are, or to skip.",
+						"items": {
+							"type": "ref",
+							"ref": "#fact"
+						},
+						"maxLength": 100
+					},
+					"period": {
+						"type": "ref",
+						"description": "Quarter, half, inning, set, round, relay leg or block of laps, e.g. {number: 7, label: 'Top 7th'}. The label tells overtime and tiebreakers apart: '2OT', 'Shootout', 'Super Over'.",
+						"ref": "com.professorbutts.sports.defs#period"
+					},
+					"playId": {
+						"type": "string",
+						"description": "ID of the play, unique in the log. Once given it is kept: writers store it, and never work it out again or give it to another play. A play stays on the page it was first written to. When idScheme is 'espn', a com.professorbutts.sports.play record of the same play, if there is one, has the key '<game record key>-<playId>'.",
+						"maxLength": 128
+					},
+					"points": {
+						"type": "integer",
+						"description": "Points, goals or runs this play added, for both sides together. More than 0 means a scoring play, in every sport. Set it on the play, not on its parts. Shots in a shootout and runs in a super over have none, see homeScore. Judged and measured results go in mark."
+					},
+					"status": {
+						"type": "string",
+						"description": "Leave out for a play that stands, also when the officials changed the call but something of it still counts, e.g. a touchdown that becomes a 29-yard gain, down at the 1: write the play as it is now, and what it said before in changes. 'overturned': the officials took all of it back. 'removed': dropped or replaced for another or unknown reason. Readers treat any value, including ones they don't know, as a play that doesn't count. Such a play may keep the points it would have had, but its homeScore and awayScore are without them.",
+						"maxLength": 32,
+						"knownValues": [
+							"overturned",
+							"removed"
+						]
+					},
+					"changes": {
+						"type": "array",
+						"description": "Corrections that mattered (score, points, outcome, credit or status), oldest first. Wording fixes are not listed. Neither are details filled in later, such as an assist or the kick after a touchdown, nor later plays whose running score moved because of a correction.",
+						"items": {
+							"type": "ref",
+							"ref": "#change"
+						},
+						"maxLength": 32
+					},
+					"credits": {
+						"type": "array",
+						"description": "Who did it, main person first.",
+						"items": {
+							"type": "ref",
+							"ref": "#credit"
+						},
+						"maxLength": 200
+					},
+					"outcome": {
+						"type": "string",
+						"description": "How it ended, e.g. 'made', 'incomplete', 'wicket', 'touchdown', 'won'.",
+						"maxLength": 64
+					},
+					"subtype": {
+						"type": "string",
+						"description": "Finer kind, e.g. 'field-goal', 'layup', 'yellow', 'home-run', or the winning technique, e.g. 'oshidashi'.",
+						"maxLength": 64
+					},
+					"parentId": {
+						"type": "string",
+						"description": "playId of the play this is a part of, e.g. the at bat a pitch belongs to. A simple viewer leaves out plays that have it.",
+						"maxLength": 128
+					},
+					"playType": {
+						"type": "string",
+						"description": "What it is in this sport, in the words of its CFU profile, e.g. 'pass', 'shot', 'plate_appearance', 'pit_stop'.",
+						"maxLength": 64
+					},
+					"awayScore": {
+						"type": "integer",
+						"description": "Away score after the play.",
+						"minimum": 0
+					},
+					"awayTally": {
+						"type": "string",
+						"description": "Same, for the away side. Set both or neither.",
+						"maxLength": 32
+					},
+					"homeScore": {
+						"type": "integer",
+						"description": "Home score after the play, counted as on the game record: sets won in volleyball and tennis, runs in the side's latest innings in cricket, so it can go down when a side bats again. It never includes a shootout or super over. (The game record of a hockey game won in a shootout has one goal more.) Set it on every play when there is a running score.",
+						"minimum": 0
+					},
+					"homeTally": {
+						"type": "string",
+						"description": "Home side's smaller count that runs beside the score, after the play and as called: goals in a shootout ('4'), runs and wickets in a super over ('15/0'), points in the tennis game or tiebreak being played ('0', '15', '30', '40', 'AD', '6'), points in the volleyball set being played ('14'). The period label says which it is. After the point that ends a tennis game both are '0'; after the one that ends a tiebreak or a volleyball set they keep its final count. Left out when the score is all there is.",
+						"maxLength": 32
+					},
+					"playClass": {
+						"type": "string",
+						"description": "Broad kind, the same list for every sport (CFU's action classes). 'attempt': a try at scoring or a measured try. 'delivery': a pitch or ball. 'discipline': a foul, card or penalty. 'boundary': a period starts or ends.",
+						"maxLength": 32,
+						"knownValues": [
+							"boundary",
+							"attempt",
+							"play",
+							"delivery",
+							"touch",
+							"rally",
+							"move",
+							"discipline",
+							"personnel",
+							"stoppage",
+							"review",
+							"race",
+							"other"
+						]
+					},
+					"occurredAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "Wall-clock time of the play, when known."
+					},
+					"reportedAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "When this play was first reported: the first time the writer saw it, never changed afterwards, not by a correction either. Not when it happened, that is occurredAt or the clock. Left out when the writer wasn't watching, e.g. for plays that were there already when it started, or a log written after the game."
+					},
+					"scoringSide": {
+						"type": "string",
+						"description": "Which side the points count for, as on com.professorbutts.sports.play. Set it on every play with points, also when it is the same as side. It differs for an own goal, a safety or an interception run back. Leave it out only when both sides scored or there are no two sides; then the credits carry the points.",
+						"maxLength": 8,
+						"knownValues": [
+							"home",
+							"away"
+						]
+					},
+					"replacedById": {
+						"type": "string",
+						"description": "playId of the play that takes this one's place, on any page of the log.",
+						"maxLength": 128
+					},
+					"awayScoreDisplay": {
+						"type": "string",
+						"description": "Same, for the away side.",
+						"maxLength": 128
+					},
+					"homeScoreDisplay": {
+						"type": "string",
+						"description": "Home score as the sport writes it, when the number doesn't say it all, e.g. '184/4', '212 & 113/6' or '1 (14)' for one volleyball set and 14 points. In tennis the games of every set so far, then the points: '6 3 (40)' and '4 4 (AD)'. In a shootout or super over it holds the tally, in brackets: '2 (4)', '241 (15/0)'. Show it instead of homeScore.",
+						"maxLength": 128
+					}
+				}
+			},
+			"spot": {
+				"type": "object",
+				"description": "A position in the page's frame, in thousandths of its unit, since records hold no decimals: 17.5 feet is 17500.",
+				"properties": {
+					"x": {
+						"type": "integer"
+					},
+					"y": {
+						"type": "integer"
+					},
+					"z": {
+						"type": "integer",
+						"description": "Height."
+					}
+				}
+			},
+			"change": {
+				"type": "object",
+				"description": "One correction to a play.",
+				"required": [
+					"at"
+				],
+				"properties": {
+					"at": {
+						"type": "string",
+						"format": "datetime",
+						"description": "When the log was corrected."
+					},
+					"note": {
+						"type": "string",
+						"description": "In words, e.g. 'Runner down at the 2'.",
+						"maxLength": 1280,
+						"maxGraphemes": 128
+					},
+					"before": {
+						"type": "ref",
+						"description": "The play as it was, without its own changes. Left out when only the status changed.",
+						"ref": "#play"
+					},
+					"reason": {
+						"type": "string",
+						"description": "'review': the officials changed the call. 'stat-change': the scorer changed a credit. 'source-correction': the source changed it without saying why. 'mistake': the writer got it wrong.",
+						"maxLength": 32,
+						"knownValues": [
+							"review",
+							"stat-change",
+							"source-correction",
+							"mistake"
+						]
+					}
+				}
+			},
+			"credit": {
+				"type": "object",
+				"description": "One person's part in a play.",
+				"required": [
+					"who"
+				],
+				"properties": {
+					"who": {
+						"type": "integer",
+						"description": "Position in the page's people list, counted from 0.",
+						"minimum": 0
+					},
+					"role": {
+						"type": "string",
+						"description": "What they did. For a role not listed, use the word of the sport's CFU profile when it has one, e.g. 'non_striker'. On com.professorbutts.sports.play the person who scored has the role 'scorer'; here it is what they did, e.g. 'shooter'. 'assist', 'passer' and 'kicker' are the same in both.",
+						"maxLength": 64,
+						"knownValues": [
+							"shooter",
+							"assist",
+							"passer",
+							"receiver",
+							"rusher",
+							"kicker",
+							"returner",
+							"tackler",
+							"interceptor",
+							"penalized",
+							"rebounder",
+							"stealer",
+							"blocker",
+							"goalie",
+							"batter",
+							"pitcher",
+							"bowler",
+							"fielder",
+							"dismissed",
+							"server",
+							"attacker",
+							"fouler",
+							"fouled",
+							"player_on",
+							"player_off",
+							"winner",
+							"loser"
+						]
+					},
+					"points": {
+						"type": "integer",
+						"description": "Points this person or side got. Only when a play's points are split: both sides scored, e.g. a double touch in fencing, or several places are paid, e.g. a cycling sprint. They add up to the play's points."
+					}
+				}
+			},
+			"person": {
+				"type": "object",
+				"description": "Someone credited: a player, driver, athlete, pair or crew, or a whole team or side.",
+				"required": [
+					"name"
+				],
+				"properties": {
+					"name": {
+						"type": "string",
+						"maxLength": 1280,
+						"maxGraphemes": 128
+					},
+					"side": {
+						"type": "string",
+						"maxLength": 8,
+						"knownValues": [
+							"home",
+							"away"
+						]
+					},
+					"number": {
+						"type": "string",
+						"description": "Shirt, car or bib number as shown.",
+						"maxLength": 32
+					},
+					"country": {
+						"type": "string",
+						"description": "ISO 3166-1 alpha-3, for a flag.",
+						"maxLength": 3
+					},
+					"teamRef": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "com.professorbutts.sports.team record, when this is a team or to say which team someone is with."
+					},
+					"teamName": {
+						"type": "string",
+						"description": "Team or crew as shown, when there are no two sides, e.g. in a relay.",
+						"maxLength": 1280,
+						"maxGraphemes": 128
+					},
+					"personRef": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "com.professorbutts.sports.person record."
+					}
+				}
+			},
+			"playRef": {
+				"type": "object",
+				"description": "Points at one play. For use in other records, such as a post about it.",
+				"required": [
+					"log",
+					"playId"
+				],
+				"properties": {
+					"log": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "The playLog page the play is on."
+					},
+					"playId": {
+						"type": "string",
+						"description": "The play's playId on that page.",
+						"maxLength": 128
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreia7xmeezfetmz3u3odkq6wwhjumgvgbjgv3hklekftwi7y2vddzze",
+		"indexedAt": 1798522865694
+	},
+	"references": {
+		"fact": [],
+		"main": [
+			"com.professorbutts.sports.defs"
+		],
+		"play": [
+			"com.professorbutts.sports.defs"
+		],
+		"spot": [],
+		"change": [
+			"com.professorbutts.sports.defs"
+		],
+		"credit": [],
+		"person": [],
+		"playRef": []
+	}
+}

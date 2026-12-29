@@ -6,7 +6,7 @@
 		"defs": {
 			"main": {
 				"type": "query",
-				"description": "One home: device, parents, members; for the root admin also open invites, limits and sync status.",
+				"description": "One home: device, parents, members; for the root admin also open invites, limits and sync status. A family-app root or main admin also receives the unexpired pending device reset, when one exists.",
 				"parameters": {
 					"type": "params",
 					"required": [
@@ -30,7 +30,8 @@
 							"rootAdminDid",
 							"sphere",
 							"parents",
-							"members"
+							"members",
+							"membershipAcknowledged"
 						],
 						"properties": {
 							"name": {
@@ -83,9 +84,21 @@
 								"type": "string",
 								"format": "datetime"
 							},
+							"wellbeing": {
+								"type": "ref",
+								"ref": "#wellbeingView"
+							},
 							"rootAdminDid": {
 								"type": "string",
 								"format": "did"
+							},
+							"pendingDeviceReset": {
+								"type": "ref",
+								"ref": "ai.newnal.illi.device.defs#resetRequest"
+							},
+							"membershipAcknowledged": {
+								"type": "boolean",
+								"description": "Whether the linked device has acknowledged the caller's latest memberJoined event. False without a linked device or while that event is pending. True with a linked device for the root admin or if no join event remains in the 30-day log."
 							}
 						}
 					}
@@ -98,17 +111,74 @@
 						"name": "NotMember"
 					}
 				]
+			},
+			"wellbeingView": {
+				"type": "object",
+				"description": "Present only for root admins, main admins and members using a family app session in an active home. Show the feature-off screen when enabled is false. Otherwise use the latest result, which can still be off after re-enabling until the next check. For notDetected, the app shows the home prompt once within 24 hours of checkedAt and remembers that it was shown.",
+				"required": [
+					"enabled"
+				],
+				"properties": {
+					"reason": {
+						"type": "string",
+						"description": "Present only when the result is unknown.",
+						"knownValues": [
+							"sensor",
+							"connection"
+						]
+					},
+					"result": {
+						"type": "string",
+						"description": "Result of the latest completed check. Present with checkDate.",
+						"knownValues": [
+							"detected",
+							"notDetected",
+							"unknown",
+							"off"
+						]
+					},
+					"enabled": {
+						"type": "boolean",
+						"description": "Current effective wellbeing setting. Always present, including before the first check."
+					},
+					"checkDate": {
+						"type": "string",
+						"description": "Local date of the latest completed check (YYYY-MM-DD). Absent before the first check and once the last one is past its 30-day retention."
+					},
+					"checkedAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "Server time the latest check was recorded. Present with checkDate."
+					},
+					"windowEnd": {
+						"type": "string",
+						"format": "datetime",
+						"description": "The check date’s local 08:00, exclusive. Present with checkDate."
+					},
+					"windowStart": {
+						"type": "string",
+						"format": "datetime",
+						"description": "The previous local 08:00, inclusive. Present with checkDate."
+					},
+					"lastDetectedAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "Latest known movement detection strictly before windowEnd. Omitted if there is no retained detection before that time."
+					}
+				}
 			}
 		},
 		"$type": "com.atproto.lexicon.schema"
 	},
 	"meta": {
-		"cid": "bafyreibidivzhtm3hqxijpsey5cymlyyvuxkntysaribvilpzplsu2gtom",
-		"indexedAt": 1796622703957
+		"cid": "bafyreif6glsmnoiievj4cz7epvihua6b3mufh5nhjs6ddsamqqevsk3tia",
+		"indexedAt": 1798522865694
 	},
 	"references": {
 		"main": [
+			"ai.newnal.illi.device.defs",
 			"ai.newnal.illi.home.defs"
-		]
+		],
+		"wellbeingView": []
 	}
 }

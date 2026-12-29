@@ -6,25 +6,22 @@
 		"defs": {
 			"main": {
 				"type": "procedure",
-				"description": "Write a linked parent's basic profile into the PARENT's repo in the family sphere, in the parent's name through delegation, as the Newnal platform's profileIdentity (name), profileBirth (birth date, year, a lunar birthday as a dangi yearly date) and profileRepresentation (photo) records, each with its provenance (who entered it). A value left out deletes its record; a photo left out keeps the previous one. Root/main admins, or the parent from the device (07 F-05).",
+				"description": "Edit the supplied items of a linked parent's basic profile in the parent's repo in the family Sphere, each with its provenance. Root and main admins and the parent on their linked device use the same contract. Send at least one item. Omitted items stay unchanged. Each submitted item has an independent result in HTTP 200. Use the blob from parent.uploadProfileImage to set a photo and parent.removeProfileImage to remove one.",
 				"input": {
 					"encoding": "application/json",
 					"schema": {
 						"type": "object",
 						"required": [
 							"homeId",
-							"slot",
-							"name"
+							"slot"
 						],
 						"properties": {
 							"name": {
 								"type": "string",
+								"description": "The name must be non-empty after trimming.",
+								"minLength": 1,
 								"maxLength": 400,
 								"maxGraphemes": 40
-							},
-							"note": {
-								"type": "string",
-								"maxLength": 200
 							},
 							"slot": {
 								"type": "integer",
@@ -35,8 +32,7 @@
 								"type": "blob",
 								"accept": [
 									"image/jpeg",
-									"image/png",
-									"image/webp"
+									"image/png"
 								],
 								"maxSize": 5000000
 							},
@@ -46,14 +42,32 @@
 							},
 							"birthDate": {
 								"type": "string",
+								"description": "Calendar date in YYYY-MM-DD form, years 1800 through 2200. Send with birthCalendar. The lunar day may be at most 30.",
+								"minLength": 10,
 								"maxLength": 10
 							},
 							"birthCalendar": {
 								"type": "string",
+								"description": "Send with birthDate. The two fields form one item with a shared record CID.",
 								"knownValues": [
 									"solar",
 									"lunar"
 								]
+							},
+							"expectedNameCid": {
+								"type": "string",
+								"format": "cid",
+								"description": "nameCid from parent.get. Send only with name. Omit if the name record was absent."
+							},
+							"expectedBirthCid": {
+								"type": "string",
+								"format": "cid",
+								"description": "birthCid from parent.get. Send only with birthDate and birthCalendar. Omit if the birth record was absent."
+							},
+							"expectedPhotoCid": {
+								"type": "string",
+								"format": "cid",
+								"description": "photoCid from parent.get. Send only with photo. Omit if the photo record was absent."
 							}
 						}
 					}
@@ -62,23 +76,22 @@
 					"encoding": "application/json",
 					"schema": {
 						"type": "object",
-						"required": [
-							"uri",
-							"cid"
-						],
+						"description": "Includes a result for each submitted item. A CID mismatch rejects that item while the other items can save.",
 						"properties": {
-							"cid": {
-								"type": "string",
-								"format": "cid"
+							"name": {
+								"type": "ref",
+								"description": "The name item.",
+								"ref": "#itemResult"
 							},
-							"uri": {
-								"type": "string",
-								"format": "at-uri",
-								"description": "The parent's profileIdentity record."
+							"birth": {
+								"type": "ref",
+								"description": "The birth date and calendar item.",
+								"ref": "#itemResult"
 							},
-							"entryUri": {
-								"type": "string",
-								"format": "at-uri"
+							"photo": {
+								"type": "ref",
+								"description": "The photo item.",
+								"ref": "#itemResult"
 							}
 						}
 					}
@@ -114,15 +127,65 @@
 						"description": "HTTP 503. Waiting for another write to this parent slot timed out. Retry shortly."
 					}
 				]
+			},
+			"itemResult": {
+				"type": "object",
+				"required": [
+					"status"
+				],
+				"properties": {
+					"cid": {
+						"type": "string",
+						"format": "cid",
+						"description": "The new record CID when saved, or the current record CID when changed. Omitted when the current record is absent."
+					},
+					"status": {
+						"type": "string",
+						"description": "saved when written, changed when the expected CID differs from the current CID.",
+						"knownValues": [
+							"saved",
+							"changed"
+						]
+					},
+					"current": {
+						"type": "ref",
+						"description": "Current server value on a CID mismatch when the record exists.",
+						"ref": "#currentValue"
+					}
+				}
+			},
+			"currentValue": {
+				"type": "object",
+				"description": "The current profile fields of the rejected item. Fields are present according to the record and item.",
+				"properties": {
+					"name": {
+						"type": "string"
+					},
+					"photoUrl": {
+						"type": "string"
+					},
+					"birthDate": {
+						"type": "string"
+					},
+					"birthCalendar": {
+						"type": "string",
+						"knownValues": [
+							"solar",
+							"lunar"
+						]
+					}
+				}
 			}
 		},
 		"$type": "com.atproto.lexicon.schema"
 	},
 	"meta": {
-		"cid": "bafyreieahwmtlny5avt264wkn6iaqqxcack7wmprluvwmuimlwcodfalsi",
-		"indexedAt": 1798172403521
+		"cid": "bafyreiee5n5deln34yfu4hhcts2ixmmm3lv5swcyuhri7hselws22qbw74",
+		"indexedAt": 1798522865694
 	},
 	"references": {
-		"main": []
+		"main": [],
+		"itemResult": [],
+		"currentValue": []
 	}
 }

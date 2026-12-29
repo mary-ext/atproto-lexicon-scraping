@@ -1,0 +1,580 @@
+{
+	"authority": "did:plc:jkajkjdbmuylpqqsodgsffwo",
+	"schema": {
+		"lexicon": 1,
+		"id": "network.coopsource.policy.pack",
+		"defs": {
+			"main": {
+				"type": "record",
+				"description": "Immutable, content-addressed, parameterized cooperative Policy Pack encoding deterministic RBAC, ABAC, and ReBAC rules inside a portable engine envelope.",
+				"key": "any",
+				"record": {
+					"type": "object",
+					"required": [
+						"packId",
+						"version",
+						"engine",
+						"tier",
+						"domains",
+						"title",
+						"summary",
+						"useCases",
+						"license",
+						"parameters",
+						"rules",
+						"proseSummaryTemplate",
+						"createdAt"
+					],
+					"properties": {
+						"tier": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 64,
+							"knownValues": [
+								"constitutional-guardrail",
+								"operational"
+							]
+						},
+						"rules": {
+							"type": "array",
+							"items": {
+								"type": "ref",
+								"ref": "#policyRule"
+							},
+							"minLength": 0,
+							"maxLength": 64
+						},
+						"title": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 1280,
+							"maxGraphemes": 128
+						},
+						"engine": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 64,
+							"knownValues": [
+								"csn-ir-v1"
+							]
+						},
+						"packId": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 128
+						},
+						"domains": {
+							"type": "array",
+							"items": {
+								"type": "string",
+								"minLength": 1,
+								"maxLength": 32,
+								"knownValues": [
+									"work",
+									"discussion",
+									"agent",
+									"extension",
+									"directory"
+								]
+							},
+							"maxLength": 8
+						},
+						"license": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 128
+						},
+						"summary": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 5120,
+							"maxGraphemes": 512
+						},
+						"version": {
+							"type": "integer",
+							"minimum": 1
+						},
+						"useCases": {
+							"type": "array",
+							"items": {
+								"type": "string",
+								"minLength": 1,
+								"maxLength": 64
+							},
+							"maxLength": 32
+						},
+						"createdAt": {
+							"type": "string",
+							"format": "datetime"
+						},
+						"forkedFrom": {
+							"type": "ref",
+							"ref": "#policyForkRef"
+						},
+						"parameters": {
+							"type": "array",
+							"items": {
+								"type": "ref",
+								"ref": "#parameterDef"
+							},
+							"maxLength": 64
+						},
+						"jurisdictions": {
+							"type": "array",
+							"items": {
+								"type": "string",
+								"minLength": 1,
+								"maxLength": 64
+							},
+							"maxLength": 64
+						},
+						"parameterBounds": {
+							"type": "array",
+							"items": {
+								"type": "ref",
+								"ref": "#parameterBound"
+							},
+							"maxLength": 64
+						},
+						"companionTermsRef": {
+							"type": "ref",
+							"ref": "#strongRef"
+						},
+						"proseSummaryTemplate": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 65536
+						}
+					}
+				}
+			},
+			"strongRef": {
+				"type": "object",
+				"description": "Content-addressed ATProto strong reference pinning a record AT URI and DAG-CBOR CID.",
+				"required": [
+					"uri",
+					"cid"
+				],
+				"properties": {
+					"cid": {
+						"type": "string",
+						"format": "cid"
+					},
+					"uri": {
+						"type": "string",
+						"format": "at-uri"
+					}
+				}
+			},
+			"policyRule": {
+				"type": "object",
+				"description": "Deterministic authorization rule with bounded boolean predicate AST (depth <= 4 validated in TypeScript/Zod).",
+				"required": [
+					"id",
+					"title",
+					"effect",
+					"actions",
+					"when"
+				],
+				"properties": {
+					"id": {
+						"type": "string",
+						"minLength": 1,
+						"maxLength": 64
+					},
+					"when": {
+						"type": "unknown",
+						"description": "Bounded PolicyExpr boolean AST (all/any/not/pred) strictly validated to depth <= 4 and <= 32 predicates."
+					},
+					"title": {
+						"type": "string",
+						"minLength": 1,
+						"maxLength": 1280,
+						"maxGraphemes": 128
+					},
+					"effect": {
+						"type": "string",
+						"minLength": 1,
+						"maxLength": 16,
+						"knownValues": [
+							"permit",
+							"forbid"
+						]
+					},
+					"actions": {
+						"type": "array",
+						"items": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 64
+						},
+						"minLength": 1,
+						"maxLength": 32
+					},
+					"description": {
+						"type": "string",
+						"minLength": 1,
+						"maxLength": 5120,
+						"maxGraphemes": 512
+					},
+					"targetTools": {
+						"type": "array",
+						"items": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 128
+						},
+						"maxLength": 32
+					},
+					"resourceKinds": {
+						"type": "array",
+						"items": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 32,
+							"knownValues": [
+								"org",
+								"work-item",
+								"channel",
+								"agent-tool",
+								"extension-tool",
+								"attestation",
+								"working-group"
+							]
+						},
+						"maxLength": 8
+					}
+				}
+			},
+			"packSnapshot": {
+				"type": "object",
+				"description": "Self-contained Policy Pack snapshot object sharing the exact field set of main.record for offline CID-verified embedding inside constitutionalPolicyBindings, org_policy_bindings, and Credible Exit CARv1 archives.",
+				"required": [
+					"packId",
+					"version",
+					"engine",
+					"tier",
+					"domains",
+					"title",
+					"summary",
+					"useCases",
+					"license",
+					"parameters",
+					"rules",
+					"proseSummaryTemplate",
+					"createdAt"
+				],
+				"properties": {
+					"tier": {
+						"type": "string",
+						"minLength": 1,
+						"maxLength": 64,
+						"knownValues": [
+							"constitutional-guardrail",
+							"operational"
+						]
+					},
+					"rules": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#policyRule"
+						},
+						"minLength": 0,
+						"maxLength": 64
+					},
+					"title": {
+						"type": "string",
+						"minLength": 1,
+						"maxLength": 1280,
+						"maxGraphemes": 128
+					},
+					"engine": {
+						"type": "string",
+						"minLength": 1,
+						"maxLength": 64,
+						"knownValues": [
+							"csn-ir-v1"
+						]
+					},
+					"packId": {
+						"type": "string",
+						"minLength": 1,
+						"maxLength": 128
+					},
+					"domains": {
+						"type": "array",
+						"items": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 32,
+							"knownValues": [
+								"work",
+								"discussion",
+								"agent",
+								"extension",
+								"directory"
+							]
+						},
+						"maxLength": 8
+					},
+					"license": {
+						"type": "string",
+						"minLength": 1,
+						"maxLength": 128
+					},
+					"summary": {
+						"type": "string",
+						"minLength": 1,
+						"maxLength": 5120,
+						"maxGraphemes": 512
+					},
+					"version": {
+						"type": "integer",
+						"minimum": 1
+					},
+					"useCases": {
+						"type": "array",
+						"items": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 64
+						},
+						"maxLength": 32
+					},
+					"createdAt": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"forkedFrom": {
+						"type": "ref",
+						"ref": "#policyForkRef"
+					},
+					"parameters": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#parameterDef"
+						},
+						"maxLength": 64
+					},
+					"jurisdictions": {
+						"type": "array",
+						"items": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 64
+						},
+						"maxLength": 64
+					},
+					"parameterBounds": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#parameterBound"
+						},
+						"maxLength": 64
+					},
+					"companionTermsRef": {
+						"type": "ref",
+						"ref": "#strongRef"
+					},
+					"proseSummaryTemplate": {
+						"type": "string",
+						"minLength": 1,
+						"maxLength": 65536
+					}
+				}
+			},
+			"parameterDef": {
+				"type": "object",
+				"description": "Typed Cover Page parameter definition bound to flat {{paramKey}} placeholders.",
+				"required": [
+					"key",
+					"valueType",
+					"format",
+					"label"
+				],
+				"properties": {
+					"key": {
+						"type": "string",
+						"minLength": 1,
+						"maxLength": 64
+					},
+					"label": {
+						"type": "string",
+						"minLength": 1,
+						"maxLength": 1280,
+						"maxGraphemes": 128
+					},
+					"format": {
+						"type": "string",
+						"minLength": 1,
+						"maxLength": 32,
+						"knownValues": [
+							"string",
+							"integer",
+							"money-minor",
+							"percent-from-bps",
+							"iso-4217",
+							"did",
+							"spdx",
+							"boolean"
+						]
+					},
+					"required": {
+						"type": "boolean"
+					},
+					"valueType": {
+						"type": "string",
+						"minLength": 1,
+						"maxLength": 32,
+						"knownValues": [
+							"string",
+							"integer",
+							"boolean"
+						]
+					},
+					"maxInteger": {
+						"type": "integer"
+					},
+					"maxNumeric": {
+						"type": "string",
+						"minLength": 1,
+						"maxLength": 64
+					},
+					"minInteger": {
+						"type": "integer"
+					},
+					"minNumeric": {
+						"type": "string",
+						"minLength": 1,
+						"maxLength": 64
+					},
+					"currencyKey": {
+						"type": "string",
+						"minLength": 1,
+						"maxLength": 64
+					},
+					"description": {
+						"type": "string",
+						"minLength": 1,
+						"maxLength": 5120,
+						"maxGraphemes": 512
+					},
+					"defaultValue": {
+						"type": "string",
+						"maxLength": 5120,
+						"maxGraphemes": 512
+					},
+					"allowedValues": {
+						"type": "array",
+						"items": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 2560,
+							"maxGraphemes": 256
+						},
+						"maxLength": 64
+					},
+					"defaultBoolean": {
+						"type": "boolean"
+					},
+					"defaultInteger": {
+						"type": "integer"
+					}
+				}
+			},
+			"policyForkRef": {
+				"type": "object",
+				"description": "Immutable lineage reference to the parent Policy Pack from which this version was forked.",
+				"required": [
+					"parentId",
+					"parentVersion",
+					"parentCid",
+					"parentAuthorDid"
+				],
+				"properties": {
+					"parentId": {
+						"type": "string",
+						"minLength": 1,
+						"maxLength": 128
+					},
+					"parentCid": {
+						"type": "string",
+						"format": "cid"
+					},
+					"parentUri": {
+						"type": "string",
+						"format": "at-uri"
+					},
+					"parentVersion": {
+						"type": "integer",
+						"minimum": 1
+					},
+					"parentAuthorDid": {
+						"type": "string",
+						"format": "did"
+					}
+				}
+			},
+			"parameterBound": {
+				"type": "object",
+				"description": "Reviewed or statutory bound constraining a Cover Page parameter value.",
+				"required": [
+					"key"
+				],
+				"properties": {
+					"key": {
+						"type": "string",
+						"minLength": 1,
+						"maxLength": 64
+					},
+					"maxInteger": {
+						"type": "integer"
+					},
+					"maxNumeric": {
+						"type": "string",
+						"minLength": 1,
+						"maxLength": 64
+					},
+					"minInteger": {
+						"type": "integer"
+					},
+					"minNumeric": {
+						"type": "string",
+						"minLength": 1,
+						"maxLength": 64
+					},
+					"allowedValues": {
+						"type": "array",
+						"items": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 2560,
+							"maxGraphemes": 256
+						},
+						"maxLength": 64
+					},
+					"requiredBoolean": {
+						"type": "boolean"
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreieomyn2ec4g45qwkqcgeypj24dkdhdlk567acqfn3fyh5lco7enfi",
+		"indexedAt": 1798522865694
+	},
+	"references": {
+		"main": [],
+		"strongRef": [],
+		"policyRule": [],
+		"packSnapshot": [],
+		"parameterDef": [],
+		"policyForkRef": [],
+		"parameterBound": []
+	}
+}

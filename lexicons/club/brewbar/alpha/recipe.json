@@ -110,6 +110,15 @@
 							"format": "at-uri",
 							"description": "The next larger size variant of this recipe, in any repo. Names the latest version, not a pinned one."
 						},
+						"corrections": {
+							"type": "array",
+							"description": "What the author changes or notes for some coffees or some goals. The other fields hold the recipe without corrections.",
+							"items": {
+								"type": "ref",
+								"ref": "#correction"
+							},
+							"maxLength": 30
+						},
 						"description": {
 							"type": "string",
 							"maxLength": 8000,
@@ -139,6 +148,44 @@
 							},
 							"maxLength": 10
 						}
+					}
+				}
+			},
+			"correction": {
+				"type": "object",
+				"description": "An if-then rule of the author. The two notes are always shown. An app that does not know a fact, a field or an op shows the notes and does not apply the changes.",
+				"required": [
+					"conditionNote",
+					"changeNote"
+				],
+				"properties": {
+					"when": {
+						"type": "ref",
+						"description": "Absent when no fact can decide, such as for a sweeter cup. The user then decides.",
+						"ref": "#correctionWhen"
+					},
+					"changes": {
+						"type": "array",
+						"description": "Applied all together or not at all. Absent when the correction is only text.",
+						"items": {
+							"type": "ref",
+							"ref": "#correctionChange"
+						},
+						"maxLength": 10
+					},
+					"changeNote": {
+						"type": "string",
+						"description": "The change or the advice in plain words, such as 'Join the last two pours'.",
+						"minLength": 1,
+						"maxLength": 2000,
+						"maxGraphemes": 500
+					},
+					"conditionNote": {
+						"type": "string",
+						"description": "The condition in plain words, such as 'If the coffee is washed and dense'.",
+						"minLength": 1,
+						"maxLength": 800,
+						"maxGraphemes": 200
 					}
 				}
 			},
@@ -202,16 +249,183 @@
 						"maxLength": 10
 					}
 				}
+			},
+			"correctionCase": {
+				"type": "object",
+				"description": "True when all of its conditions are true.",
+				"required": [
+					"allOf"
+				],
+				"properties": {
+					"allOf": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#correctionCondition"
+						},
+						"minLength": 1,
+						"maxLength": 10
+					}
+				}
+			},
+			"correctionWhen": {
+				"type": "object",
+				"description": "True when one of the cases is true.",
+				"required": [
+					"anyOf"
+				],
+				"properties": {
+					"anyOf": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#correctionCase"
+						},
+						"minLength": 1,
+						"maxLength": 10
+					}
+				}
+			},
+			"correctionChange": {
+				"type": "object",
+				"description": "A change of one field of the recipe, at the size that the author wrote.",
+				"required": [
+					"field",
+					"op"
+				],
+				"properties": {
+					"op": {
+						"type": "string",
+						"description": "`set` replaces the value. `shift` moves it by `amount`, or only in a `direction`.",
+						"maxLength": 256,
+						"maxGraphemes": 64,
+						"knownValues": [
+							"set",
+							"shift"
+						]
+					},
+					"unit": {
+						"type": "string",
+						"description": "The unit of a grind shift.",
+						"maxLength": 256,
+						"maxGraphemes": 64,
+						"knownValues": [
+							"clicks",
+							"um"
+						]
+					},
+					"field": {
+						"type": "string",
+						"description": "The name of the recipe field, in its unit.",
+						"maxLength": 256,
+						"maxGraphemes": 64,
+						"knownValues": [
+							"doseMg",
+							"waterG",
+							"iceG",
+							"tempDeciC",
+							"grind",
+							"steps",
+							"targetTimeMs"
+						]
+					},
+					"range": {
+						"type": "ref",
+						"description": "The new value of a set, for a field that holds a range.",
+						"ref": "club.brewbar.alpha.defs#range"
+					},
+					"steps": {
+						"type": "array",
+						"description": "The full new list of steps.",
+						"items": {
+							"type": "ref",
+							"ref": "club.brewbar.alpha.defs#step"
+						},
+						"minLength": 1,
+						"maxLength": 50
+					},
+					"amount": {
+						"type": "integer",
+						"description": "The new value of a set, or the size of a shift. The size is never negative."
+					},
+					"direction": {
+						"type": "string",
+						"description": "Up is coarser for the grind.",
+						"maxLength": 256,
+						"maxGraphemes": 64,
+						"knownValues": [
+							"up",
+							"down"
+						]
+					},
+					"equipment": {
+						"type": "ref",
+						"description": "The grinder whose clicks `amount` counts.",
+						"ref": "club.brewbar.alpha.defs#entityRef"
+					}
+				}
+			},
+			"correctionCondition": {
+				"type": "object",
+				"description": "One fact of the coffee, the bag or the brew. Facts in words use `values`, facts in numbers use `min` and `max`.",
+				"required": [
+					"fact"
+				],
+				"properties": {
+					"max": {
+						"type": "integer",
+						"description": "The highest value, included."
+					},
+					"min": {
+						"type": "integer",
+						"description": "The lowest value, included."
+					},
+					"not": {
+						"type": "boolean",
+						"description": "Turns the condition around."
+					},
+					"fact": {
+						"type": "string",
+						"maxLength": 256,
+						"maxGraphemes": 64,
+						"knownValues": [
+							"process",
+							"fermentation",
+							"roast",
+							"decaf",
+							"variety",
+							"country",
+							"restDays",
+							"density",
+							"equipment"
+						]
+					},
+					"values": {
+						"type": "array",
+						"description": "True when the fact is one of these. Process, fermentation, roast and decaf use the traits of `coffeeProfile`. Equipment uses the AT-URI of an equipment record or of a brewer family.",
+						"items": {
+							"type": "string",
+							"maxLength": 800,
+							"maxGraphemes": 200
+						},
+						"minLength": 1,
+						"maxLength": 20
+					}
+				}
 			}
 		},
 		"$type": "com.atproto.lexicon.schema"
 	},
 	"meta": {
-		"cid": "bafyreialgtdsc4n5rysvsvuk4q24drrebjzzulolopot6zj3dflrtktf3q",
-		"indexedAt": 1798343862496
+		"cid": "bafyreigunk64errx4vuiykvizxbuetgxr7shyz4hvg7rulrbnjp7nymtui",
+		"indexedAt": 1798522865694
 	},
 	"references": {
 		"main": [
+			"club.brewbar.alpha.defs",
+			"com.atproto.repo.strongRef"
+		],
+		"correction": [
 			"club.brewbar.alpha.defs",
 			"com.atproto.repo.strongRef"
 		],
@@ -219,6 +433,13 @@
 			"club.brewbar.alpha.defs",
 			"com.atproto.repo.strongRef"
 		],
-		"coffeeProfile": []
+		"coffeeProfile": [],
+		"correctionCase": [],
+		"correctionWhen": [],
+		"correctionChange": [
+			"club.brewbar.alpha.defs",
+			"com.atproto.repo.strongRef"
+		],
+		"correctionCondition": []
 	}
 }

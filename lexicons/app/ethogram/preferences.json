@@ -6,7 +6,7 @@
 		"defs": {
 			"main": {
 				"type": "record",
-				"description": "The signed-in user's app preferences, kept as a singleton record (rkey 'self') so device-local settings sync across devices. Handedness (which thumb the log/save controls and FAB sit under), color theme (light/dark mode), color scheme (hue identity), UI style (aesthetic: shape + typeface), and the Quick Log layout are the source of truth here; local storage is only a fast pre-paint cache that this record overwrites on sign-in. These are personal UI settings, not social data: the AppView/consumer ignores this collection.",
+				"description": "The signed-in user's app preferences, kept as a singleton record (rkey 'self') so device-local settings sync across devices. Handedness (which thumb the log/save controls and FAB sit under), color theme (light/dark mode), color scheme (hue identity), UI style (aesthetic: shape + typeface), and the Quick Log layout are the source of truth here; local storage is only a fast pre-paint cache that this record overwrites on sign-in. These are personal settings, not social data: the consumer keeps only `bskyGraph` from it (which of your Bluesky follows and blocks count here), and nothing else.",
 				"key": "literal:self",
 				"record": {
 					"type": "object",
@@ -94,6 +94,11 @@
 							"description": "Personal layout for the Quick Log sheet: which trackers are pinned, their order, per-tracker button size, and one-tap folders.",
 							"ref": "#quickLog"
 						},
+						"bskyGraph": {
+							"type": "ref",
+							"description": "Whether the account's Bluesky follows and blocks count here as its own (decision D-36). Absent = never asked, and neither counts.",
+							"ref": "#bskyGraph"
+						},
 						"createdAt": {
 							"type": "string",
 							"format": "datetime"
@@ -114,7 +119,7 @@
 						},
 						"defaultEngagement": {
 							"type": "string",
-							"description": "Account-wide default for who may engage (like/comment) with your trackers on the app's social surfaces: stamped onto NEW trackers when the create flow doesn't set one, and onto every tracker by 'Use it for all'. Viewers never read it: a tracker without its own `engagement` is open to everyone. Personal UI setting: the consumer ignores this record. everyone=anyone; followers=accounts that follow you; following=accounts you follow; mutuals=both; nobody=no one.",
+							"description": "Account-wide default for who may engage (like/comment) with your trackers on the app's social surfaces: stamped onto NEW trackers when the create flow doesn't set one, and onto every tracker by 'Use it for all'. Viewers never read it: a tracker without its own `engagement` is open to everyone. Personal UI setting: the consumer doesn't keep it. everyone=anyone; followers=accounts that follow you; following=accounts you follow; mutuals=both; nobody=no one.",
 							"default": "everyone",
 							"enum": [
 								"everyone",
@@ -126,8 +131,8 @@
 						},
 						"defaultVisibility": {
 							"type": "string",
-							"description": "Account-wide default visibility stamped onto NEW trackers when the create flow doesn't set one (decision D-6), like defaultEngagement; copies ('Track this too', Duplicate) follow it too (D-20). Absent = unlisted ('Off your profile'). A space is chosen per tracker, never as a default; a tracker created in a space is always unlisted. Personal UI setting; the consumer ignores this record.",
-							"default": "unlisted",
+							"description": "Account-wide default visibility stamped onto NEW trackers when the create flow doesn't set one (decision D-6), like defaultEngagement; copies ('Track this too', Duplicate) follow it too (D-20). Absent = public (D-35; it was unlisted before 2026-12-27). A tracker about the owner's health (named for sleep, mood, weight, heart rate and the like, or linked to Apple Health) never takes a default: an app asks who can see it, and writes unlisted if it couldn't ask. A space is chosen per tracker, never as a default; a tracker created in a space is always unlisted. Personal UI setting; the consumer doesn't keep it.",
+							"default": "public",
 							"enum": [
 								"public",
 								"unlisted"
@@ -158,6 +163,40 @@
 							"type": "string",
 							"format": "at-uri"
 						}
+					}
+				}
+			},
+			"bskyGraph": {
+				"type": "object",
+				"description": "Bluesky follows and blocks, read live rather than copied (decision D-36). While `follows` is true, everyone the account's own app.bsky.graph.follow records name counts as followed here, beside its app.ethogram.follow records; `blocks` does the same with app.bsky.graph.block. This app never writes either Bluesky collection, so undoing one here is kept as an exception in this record. Like everything in it, the exceptions are public.",
+				"properties": {
+					"blocks": {
+						"type": "boolean",
+						"description": "Bluesky blocks count as blocks here.",
+						"default": false
+					},
+					"follows": {
+						"type": "boolean",
+						"description": "Bluesky follows count as follows here.",
+						"default": false
+					},
+					"unblocked": {
+						"type": "array",
+						"description": "Accounts blocked on Bluesky but not here, newest first.",
+						"items": {
+							"type": "string",
+							"format": "did"
+						},
+						"maxLength": 2000
+					},
+					"unfollowed": {
+						"type": "array",
+						"description": "Accounts followed on Bluesky but not here, newest first.",
+						"items": {
+							"type": "string",
+							"format": "did"
+						},
+						"maxLength": 2000
 					}
 				}
 			},
@@ -224,12 +263,13 @@
 		"$type": "com.atproto.lexicon.schema"
 	},
 	"meta": {
-		"cid": "bafyreigecoymqumomcsbax5t6m6ltbyikt655w6m273hhj52ajs7rqh2y4",
-		"indexedAt": 1798431929473
+		"cid": "bafyreieoea6vjvcs3w2v6d2ln73k6df5mfpbvhtr7chuqksjxxecads3ia",
+		"indexedAt": 1798522865694
 	},
 	"references": {
 		"main": [],
 		"quickLog": [],
+		"bskyGraph": [],
 		"folderItem": [],
 		"trackerItem": []
 	}

@@ -1,0 +1,129 @@
+{
+	"authority": "did:plc:nxlxk7yrghbz4bqail664q3x",
+	"schema": {
+		"lexicon": 1,
+		"id": "social.graze.algorithm.updateFeed",
+		"defs": {
+			"main": {
+				"type": "procedure",
+				"description": "Change a feed the viewer owns. What is left out is kept. The logic (`manifest`, `order`, `customSortSettings`, `emit`, `onEmitNull`, `metadata`) is saved as a new draft, which the feed does not serve until publishFeed. The name, description and content mode are stored at once, so Graze shows them immediately; the Bluesky record changes at the next publishFeed. Needs a service-auth token from the viewer's PDS for this method.",
+				"input": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"properties": {
+							"bio": {
+								"type": "string",
+								"description": "The feed's bio on Graze. It is not part of the Bluesky record."
+							},
+							"emit": {
+								"type": "string",
+								"description": "Which post a match puts in the feed. Absent means the matching post.",
+								"enum": [
+									"parent",
+									"root",
+									"self",
+									"quoted-post",
+									"quoted"
+								]
+							},
+							"feed": {
+								"type": "string",
+								"format": "at-uri",
+								"description": "The feed, by AT-URI (`at://<did>/app.bsky.feed.generator/<rkey>`). Give this or `draftId`, not both."
+							},
+							"order": {
+								"type": "string",
+								"description": "The feed's sort order."
+							},
+							"draftId": {
+								"type": "string",
+								"format": "tid",
+								"description": "The feed, by the draft id createFeed returned. Looked up among the viewer's own unpublished feeds only. Give this or `feed`, not both."
+							},
+							"manifest": {
+								"type": "ref",
+								"ref": "social.graze.algorithm.defs#manifest"
+							},
+							"metadata": {
+								"type": "unknown",
+								"description": "Editor state to keep with the draft, as given."
+							},
+							"onEmitNull": {
+								"type": "string",
+								"description": "What to do when the post named by `emit` does not exist.",
+								"enum": [
+									"emit-self",
+									"skip",
+									"self"
+								]
+							},
+							"contentMode": {
+								"type": "string",
+								"description": "The generator record's `contentMode`.",
+								"knownValues": [
+									"app.bsky.feed.defs#contentModeUnspecified",
+									"app.bsky.feed.defs#contentModeVideo"
+								]
+							},
+							"description": {
+								"type": "string",
+								"maxLength": 3000,
+								"maxGraphemes": 300
+							},
+							"displayName": {
+								"type": "string",
+								"minLength": 1,
+								"maxLength": 240,
+								"maxGraphemes": 24
+							},
+							"customSortSettings": {
+								"type": "unknown",
+								"description": "The sort's settings, as the editor writes them. A lens no sort can serve is dropped."
+							}
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"properties": {}
+					}
+				},
+				"errors": [
+					{
+						"name": "AccountNotFound",
+						"description": "The viewer has never signed in to Graze."
+					},
+					{
+						"name": "FeedNotFound",
+						"description": "The viewer owns no feed with this id or URI, or it is deleted. A feed someone else owns gives the same answer."
+					},
+					{
+						"name": "InvalidManifest",
+						"description": "The manifest cannot be saved; the message says why. This includes a manifest whose rules match every post or none. Nothing was written."
+					},
+					{
+						"name": "CustomNodeUnsupported",
+						"description": "The manifest has a custom node in reference form, or one that cannot be compiled. Nothing was written."
+					},
+					{
+						"name": "FeedUnavailable",
+						"description": "The change could not be saved. Repeating the call is safe."
+					}
+				]
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreibqqkh4don3i2bnsvrynjtxp3l3lyiedfcopz5yyvffhhcvyxydsy",
+		"indexedAt": 1798522865694
+	},
+	"references": {
+		"main": [
+			"social.graze.algorithm.defs"
+		]
+	}
+}

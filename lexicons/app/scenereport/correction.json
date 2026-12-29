@@ -1,0 +1,231 @@
+{
+	"authority": "did:plc:t4oa5265b45oen6b7o7pckse",
+	"schema": {
+		"lexicon": 1,
+		"id": "app.scenereport.correction",
+		"defs": {
+			"main": {
+				"type": "record",
+				"description": "Scene Report's own convention. What one fact of an event should say. Written by a scene (a group account), in the event's own Space. The author's own record isn't changed.",
+				"key": "tid",
+				"record": {
+					"type": "object",
+					"required": [
+						"subject",
+						"change",
+						"createdAt"
+					],
+					"properties": {
+						"was": {
+							"type": "string",
+							"format": "cid",
+							"description": "A fingerprint of what the author wrote for this one fact: the CID of that value alone, as DAG-CBOR with SHA-256. Absent if they wrote nothing. It holds none of their words."
+						},
+						"change": {
+							"type": "union",
+							"description": "The one fact, and what it should say. More kinds may be added; ignore a record whose change is of a kind you do not know.",
+							"refs": [
+								"#when",
+								"#status",
+								"#venue",
+								"#artist",
+								"#presenter",
+								"#minimumAge",
+								"#ticketLink",
+								"#price",
+								"#setTime",
+								"#parentEvent"
+							]
+						},
+						"subject": {
+							"type": "union",
+							"description": "What is corrected. More kinds may be added; ignore a record whose subject is of a kind you do not know.",
+							"refs": [
+								"#event"
+							]
+						},
+						"createdAt": {
+							"type": "string",
+							"format": "datetime"
+						}
+					}
+				}
+			},
+			"when": {
+				"type": "object",
+				"description": "When it starts and ends, together. With neither, it has no date yet.",
+				"properties": {
+					"endsAt": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"startsAt": {
+						"type": "string",
+						"format": "datetime"
+					}
+				}
+			},
+			"event": {
+				"type": "object",
+				"required": [
+					"uri"
+				],
+				"properties": {
+					"uri": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "The event (a community.lexicon.calendar.event), in the same Space. A record in a Space is addressed with an at:space URI."
+					}
+				}
+			},
+			"price": {
+				"type": "object",
+				"properties": {
+					"price": {
+						"type": "string",
+						"description": "What it costs, in words. Absent means not stated.",
+						"minLength": 1,
+						"maxLength": 1000,
+						"maxGraphemes": 100
+					}
+				}
+			},
+			"venue": {
+				"type": "object",
+				"properties": {
+					"venue": {
+						"type": "ref",
+						"description": "Absent means it has no venue.",
+						"ref": "#credit"
+					}
+				}
+			},
+			"artist": {
+				"type": "object",
+				"description": "One entry on the lineup, the one the record's fingerprint is of. With no fingerprint, one is added at the end.",
+				"properties": {
+					"artist": {
+						"type": "ref",
+						"description": "Absent means the entry is removed.",
+						"ref": "#credit"
+					}
+				}
+			},
+			"credit": {
+				"type": "object",
+				"description": "Who is credited: a name, and their account if they have one.",
+				"required": [
+					"name"
+				],
+				"properties": {
+					"did": {
+						"type": "string",
+						"format": "did"
+					},
+					"name": {
+						"type": "string",
+						"minLength": 1,
+						"maxLength": 1000,
+						"maxGraphemes": 100
+					}
+				}
+			},
+			"status": {
+				"type": "object",
+				"required": [
+					"status"
+				],
+				"properties": {
+					"status": {
+						"type": "string",
+						"description": "As the event itself says it.",
+						"minLength": 1,
+						"maxLength": 128,
+						"knownValues": [
+							"community.lexicon.calendar.event#cancelled",
+							"community.lexicon.calendar.event#planned",
+							"community.lexicon.calendar.event#postponed",
+							"community.lexicon.calendar.event#rescheduled",
+							"community.lexicon.calendar.event#scheduled"
+						]
+					}
+				}
+			},
+			"setTime": {
+				"type": "object",
+				"description": "When one entry on the lineup starts. The record's fingerprint is of the time the author gave that entry.",
+				"required": [
+					"artist"
+				],
+				"properties": {
+					"artist": {
+						"type": "ref",
+						"description": "Whose set it is: the entry as the author wrote it or, for one the scene added, as the scene did.",
+						"ref": "#credit"
+					},
+					"startsAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "Absent means not stated. Counts only from the event's start to 24 hours after it."
+					}
+				}
+			},
+			"presenter": {
+				"type": "object",
+				"description": "One entry under who presents it, the one the record's fingerprint is of. With no fingerprint, one is added at the end.",
+				"properties": {
+					"presenter": {
+						"type": "ref",
+						"description": "Absent means the entry is removed.",
+						"ref": "#credit"
+					}
+				}
+			},
+			"minimumAge": {
+				"type": "object",
+				"properties": {
+					"minimumAge": {
+						"type": "integer",
+						"description": "Minimum age to attend. 0 means all ages; absent means not stated.",
+						"minimum": 0
+					}
+				}
+			},
+			"ticketLink": {
+				"type": "object",
+				"properties": {
+					"uri": {
+						"type": "string",
+						"format": "uri",
+						"description": "An http or https address. Absent means there is none."
+					}
+				}
+			},
+			"parentEvent": {
+				"type": "object",
+				"description": "It isn't part of the event its author named. That is all this can say: a scene never makes one event part of another.",
+				"properties": {}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreigujqdm4uj2jclfec3v7mtlpb2dtegms6qpxs6xeanggtxnyofram",
+		"indexedAt": 1798522865694
+	},
+	"references": {
+		"main": [],
+		"when": [],
+		"event": [],
+		"price": [],
+		"venue": [],
+		"artist": [],
+		"credit": [],
+		"status": [],
+		"setTime": [],
+		"presenter": [],
+		"minimumAge": [],
+		"ticketLink": [],
+		"parentEvent": []
+	}
+}

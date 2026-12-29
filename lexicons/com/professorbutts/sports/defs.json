@@ -54,7 +54,7 @@
 			},
 			"member": {
 				"type": "object",
-				"description": "A driver within a constructor/team standings row, with their own standing.",
+				"description": "A driver within a constructor/team standings row, with their own standing. Also one of the people on a side, e.g. in tennis doubles.",
 				"required": [
 					"name"
 				],
@@ -81,6 +81,11 @@
 					"points": {
 						"type": "integer",
 						"minimum": 0
+					},
+					"country": {
+						"type": "string",
+						"description": "ISO 3166-1 alpha-3, for a flag.",
+						"maxLength": 3
 					},
 					"position": {
 						"type": "integer",
@@ -117,11 +122,12 @@
 				"properties": {
 					"label": {
 						"type": "string",
-						"description": "Display label, e.g. 'Q3', 'Top 7th', '2nd Half', 'OT'.",
+						"description": "Display label, e.g. 'Q3', 'Top 7th', '2nd Half', 'OT'. The lower half of an inning is 'Bot 7th'.",
 						"maxLength": 16
 					},
 					"number": {
 						"type": "integer",
+						"description": "Counts on through overtime: after four quarters the first overtime is 5. In soccer extra time is 3 and 4, and a shootout always 5. Both halves of an inning have its number.",
 						"minimum": 0
 					}
 				}
@@ -146,7 +152,7 @@
 					},
 					"method": {
 						"type": "string",
-						"description": "How it was decided, in the sport's own vocabulary, lowercase: 'runs', 'wickets', 'innings-and-runs', 'dls', 'super-over', 'oshidashi', 'fusen', 'checkmate', 'resignation', 'agreement', 'ko', 'penalties', 'forfeit'. 'tie' goes with outcome 'draw', only in a sport where a tie and a draw are different results (cricket: scores finished level).",
+						"description": "How it was decided, in the sport's own vocabulary, lowercase: 'runs', 'wickets', 'innings-and-runs', 'dls', 'super-over', 'oshidashi', 'fusen', 'checkmate', 'resignation', 'agreement', 'ko', 'penalties', 'forfeit'. 'tie' goes with outcome 'draw', only in a sport where a tie and a draw are different results (cricket: scores finished level). Tennis: 'retired', 'walkover' or 'default' (disqualified); the match is 'final'.",
 						"maxLength": 64
 					},
 					"outcome": {
@@ -450,13 +456,17 @@
 					},
 					"status": {
 						"type": "string",
+						"description": "As on the game record.",
 						"knownValues": [
 							"scheduled",
 							"live",
 							"halftime",
 							"final",
 							"postponed",
-							"canceled"
+							"canceled",
+							"delayed",
+							"suspended",
+							"interval"
 						]
 					},
 					"lastPlay": {
@@ -481,7 +491,10 @@
 							"com.professorbutts.sports.defs#baseballSituation",
 							"com.professorbutts.sports.defs#basketballSituation",
 							"com.professorbutts.sports.defs#hockeySituation",
-							"com.professorbutts.sports.defs#soccerSituation"
+							"com.professorbutts.sports.defs#soccerSituation",
+							"com.professorbutts.sports.defs#tennisSituation",
+							"com.professorbutts.sports.cricket#situation",
+							"com.professorbutts.sports.chess#situation"
 						]
 					},
 					"capturedAt": {
@@ -548,6 +561,7 @@
 					},
 					"name": {
 						"type": "string",
+						"description": "The full name, as on the team's record, e.g. 'Detroit Lions' or 'Manchester United'; for a person the name in full. Other apps match a game by it. A nickname or short form goes in shortName. Older records can have the short form here.",
 						"maxLength": 128
 					},
 					"rank": {
@@ -568,6 +582,7 @@
 					},
 					"score": {
 						"type": "integer",
+						"description": "0 before the start. In volleyball and tennis the sets won, counted from the sets themselves; the games of each tennis set are in scoreDisplay, e.g. '6 7 6 6'.",
 						"minimum": 0
 					},
 					"record": {
@@ -577,7 +592,7 @@
 					},
 					"winner": {
 						"type": "boolean",
-						"description": "True on the side that won, tiebreaker included. Left out on both sides when nobody won; see result."
+						"description": "True on the side that won, tiebreaker included. Left out on both sides when nobody won; see result. Older records can lack both: then go by the score."
 					},
 					"country": {
 						"type": "string",
@@ -609,10 +624,21 @@
 						"format": "at-uri",
 						"description": "com.professorbutts.sports.team record for this side."
 					},
+					"fromGame": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "The game that decides who this side is. Stays after the side is known."
+					},
 					"personRef": {
 						"type": "string",
 						"format": "at-uri",
 						"description": "com.professorbutts.sports.person record, when this side is one person (chess, sumo, tennis singles, MMA). name is then the person's name."
+					},
+					"shortName": {
+						"type": "string",
+						"description": "Short name as a scoreboard shows it, e.g. 'Lions', 'Man Utd' or 'J. Sinner'. The full one stays in name.",
+						"maxLength": 640,
+						"maxGraphemes": 64
 					},
 					"externalIds": {
 						"type": "array",
@@ -622,13 +648,19 @@
 						},
 						"maxLength": 16
 					},
+					"placeholder": {
+						"type": "string",
+						"description": "Set only while this side isn't known: what will fill it, as shown, e.g. 'Winner of Rose Bowl' or 'First Four winner'. name is then 'TBD', and teamRef, personRef and externalIds are left out. Don't follow, match or pick a side that has this. Removed once the side is known.",
+						"maxLength": 1280,
+						"maxGraphemes": 128
+					},
 					"abbreviation": {
 						"type": "string",
 						"maxLength": 8
 					},
 					"scoreDisplay": {
 						"type": "string",
-						"description": "The score as the sport writes it, when a whole number does not say it: '384 & 329/8d', '½', '13.11 (89)'. score keeps the number. Neither includes a shootout or super over.",
+						"description": "The score as the sport writes it, when a whole number does not say it: '384 & 329/8d', '½', '13.11 (89)'. score keeps the number. Neither includes a shootout or super over. Except in hockey: there the winner of a shootout has one goal more in score, as the league counts it.",
 						"maxLength": 64
 					},
 					"secondaryColor": {
@@ -640,7 +672,7 @@
 			},
 			"externalId": {
 				"type": "object",
-				"description": "An ID for the same team, person, league or event in another database, so records can be joined with outside data. For scheme '2ndscreen', value is the record key in 2nd Screen's catalog repo (did:plc:aeix5u7myob5u3yzlpxggxnu), e.g. 'nfl:4' for app.2ndscreen.team/nfl:4.",
+				"description": "An ID for the same team, person, league or event in another database, so records can be joined with outside data. For scheme '2ndscreen', value is the record key in 2nd Screen's catalog repo (did:plc:aeix5u7myob5u3yzlpxggxnu), e.g. 'nfl:4' for app.2ndscreen.team/nfl:4. For scheme 'cfu', scope is the DID of the account that gave out the ID. For scheme 'at-uri', value is the address of another record about the same thing, in any account, with that account's DID and not its handle, and scope is left out. An ID is a claim by whoever wrote the record. Accept a 'cfu' ID from the account that gave it out; an 'at-uri' from the owner of the record it points to, or when both records point at each other; and either from an account you trust. From anyone else it proves nothing: compare the facts.",
 				"required": [
 					"scheme",
 					"value"
@@ -648,7 +680,7 @@
 				"properties": {
 					"scope": {
 						"type": "string",
-						"description": "Namespace that value is unique within, when the source reuses values. ESPN team IDs repeat across leagues, so a team gets ESPN's sport/league path, e.g. {scheme: 'espn', scope: 'football/nfl', value: '4'}; a league gets ESPN's sport, e.g. {scheme: 'espn', scope: 'football', value: 'nfl'}; a college division gets ESPN's group path, e.g. {scheme: 'espn', scope: 'football/college-football/groups', value: '81'}. Leave out when value is unique across the whole source.",
+						"description": "Namespace that value is unique within, when the source reuses values. ESPN team IDs repeat across leagues, so a team gets ESPN's sport/league path, e.g. {scheme: 'espn', scope: 'football/nfl', value: '4'}; a league gets ESPN's sport, e.g. {scheme: 'espn', scope: 'football', value: 'nfl'}; a college division gets ESPN's group path, e.g. {scheme: 'espn', scope: 'football/college-football/groups', value: '81'}. Leave out when value is unique across the whole source. A game gets its league's path too, e.g. {scheme: 'espn', scope: 'football/nfl', value: '401873138'}; in tennis it is just 'tennis'.",
 						"maxLength": 128
 					},
 					"value": {
@@ -674,7 +706,14 @@
 							"wikidata",
 							"ncaa",
 							"sideline",
-							"2ndscreen"
+							"2ndscreen",
+							"cfu",
+							"at-uri",
+							"sumo-api",
+							"lichess",
+							"retrosheet",
+							"cricsheet",
+							"fivb"
 						]
 					}
 				}
@@ -765,6 +804,7 @@
 			},
 			"periodScore": {
 				"type": "object",
+				"description": "One period, for both sides. Baseball: 0 also for a half-inning that wasn't played, such as the last one when the home side is already ahead.",
 				"required": [
 					"label",
 					"home",
@@ -781,8 +821,18 @@
 					},
 					"label": {
 						"type": "string",
-						"description": "e.g. 'Q1', '7', 'OT'.",
+						"description": "e.g. 'Q1', '7', 'OT'. For people: go by the place in the list. Only 'Match tiebreak' has a meaning of its own.",
 						"maxLength": 16
+					},
+					"awayTiebreak": {
+						"type": "integer",
+						"description": "Tennis: away points in that tiebreak.",
+						"minimum": 0
+					},
+					"homeTiebreak": {
+						"type": "integer",
+						"description": "Tennis: home points in this set's tiebreak, once the tiebreak or the match is over. A match tiebreak played instead of a last set is an entry of its own, labelled 'Match tiebreak' (in period too): 0 to 0 while it is on, then 1 to 0 for the winner, with its points here.",
+						"minimum": 0
 					}
 				}
 			},
@@ -910,12 +960,30 @@
 					},
 					"participants": {
 						"type": "array",
-						"description": "Players credited, scorer first.",
+						"description": "Players credited, scorer first. In baseball the batter comes first, then the runners who scored.",
 						"items": {
 							"type": "ref",
 							"ref": "com.professorbutts.sports.play#participant"
 						},
 						"maxLength": 6
+					}
+				}
+			},
+			"soccerBoxScore": {
+				"type": "object",
+				"description": "Soccer team stats.",
+				"required": [
+					"home",
+					"away"
+				],
+				"properties": {
+					"away": {
+						"type": "ref",
+						"ref": "#soccerTeamStats"
+					},
+					"home": {
+						"type": "ref",
+						"ref": "#soccerTeamStats"
 					}
 				}
 			},
@@ -1015,6 +1083,105 @@
 						"type": "string",
 						"description": "Announced added minutes, e.g. '3'.",
 						"maxLength": 4
+					}
+				}
+			},
+			"soccerTeamStats": {
+				"type": "object",
+				"description": "One team's match totals. Leave out a number that isn't known; 0 means it was counted and there were none.",
+				"properties": {
+					"fouls": {
+						"type": "integer",
+						"description": "Fouls committed.",
+						"minimum": 0
+					},
+					"saves": {
+						"type": "integer",
+						"description": "Saves by the goalkeeper.",
+						"minimum": 0
+					},
+					"shots": {
+						"type": "integer",
+						"description": "All attempts, blocked ones included.",
+						"minimum": 0
+					},
+					"passes": {
+						"type": "integer",
+						"description": "Passes tried.",
+						"minimum": 0
+					},
+					"corners": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"tackles": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"offsides": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"redCards": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"yellowCards": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"blockedShots": {
+						"type": "integer",
+						"description": "This team's shots that were blocked.",
+						"minimum": 0
+					},
+					"expectedGoals": {
+						"type": "string",
+						"description": "Decimal text, e.g. '1.37'.",
+						"maxLength": 16
+					},
+					"possessionPct": {
+						"type": "integer",
+						"description": "Share of possession as a whole number. Round home (a half goes up), and give away what is left of 100.",
+						"minimum": 0,
+						"maximum": 100
+					},
+					"shotsOnTarget": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"passesCompleted": {
+						"type": "integer",
+						"minimum": 0
+					}
+				}
+			},
+			"tennisSituation": {
+				"type": "object",
+				"description": "Tennis detail while a match is on. The sets are in the record's lineScore and the set in play is period: as soon as a set is over the next one is listed at 0 to 0, and period names it. After the match a set at 0 to 0 is left out, unless its tiebreak has points. Leave out whatever the source doesn't give.",
+				"properties": {
+					"server": {
+						"type": "string",
+						"description": "Side that serves the next point, in a tiebreak too.",
+						"maxLength": 8,
+						"knownValues": [
+							"home",
+							"away"
+						]
+					},
+					"tiebreak": {
+						"type": "boolean",
+						"description": "True while a tiebreak or match tiebreak is being played."
+					},
+					"awayPoints": {
+						"type": "string",
+						"description": "Same, for the away side.",
+						"maxLength": 8
+					},
+					"homePoints": {
+						"type": "string",
+						"description": "Points in the current game as called: '0', '15', '30', '40' or 'AD'. In a tiebreak, the count, e.g. '6'.",
+						"maxLength": 8
 					}
 				}
 			},
@@ -1285,13 +1452,17 @@
 				"properties": {
 					"status": {
 						"type": "string",
+						"description": "As on the game record.",
 						"knownValues": [
 							"scheduled",
 							"live",
 							"halftime",
 							"final",
 							"postponed",
-							"canceled"
+							"canceled",
+							"delayed",
+							"suspended",
+							"interval"
 						]
 					},
 					"progress": {
@@ -1320,8 +1491,8 @@
 		"$type": "com.atproto.lexicon.schema"
 	},
 	"meta": {
-		"cid": "bafyreigoktbxfjjtcydr53oevxaol7sjw4j64egypai2oagp4dh427m3ga",
-		"indexedAt": 1798087146960
+		"cid": "bafyreieuo5wtnmsja5aminngtvktynm5jobwk4mnfhdy4wqssyoo4vwfze",
+		"indexedAt": 1798522865694
 	},
 	"references": {
 		"honor": [],
@@ -1335,7 +1506,10 @@
 			"com.professorbutts.sports.biathlon"
 		],
 		"evidence": [],
-		"snapshot": [],
+		"snapshot": [
+			"com.professorbutts.sports.chess",
+			"com.professorbutts.sports.cricket"
+		],
 		"dateRange": [],
 		"lineScore": [],
 		"competitor": [
@@ -1350,9 +1524,12 @@
 		"scoringEvent": [
 			"com.professorbutts.sports.play"
 		],
+		"soccerBoxScore": [],
 		"hockeySituation": [],
 		"officialAccount": [],
 		"soccerSituation": [],
+		"soccerTeamStats": [],
+		"tennisSituation": [],
 		"baseballBoxScore": [],
 		"baseballTeamLine": [],
 		"footballBoxScore": [],

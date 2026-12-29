@@ -1,0 +1,116 @@
+{
+	"authority": "did:plc:nxlxk7yrghbz4bqail664q3x",
+	"schema": {
+		"lexicon": 1,
+		"id": "social.graze.algorithm.publishFeed",
+		"defs": {
+			"main": {
+				"type": "procedure",
+				"description": "Make a feed's saved draft live: write its app.bsky.feed.generator record to the viewer's repository, pointing at Graze, and serve the draft's logic. The first call publishes the feed; later calls publish changes made with updateFeed. The logic is not part of the record. The first time a feed goes live it is seeded with recent posts. Once it is published the feed is named by its AT-URI; its `draftId` stops working. Needs a service-auth token from the viewer's PDS for this method, and a Graze sign-in whose session can still write to the repository.",
+				"input": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"nullable": [
+							"avatar"
+						],
+						"properties": {
+							"feed": {
+								"type": "string",
+								"format": "at-uri",
+								"description": "The feed, by AT-URI (`at://<did>/app.bsky.feed.generator/<rkey>`). Give this or `draftId`, not both."
+							},
+							"avatar": {
+								"type": "blob",
+								"description": "The feed's avatar, already uploaded to the viewer's PDS with com.atproto.repo.uploadBlob. Absent keeps the current one; null removes it.",
+								"accept": [
+									"image/png",
+									"image/jpeg"
+								],
+								"maxSize": 1000000
+							},
+							"draftId": {
+								"type": "string",
+								"format": "tid",
+								"description": "The feed, by the draft id createFeed returned. Looked up among the viewer's own unpublished feeds only. Give this or `feed`, not both."
+							},
+							"recordName": {
+								"type": "string",
+								"format": "record-key",
+								"description": "The record key to publish a draft at. Absent means the draft id. It cannot be changed afterwards.",
+								"maxLength": 15
+							}
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"uri",
+							"cid"
+						],
+						"properties": {
+							"cid": {
+								"type": "string",
+								"format": "cid"
+							},
+							"uri": {
+								"type": "string",
+								"format": "at-uri",
+								"description": "The generator record. It names the feed from now on."
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "AccountNotFound",
+						"description": "The viewer has never signed in to Graze."
+					},
+					{
+						"name": "FeedNotFound",
+						"description": "The viewer owns no feed with this id or URI, or it is deleted. A feed someone else owns gives the same answer."
+					},
+					{
+						"name": "InvalidManifest",
+						"description": "The manifest cannot be saved; the message says why. This includes a manifest whose rules match every post or none. Nothing was written."
+					},
+					{
+						"name": "ReauthRequired",
+						"description": "Graze holds no session that can write to the viewer's repository; sign in again."
+					},
+					{
+						"name": "BrokerUnavailable",
+						"description": "The sign-in service could not be reached."
+					},
+					{
+						"name": "RecordNameTaken",
+						"description": "The viewer's repository has a generator record at this key that is not this feed. Nothing was written; choose another key, or bring that feed in with migrateFeed."
+					},
+					{
+						"name": "FeedPublished",
+						"description": "`recordName` was given for a feed that already has a generator record. Nothing was written."
+					},
+					{
+						"name": "PdsWriteFailed",
+						"description": "The viewer's PDS did not accept the record. The feed serves what it did before."
+					},
+					{
+						"name": "FeedUnavailable",
+						"description": "The feed could not be read or saved. The record may have been written. Repeating the call is safe; if a draft is then FeedNotFound, it was published, and listFeeds has its URI."
+					}
+				]
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreideorsqnjp6xlrfg4t5yn5wila4gimbhlx7by4ckpmhl6hx4tovoa",
+		"indexedAt": 1798522865694
+	},
+	"references": {
+		"main": []
+	}
+}

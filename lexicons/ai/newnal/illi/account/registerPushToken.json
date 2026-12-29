@@ -6,7 +6,7 @@
 		"defs": {
 			"main": {
 				"type": "procedure",
-				"description": "Register this installation's push token for user-visible notifications only: one token per session, replaced on rotation, removed on logout. Gift pushes display the saved recommendation headline. Other alerts use generic text. Pushes carry { homeId, kind } as routing data. Events travel over SSE. Send up to five kinds with up to 64 UTF-8 bytes each. Unknown kinds return UnknownPushKind. Allows 10 calls per session per hour, failed calls included.",
+				"description": "Register this installation's push token for user-visible notifications only: one token per session, replaced atomically on rotation, removed on logout. A token can move to another session of the same account. It can move to another account once the previous session is missing or expired. A live session of another account returns PushTokenTaken (HTTP 409). After a transfer, pending deliveries for the previous account are skipped when the sender checks ownership before reserving an attempt. Gift pushes display the saved recommendation headline. Other alerts use generic text. Pushes carry { homeId, kind } as routing data. Events travel over SSE. Send up to 16 kinds with up to 64 UTF-8 bytes each. Unknown kinds return UnknownPushKind. Allows 10 calls per session per hour, failed calls included.",
 				"input": {
 					"encoding": "application/json",
 					"schema": {
@@ -19,7 +19,6 @@
 						"properties": {
 							"kinds": {
 								"type": "array",
-								"description": "The wellbeingNoActivity kind is reserved. No notifications of this kind are sent yet. The former media kind is deprecated and will be removed in the next version. Until then it is accepted and sends nothing. Use artwork for family works.",
 								"items": {
 									"type": "string",
 									"maxLength": 64,
@@ -28,14 +27,15 @@
 										"artwork",
 										"deviceOffline",
 										"giftRecommended",
-										"wellbeingNoActivity"
+										"wellbeingNoActivity",
+										"deviceResetRequested"
 									]
 								},
-								"maxLength": 5
+								"maxLength": 16
 							},
 							"token": {
 								"type": "string",
-								"maxLength": 4096
+								"maxLength": 2048
 							},
 							"endpoint": {
 								"type": "string",
@@ -73,6 +73,10 @@
 						"description": "One or more push kinds are unrecognized by this server. The message is formatted as unknown push kinds: <JSON array of the unknown values>, for example unknown push kinds: [\"future,other\"]. Parse the JSON array after the prefix, remove those kinds and register again."
 					},
 					{
+						"name": "PushTokenTaken",
+						"description": "The push token is registered to another account with a live session."
+					},
+					{
 						"name": "RateLimitExceeded"
 					}
 				]
@@ -81,8 +85,8 @@
 		"$type": "com.atproto.lexicon.schema"
 	},
 	"meta": {
-		"cid": "bafyreihqggnf4ghhgzbj6cvnstqjuxruw5mk3a46sthgqw6zely7ajl6w4",
-		"indexedAt": 1798343862496
+		"cid": "bafyreibjncgwf4n5kirybezrjnfld6xhnar5b27uakicvxvasnq6cz2irm",
+		"indexedAt": 1798522865694
 	},
 	"references": {
 		"main": []

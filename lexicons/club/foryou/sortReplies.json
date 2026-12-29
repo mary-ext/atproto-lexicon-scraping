@@ -1,0 +1,190 @@
+{
+	"authority": "did:plc:qhyg27lbj3uqsmlyvmsh2bjx",
+	"schema": {
+		"lexicon": 1,
+		"id": "club.foryou.sortReplies",
+		"defs": {
+			"main": {
+				"type": "procedure",
+				"description": "Rank a list of replies in a Bluesky thread personalized for the authenticated user. Requires an atproto service-auth JWT (Authorization: Bearer) with aud=did:web:foryou.club and lxm=club.foryou.sortReplies, or a foryou.club userscript bearer token.",
+				"input": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"replies"
+						],
+						"properties": {
+							"mode": {
+								"type": "string",
+								"description": "Optional ranking mode (defaults to server-configured mode, e.g. 'listnet')."
+							},
+							"replies": {
+								"type": "array",
+								"description": "Candidate replies to score and rank (at most 500).",
+								"items": {
+									"type": "ref",
+									"ref": "#replyInput"
+								},
+								"maxLength": 500
+							},
+							"root_uri": {
+								"type": "string",
+								"format": "at-uri",
+								"description": "Optional AT-URI of the thread root post."
+							},
+							"root_author_did": {
+								"type": "string",
+								"format": "did",
+								"description": "Optional DID of the thread root author."
+							}
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"model_ready",
+							"viewer_in_model",
+							"results"
+						],
+						"properties": {
+							"mode": {
+								"type": "string"
+							},
+							"results": {
+								"type": "array",
+								"items": {
+									"type": "ref",
+									"ref": "#rankedReply"
+								}
+							},
+							"latency_ms": {
+								"type": "unknown",
+								"description": "Floating-point server ranking latency in milliseconds."
+							},
+							"model_ready": {
+								"type": "boolean"
+							},
+							"viewer_in_model": {
+								"type": "boolean"
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "AuthRequired"
+					},
+					{
+						"name": "NotConfigured"
+					},
+					{
+						"name": "RateLimitExceeded"
+					},
+					{
+						"name": "InvalidRequest"
+					},
+					{
+						"name": "UpstreamUnavailable"
+					},
+					{
+						"name": "UpstreamError"
+					}
+				]
+			},
+			"replyInput": {
+				"type": "object",
+				"required": [
+					"uri",
+					"author_did"
+				],
+				"properties": {
+					"uri": {
+						"type": "string",
+						"format": "at-uri"
+					},
+					"author_did": {
+						"type": "string",
+						"format": "did"
+					},
+					"created_at": {
+						"type": "integer",
+						"description": "Unix timestamp in seconds when the reply was created."
+					},
+					"like_count": {
+						"type": "integer",
+						"minimum": 0
+					}
+				}
+			},
+			"rankedReply": {
+				"type": "object",
+				"required": [
+					"uri",
+					"score",
+					"scored",
+					"likers_used",
+					"author_used"
+				],
+				"properties": {
+					"uri": {
+						"type": "string",
+						"format": "at-uri"
+					},
+					"score": {
+						"type": "unknown",
+						"description": "Floating-point personalized ranking score."
+					},
+					"pinned": {
+						"type": "boolean"
+					},
+					"scored": {
+						"type": "boolean"
+					},
+					"als_cos": {
+						"type": "unknown",
+						"description": "Floating-point ALS cosine similarity."
+					},
+					"collapse": {
+						"type": "boolean",
+						"description": "Whether clients should collapse this reply by default."
+					},
+					"disliked": {
+						"type": "boolean"
+					},
+					"features": {
+						"type": "unknown",
+						"description": "Optional diagnostic feature vector."
+					},
+					"pin_reason": {
+						"type": "string"
+					},
+					"author_used": {
+						"type": "boolean"
+					},
+					"dislike_cos": {
+						"type": "unknown",
+						"description": "Floating-point similarity to the viewer's disliked replies."
+					},
+					"likers_used": {
+						"type": "integer",
+						"minimum": 0
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreigkflc6cqqwedqgcsezwytds5hoi2ozzdhkdoshb6m5322oq3lu2q",
+		"indexedAt": 1798522865694
+	},
+	"references": {
+		"main": [],
+		"replyInput": [],
+		"rankedReply": []
+	}
+}

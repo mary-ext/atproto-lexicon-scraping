@@ -1,0 +1,111 @@
+{
+	"authority": "did:plc:5tm6sdiogh33cbqipotf3a6l",
+	"schema": {
+		"lexicon": 1,
+		"id": "ai.newnal.illi.home.checkInvite",
+		"defs": {
+			"main": {
+				"type": "procedure",
+				"description": "Preview an invite before joining. Success confirms a usable invite without consuming it. A family-app session also returns parent previews and the caller’s membership status. An invalid or expired Bearer token returns AuthRequired; a stale browser session cookie allows an anonymous preview.",
+				"input": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"token"
+						],
+						"properties": {
+							"token": {
+								"type": "string",
+								"description": "The invite code from the person who invited, or the `token` of the invite link. Spaces and hyphens are ignored.",
+								"minLength": 1,
+								"maxLength": 128
+							}
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"properties": {
+							"parents": {
+								"type": "array",
+								"description": "Linked parents in slot order. Present with a family-app session.",
+								"items": {
+									"type": "ref",
+									"ref": "#parentPreview"
+								},
+								"maxLength": 2
+							},
+							"inviterName": {
+								"type": "string",
+								"description": "The sender’s display name in the invited home, falling back to the account display name. Omitted if neither name is available."
+							},
+							"alreadyMember": {
+								"type": "boolean",
+								"description": "Whether the caller is an active member of the invited home. Present with a family-app session."
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "AuthRequired",
+						"description": "HTTP 401. The supplied Bearer token does not identify an active session. Sign in again."
+					},
+					{
+						"name": "InvalidInvite",
+						"description": "HTTP 400. The code is unknown, revoked, replaced by a newer invite from its issuer, for an inactive home, or its issuer is no longer an active root admin, main admin or member of that home."
+					},
+					{
+						"name": "InviteExpired",
+						"description": "HTTP 410. The invite has expired."
+					},
+					{
+						"name": "InviteUsedUp",
+						"description": "HTTP 410. The invite has no uses left."
+					},
+					{
+						"name": "WrongApp",
+						"description": "HTTP 403. If signed in, use a family-app session."
+					},
+					{
+						"name": "RateLimitExceeded",
+						"description": "HTTP 429. Too many checks from the same IP address."
+					}
+				]
+			},
+			"parentPreview": {
+				"type": "object",
+				"required": [
+					"slot"
+				],
+				"properties": {
+					"slot": {
+						"type": "integer",
+						"minimum": 1,
+						"maximum": 2
+					},
+					"photoUrl": {
+						"type": "string",
+						"description": "Relative photo path when available. Fetch with the family-app session and the invite code in the Illi-Invite-Token header."
+					},
+					"honorific": {
+						"type": "string",
+						"description": "Shared slot honorific, falling back to the parent’s display name when available. Omitted if neither is available. Never the account handle."
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreifv2jenlhinyzqmbzjtsl4vpjd7tosv5u6thucu247c7q5w4tk4ce",
+		"indexedAt": 1798522865694
+	},
+	"references": {
+		"main": [],
+		"parentPreview": []
+	}
+}

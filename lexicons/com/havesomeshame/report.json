@@ -1,0 +1,254 @@
+{
+	"authority": "did:plc:lmnvnymtwmev4yahhglnvdjt",
+	"schema": {
+		"lexicon": 1,
+		"id": "com.havesomeshame.report",
+		"description": "rkey is idempotent, hs-<sha256 hex of author DID, collection, and form idempotency key>, so a retry or double-tap returns the already-landed record instead of duplicating it.",
+		"defs": {
+			"main": {
+				"type": "record",
+				"description": "rkey is idempotent, hs-<sha256 hex of author DID, collection, and form idempotency key>, so a retry or double-tap returns the already-landed record instead of duplicating it.",
+				"key": "any",
+				"record": {
+					"type": "object",
+					"required": [
+						"title",
+						"category",
+						"severity",
+						"description",
+						"location",
+						"createdAt"
+					],
+					"properties": {
+						"langs": {
+							"type": "array",
+							"description": "BCP-47 language tags of the text (e.g. [\"en\"], [\"th\"]), so other clients and appviews can filter/translate. Written from the author's UI locale.",
+							"items": {
+								"type": "string",
+								"format": "language"
+							},
+							"maxLength": 3
+						},
+						"title": {
+							"type": "string",
+							"description": "Short headline naming the behavior.",
+							"maxLength": 1200,
+							"maxGraphemes": 120
+						},
+						"venue": {
+							"type": "ref",
+							"description": "Optional venue where it happened.",
+							"ref": "com.atproto.repo.strongRef"
+						},
+						"video": {
+							"type": "ref",
+							"description": "Optional incident video, max 30 seconds (client-enforced), blob limits apply.",
+							"ref": "#video"
+						},
+						"facets": {
+							"type": "array",
+							"description": "Rich-text facets (app.bsky.richtext.facet) over the text: link/mention/tag byte ranges. Generated for URLs at write time; other clients may add mention/tag facets.",
+							"items": {
+								"type": "ref",
+								"ref": "app.bsky.richtext.facet"
+							},
+							"maxLength": 100
+						},
+						"labels": {
+							"type": "ref",
+							"description": "Author self-labels (com.atproto.label.defs#selfLabels, e.g. graphic-media for graphic photos). Optional; absence means the author applied no self-label.",
+							"ref": "com.atproto.label.defs#selfLabels"
+						},
+						"photos": {
+							"type": "array",
+							"description": "Evidence photos (blobs on the reporter's PDS).",
+							"items": {
+								"type": "ref",
+								"ref": "#photo"
+							},
+							"maxLength": 4
+						},
+						"subject": {
+							"type": "ref",
+							"description": "Optional: the repeat-offender subject this report is about (com.havesomeshame.subject). The author's own link claim; other people link via com.havesomeshame.link records.",
+							"ref": "com.atproto.repo.strongRef"
+						},
+						"category": {
+							"type": "string",
+							"description": "Behavior category (knownValues).",
+							"knownValues": [
+								"queue-jumping",
+								"littering",
+								"harassment",
+								"public-intoxication",
+								"sacred-site-disrespect",
+								"dangerous-driving",
+								"noise",
+								"scam",
+								"property-damage",
+								"other"
+							]
+						},
+						"location": {
+							"type": "ref",
+							"description": "Where it happened; coordinates are integer microdegrees coarsened to a 0.005-degree grid.",
+							"ref": "#location"
+						},
+						"severity": {
+							"type": "integer",
+							"description": "Severity 1 (minor) to 5 (egregious).",
+							"minimum": 1,
+							"maximum": 5
+						},
+						"createdAt": {
+							"type": "string",
+							"format": "datetime",
+							"description": "When this record was created."
+						},
+						"occurredAt": {
+							"type": "string",
+							"format": "datetime",
+							"description": "When the behavior occurred, if known."
+						},
+						"description": {
+							"type": "string",
+							"description": "What happened, in the reporter's words.",
+							"maxLength": 20000,
+							"maxGraphemes": 2000
+						}
+					}
+				}
+			},
+			"photo": {
+				"type": "object",
+				"required": [
+					"image"
+				],
+				"properties": {
+					"alt": {
+						"type": "string",
+						"description": "Alt text describing the media.",
+						"maxLength": 10000,
+						"maxGraphemes": 1000
+					},
+					"image": {
+						"type": "blob",
+						"accept": [
+							"image/jpeg",
+							"image/png",
+							"image/webp",
+							"image/gif"
+						],
+						"maxSize": 1000000
+					},
+					"aspectRatio": {
+						"type": "ref",
+						"ref": "#aspectRatio"
+					}
+				}
+			},
+			"video": {
+				"type": "object",
+				"required": [
+					"video"
+				],
+				"properties": {
+					"alt": {
+						"type": "string",
+						"description": "Alt text describing the media.",
+						"maxLength": 10000,
+						"maxGraphemes": 1000
+					},
+					"video": {
+						"type": "blob",
+						"accept": [
+							"video/mp4",
+							"video/webm",
+							"video/quicktime"
+						],
+						"maxSize": 30000000
+					},
+					"durationSeconds": {
+						"type": "integer",
+						"description": "Video duration in whole seconds, at most 30.",
+						"minimum": 0,
+						"maximum": 30
+					}
+				}
+			},
+			"location": {
+				"type": "object",
+				"required": [
+					"city",
+					"country"
+				],
+				"properties": {
+					"city": {
+						"type": "string",
+						"maxLength": 800,
+						"maxGraphemes": 80
+					},
+					"place": {
+						"type": "string",
+						"maxLength": 1200,
+						"maxGraphemes": 120
+					},
+					"country": {
+						"type": "string",
+						"maxLength": 800,
+						"maxGraphemes": 80
+					},
+					"latitudeE6": {
+						"type": "integer",
+						"description": "Latitude in microdegrees (degrees x 1,000,000), coarsened to a 0.005-degree (~500m) privacy grid. atproto records cannot contain floats, so coordinates are scaled integers; exact GPS fixes are never published.",
+						"minimum": -90000000,
+						"maximum": 90000000
+					},
+					"longitudeE6": {
+						"type": "integer",
+						"description": "Longitude in microdegrees (degrees x 1,000,000), coarsened to a 0.005-degree privacy grid. atproto records cannot contain floats, so coordinates are scaled integers; exact GPS fixes are never published.",
+						"minimum": -180000000,
+						"maximum": 180000000
+					}
+				}
+			},
+			"aspectRatio": {
+				"type": "object",
+				"required": [
+					"width",
+					"height"
+				],
+				"properties": {
+					"width": {
+						"type": "integer",
+						"description": "Aspect ratio width in pixels.",
+						"minimum": 1,
+						"maximum": 100000
+					},
+					"height": {
+						"type": "integer",
+						"description": "Aspect ratio height in pixels.",
+						"minimum": 1,
+						"maximum": 100000
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreigrzuiiv7kvm7vc5zaq3hq65fy23i3qjzcnfk2nrrvsnzrf6ogmqi",
+		"indexedAt": 1798522865694
+	},
+	"references": {
+		"main": [
+			"app.bsky.richtext.facet",
+			"com.atproto.label.defs",
+			"com.atproto.repo.strongRef"
+		],
+		"photo": [],
+		"video": [],
+		"location": [],
+		"aspectRatio": []
+	}
+}

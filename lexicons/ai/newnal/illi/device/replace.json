@@ -1,0 +1,118 @@
+{
+	"authority": "did:plc:5tm6sdiogh33cbqipotf3a6l",
+	"schema": {
+		"lexicon": 1,
+		"id": "ai.newnal.illi.device.replace",
+		"defs": {
+			"main": {
+				"type": "procedure",
+				"description": "Replace a home's linked device with a new device waiting with its onboarding code (root admin, family app session). In one transaction the server unlinks oldDeviceId as device.unlink does and links the new device as device.link does with homeId: the home's members and data stay, parent 1 is the account signed in on the new device, and the new device's reported time zone, if any, becomes the home's. A failed transaction changes nothing: the old device stays linked and the code stays usable until it expires or the device issues a new one. A lost response can follow a completed swap, so read home.get before retrying. The server checks the caller, the home and its linked device before it reads the code.",
+				"input": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"homeId",
+							"code",
+							"oldDeviceId"
+						],
+						"properties": {
+							"code": {
+								"type": "string",
+								"description": "The new device's onboarding code (device.requestOnboardingCode). The server finds the new device from it.",
+								"minLength": 8,
+								"maxLength": 16
+							},
+							"homeId": {
+								"type": "string",
+								"format": "tid"
+							},
+							"oldDeviceId": {
+								"type": "string",
+								"description": "The device being replaced: the home's linked device, as home.get returns it in device.deviceId. Use 8–64 ASCII letters, digits, dots, underscores or hyphens.",
+								"minLength": 8,
+								"maxLength": 64
+							}
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"homeId",
+							"oldDeviceId",
+							"device"
+						],
+						"properties": {
+							"device": {
+								"type": "ref",
+								"description": "The new linked device.",
+								"ref": "ai.newnal.illi.home.defs#deviceView"
+							},
+							"homeId": {
+								"type": "string",
+								"format": "tid"
+							},
+							"oldDeviceId": {
+								"type": "string",
+								"description": "The unlinked device."
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "InvalidOnboardingCode"
+					},
+					{
+						"name": "CodeExpired"
+					},
+					{
+						"name": "DeviceAlreadyLinked",
+						"description": "The home is linked to a device other than oldDeviceId, or the new device is not waiting to be linked."
+					},
+					{
+						"name": "DeviceNotFound",
+						"description": "The home has no linked device. Use device.link with homeId."
+					},
+					{
+						"name": "RateLimitExceeded",
+						"description": "Shares device.link's limit of code attempts per account."
+					},
+					{
+						"name": "NotMember"
+					},
+					{
+						"name": "WrongApp"
+					},
+					{
+						"name": "NotRootAdmin"
+					},
+					{
+						"name": "HomeNotFound"
+					},
+					{
+						"name": "DidAlreadyMember",
+						"description": "The new device's parent account is the caller, or a non-parent member of this home."
+					},
+					{
+						"name": "ParentLimitReached",
+						"description": "The new device's parent account is not one of the home's parents and both parent slots are taken."
+					}
+				]
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreidegahl6joocbus642exqhfl6fbpbdoetp3e4sjfqlfvuix6d2uxu",
+		"indexedAt": 1798522865694
+	},
+	"references": {
+		"main": [
+			"ai.newnal.illi.home.defs"
+		]
+	}
+}
