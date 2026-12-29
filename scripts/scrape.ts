@@ -1,3 +1,4 @@
+import assert from 'node:assert/strict';
 import { appendFile } from 'node:fs/promises';
 
 import { Client, ClientResponseError, ok, simpleFetchHandler } from '@atcute/client';
@@ -30,7 +31,7 @@ import { differenceInDays } from 'date-fns/differenceInDays';
 import { dequal } from 'dequal';
 import * as v from 'valibot';
 
-import { createRateLimitedFetch, mapConcurrent } from '../concurrency.ts';
+import { createRateLimitedFetch, HostLimiter, mapConcurrent } from '../concurrency.ts';
 import { type AuthorityResolutionResult, DomainAuthorityResolver } from '../dns.ts';
 import { classifyDidError, createDidDocumentResolver } from '../doc.ts';
 import { loadExistingEntries, removeEntry, writeEntry } from '../io.ts';
@@ -51,21 +52,34 @@ const MAX_DELETE_RATIO = 0.25;
 const MAX_TRANSIENT_RATIO = 0.5;
 
 const DNS_CONCURRENCY = 64;
-const REPO_DISCOVERY_CONCURRENCY = 64;
+const REPO_LISTING_CONCURRENCY = 64;
 const AUTHORITY_SYNC_CONCURRENCY = 64;
 const SCHEMA_VERIFY_CONCURRENCY = 4;
 const DISK_CONCURRENCY = 64;
 
-const rateLimitedFetch = createRateLimitedFetch({
-	userAgent: USER_AGENT,
-	defaultPerHostConcurrency: 4,
+const hostLimiter = new HostLimiter({
+	defaultConcurrency: 4,
 	hostConcurrency: new Map([
 		['plc.microcosm.network', 16],
 		['plc.directory', 2],
 		['relay1.us-west.bsky.network', 4],
 	]),
+});
+
+const rateLimitedFetch = createRateLimitedFetch({
+	userAgent: USER_AGENT,
+	limiter: hostLimiter,
 	timeoutMs: 5_000,
 	maxRetries: 2,
+	baseRetryDelayMs: 500,
+});
+
+/** for hosts that are known to be slow, or requests that are few enough to wait on */
+const patientFetch = createRateLimitedFetch({
+	userAgent: USER_AGENT,
+	limiter: hostLimiter,
+	timeoutMs: 15_000,
+	maxRetries: 1,
 	baseRetryDelayMs: 500,
 });
 
@@ -86,7 +100,7 @@ const didDocumentResolver = createDidDocumentResolver(rateLimitedFetch);
 
 const schemaResolver = new LexiconSchemaResolver({
 	didDocumentResolver: didDocumentResolver,
-	fetch: rateLimitedFetch,
+	fetch: patientFetch,
 });
 
 // #endregion
@@ -216,7 +230,10 @@ const listRelayLexiconRepos = async (): Promise<AtprotoDid[]> => {
 	return repos;
 };
 
-const fetchRepoLexiconRecords = async (did: AtprotoDid): Promise<RepoListingResult> => {
+const fetchRepoLexiconRecords = async (
+	did: AtprotoDid,
+	pdsFetch: typeof globalThis.fetch,
+): Promise<RepoListingResult> => {
 	let didDocument: DidDocument;
 	try {
 		didDocument = await didDocumentResolver.resolve(did);
@@ -246,7 +263,7 @@ const fetchRepoLexiconRecords = async (did: AtprotoDid): Promise<RepoListingResu
 	const pdsClient = new Client({
 		handler: simpleFetchHandler({
 			service: pdsUrl,
-			fetch: rateLimitedFetch,
+			fetch: pdsFetch,
 		}),
 	});
 
@@ -369,15 +386,47 @@ console.log(`loaded ${existingEntries.size} existing entries from disk`);
 const relayRepos = await listRelayLexiconRepos();
 console.log(`discovered ${relayRepos.length} repos with ${LEXICON_COLLECTION} on relay`);
 
-const repoListings = new Map<AtprotoDid, Promise<RepoListingResult>>();
-const getRepoListing = (did: AtprotoDid): Promise<RepoListingResult> => {
-	let promise = repoListings.get(did);
-	if (promise === undefined) {
-		promise = fetchRepoLexiconRecords(did);
-		repoListings.set(did, promise);
+const repoListings = new Map<AtprotoDid, RepoListingResult>();
+
+/** lists repos that haven't been listed in this run yet, giving transient failures a second chance */
+const loadRepoListings = async (dids: readonly AtprotoDid[]): Promise<void> => {
+	const failed: AtprotoDid[] = [];
+
+	await mapConcurrent(
+		dids.filter((did) => !repoListings.has(did)),
+		REPO_LISTING_CONCURRENCY,
+		async (did) => {
+			const listing = await fetchRepoLexiconRecords(did, rateLimitedFetch);
+			repoListings.set(did, listing);
+
+			if (listing.status === 'transient_fail') {
+				failed.push(did);
+			}
+		},
+	);
+
+	if (failed.length === 0) {
+		return;
 	}
 
-	return promise;
+	let recovered = 0;
+	await mapConcurrent(failed, REPO_LISTING_CONCURRENCY, async (did) => {
+		const listing = await fetchRepoLexiconRecords(did, patientFetch);
+		repoListings.set(did, listing);
+
+		if (listing.status === 'complete') {
+			recovered++;
+		}
+	});
+
+	console.log(`retried ${failed.length} repo listings (${recovered} recovered)`);
+};
+
+const getRepoListing = (did: AtprotoDid): RepoListingResult => {
+	const listing = repoListings.get(did);
+	assert(listing !== undefined, `repo was not listed: ${did}`);
+
+	return listing;
 };
 
 const pendingNsids = new Set<Nsid>(existingEntries.keys());
@@ -388,8 +437,10 @@ const relayDiscoveryStart = Date.now();
 	let listedRepos = 0;
 	let failedRepos = 0;
 
-	await mapConcurrent(relayRepos, REPO_DISCOVERY_CONCURRENCY, async (did) => {
-		const listing = await getRepoListing(did);
+	await loadRepoListings(relayRepos);
+
+	for (const did of relayRepos) {
+		const listing = getRepoListing(did);
 		switch (listing.status) {
 			case 'complete': {
 				listedRepos++;
@@ -404,7 +455,7 @@ const relayDiscoveryStart = Date.now();
 				break;
 			}
 		}
-	});
+	}
 
 	console.log(
 		`enumerated ${listedRepos} relay repos (${failedRepos} failed) in ${((Date.now() - relayDiscoveryStart) / 1_000).toFixed(1)}s; ${pendingNsids.size} candidate NSIDs`,
@@ -517,10 +568,13 @@ while (pendingNsids.size > 0) {
 	const authorities = Array.from(nsidsByAuthority.entries());
 	console.log(`[pass ${iteration}] syncing ${authorities.length} authority DIDs`);
 
-	// sync each authority DID concurrently (per-PDS concurrency is enforced by rateLimitedFetch)
+	// oxlint-disable-next-line no-await-in-loop -- fixpoint passes depend on previous pass results
+	await loadRepoListings(authorities.map(([authority]) => authority));
+
+	// sync each authority DID concurrently (per-PDS concurrency is enforced by hostLimiter)
 	// oxlint-disable-next-line no-await-in-loop -- fixpoint passes depend on previous pass results
 	await mapConcurrent(authorities, AUTHORITY_SYNC_CONCURRENCY, async ([authority, nsids]) => {
-		const listing = await getRepoListing(authority);
+		const listing = getRepoListing(authority);
 
 		switch (listing.status) {
 			case 'definitive_fail': {

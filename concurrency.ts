@@ -84,16 +84,90 @@ export const mapConcurrent = async <T, R>(
 
 // #endregion
 
+// #region Host limiter
+
+/** longest server-requested delay worth waiting out within a run */
+const MAX_RETRY_AFTER_MS = 30_000;
+
+/** configuration for {@link HostLimiter}. */
+export interface HostLimiterOptions {
+	/** default concurrent request cap per hostname */
+	defaultConcurrency: number;
+	/** per-hostname concurrency overrides */
+	hostConcurrency: ReadonlyMap<string, number>;
+}
+
+/** tracks per-host concurrency and rate limit cooldowns, shareable between fetch functions. */
+export class HostLimiter {
+	#defaultConcurrency: number;
+	#hostConcurrency: ReadonlyMap<string, number>;
+	#semaphores = new Map<string, Semaphore>();
+	#cooldownUntil = new Map<string, number>();
+
+	/**
+	 * creates a limiter with no active cooldowns.
+	 *
+	 * @param options concurrency caps
+	 */
+	constructor(options: HostLimiterOptions) {
+		this.#defaultConcurrency = options.defaultConcurrency;
+		this.#hostConcurrency = options.hostConcurrency;
+	}
+
+	/**
+	 * runs `fn` while holding one of the host's request slots, after any cooldown has passed.
+	 *
+	 * @param host hostname to acquire a slot for
+	 * @param signal aborts waiting for the cooldown
+	 * @param fn async task to execute
+	 * @returns resolved value of `fn`
+	 * @throws when the cooldown is too long to wait out, or `signal` aborts during it
+	 */
+	run<T>(host: string, signal: AbortSignal | undefined, fn: () => Promise<T>): Promise<T> {
+		let semaphore = this.#semaphores.get(host);
+		if (semaphore === undefined) {
+			semaphore = new Semaphore(this.#hostConcurrency.get(host) ?? this.#defaultConcurrency);
+			this.#semaphores.set(host, semaphore);
+		}
+
+		return semaphore.run(async () => {
+			const remaining = (this.#cooldownUntil.get(host) ?? 0) - Date.now();
+			if (remaining > MAX_RETRY_AFTER_MS) {
+				throw new Error(`${host} is rate limited for another ${Math.ceil(remaining / 1_000)}s`);
+			}
+
+			if (remaining > 0) {
+				await sleep(remaining, undefined, { signal });
+			}
+
+			return await fn();
+		});
+	}
+
+	/**
+	 * holds back requests to a host, unless it already has a longer cooldown.
+	 *
+	 * @param host hostname to hold back
+	 * @param delayMs cooldown duration in milliseconds
+	 */
+	setCooldown(host: string, delayMs: number): void {
+		const until = Date.now() + delayMs;
+		if (until > (this.#cooldownUntil.get(host) ?? 0)) {
+			this.#cooldownUntil.set(host, until);
+		}
+	}
+}
+
+// #endregion
+
 // #region Rate-limited fetch
 
 /** configuration for {@link createRateLimitedFetch}. */
 export interface RateLimitedFetchOptions {
 	/** `user-agent` header sent on requests that don't specify one */
 	userAgent: string;
-	/** default concurrent request cap per hostname */
-	defaultPerHostConcurrency: number;
-	/** per-hostname concurrency overrides */
-	hostConcurrency: ReadonlyMap<string, number>;
+	/** per-host concurrency and cooldown state */
+	limiter: HostLimiter;
 	/** per-attempt timeout in milliseconds, applied after acquiring a host slot */
 	timeoutMs: number;
 	/** maximum retry attempts for 429, 5xx, and transient network errors */
@@ -101,9 +175,6 @@ export interface RateLimitedFetchOptions {
 	/** base delay in milliseconds for exponential retry backoff */
 	baseRetryDelayMs: number;
 }
-
-/** longest server-requested delay worth waiting out within a run */
-const MAX_RETRY_AFTER_MS = 30_000;
 
 const parseRetryAfterMs = (header: string | null): number | undefined => {
 	if (header === null) {
@@ -137,6 +208,7 @@ const NON_RETRYABLE_ERROR_CODES = new Set([
 	'SELF_SIGNED_CERT_IN_CHAIN',
 	'UNABLE_TO_VERIFY_LEAF_SIGNATURE',
 	'ERR_TLS_CERT_ALTNAME_INVALID',
+	'UND_ERR_CONNECT_TIMEOUT',
 ]);
 
 const isRetryableNetworkError = (err: unknown): boolean => {
@@ -184,51 +256,11 @@ const extractHostname = (input: string | URL | Request): string => {
  * @returns wrapped `fetch` function
  */
 export const createRateLimitedFetch = (options: RateLimitedFetchOptions): typeof globalThis.fetch => {
-	const { userAgent, defaultPerHostConcurrency, hostConcurrency, timeoutMs, maxRetries, baseRetryDelayMs } =
-		options;
-
-	const hostSemaphores = new Map<string, Semaphore>();
-	const hostCooldownUntil = new Map<string, number>();
-
-	const getSemaphore = (host: string): Semaphore => {
-		let sem = hostSemaphores.get(host);
-		if (sem === undefined) {
-			const limit = hostConcurrency.get(host) ?? defaultPerHostConcurrency;
-			sem = new Semaphore(limit);
-			hostSemaphores.set(host, sem);
-		}
-
-		return sem;
-	};
-
-	const setCooldown = (host: string, delayMs: number): void => {
-		const until = Date.now() + delayMs;
-		const existing = hostCooldownUntil.get(host) ?? 0;
-		if (until > existing) {
-			hostCooldownUntil.set(host, until);
-		}
-	};
-
-	const waitForCooldown = async (host: string, signal?: AbortSignal | null): Promise<void> => {
-		const until = hostCooldownUntil.get(host);
-		if (until === undefined) {
-			return;
-		}
-
-		const remaining = until - Date.now();
-		if (remaining > MAX_RETRY_AFTER_MS) {
-			throw new Error(`${host} is rate limited for another ${Math.ceil(remaining / 1_000)}s`);
-		}
-
-		if (remaining > 0) {
-			await sleep(remaining, undefined, { signal: signal ?? undefined });
-		}
-	};
+	const { userAgent, limiter, timeoutMs, maxRetries, baseRetryDelayMs } = options;
 
 	return async (input: string | URL | Request, init?: RequestInit): Promise<Response> => {
 		const host = extractHostname(input);
-		const sem = getSemaphore(host);
-		const callerSignal = init?.signal;
+		const callerSignal = init?.signal ?? undefined;
 
 		const headers = new Headers(init?.headers);
 		if (!headers.has('user-agent')) {
@@ -238,12 +270,12 @@ export const createRateLimitedFetch = (options: RateLimitedFetchOptions): typeof
 		let attempt = 0;
 		while (true) {
 			// oxlint-disable-next-line no-await-in-loop -- retry loop is inherently sequential
-			const outcome = await sem.run(
+			const outcome = await limiter.run(
+				host,
+				callerSignal,
 				async (): Promise<
 					{ ok: true; response: Response } | { ok: false; error: unknown; retryable: boolean }
 				> => {
-					await waitForCooldown(host, callerSignal);
-
 					const timeoutSignal = AbortSignal.timeout(timeoutMs);
 					const signal = callerSignal ? AbortSignal.any([callerSignal, timeoutSignal]) : timeoutSignal;
 
@@ -268,7 +300,7 @@ export const createRateLimitedFetch = (options: RateLimitedFetchOptions): typeof
 				const delayMs = retryAfterMs ?? baseRetryDelayMs * 2 ** attempt + jitter;
 
 				if (response.status === 429) {
-					setCooldown(host, delayMs);
+					limiter.setCooldown(host, delayMs);
 				}
 
 				// retrying sooner than asked would only fail again
@@ -280,7 +312,7 @@ export const createRateLimitedFetch = (options: RateLimitedFetchOptions): typeof
 				await response.body?.cancel();
 
 				// oxlint-disable-next-line no-await-in-loop -- backoff wait before next attempt
-				await sleep(delayMs, undefined, { signal: callerSignal ?? undefined });
+				await sleep(delayMs, undefined, { signal: callerSignal });
 				attempt++;
 				continue;
 			}
@@ -293,7 +325,7 @@ export const createRateLimitedFetch = (options: RateLimitedFetchOptions): typeof
 			const delayMs = baseRetryDelayMs * 2 ** attempt + jitter;
 
 			// oxlint-disable-next-line no-await-in-loop -- backoff wait before next attempt
-			await sleep(delayMs, undefined, { signal: callerSignal ?? undefined });
+			await sleep(delayMs, undefined, { signal: callerSignal });
 			attempt++;
 		}
 	};

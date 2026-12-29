@@ -70,8 +70,8 @@ class FallbackPlcDidDocumentResolver implements DidDocumentResolver<'plc'> {
 }
 
 /**
- * DID document resolver wrapper that caches both resolved documents and failures for the duration of a single
- * scrape run to avoid repeated lookups against failing DIDs.
+ * DID document resolver wrapper that caches resolved documents and definitive failures for the duration of a
+ * single scrape run. transient failures aren't cached, so that they can be retried later in the run.
  */
 class CachedDidDocumentResolver<TMethod extends string = string> implements DidDocumentResolver<TMethod> {
 	#cache = new Map<Did, Promise<DidDocument>>();
@@ -87,7 +87,7 @@ class CachedDidDocumentResolver<TMethod extends string = string> implements DidD
 	}
 
 	/**
-	 * resolves a DID document, returning the cached result or cached error if already attempted.
+	 * resolves a DID document, returning the cached result or definitive error if already attempted.
 	 *
 	 * @param did DID to resolve
 	 * @param options resolution options
@@ -98,9 +98,13 @@ class CachedDidDocumentResolver<TMethod extends string = string> implements DidD
 		let promise = this.#cache.get(did);
 		if (promise === undefined) {
 			promise = this.#resolver.resolve(did, options);
-			// prevent unhandled rejection if a cached failure is not awaited immediately
-			promise.catch(() => {});
 			this.#cache.set(did, promise);
+			// also prevents an unhandled rejection if a cached failure is not awaited immediately
+			promise.catch((err) => {
+				if (classifyDidError(err) === 'transient') {
+					this.#cache.delete(did);
+				}
+			});
 		}
 
 		return promise;
