@@ -33,7 +33,10 @@ export const scrapedEntrySchema = v.object({
 	meta: v.object({
 		cid: v.optional(cidString),
 		indexedAt: v.optional(dateInt),
+		/** when the lexicon started failing definitively */
 		errorAt: v.optional(dateInt),
+		/** when the lexicon's infrastructure stopped responding */
+		unreachableSince: v.optional(dateInt),
 	}),
 	references: v.optional(v.record(v.string(), v.array(nsidString))),
 });

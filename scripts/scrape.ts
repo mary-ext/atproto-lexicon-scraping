@@ -46,6 +46,8 @@ const CANARY_LOOKUP_DOMAIN = 'lexicon.atproto.com';
 
 /** number of days a previously valid entry may fail definitively before being removed */
 const MAX_FAILURE_DAYS = 14;
+/** number of days a previously valid entry may be unreachable before being removed */
+const MAX_UNREACHABLE_DAYS = 60;
 
 const MIN_EXISTING_FOR_GUARDRAIL = 50;
 const MAX_DELETE_RATIO = 0.25;
@@ -720,7 +722,17 @@ let updatedCount = 0;
 let unchangedCount = 0;
 let errorMarkedCount = 0;
 let transientExistingCount = 0;
+let transientKeptCount = 0;
 let ignoredNewCount = 0;
+
+const keepEntry = (nsid: Nsid, existing: ScrapedEntry, meta: ScrapedEntry['meta']): void => {
+	nextEntries.set(nsid, { ...existing, meta });
+
+	const parsed = v.safeParse(lexiconDoc, existing.schema);
+	if (parsed.success) {
+		docsByNsid.set(nsid, parsed.output);
+	}
+};
 
 for (const [nsid, outcome] of outcomes) {
 	const existing = existingEntries.get(nsid);
@@ -749,7 +761,8 @@ for (const [nsid, outcome] of outcomes) {
 				schemaChanged ||
 				existing.authority !== outcome.authority ||
 				existing.meta.cid !== outcome.cid ||
-				existing.meta.errorAt !== undefined
+				existing.meta.errorAt !== undefined ||
+				existing.meta.unreachableSince !== undefined
 			) {
 				updatedCount++;
 			} else {
@@ -758,16 +771,21 @@ for (const [nsid, outcome] of outcomes) {
 			break;
 		}
 		case 'transient_fail': {
-			if (existing !== undefined) {
-				transientExistingCount++;
-				existingFailureLogs.push({ nsid, action: 'transient_kept', reason: outcome.reason });
-				nextEntries.set(nsid, structuredClone(existing));
-				const parsed = v.safeParse(lexiconDoc, existing.schema);
-				if (parsed.success) {
-					docsByNsid.set(nsid, parsed.output);
-				}
-			} else {
+			if (existing === undefined) {
 				ignoredNewCount++;
+				break;
+			}
+
+			transientExistingCount++;
+
+			const unreachableSince = existing.meta.unreachableSince ?? startedAt;
+			if (differenceInDays(startedAt, unreachableSince) > MAX_UNREACHABLE_DAYS) {
+				deletedNsids.add(nsid);
+				existingFailureLogs.push({ nsid, action: 'removed', reason: outcome.reason });
+			} else {
+				transientKeptCount++;
+				existingFailureLogs.push({ nsid, action: 'transient_kept', reason: outcome.reason });
+				keepEntry(nsid, existing, { ...existing.meta, unreachableSince });
 			}
 			break;
 		}
@@ -784,14 +802,8 @@ for (const [nsid, outcome] of outcomes) {
 			} else {
 				errorMarkedCount++;
 				existingFailureLogs.push({ nsid, action: 'marked_error', reason: outcome.reason });
-				const kept = structuredClone(existing);
-				kept.meta.errorAt = errorAt;
-				nextEntries.set(nsid, kept);
-
-				const parsed = v.safeParse(lexiconDoc, kept.schema);
-				if (parsed.success) {
-					docsByNsid.set(nsid, parsed.output);
-				}
+				const { unreachableSince: _, ...meta } = existing.meta;
+				keepEntry(nsid, existing, { ...meta, errorAt });
 			}
 			break;
 		}
@@ -873,7 +885,7 @@ const summaryLines = [
 	`finished in ${elapsedSec}s (${iteration} passes)`,
 	`  total indexed: ${nextEntries.size} (added: ${addedCount}, updated: ${updatedCount}, unchanged: ${unchangedCount})`,
 	`  CID cache hits: ${cidCacheHits}, verified fetches: ${verifiedFetches}`,
-	`  removed: ${toDelete.length}, marked error: ${errorMarkedCount}, transient kept: ${transientExistingCount}`,
+	`  removed: ${toDelete.length}, marked error: ${errorMarkedCount}, transient kept: ${transientKeptCount}`,
 	`  ignored unresolvable/invalid new: ${ignoredNewCount}, lint failures: ${lintErrorLogs.length}`,
 	`  disk writes: ${toWrite.length}, disk deletes: ${toDelete.length}`,
 ];
@@ -896,7 +908,7 @@ if (stepSummaryPath !== undefined && stepSummaryPath !== '') {
 		`| Verified fetches | ${verifiedFetches} |`,
 		`| Removed | ${toDelete.length} |`,
 		`| Marked error | ${errorMarkedCount} |`,
-		`| Transient kept | ${transientExistingCount} |`,
+		`| Transient kept | ${transientKeptCount} |`,
 		`| Lint failures | ${lintErrorLogs.length} |`,
 		`| Disk writes | ${toWrite.length} |`,
 		'',
