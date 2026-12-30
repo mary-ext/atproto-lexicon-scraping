@@ -1,0 +1,239 @@
+{
+	"authority": "did:plc:mo7vq4jbioxwafy5zkcc3eux",
+	"schema": {
+		"lexicon": 1,
+		"id": "at.happyproto.server.getStorage",
+		"defs": {
+			"main": {
+				"type": "query",
+				"description": "One of the caller's projects' storage: its quota, the limit its owner set, and this month's storage past the plan. Its owner or any member of its group.",
+				"parameters": {
+					"type": "params",
+					"required": [
+						"id"
+					],
+					"properties": {
+						"id": {
+							"type": "string",
+							"description": "The instance's UUID."
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "ref",
+						"ref": "#storage"
+					}
+				},
+				"errors": [
+					{
+						"name": "AuthRequired",
+						"description": "This endpoint requires an authenticated caller."
+					},
+					{
+						"name": "Forbidden",
+						"description": "The caller is not a HappyProto customer, or the provisioner refused them."
+					},
+					{
+						"name": "InvalidRequest",
+						"description": "id is not a UUID."
+					},
+					{
+						"name": "NotFound",
+						"description": "No such project, or it is not the caller's. The two are indistinguishable."
+					},
+					{
+						"name": "InvalidSlug",
+						"description": "Passed through from the provisioner."
+					},
+					{
+						"name": "SlugTaken",
+						"description": "Passed through from the provisioner."
+					},
+					{
+						"name": "NotEntitled",
+						"description": "Passed through from the provisioner."
+					},
+					{
+						"name": "InstanceLimit",
+						"description": "Passed through from the provisioner."
+					},
+					{
+						"name": "NoCapacity",
+						"description": "Passed through from the provisioner."
+					},
+					{
+						"name": "OperationInProgress",
+						"description": "Passed through from the provisioner."
+					},
+					{
+						"name": "AccountSuspended",
+						"description": "Passed through from the provisioner."
+					},
+					{
+						"name": "PlanNotOffered",
+						"description": "Passed through from the provisioner."
+					},
+					{
+						"name": "InsufficientRole",
+						"description": "The caller's role in the project's group is short of what this needs."
+					},
+					{
+						"name": "GroupDisconnected",
+						"description": "Passed through from the provisioner: the project's group is disconnected, so the project is read-only."
+					},
+					{
+						"name": "GroupStale",
+						"description": "Passed through from the provisioner: the project's group's roles couldn't be confirmed recently. Try again shortly."
+					},
+					{
+						"name": "GroupUnreachable",
+						"description": "Passed through from the provisioner: the project's group's host didn't answer, so its roles couldn't be confirmed."
+					},
+					{
+						"name": "Upstream",
+						"description": "The provisioner could not complete the request."
+					}
+				]
+			},
+			"limit": {
+				"type": "object",
+				"required": [
+					"mode",
+					"gb"
+				],
+				"properties": {
+					"gb": {
+						"type": "integer",
+						"description": "The quota in force, in GB."
+					},
+					"mode": {
+						"type": "string",
+						"description": "plan: the plan's quota, a hard cap. custom: the owner's limit. uncapped: the platform maximum.",
+						"knownValues": [
+							"plan",
+							"custom",
+							"uncapped"
+						]
+					}
+				}
+			},
+			"period": {
+				"type": "object",
+				"description": "The calendar month in UTC, as overage's.",
+				"required": [
+					"start",
+					"end"
+				],
+				"properties": {
+					"end": {
+						"type": "string",
+						"format": "datetime",
+						"description": "When the month ends: the next one's start."
+					},
+					"start": {
+						"type": "string",
+						"format": "datetime"
+					}
+				}
+			},
+			"overage": {
+				"type": "object",
+				"required": [
+					"enabled",
+					"period",
+					"gbSeconds",
+					"billableGbSeconds",
+					"cents",
+					"chargedCents"
+				],
+				"properties": {
+					"cents": {
+						"type": "integer",
+						"description": "What billableGbSeconds costs, in US cents, rounded down, charged or not."
+					},
+					"period": {
+						"type": "ref",
+						"ref": "#period"
+					},
+					"enabled": {
+						"type": "boolean",
+						"description": "Whether overage is on (getProjectOverage). A limit past the plan needs it."
+					},
+					"gbSeconds": {
+						"type": "integer",
+						"description": "Storage past the plan this month, in GB-seconds, over every measured hour."
+					},
+					"chargedFrom": {
+						"type": "string",
+						"format": "datetime",
+						"description": "When storage past the plan starts to be charged. Absent while it's worked out and shown but free."
+					},
+					"chargedCents": {
+						"type": "integer",
+						"description": "The part of cents that's charged: from chargedFrom on. It counts toward the spend cap."
+					},
+					"billableGbSeconds": {
+						"type": "integer",
+						"description": "The part of gbSeconds held while overage was on and applied to the project."
+					}
+				}
+			},
+			"storage": {
+				"type": "object",
+				"description": "A project's storage: its quota, the limit its owner set, and this month's storage past the plan.",
+				"required": [
+					"includedGb",
+					"limit",
+					"maxGb",
+					"pricePerGbSecondUsd",
+					"overage"
+				],
+				"properties": {
+					"limit": {
+						"type": "ref",
+						"ref": "#limit"
+					},
+					"maxGb": {
+						"type": "integer",
+						"description": "The most an owner can choose, and what uncapped gives."
+					},
+					"usedAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "The start of that hour."
+					},
+					"overage": {
+						"type": "ref",
+						"ref": "#overage"
+					},
+					"usedBytes": {
+						"type": "integer",
+						"description": "The latest measured hour's average. Absent until the first hour is measured."
+					},
+					"includedGb": {
+						"type": "integer",
+						"description": "The plan's quota, included in its price, in GB (1024³ bytes)."
+					},
+					"pricePerGbSecondUsd": {
+						"type": "string",
+						"description": "The price of a GB-second past the plan, in US dollars, as a decimal: \"0.00000006\". Send it back to setStorageLimit to agree to it."
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreiaskamqomonadtl6jxr5ihl3wof4tihd2vr646zmu2cihkpymis54",
+		"indexedAt": 1798660538728
+	},
+	"references": {
+		"main": [],
+		"limit": [],
+		"period": [],
+		"overage": [],
+		"storage": []
+	}
+}
