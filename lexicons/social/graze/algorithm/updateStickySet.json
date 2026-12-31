@@ -1,0 +1,297 @@
+{
+	"authority": "did:plc:nxlxk7yrghbz4bqail664q3x",
+	"schema": {
+		"lexicon": 1,
+		"id": "social.graze.algorithm.updateStickySet",
+		"defs": {
+			"main": {
+				"type": "procedure",
+				"description": "Change a sticky set, its posts or its feeds, and make the feeds match it. Needs a service-auth token from the viewer's PDS for this method. The set's owner or an admin may; the feeds must be its owner's. All of it is done, or none. What is left out is kept; with only `id`, the feeds are made to match the set as it is. A sticky post that was turned off for one feed stays off.",
+				"input": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"id"
+						],
+						"properties": {
+							"id": {
+								"type": "integer",
+								"description": "The set: `id` in `listStickySets`.",
+								"minimum": 1
+							},
+							"scope": {
+								"type": "string",
+								"description": "explicit: the feeds chosen for it. tag: every feed that carries `scopeTagId`, including feeds tagged later, once the set is next changed.",
+								"knownValues": [
+									"explicit",
+									"tag"
+								]
+							},
+							"active": {
+								"type": "boolean",
+								"description": "Whether its posts show. Off, they stay on the feeds and do not show."
+							},
+							"addFeeds": {
+								"type": "array",
+								"description": "Feeds to reach, each by its AT-URI, or by its draft id if it was never published. Only with scope explicit.",
+								"items": {
+									"type": "string",
+									"maxLength": 3000
+								},
+								"minLength": 1,
+								"maxLength": 500
+							},
+							"addPosts": {
+								"type": "array",
+								"description": "Posts to add.",
+								"items": {
+									"type": "ref",
+									"ref": "#newPost"
+								},
+								"minLength": 1,
+								"maxLength": 25
+							},
+							"scopeTagId": {
+								"type": "integer",
+								"description": "With scope tag, the tag: `id` in `listFeedTags`.",
+								"minimum": 1
+							},
+							"description": {
+								"type": "string",
+								"description": "What it is for.",
+								"maxLength": 20000,
+								"maxGraphemes": 2000
+							},
+							"displayName": {
+								"type": "string",
+								"description": "Its name.",
+								"minLength": 1,
+								"maxLength": 2000,
+								"maxGraphemes": 200
+							},
+							"orderOffset": {
+								"type": "integer",
+								"description": "Added to each post's own order."
+							},
+							"removeFeeds": {
+								"type": "array",
+								"description": "Feeds to stop reaching, each by its AT-URI, or by its draft id if it was never published. Only with scope explicit.",
+								"items": {
+									"type": "string",
+									"maxLength": 3000
+								},
+								"minLength": 1,
+								"maxLength": 500
+							},
+							"removePosts": {
+								"type": "array",
+								"description": "Posts to take out: `id` in `getStickySet`.",
+								"items": {
+									"type": "integer"
+								}
+							},
+							"updatePosts": {
+								"type": "array",
+								"description": "Posts to change.",
+								"items": {
+									"type": "ref",
+									"ref": "#postChange"
+								},
+								"minLength": 1,
+								"maxLength": 25
+							}
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"changes"
+						],
+						"properties": {
+							"changes": {
+								"type": "ref",
+								"description": "What the set did to its feeds.",
+								"ref": "#changes"
+							},
+							"feedsAdded": {
+								"type": "integer",
+								"description": "With `addFeeds`: how many the set did not reach before."
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "AccountNotFound",
+						"description": "The viewer has never signed in to Graze."
+					},
+					{
+						"name": "StickySetNotFound",
+						"description": "The viewer has no sticky set with this id."
+					},
+					{
+						"name": "FeedNotFound",
+						"description": "The feed does not exist, is deleted, or the viewer has no standing on it."
+					},
+					{
+						"name": "TagNotFound",
+						"description": "The viewer has no tag with this id."
+					},
+					{
+						"name": "PostNotFound",
+						"description": "Bluesky has no such post, or no account has the handle in the link."
+					},
+					{
+						"name": "StickyPostNotFound",
+						"description": "One of `updatePosts` is not in the set."
+					},
+					{
+						"name": "PostAlreadyInSet",
+						"description": "The set already has that post with that type."
+					},
+					{
+						"name": "StickySetTooLarge",
+						"description": "The change would touch more than 5,000 sticky posts at once."
+					},
+					{
+						"name": "PostsUnavailable",
+						"description": "Something this needs could not be read. Nothing was changed. Try again later."
+					},
+					{
+						"name": "WriteUnavailable",
+						"description": "The change could not be made. Nothing was changed. Try again later."
+					}
+				]
+			},
+			"changes": {
+				"type": "object",
+				"required": [
+					"adopted",
+					"added",
+					"changed",
+					"removed",
+					"released",
+					"feedCount"
+				],
+				"properties": {
+					"added": {
+						"type": "integer",
+						"description": "Sticky posts put on feeds."
+					},
+					"adopted": {
+						"type": "integer",
+						"description": "Sticky posts that were there already and now belong to the set."
+					},
+					"changed": {
+						"type": "integer",
+						"description": "Sticky posts brought in line with the set."
+					},
+					"removed": {
+						"type": "integer",
+						"description": "Sticky posts taken off feeds."
+					},
+					"released": {
+						"type": "integer",
+						"description": "Adopted sticky posts that stay on their feed and no longer belong to the set."
+					},
+					"feedCount": {
+						"type": "integer",
+						"description": "Feeds any of that happened on."
+					}
+				}
+			},
+			"newPost": {
+				"type": "object",
+				"required": [
+					"post"
+				],
+				"nullable": [
+					"order",
+					"expiresAt"
+				],
+				"properties": {
+					"post": {
+						"type": "string",
+						"description": "The post. Its AT-URI (`at://<did>/app.bsky.feed.post/<rkey>`), or a web link of the form `https://<any atproto client>/profile/<handle or DID>/post/<rkey>`.",
+						"maxLength": 3000
+					},
+					"type": {
+						"type": "string",
+						"description": "pinned holds the top of a feed; injected rotates through it.",
+						"knownValues": [
+							"pinned",
+							"injected"
+						]
+					},
+					"order": {
+						"type": "integer",
+						"description": "Its place among the sticky posts. Null clears it."
+					},
+					"active": {
+						"type": "boolean",
+						"description": "Whether it shows."
+					},
+					"expiresAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "When it stops showing. In the future. Null means never."
+					}
+				}
+			},
+			"postChange": {
+				"type": "object",
+				"description": "What is left out is kept.",
+				"required": [
+					"id"
+				],
+				"nullable": [
+					"order",
+					"expiresAt"
+				],
+				"properties": {
+					"id": {
+						"type": "integer",
+						"description": "The post: `id` in `getStickySet`.",
+						"minimum": 1
+					},
+					"type": {
+						"type": "string",
+						"description": "pinned holds the top of a feed; injected rotates through it.",
+						"knownValues": [
+							"pinned",
+							"injected"
+						]
+					},
+					"order": {
+						"type": "integer",
+						"description": "Its place among the sticky posts. Null clears it."
+					},
+					"active": {
+						"type": "boolean",
+						"description": "Whether it shows."
+					},
+					"expiresAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "When it stops showing. In the future. Null means never."
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreiepw3vtst3basb6p46m5qijvs4shhsvc2fmilw7p75e6tyaylqhia",
+		"indexedAt": 1798737033911
+	},
+	"references": {
+		"main": [],
+		"changes": [],
+		"newPost": [],
+		"postChange": []
+	}
+}

@@ -1,0 +1,169 @@
+{
+	"authority": "did:plc:nxlxk7yrghbz4bqail664q3x",
+	"schema": {
+		"lexicon": 1,
+		"id": "social.graze.algorithm.createStickySet",
+		"defs": {
+			"main": {
+				"type": "procedure",
+				"description": "Make a sticky set: posts kept together and stuck to several of the viewer's feeds. Needs a service-auth token from the viewer's PDS for this method.",
+				"input": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"displayName"
+						],
+						"properties": {
+							"feeds": {
+								"type": "array",
+								"description": "The viewer's feeds it reaches, each by its AT-URI, or by its draft id if it was never published. Only with scope explicit.",
+								"items": {
+									"type": "string",
+									"maxLength": 3000
+								},
+								"maxLength": 500
+							},
+							"scope": {
+								"type": "string",
+								"description": "explicit: the feeds chosen for it. tag: every feed that carries `scopeTagId`, including feeds tagged later, once the set is next changed.",
+								"knownValues": [
+									"explicit",
+									"tag"
+								]
+							},
+							"active": {
+								"type": "boolean",
+								"description": "Whether its posts show. Off, they stay on the feeds and do not show."
+							},
+							"scopeTagId": {
+								"type": "integer",
+								"description": "With scope tag, the tag: `id` in `listFeedTags`.",
+								"minimum": 1
+							},
+							"description": {
+								"type": "string",
+								"description": "What it is for.",
+								"maxLength": 20000,
+								"maxGraphemes": 2000
+							},
+							"displayName": {
+								"type": "string",
+								"description": "Its name.",
+								"minLength": 1,
+								"maxLength": 2000,
+								"maxGraphemes": 200
+							},
+							"orderOffset": {
+								"type": "integer",
+								"description": "Added to each post's own order."
+							},
+							"adoptFromFeeds": {
+								"type": "integer",
+								"description": "Fill the set with the posts already stuck to at least this many of the viewer's feeds, and reach every feed that has one of them. Only with scope explicit.",
+								"minimum": 2
+							}
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"id",
+							"changes"
+						],
+						"properties": {
+							"id": {
+								"type": "integer",
+								"description": "The set's id."
+							},
+							"changes": {
+								"type": "ref",
+								"description": "What the set did to its feeds.",
+								"ref": "#changes"
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "AccountNotFound",
+						"description": "The viewer has never signed in to Graze."
+					},
+					{
+						"name": "FeedNotFound",
+						"description": "The feed does not exist, is deleted, or the viewer has no standing on it."
+					},
+					{
+						"name": "TagNotFound",
+						"description": "The viewer has no tag with this id."
+					},
+					{
+						"name": "StickySetTooLarge",
+						"description": "The change would touch more than 5,000 sticky posts at once."
+					},
+					{
+						"name": "NothingToAdopt",
+						"description": "No post is on that many of the viewer's feeds."
+					},
+					{
+						"name": "PostsUnavailable",
+						"description": "Something this needs could not be read. Nothing was changed. Try again later."
+					},
+					{
+						"name": "WriteUnavailable",
+						"description": "The change could not be made. Nothing was changed. Try again later."
+					}
+				]
+			},
+			"changes": {
+				"type": "object",
+				"required": [
+					"adopted",
+					"added",
+					"changed",
+					"removed",
+					"released",
+					"feedCount"
+				],
+				"properties": {
+					"added": {
+						"type": "integer",
+						"description": "Sticky posts put on feeds."
+					},
+					"adopted": {
+						"type": "integer",
+						"description": "Sticky posts that were there already and now belong to the set."
+					},
+					"changed": {
+						"type": "integer",
+						"description": "Sticky posts brought in line with the set."
+					},
+					"removed": {
+						"type": "integer",
+						"description": "Sticky posts taken off feeds."
+					},
+					"released": {
+						"type": "integer",
+						"description": "Adopted sticky posts that stay on their feed and no longer belong to the set."
+					},
+					"feedCount": {
+						"type": "integer",
+						"description": "Feeds any of that happened on."
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreig6s45y6y3zkvttuvugsuhkcvvkteytrymadqja6btc7lcnsjxrzi",
+		"indexedAt": 1798737033911
+	},
+	"references": {
+		"main": [],
+		"changes": []
+	}
+}

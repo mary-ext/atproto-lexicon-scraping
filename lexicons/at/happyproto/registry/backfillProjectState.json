@@ -1,0 +1,97 @@
+{
+	"authority": "did:plc:mo7vq4jbioxwafy5zkcc3eux",
+	"schema": {
+		"lexicon": 1,
+		"id": "at.happyproto.registry.backfillProjectState",
+		"defs": {
+			"main": {
+				"type": "procedure",
+				"description": "Write each project's type, plugin type, and template kind onto the registry's state rows, which searchProjects filters on, for projects indexed before the indexers wrote them. Reads every stored plugin and template sidecar, up to `limit` per call; a call that stops early answers a cursor the next one continues from. A writing run that reaches the end, alone or as the last of a chain of cursors, marks the state rows stamped, and searchProjects filters `q` matches on them from then on. Only the registry's own account may call this. A dry run, the default, writes nothing and answers the same counts. A call can be made again: a row that already holds the right values is left alone.",
+				"input": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"properties": {
+							"limit": {
+								"type": "integer",
+								"description": "The most sidecars this call reads.",
+								"default": 1000,
+								"minimum": 1,
+								"maximum": 10000
+							},
+							"cursor": {
+								"type": "string",
+								"description": "The cursor an earlier truncated call answered, from a run with the same dryRun. It is not signed: a cursor made up skips the rows before it, and the run that finishes still marks the rows stamped, so pass only cursors this procedure answered."
+							},
+							"dryRun": {
+								"type": "boolean",
+								"description": "Count what would change without writing. Pass false to write.",
+								"default": true
+							}
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"dryRun",
+							"sidecars",
+							"written",
+							"truncated"
+						],
+						"properties": {
+							"cursor": {
+								"type": "string",
+								"description": "Where the next call continues, when truncated."
+							},
+							"dryRun": {
+								"type": "boolean",
+								"description": "Whether this call wrote nothing."
+							},
+							"written": {
+								"type": "integer",
+								"description": "State rows whose values were written, or would be on a dry run."
+							},
+							"sidecars": {
+								"type": "integer",
+								"description": "How many stored sidecars were read."
+							},
+							"truncated": {
+								"type": "boolean",
+								"description": "Whether the call stopped at `limit` before reading every sidecar. Its rows are not all stamped yet, and the stamped mark is not written."
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "AuthRequired",
+						"description": "The caller's identity could not be determined."
+					},
+					{
+						"name": "NotConfigured",
+						"description": "The registry has no identity configured. An operator problem, not a caller's."
+					},
+					{
+						"name": "InvalidRequest",
+						"description": "The cursor is not one this procedure answered for a run with the same dryRun."
+					},
+					{
+						"name": "Forbidden",
+						"description": "Only the registry's own account may backfill its state rows."
+					}
+				]
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreia2ast4pzgvnbeilkymsypwxva64ozhi7tu7oi5uphdlvt3ccr5ka",
+		"indexedAt": 1798737033911
+	},
+	"references": {
+		"main": []
+	}
+}

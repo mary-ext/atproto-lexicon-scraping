@@ -1,0 +1,110 @@
+{
+	"authority": "did:plc:nxlxk7yrghbz4bqail664q3x",
+	"schema": {
+		"lexicon": 1,
+		"id": "social.graze.algorithm.backfillFeed",
+		"defs": {
+			"main": {
+				"type": "procedure",
+				"description": "Look through recent posts again for those the feed's live rules match, and add them. Needs a service-auth token from the viewer's PDS for this method. The owner or an admin may; a collaborator needs `trigger_backfill`, and may not clear the feed. Answers once the work is queued: `getBackfillStatus` tells how it goes. With `clear` it first waits, up to 45 seconds, for the feed's posts to be gone.",
+				"input": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"feed"
+						],
+						"properties": {
+							"feed": {
+								"type": "string",
+								"format": "at-uri",
+								"description": "The feed, by AT-URI (`at://<did>/app.bsky.feed.generator/<rkey>`)."
+							},
+							"clear": {
+								"type": "boolean",
+								"description": "Delete every post the feed holds first.",
+								"default": false
+							},
+							"hours": {
+								"type": "integer",
+								"description": "How far back to look.",
+								"default": 24,
+								"minimum": 1,
+								"maximum": 168
+							}
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"hours"
+						],
+						"properties": {
+							"hours": {
+								"type": "integer",
+								"description": "How far back it looks."
+							},
+							"cleared": {
+								"type": "boolean",
+								"description": "With `clear`: whether the feed was seen empty before the backfill was queued. If not, the backfill may leave some posts out."
+							},
+							"warning": {
+								"type": "string",
+								"description": "What the backfill will not find, if anything."
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "AccountNotFound",
+						"description": "The viewer has never signed in to Graze."
+					},
+					{
+						"name": "FeedNotFound",
+						"description": "The feed does not exist, is deleted, or the viewer has no standing on it."
+					},
+					{
+						"name": "NotPermitted",
+						"description": "The viewer collaborates on the feed but does not hold the capability this needs."
+					},
+					{
+						"name": "PostsUnavailable",
+						"description": "Something this needs could not be read. Nothing was changed. Try again later."
+					},
+					{
+						"name": "WriteUnavailable",
+						"description": "The change could not be made. Nothing was changed. Try again later."
+					},
+					{
+						"name": "BackfillInProgress",
+						"description": "A backfill of the feed is under way, or was asked for in the last minute."
+					},
+					{
+						"name": "BackfillUnsupported",
+						"description": "The feed has rules a backfill cannot follow. Nothing was changed."
+					},
+					{
+						"name": "FeedNotPublished",
+						"description": "The feed was never published, so it has no live rules."
+					},
+					{
+						"name": "ClearedNotFilled",
+						"description": "The feed was cleared, but the backfill could not be queued. Call again without `clear`."
+					}
+				]
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreig6zme4zojpjptjbihjesvww4xu6edkkgzsvsmbgweaezgtwvb6ki",
+		"indexedAt": 1798737033911
+	},
+	"references": {
+		"main": []
+	}
+}

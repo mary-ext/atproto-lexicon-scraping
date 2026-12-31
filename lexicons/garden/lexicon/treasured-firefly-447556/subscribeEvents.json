@@ -1,0 +1,259 @@
+{
+	"authority": "did:plc:cbkjy5n7bk3ax2wplmtjofq2",
+	"schema": {
+		"lexicon": 1,
+		"id": "garden.lexicon.treasured-firefly-447556.subscribeEvents",
+		"defs": {
+			"gap": {
+				"type": "object",
+				"description": "The relay knows that labels from a labeler are missing from the stream.",
+				"required": [
+					"seq",
+					"did",
+					"epoch",
+					"reason",
+					"time"
+				],
+				"properties": {
+					"did": {
+						"type": "string",
+						"format": "did"
+					},
+					"seq": {
+						"type": "integer",
+						"minimum": 1
+					},
+					"time": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"epoch": {
+						"type": "integer",
+						"minimum": 1
+					},
+					"reason": {
+						"type": "string",
+						"maxLength": 64,
+						"knownValues": [
+							"outdated-cursor",
+							"new-epoch",
+							"rejected"
+						]
+					},
+					"afterUpstreamSeq": {
+						"type": "integer",
+						"description": "The last upstream sequence number before the gap, when known."
+					}
+				}
+			},
+			"info": {
+				"type": "object",
+				"required": [
+					"name"
+				],
+				"properties": {
+					"name": {
+						"type": "string",
+						"maxLength": 64,
+						"knownValues": [
+							"OutdatedCursor"
+						]
+					},
+					"message": {
+						"type": "string",
+						"maxLength": 1000
+					}
+				}
+			},
+			"main": {
+				"type": "subscription",
+				"description": "Experimental. Subscribe to verified labels from many labelers as one ordered stream, with events that describe the state of each labeler. Uses the same sequencing scheme as com.atproto.label.subscribeLabels.",
+				"parameters": {
+					"type": "params",
+					"properties": {
+						"cursor": {
+							"type": "integer",
+							"description": "The last relay sequence number the subscriber processed. When omitted, the stream starts at the current position.",
+							"minimum": 0
+						},
+						"labelers": {
+							"type": "array",
+							"description": "Limits the stream to events about these labelers. When omitted, events about every labeler are sent.",
+							"items": {
+								"type": "string",
+								"format": "did"
+							},
+							"maxLength": 100
+						}
+					}
+				},
+				"message": {
+					"schema": {
+						"type": "union",
+						"refs": [
+							"#labels",
+							"#identity",
+							"#status",
+							"#gap",
+							"#info"
+						]
+					}
+				},
+				"errors": [
+					{
+						"name": "FutureCursor",
+						"description": "The cursor is ahead of the stream."
+					},
+					{
+						"name": "ConsumerTooSlow",
+						"description": "The subscriber fell too far behind and can resume from its cursor."
+					}
+				]
+			},
+			"labels": {
+				"type": "object",
+				"description": "Labels from one upstream message whose signatures were verified by the relay.",
+				"required": [
+					"seq",
+					"src",
+					"epoch",
+					"upstreamSeq",
+					"receivedAt",
+					"labels"
+				],
+				"properties": {
+					"seq": {
+						"type": "integer",
+						"description": "The relay's sequence number.",
+						"minimum": 1
+					},
+					"src": {
+						"type": "string",
+						"format": "did",
+						"description": "The labeler that signed every label in this message."
+					},
+					"epoch": {
+						"type": "integer",
+						"description": "The run of the labeler's sequence numbering that upstreamSeq belongs to, as counted by this relay.",
+						"minimum": 1
+					},
+					"labels": {
+						"type": "array",
+						"description": "The verified labels, in upstream order. The ver and sig fields are always present.",
+						"items": {
+							"type": "ref",
+							"ref": "com.atproto.label.defs#label"
+						},
+						"minLength": 1
+					},
+					"receivedAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "When the relay received the labels."
+					},
+					"upstreamSeq": {
+						"type": "integer",
+						"description": "The labeler's sequence number for the message that carried these labels."
+					}
+				}
+			},
+			"status": {
+				"type": "object",
+				"description": "The relay's relationship with a labeler changed.",
+				"required": [
+					"seq",
+					"did",
+					"status",
+					"time"
+				],
+				"properties": {
+					"did": {
+						"type": "string",
+						"format": "did"
+					},
+					"seq": {
+						"type": "integer",
+						"minimum": 1
+					},
+					"time": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"epoch": {
+						"type": "integer",
+						"minimum": 1
+					},
+					"reason": {
+						"type": "string",
+						"description": "A short explanation for people.",
+						"maxLength": 1000,
+						"maxGraphemes": 300
+					},
+					"status": {
+						"type": "string",
+						"maxLength": 64,
+						"knownValues": [
+							"enabled",
+							"disabled",
+							"connected",
+							"disconnected",
+							"unreachable",
+							"resume-failed",
+							"held"
+						]
+					}
+				}
+			},
+			"identity": {
+				"type": "object",
+				"description": "A labeler's endpoint or signing key changed. The message carries the values now in use.",
+				"required": [
+					"seq",
+					"did",
+					"time"
+				],
+				"properties": {
+					"did": {
+						"type": "string",
+						"format": "did"
+					},
+					"seq": {
+						"type": "integer",
+						"minimum": 1
+					},
+					"time": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"endpoint": {
+						"type": "string",
+						"format": "uri",
+						"description": "The labeler's service endpoint. Absent when its DID document has none."
+					},
+					"labelKey": {
+						"type": "string",
+						"description": "The labeler's signing key as a did:key. Absent when its DID document has none.",
+						"maxLength": 256
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreicukxow7uc34aeye7lzq4irl7qn3hgy6q5kt6w3kluyjld7oj5kbu",
+		"indexedAt": 1798737033911
+	},
+	"references": {
+		"gap": [],
+		"info": [],
+		"main": [
+			"com.atproto.label.defs"
+		],
+		"labels": [
+			"com.atproto.label.defs"
+		],
+		"status": [],
+		"identity": []
+	}
+}

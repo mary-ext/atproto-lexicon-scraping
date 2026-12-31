@@ -1,0 +1,252 @@
+{
+	"authority": "did:plc:nxlxk7yrghbz4bqail664q3x",
+	"schema": {
+		"lexicon": 1,
+		"id": "social.graze.algorithm.getStickySet",
+		"defs": {
+			"feed": {
+				"type": "object",
+				"required": [
+					"id",
+					"missingPosts"
+				],
+				"properties": {
+					"id": {
+						"type": "integer",
+						"description": "The feed's id."
+					},
+					"uri": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "Its AT-URI. Absent if it was never published."
+					},
+					"displayName": {
+						"type": "string",
+						"description": "Its name."
+					},
+					"missingPosts": {
+						"type": "integer",
+						"description": "How many posts of the set it does not have."
+					}
+				}
+			},
+			"main": {
+				"type": "query",
+				"description": "A sticky set: its posts, the feeds it reaches, and what is still to be done for the feeds to match it. Needs a service-auth token from the viewer's PDS for this method. The set's owner or an admin may.",
+				"parameters": {
+					"type": "params",
+					"required": [
+						"id"
+					],
+					"properties": {
+						"id": {
+							"type": "integer",
+							"description": "The set: `id` in `listStickySets`.",
+							"minimum": 1
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"id",
+							"displayName",
+							"scope",
+							"active",
+							"orderOffset",
+							"memberCount",
+							"feedCount",
+							"attachmentCount",
+							"createdAt",
+							"updatedAt",
+							"posts",
+							"feeds",
+							"pending",
+							"turnedOffCount"
+						],
+						"properties": {
+							"id": {
+								"type": "integer",
+								"description": "The set's id."
+							},
+							"feeds": {
+								"type": "array",
+								"description": "The feeds it reaches.",
+								"items": {
+									"type": "ref",
+									"ref": "#feed"
+								}
+							},
+							"posts": {
+								"type": "array",
+								"description": "By their order.",
+								"items": {
+									"type": "ref",
+									"ref": "#post"
+								}
+							},
+							"scope": {
+								"type": "string",
+								"description": "explicit: the feeds chosen for it. tag: every feed that carries `scopeTagId`, including feeds tagged later, once the set is next changed.",
+								"knownValues": [
+									"explicit",
+									"tag"
+								]
+							},
+							"active": {
+								"type": "boolean",
+								"description": "Whether its posts show."
+							},
+							"pending": {
+								"type": "ref",
+								"description": "What `updateStickySet` with only `id` would do now.",
+								"ref": "#pending"
+							},
+							"createdAt": {
+								"type": "string",
+								"format": "datetime",
+								"description": "When it was made."
+							},
+							"feedCount": {
+								"type": "integer",
+								"description": "Feeds it reaches."
+							},
+							"updatedAt": {
+								"type": "string",
+								"format": "datetime",
+								"description": "When it was last changed."
+							},
+							"scopeTagId": {
+								"type": "integer",
+								"description": "For tag scope, the tag."
+							},
+							"description": {
+								"type": "string",
+								"description": "What it is for."
+							},
+							"displayName": {
+								"type": "string",
+								"description": "Its name."
+							},
+							"memberCount": {
+								"type": "integer",
+								"description": "Posts in the set."
+							},
+							"orderOffset": {
+								"type": "integer",
+								"description": "Added to each post's own order."
+							},
+							"turnedOffCount": {
+								"type": "integer",
+								"description": "Sticky posts of the set that were turned off for one feed."
+							},
+							"attachmentCount": {
+								"type": "integer",
+								"description": "Sticky posts on feeds that belong to it."
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "AccountNotFound",
+						"description": "The viewer has never signed in to Graze."
+					},
+					{
+						"name": "StickySetNotFound",
+						"description": "The viewer has no sticky set with this id."
+					},
+					{
+						"name": "PostsUnavailable",
+						"description": "Something this needs could not be read. Nothing was changed. Try again later."
+					},
+					{
+						"name": "WriteUnavailable",
+						"description": "The change could not be made. Nothing was changed. Try again later."
+					}
+				]
+			},
+			"post": {
+				"type": "object",
+				"required": [
+					"id",
+					"type",
+					"active",
+					"createdAt"
+				],
+				"properties": {
+					"id": {
+						"type": "integer",
+						"description": "Its id in the set, for `updateStickySet`."
+					},
+					"uri": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "The post, by AT-URI."
+					},
+					"type": {
+						"type": "string",
+						"description": "pinned holds the top of a feed; injected rotates through it.",
+						"knownValues": [
+							"pinned",
+							"injected"
+						]
+					},
+					"order": {
+						"type": "integer",
+						"description": "Its place among the sticky posts."
+					},
+					"active": {
+						"type": "boolean",
+						"description": "Whether it shows."
+					},
+					"createdAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "When it was added."
+					},
+					"expiresAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "When it stops showing."
+					}
+				}
+			},
+			"pending": {
+				"type": "object",
+				"required": [
+					"add",
+					"change",
+					"remove"
+				],
+				"properties": {
+					"add": {
+						"type": "integer",
+						"description": "Sticky posts missing from feeds."
+					},
+					"change": {
+						"type": "integer",
+						"description": "Sticky posts that differ from the set."
+					},
+					"remove": {
+						"type": "integer",
+						"description": "Sticky posts that no longer belong."
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreicm67kespt3donstyb4fc47iwdng6pefbjgcap5wrsevn4qgju5e4",
+		"indexedAt": 1798737033911
+	},
+	"references": {
+		"feed": [],
+		"main": [],
+		"post": [],
+		"pending": []
+	}
+}

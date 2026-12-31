@@ -6,7 +6,7 @@
 		"defs": {
 			"main": {
 				"type": "procedure",
-				"description": "Make a feed's saved draft live: write its app.bsky.feed.generator record to the viewer's repository, pointing at Graze, and serve the draft's logic. The first call publishes the feed; later calls publish changes made with updateFeed. The logic is not part of the record. The first time a feed goes live it is seeded with recent posts. Once it is published the feed is named by its AT-URI; its `draftId` stops working. Needs a service-auth token from the viewer's PDS for this method, and a Graze sign-in whose session can still write to the repository.",
+				"description": "Make a feed's saved draft live: write its app.bsky.feed.generator record to its owner's repository, pointing at Graze, and serve the draft's logic. The first call publishes the feed; later calls publish changes made with updateFeed. The logic is not part of the record. The first time a feed goes live it is seeded with recent posts. Once it is published the feed is named by its AT-URI; its `draftId` stops working. Needs a service-auth token from the viewer's PDS for this method, and a Graze sign-in by the owner whose session can still write to the repository. A collaborator may publish a feed that is already published: `apply_feed_logic` for the logic, `edit_feed_appearance` for the avatar and `keepDraft`.",
 				"input": {
 					"encoding": "application/json",
 					"schema": {
@@ -33,6 +33,11 @@
 								"type": "string",
 								"format": "tid",
 								"description": "The feed, by the draft id createFeed returned. Looked up among the viewer's own unpublished feeds only. Give this or `feed`, not both."
+							},
+							"keepDraft": {
+								"type": "boolean",
+								"description": "Write the name, description and avatar to the record and go on serving the same logic. A saved draft stays a draft. For a feed that is already published.",
+								"default": false
 							},
 							"recordName": {
 								"type": "string",
@@ -76,7 +81,15 @@
 					},
 					{
 						"name": "FeedNotFound",
-						"description": "The viewer owns no feed with this id or URI, or it is deleted. A feed someone else owns gives the same answer."
+						"description": "The viewer has no feed with this id or URI and no part in one, or it is deleted."
+					},
+					{
+						"name": "NotPermitted",
+						"description": "The viewer collaborates on the feed but does not hold the capability this needs. Nothing was written."
+					},
+					{
+						"name": "FeedNotPublished",
+						"description": "`keepDraft` was given for a feed that was never published."
 					},
 					{
 						"name": "InvalidManifest",
@@ -85,6 +98,10 @@
 					{
 						"name": "ReauthRequired",
 						"description": "Graze holds no session that can write to the viewer's repository; sign in again."
+					},
+					{
+						"name": "OwnerReauthRequired",
+						"description": "Graze holds no session that can write to the feed owner's repository; the owner has to sign in again. Only for a collaborator. Nothing was written."
 					},
 					{
 						"name": "BrokerUnavailable",
@@ -112,8 +129,8 @@
 		"$type": "com.atproto.lexicon.schema"
 	},
 	"meta": {
-		"cid": "bafyreiaeflnoeqo4pxb2mlsklat7ht6ud3p57otedkty6kfz56m2ny6s24",
-		"indexedAt": 1798660538728
+		"cid": "bafyreiapjo3nhlcrh2533j7oveb3s4cdo6a2xsyjqbbzkgwlxlrbvok2r4",
+		"indexedAt": 1798737033911
 	},
 	"references": {
 		"main": []

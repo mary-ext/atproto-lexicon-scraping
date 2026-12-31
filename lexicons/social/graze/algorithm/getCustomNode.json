@@ -16,6 +16,26 @@
 						"id": {
 							"type": "integer",
 							"minimum": 1
+						},
+						"includeReach": {
+							"type": "boolean",
+							"description": "Add reach. Needs a token.",
+							"default": false
+						},
+						"includeEmbeds": {
+							"type": "boolean",
+							"description": "Add embeds. Needs a token.",
+							"default": false
+						},
+						"includeVersions": {
+							"type": "boolean",
+							"description": "Add versions. Needs a token.",
+							"default": false
+						},
+						"includeCollaborators": {
+							"type": "boolean",
+							"description": "Add collaboration. Needs a token.",
+							"default": false
 						}
 					}
 				},
@@ -40,10 +60,92 @@
 						"description": "No custom node this viewer may see has this id."
 					},
 					{
+						"name": "AuthenticationRequired",
+						"description": "What was asked for needs a service-auth token."
+					},
+					{
 						"name": "CustomNodeUnavailable",
 						"description": "The custom node could not be read. Try again later."
 					}
 				]
+			},
+			"embed": {
+				"type": "object",
+				"description": "A node copied into this one. The copy keeps the filter it had when it was made.",
+				"required": [
+					"path",
+					"id",
+					"intent"
+				],
+				"properties": {
+					"id": {
+						"type": "integer",
+						"description": "The node it was copied from."
+					},
+					"name": {
+						"type": "string"
+					},
+					"path": {
+						"type": "string",
+						"description": "Where the copy is, such as filter.and[0]."
+					},
+					"intent": {
+						"type": "string",
+						"description": "Which later versions of the source a feed may run in place of the copy: none, those up to the next breaking one, or any.",
+						"knownValues": [
+							"pinned",
+							"compatible",
+							"latest"
+						]
+					},
+					"version": {
+						"type": "integer",
+						"description": "The version copied. Absent when it was not recorded."
+					},
+					"latestVersion": {
+						"type": "integer",
+						"description": "The source's newest version. Absent when it has none."
+					},
+					"resolvedFilter": {
+						"type": "unknown",
+						"description": "That version's filter, before its parameters are filled in."
+					},
+					"resolvedVersion": {
+						"type": "integer",
+						"description": "The version a feed runs, when it is not the one copied."
+					}
+				}
+			},
+			"reach": {
+				"type": "object",
+				"description": "The feeds a publish of this node concerns.",
+				"required": [
+					"directFeeds",
+					"feedsThroughEmbeds",
+					"embeddedIn",
+					"embeddedInCount"
+				],
+				"properties": {
+					"embeddedIn": {
+						"type": "array",
+						"description": "Nodes with a copy of it, at any depth: the 25 lowest ids.",
+						"items": {
+							"type": "integer"
+						},
+						"maxLength": 25
+					},
+					"directFeeds": {
+						"type": "integer",
+						"description": "Feeds that install it."
+					},
+					"embeddedInCount": {
+						"type": "integer"
+					},
+					"feedsThroughEmbeds": {
+						"type": "integer",
+						"description": "Other feeds, that only install a node with a copy of it."
+					}
+				}
 			},
 			"author": {
 				"type": "object",
@@ -59,6 +161,28 @@
 					"did": {
 						"type": "string",
 						"format": "did"
+					}
+				}
+			},
+			"publish": {
+				"type": "object",
+				"required": [
+					"createdAt"
+				],
+				"properties": {
+					"actor": {
+						"type": "string",
+						"format": "did"
+					},
+					"message": {
+						"type": "string"
+					},
+					"version": {
+						"type": "integer"
+					},
+					"createdAt": {
+						"type": "string",
+						"format": "datetime"
 					}
 				}
 			},
@@ -94,6 +218,11 @@
 					"color": {
 						"type": "string"
 					},
+					"reach": {
+						"type": "ref",
+						"description": "With includeReach.",
+						"ref": "#reach"
+					},
 					"title": {
 						"type": "string"
 					},
@@ -101,6 +230,14 @@
 						"type": "ref",
 						"description": "Absent once the author's data has been deleted: the node outlives them.",
 						"ref": "#author"
+					},
+					"embeds": {
+						"type": "array",
+						"description": "With includeEmbeds: the nodes copied into this one, but not those copied into them.",
+						"items": {
+							"type": "ref",
+							"ref": "#embed"
+						}
 					},
 					"filter": {
 						"type": "unknown",
@@ -129,6 +266,14 @@
 						"type": "unknown",
 						"description": "Editor state, such as the canvas snapshot. Never interpreted by the engine."
 					},
+					"versions": {
+						"type": "array",
+						"description": "With includeVersions: the node as it was before each publish, newest first.",
+						"items": {
+							"type": "ref",
+							"ref": "#savedVersion"
+						}
+					},
 					"createdAt": {
 						"type": "string",
 						"format": "datetime"
@@ -139,6 +284,11 @@
 					},
 					"description": {
 						"type": "string"
+					},
+					"collaboration": {
+						"type": "ref",
+						"description": "With includeCollaborators. Absent for a private node the viewer does not work on.",
+						"ref": "#collaboration"
 					},
 					"versionMessage": {
 						"type": "string"
@@ -159,22 +309,141 @@
 						"type": "boolean"
 					}
 				}
+			},
+			"collaborator": {
+				"type": "object",
+				"required": [
+					"did",
+					"capabilities",
+					"addedAt"
+				],
+				"properties": {
+					"did": {
+						"type": "string",
+						"format": "did"
+					},
+					"note": {
+						"type": "string",
+						"description": "The author's note. Only for those who work on the node."
+					},
+					"addedAt": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"capabilities": {
+						"type": "array",
+						"items": {
+							"type": "string"
+						}
+					}
+				}
+			},
+			"savedVersion": {
+				"type": "object",
+				"required": [
+					"title",
+					"description",
+					"public",
+					"filter"
+				],
+				"properties": {
+					"name": {
+						"type": "string"
+					},
+					"color": {
+						"type": "string"
+					},
+					"title": {
+						"type": "string"
+					},
+					"filter": {
+						"type": "unknown"
+					},
+					"public": {
+						"type": "boolean"
+					},
+					"version": {
+						"type": "integer"
+					},
+					"metadata": {
+						"type": "unknown"
+					},
+					"createdAt": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"description": {
+						"type": "string"
+					},
+					"versionMessage": {
+						"type": "string"
+					}
+				}
+			},
+			"collaboration": {
+				"type": "object",
+				"description": "Who may publish the node besides its author. What they publish reaches every feed that installs it.",
+				"required": [
+					"mayPublish",
+					"mayManage",
+					"people",
+					"publishes"
+				],
+				"properties": {
+					"role": {
+						"type": "string",
+						"description": "The viewer's part in the node. Absent when they have none.",
+						"knownValues": [
+							"author",
+							"collaborator"
+						]
+					},
+					"people": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#collaborator"
+						}
+					},
+					"mayManage": {
+						"type": "boolean",
+						"description": "Whether the viewer may add and remove people."
+					},
+					"publishes": {
+						"type": "array",
+						"description": "The last 50 publishes by collaborators, newest first. The author's own are not recorded.",
+						"items": {
+							"type": "ref",
+							"ref": "#publish"
+						}
+					},
+					"mayPublish": {
+						"type": "boolean",
+						"description": "Whether the viewer may publish a version."
+					}
+				}
 			}
 		},
 		"$type": "com.atproto.lexicon.schema"
 	},
 	"meta": {
-		"cid": "bafyreidmldxgyxsqotmi3dvm37aro62jhxzle6x7gsndy2o4vi3nida5w4",
-		"indexedAt": 1797565328042
+		"cid": "bafyreigdveagibcnlwb7m6w4v3yde43opf4frbhebfu3drjbkg4qqwp7re",
+		"indexedAt": 1798737033911
 	},
 	"references": {
 		"main": [
 			"social.graze.algorithm.listFeeds"
 		],
+		"embed": [],
+		"reach": [],
 		"author": [],
+		"publish": [],
 		"customNode": [
 			"social.graze.algorithm.listFeeds"
 		],
-		"viewerState": []
+		"viewerState": [],
+		"collaborator": [],
+		"savedVersion": [],
+		"collaboration": []
 	}
 }

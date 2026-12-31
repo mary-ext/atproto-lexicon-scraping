@@ -6,15 +6,14 @@
 		"defs": {
 			"main": {
 				"type": "procedure",
-				"description": "Create or update a plugin project in the caller's repo. The first call writes the site.standard.publication, the at.happyproto.registry.project and the software.release.project, in that order, so each is indexed after what it depends on. Later calls update the publication and the at.happyproto.registry.project only; the project record itself is never changed.",
+				"description": "Create or update a plugin or template project in the caller's repo. The first call writes the site.standard.publication, the sidecar (at.happyproto.registry.project for a plugin, at.happyproto.registry.template for a template), and the software.release.project, in that order, so each is indexed after what it depends on. Later calls update the publication and the sidecar only; the project record itself is never changed, and a project never turns from one into the other.",
 				"input": {
 					"encoding": "application/json",
 					"schema": {
 						"type": "object",
 						"required": [
 							"name",
-							"publication",
-							"project"
+							"publication"
 						],
 						"properties": {
 							"name": {
@@ -25,12 +24,18 @@
 							},
 							"project": {
 								"type": "ref",
+								"description": "For a plugin. Exactly one of project and template is given.",
 								"ref": "#project"
 							},
 							"swapCid": {
 								"type": "string",
 								"format": "cid",
-								"description": "Update only if the caller's at.happyproto.registry.project record still has this CID, so a concurrent update is not silently overwritten."
+								"description": "Update only if the caller's sidecar record still has this CID, so a concurrent update is not silently overwritten."
+							},
+							"template": {
+								"type": "ref",
+								"description": "For a template. Exactly one of project and template is given.",
+								"ref": "#template"
 							},
 							"publication": {
 								"type": "ref",
@@ -67,7 +72,7 @@
 							},
 							"sidecar": {
 								"type": "ref",
-								"description": "The at.happyproto.registry.project. Absent when validateOnly was set.",
+								"description": "The sidecar: the at.happyproto.registry.project, or the at.happyproto.registry.template. Absent when validateOnly was set.",
 								"ref": "at.happyproto.registry.defs#ref"
 							},
 							"publication": {
@@ -105,7 +110,7 @@
 					},
 					{
 						"name": "InvalidSwap",
-						"description": "The caller's at.happyproto.registry.project record no longer has the CID given in swapCid."
+						"description": "The caller's sidecar record no longer has the CID given in swapCid."
 					}
 				]
 			},
@@ -153,6 +158,52 @@
 					}
 				}
 			},
+			"template": {
+				"type": "object",
+				"description": "What the registry writes to the project's at.happyproto.registry.template.",
+				"required": [
+					"authors",
+					"security"
+				],
+				"properties": {
+					"kind": {
+						"type": "string",
+						"maxLength": 64,
+						"knownValues": [
+							"publishing",
+							"events",
+							"feeds",
+							"releases",
+							"social"
+						]
+					},
+					"authors": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "at.happyproto.registry.project#author"
+						},
+						"minLength": 1
+					},
+					"keywords": {
+						"type": "array",
+						"items": {
+							"type": "string",
+							"maxLength": 320,
+							"maxGraphemes": 32
+						},
+						"maxLength": 20
+					},
+					"security": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "at.happyproto.registry.project#contact"
+						},
+						"minLength": 1
+					}
+				}
+			},
 			"publication": {
 				"type": "object",
 				"description": "What the registry writes to the project's site.standard.publication.",
@@ -174,7 +225,7 @@
 					},
 					"name": {
 						"type": "string",
-						"description": "The plugin's display name.",
+						"description": "The project's display name.",
 						"minLength": 1,
 						"maxLength": 640,
 						"maxGraphemes": 64
@@ -190,8 +241,8 @@
 		"$type": "com.atproto.lexicon.schema"
 	},
 	"meta": {
-		"cid": "bafyreia3gjsbziqeg7of3ryrb5lbsiyxugkgal5uzxscqp4q2pffzas3o4",
-		"indexedAt": 1798087146960
+		"cid": "bafyreialxc5d766gumvjt7u3lokm4b2uy5kejgufgc54pmp5i6gc55qqte",
+		"indexedAt": 1798737033911
 	},
 	"references": {
 		"main": [
@@ -199,6 +250,9 @@
 			"at.happyproto.registry.project"
 		],
 		"project": [
+			"at.happyproto.registry.project"
+		],
+		"template": [
 			"at.happyproto.registry.project"
 		],
 		"publication": []

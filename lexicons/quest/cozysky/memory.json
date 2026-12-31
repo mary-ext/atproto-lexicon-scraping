@@ -33,6 +33,11 @@
 							"description": "The Bluesky post the picture was shared in, if any.",
 							"ref": "com.atproto.repo.strongRef"
 						},
+						"tile": {
+							"type": "string",
+							"format": "at-uri",
+							"description": "A web tile made of it (an ing.dasl.masl record in the keeper's repo: the scene stood up as a small page), if any. Optional (testers only for now)."
+						},
 						"frame": {
 							"type": "string",
 							"description": "The frame it was taken in.",
@@ -53,6 +58,10 @@
 						"place": {
 							"type": "ref",
 							"ref": "#place"
+						},
+						"scene": {
+							"type": "ref",
+							"ref": "#scene"
 						},
 						"thumb": {
 							"type": "blob",
@@ -125,6 +134,151 @@
 					}
 				}
 			},
+			"scene": {
+				"type": "object",
+				"description": "What stood in the frame, enough to stand it up again. Optional (testers only for now). Positions are whole world pixels from the view's corner.",
+				"required": [
+					"v",
+					"view"
+				],
+				"properties": {
+					"v": {
+						"type": "integer",
+						"description": "Its shape's version.",
+						"minimum": 1
+					},
+					"map": {
+						"type": "ref",
+						"ref": "#sceneMap"
+					},
+					"who": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#scenePerson"
+						},
+						"maxLength": 16
+					},
+					"data": {
+						"type": "bytes",
+						"description": "The many small things: sections of [tag u8][length u16][items], little-endian, x and y i16. T trees, F flowers, M shrooms, S sheep, C critters, P props, G the ground (its corner cell, size, then runs of terrain). See MemoryScene in the game.",
+						"maxLength": 8192
+					},
+					"mood": {
+						"type": "integer",
+						"description": "The swatch a Cozyspace's sky wore; none for its own.",
+						"minimum": 0
+					},
+					"pets": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#scenePet"
+						},
+						"maxLength": 16
+					},
+					"rain": {
+						"type": "integer",
+						"description": "How hard it rained.",
+						"minimum": 0,
+						"maximum": 100
+					},
+					"view": {
+						"type": "array",
+						"description": "The frame: x, y, width and height in world pixels from the map's origin.",
+						"items": {
+							"type": "integer"
+						},
+						"minLength": 4,
+						"maxLength": 4
+					},
+					"clock": {
+						"type": "integer",
+						"description": "The minute on the game's day clock.",
+						"minimum": 0,
+						"maximum": 1439
+					},
+					"gifts": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#sceneGift"
+						},
+						"maxLength": 32
+					}
+				}
+			},
+			"sceneMap": {
+				"type": "object",
+				"description": "How the island's map was made then (none on a trail): what it grows the same again by.",
+				"properties": {
+					"glade": {
+						"type": "integer"
+					},
+					"commons": {
+						"type": "integer"
+					},
+					"scatter": {
+						"type": "integer"
+					}
+				}
+			},
+			"scenePet": {
+				"type": "object",
+				"description": "A companion in the frame.",
+				"required": [
+					"kind",
+					"x",
+					"y"
+				],
+				"properties": {
+					"f": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"x": {
+						"type": "integer"
+					},
+					"y": {
+						"type": "integer"
+					},
+					"did": {
+						"type": "string",
+						"format": "did",
+						"description": "Whose it is."
+					},
+					"kind": {
+						"type": "string",
+						"maxLength": 32,
+						"knownValues": [
+							"atmochi",
+							"lamb"
+						]
+					}
+				}
+			},
+			"sceneGift": {
+				"type": "object",
+				"description": "Something set down in the frame.",
+				"required": [
+					"item",
+					"x",
+					"y"
+				],
+				"properties": {
+					"x": {
+						"type": "integer"
+					},
+					"y": {
+						"type": "integer"
+					},
+					"item": {
+						"type": "string",
+						"description": "The gift catalog's id.",
+						"maxLength": 128
+					}
+				}
+			},
 			"aspectRatio": {
 				"type": "object",
 				"description": "The picture's width and height in pixels (or any two numbers in that ratio).",
@@ -142,19 +296,77 @@
 						"minimum": 1
 					}
 				}
+			},
+			"scenePerson": {
+				"type": "object",
+				"description": "Someone in the frame. Only those who said yes are named: someone really there who wasn't paired with the taker or in their Cozyspace is `someone`, with nothing that says who.",
+				"required": [
+					"k",
+					"x",
+					"y"
+				],
+				"properties": {
+					"f": {
+						"type": "integer",
+						"description": "Their sprite's frame.",
+						"minimum": 0
+					},
+					"k": {
+						"type": "string",
+						"description": "me: who took it; here: someone there who said yes; someone: anyone else there; likeness: a fren wandering, never really there; cast: one of the game's own.",
+						"maxLength": 32,
+						"knownValues": [
+							"me",
+							"here",
+							"someone",
+							"likeness",
+							"cast"
+						]
+					},
+					"x": {
+						"type": "integer"
+					},
+					"y": {
+						"type": "integer"
+					},
+					"id": {
+						"type": "string",
+						"description": "Which of the cast.",
+						"maxLength": 64
+					},
+					"did": {
+						"type": "string",
+						"format": "did",
+						"description": "Who, for here and likeness alone."
+					},
+					"face": {
+						"type": "string",
+						"description": "The face they wore, if not their own.",
+						"maxLength": 32
+					},
+					"look": {
+						"type": "unknown",
+						"description": "The taker's character as made that day (the save's avatar options), for me alone."
+					}
+				}
 			}
 		},
 		"$type": "com.atproto.lexicon.schema"
 	},
 	"meta": {
-		"cid": "bafyreigfzu4pa732wrmtbvoslixwkaoetizt423eao5eqarfyb3gdrbmhi",
-		"indexedAt": 1798559543256
+		"cid": "bafyreiauoxse5agqyjqzddai6acfsqs7ueqcpzuk6peemrfrgoqkbs7d4a",
+		"indexedAt": 1798737033911
 	},
 	"references": {
 		"main": [
 			"com.atproto.repo.strongRef"
 		],
 		"place": [],
-		"aspectRatio": []
+		"scene": [],
+		"sceneMap": [],
+		"scenePet": [],
+		"sceneGift": [],
+		"aspectRatio": [],
+		"scenePerson": []
 	}
 }

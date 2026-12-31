@@ -1,0 +1,364 @@
+{
+	"authority": "did:plc:y5zivqkiuyo2cje3jsb4lm5l",
+	"schema": {
+		"lexicon": 1,
+		"id": "com.startsomewherefinancial.budget.plan",
+		"defs": {
+			"main": {
+				"type": "record",
+				"description": "A snapshot of the current 30-day plan, written once per save and never edited. Record key is a TID, so the newest record is the plan in use. planId links snapshots of the same plan. For history, the newest plan that started on or before a date covers it; endDate is how far it projected.",
+				"key": "tid",
+				"record": {
+					"type": "object",
+					"required": [
+						"planId",
+						"startDate",
+						"endDate",
+						"createdAt",
+						"balances",
+						"incomes",
+						"fixedExpenses",
+						"flexibleExpenses"
+					],
+					"properties": {
+						"planId": {
+							"type": "string",
+							"description": "Id of the 30-day plan; repeats across that plan's snapshots.",
+							"maxLength": 128
+						},
+						"endDate": {
+							"type": "string",
+							"format": "datetime",
+							"description": "startDate + 30 days, as midnight UTC."
+						},
+						"incomes": {
+							"type": "array",
+							"items": {
+								"type": "ref",
+								"ref": "#income"
+							},
+							"maxLength": 50
+						},
+						"balances": {
+							"type": "array",
+							"items": {
+								"type": "ref",
+								"ref": "#balance"
+							},
+							"maxLength": 60
+						},
+						"createdAt": {
+							"type": "string",
+							"format": "datetime",
+							"description": "When this snapshot was saved."
+						},
+						"overrides": {
+							"type": "array",
+							"items": {
+								"type": "ref",
+								"ref": "#override"
+							},
+							"maxLength": 200
+						},
+						"startDate": {
+							"type": "string",
+							"format": "datetime",
+							"description": "Day the balances were entered, as midnight UTC."
+						},
+						"fixedExpenses": {
+							"type": "array",
+							"items": {
+								"type": "ref",
+								"ref": "#fixedExpense"
+							},
+							"maxLength": 50
+						},
+						"flexibleExpenses": {
+							"type": "array",
+							"items": {
+								"type": "ref",
+								"ref": "#flexibleExpense"
+							},
+							"maxLength": 50
+						}
+					}
+				}
+			},
+			"income": {
+				"type": "object",
+				"required": [
+					"id",
+					"name",
+					"amount",
+					"frequency",
+					"account"
+				],
+				"properties": {
+					"id": {
+						"type": "string",
+						"maxLength": 128
+					},
+					"name": {
+						"type": "string",
+						"maxLength": 400,
+						"maxGraphemes": 40
+					},
+					"amount": {
+						"type": "integer",
+						"description": "Whole dollars per paycheck, after taxes.",
+						"minimum": 0,
+						"maximum": 100000000
+					},
+					"account": {
+						"type": "string",
+						"maxLength": 128
+					},
+					"frequency": {
+						"type": "string",
+						"maxLength": 32,
+						"knownValues": [
+							"weekly",
+							"biweekly",
+							"semi-monthly",
+							"monthly"
+						]
+					},
+					"payDayOfWeek": {
+						"type": "integer",
+						"description": "0 = Sunday. Weekly and biweekly.",
+						"minimum": 0,
+						"maximum": 6
+					},
+					"payAnchorDate": {
+						"type": "string",
+						"format": "datetime",
+						"description": "A known past pay day, as midnight UTC. Biweekly."
+					},
+					"payDaysOfMonth": {
+						"type": "array",
+						"items": {
+							"type": "integer",
+							"minimum": 1,
+							"maximum": 31
+						},
+						"maxLength": 2
+					}
+				}
+			},
+			"balance": {
+				"type": "object",
+				"description": "An account's balance on startDate, with a snapshot of the account's name, type and APR as they were then, so later edits to the account don't change past plans.",
+				"required": [
+					"account",
+					"name",
+					"type",
+					"balance"
+				],
+				"properties": {
+					"name": {
+						"type": "string",
+						"maxLength": 400,
+						"maxGraphemes": 40
+					},
+					"type": {
+						"type": "string",
+						"maxLength": 32,
+						"knownValues": [
+							"bank",
+							"credit"
+						]
+					},
+					"aprBps": {
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 10000
+					},
+					"account": {
+						"type": "string",
+						"maxLength": 128
+					},
+					"balance": {
+						"type": "integer",
+						"description": "Whole dollars. Cards: amount owed.",
+						"minimum": -100000000,
+						"maximum": 100000000
+					}
+				}
+			},
+			"override": {
+				"type": "object",
+				"description": "A change to one occurrence of an item: skip it, or move it and/or change its amount.",
+				"required": [
+					"item",
+					"date",
+					"action"
+				],
+				"properties": {
+					"date": {
+						"type": "string",
+						"format": "datetime",
+						"description": "Day the occurrence was scheduled for, as midnight UTC."
+					},
+					"item": {
+						"type": "string",
+						"description": "Id of the income or expense.",
+						"maxLength": 128
+					},
+					"action": {
+						"type": "string",
+						"maxLength": 32,
+						"knownValues": [
+							"skip",
+							"move",
+							"amount"
+						]
+					},
+					"amount": {
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 100000000
+					},
+					"newDate": {
+						"type": "string",
+						"format": "datetime",
+						"description": "Day it was moved to, as midnight UTC."
+					}
+				}
+			},
+			"frequency": {
+				"type": "object",
+				"description": "How often a flexible expense happens, as one flat object. count for timesPerWeek / timesPerMonth (7 per week = every day), everyNWeeks for everyNWeeks, yearlyOn for yearly.",
+				"required": [
+					"kind"
+				],
+				"properties": {
+					"kind": {
+						"type": "string",
+						"maxLength": 32,
+						"knownValues": [
+							"timesPerWeek",
+							"timesPerMonth",
+							"everyNWeeks",
+							"yearly"
+						]
+					},
+					"count": {
+						"type": "integer",
+						"minimum": 1,
+						"maximum": 31
+					},
+					"yearlyOn": {
+						"type": "string",
+						"description": "MM-DD.",
+						"maxLength": 5
+					},
+					"everyNWeeks": {
+						"type": "integer",
+						"minimum": 1,
+						"maximum": 52
+					}
+				}
+			},
+			"fixedExpense": {
+				"type": "object",
+				"required": [
+					"id",
+					"name",
+					"amount",
+					"dayOfMonth",
+					"account"
+				],
+				"properties": {
+					"id": {
+						"type": "string",
+						"maxLength": 128
+					},
+					"name": {
+						"type": "string",
+						"maxLength": 400,
+						"maxGraphemes": 40
+					},
+					"amount": {
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 100000000
+					},
+					"account": {
+						"type": "string",
+						"maxLength": 128
+					},
+					"category": {
+						"type": "string",
+						"maxLength": 32,
+						"knownValues": [
+							"housing"
+						]
+					},
+					"dayOfMonth": {
+						"type": "integer",
+						"minimum": 1,
+						"maximum": 31
+					}
+				}
+			},
+			"flexibleExpense": {
+				"type": "object",
+				"required": [
+					"id",
+					"name",
+					"frequency",
+					"amount",
+					"account"
+				],
+				"properties": {
+					"id": {
+						"type": "string",
+						"maxLength": 128
+					},
+					"name": {
+						"type": "string",
+						"maxLength": 400,
+						"maxGraphemes": 40
+					},
+					"amount": {
+						"type": "integer",
+						"description": "Whole dollars per occurrence (per year for yearly).",
+						"minimum": 0,
+						"maximum": 100000000
+					},
+					"account": {
+						"type": "string",
+						"maxLength": 128
+					},
+					"frequency": {
+						"type": "ref",
+						"ref": "#frequency"
+					},
+					"preferredDaysOfWeek": {
+						"type": "array",
+						"items": {
+							"type": "integer",
+							"minimum": 0,
+							"maximum": 6
+						},
+						"maxLength": 7
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreig7vt7izcrqabsauvu257jyhm5sg6k2sqiras2xijupmausdm7lci",
+		"indexedAt": 1798737033911
+	},
+	"references": {
+		"main": [],
+		"income": [],
+		"balance": [],
+		"override": [],
+		"frequency": [],
+		"fixedExpense": [],
+		"flexibleExpense": []
+	}
+}
