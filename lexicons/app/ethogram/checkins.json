@@ -6,7 +6,7 @@
 		"defs": {
 			"main": {
 				"type": "record",
-				"description": "The signed-in user's check-in setup, kept as a singleton record (rkey 'self'). Each check-in is a guided run through an ordered list of trackers, asked one card at a time. This record holds only each check-in's id, name, ordered trackers and the SHAPE of its schedule (decisions D-1, D-11). Clock times, random windows and reminder choices are deliberately NOT stored here: they stay on each device, because every PDS record is world-readable and times would publish the user's routine. Personal UI record: the AppView/consumer ignores this collection. Edits are a read-merge-write putRecord of the whole record (like preferences), so two offline devices editing different check-ins are last-write-wins for the whole record.",
+				"description": "The signed-in user's check-in setup, kept as a singleton record (rkey 'self'). Each check-in is a guided run through an ordered list of trackers, asked one card at a time. This record holds only each check-in's id, name, ordered trackers and the SHAPE of its schedule (decisions D-1, D-11). Clock times and random windows are deliberately NOT stored here, because a public record is world-readable and times would publish the user's routine: they are kept on the device and, where the account has a personal space, in its app.ethogram.privateSettings (D-50). Reminder choices stay on each device. Private check-ins (D-50) are kept in a second record of this type in the owner's personal space (app.ethogram.personal), which nothing public names. Personal UI record: the AppView/consumer ignores this collection. Edits are a read-merge-write putRecord of the whole record (like preferences), so two offline devices editing different check-ins are last-write-wins for the whole record.",
 				"key": "literal:self",
 				"record": {
 					"type": "object",
@@ -15,6 +15,15 @@
 						"createdAt"
 					],
 					"properties": {
+						"order": {
+							"type": "array",
+							"description": "Only in the personal space's record: the ids of every check-in, public ones included, in the order the user arranged them. Ids it leaves out follow in their own record's order. Absent in the public record, which never names a private check-in.",
+							"items": {
+								"type": "string",
+								"maxLength": 32
+							},
+							"maxLength": 64
+						},
 						"pauses": {
 							"type": "array",
 							"description": "The account-wide pauses, oldest first, current one included, so the days inside one stay out of every streak after the pause ends (a streak only reads occurrence records, which can't tell a paused day from a missed one). Resuming early ends the current one at that moment. At most 64: the oldest go first. Absent = none recorded; a pausedUntil no pause here explains is read as covering the gap before it.",
@@ -109,7 +118,7 @@
 					},
 					"trackers": {
 						"type": "array",
-						"description": "AT-URIs of the trackers this check-in asks about, in the order it asks. A tracker may appear in several check-ins, or in none. Public-repo trackers only: a tracker in a space must not be listed here (a public record holding a space URI leaks it; see utils/spaceUri.js#sameRepo). Deleting a tracker in the app removes it from every check-in; any other missing or archived target is skipped at read time, never pruned silently.",
+						"description": "AT-URIs of the trackers this check-in asks about, in the order it asks. A tracker may appear in several check-ins, or in none. In the public record, public-repo trackers only: a tracker in a space must not be listed there (a public record holding a space URI leaks it; see utils/spaceUri.js#sameRepo). In the personal space's record, public trackers and trackers kept in that space. Deleting a tracker in the app removes it from every check-in; any other missing or archived target is skipped at read time, never pruned silently.",
 						"items": {
 							"type": "string",
 							"format": "at-uri"
@@ -167,8 +176,8 @@
 		"$type": "com.atproto.lexicon.schema"
 	},
 	"meta": {
-		"cid": "bafyreiexzitekrginlodwtbh4aulofxcfyts47gukdxllajl7enizdynzm",
-		"indexedAt": 1798431929473
+		"cid": "bafyreicjlmmzsdzy57r6aso4yloglxmasknvbokjlocsukpbt7imtfy7pa",
+		"indexedAt": 1798824108488
 	},
 	"references": {
 		"main": [],

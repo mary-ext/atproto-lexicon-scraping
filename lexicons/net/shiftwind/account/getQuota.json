@@ -1,0 +1,131 @@
+{
+	"authority": "did:plc:oniisbmovjng3ijy3g6dkxch",
+	"schema": {
+		"lexicon": 1,
+		"id": "net.shiftwind.account.getQuota",
+		"defs": {
+			"hint": {
+				"type": "object",
+				"properties": {
+					"url": {
+						"type": "string",
+						"format": "uri"
+					},
+					"message": {
+						"type": "string",
+						"maxLength": 500
+					}
+				}
+			},
+			"kind": {
+				"type": "object",
+				"required": [
+					"state",
+					"usageBytes",
+					"canWrite"
+				],
+				"properties": {
+					"state": {
+						"type": "string",
+						"description": "The account's own limit: hard once it is reached. ok when it has none of its own.",
+						"knownValues": [
+							"ok",
+							"hard"
+						]
+					},
+					"canWrite": {
+						"type": "boolean",
+						"description": "Whether a write that adds this kind would go through now: false at the account's hard limit or when the PDS's own quota is full."
+					},
+					"hardBytes": {
+						"type": "integer",
+						"description": "The account's own hard limit. Absent: none."
+					},
+					"usageBytes": {
+						"type": "integer"
+					}
+				}
+			},
+			"main": {
+				"type": "query",
+				"description": "The account's blob storage: what it uses, its quota when the PDS enforces per-account quotas, and the room left for uploads (the PDS's own quota counts too). Any session of the account, app passwords and OAuth included. quota carries both kinds (blobs and record data), as checkAccountStatus does.",
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"enforced",
+							"usedBytes",
+							"blobs"
+						],
+						"properties": {
+							"blobs": {
+								"type": "integer"
+							},
+							"quota": {
+								"type": "ref",
+								"description": "Both kinds of quota as com.atproto.server.checkAccountStatus reports them. Absent when no quota applies.",
+								"ref": "#status"
+							},
+							"state": {
+								"type": "string",
+								"description": "hard: the limit is reached; ok otherwise. Absent when not enforced.",
+								"knownValues": [
+									"ok",
+									"hard"
+								]
+							},
+							"enforced": {
+								"type": "boolean",
+								"description": "Whether the PDS enforces per-account quotas. When false, only the PDS's own quota limits uploads, and no limits or state are given."
+							},
+							"usedBytes": {
+								"type": "integer",
+								"description": "Blob bytes the account stores, uploads not yet referenced by a record included."
+							},
+							"hardLimitBytes": {
+								"type": "integer",
+								"description": "Uploads past it are refused. Absent: none."
+							},
+							"remainingBytes": {
+								"type": "integer",
+								"description": "How many more blob bytes may be uploaded, the PDS's own quota included (0 when uploads are switched off). Absent: no limit applies."
+							}
+						}
+					}
+				}
+			},
+			"status": {
+				"type": "object",
+				"properties": {
+					"blob": {
+						"type": "ref",
+						"description": "Blob storage. Absent when no blob quota applies.",
+						"ref": "#kind"
+					},
+					"hint": {
+						"type": "ref",
+						"description": "What the PDS suggests (an upgrade, say), while the account can't write. Absent when the PDS sets none.",
+						"ref": "#hint"
+					},
+					"repo": {
+						"type": "ref",
+						"description": "Record data (repo and space records). Absent when no data quota applies.",
+						"ref": "#kind"
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreidkht4gbm6etbltef7jqeedlbtqkd47nakczhuzfmgb7cseluqehq",
+		"indexedAt": 1798824108488
+	},
+	"references": {
+		"hint": [],
+		"kind": [],
+		"main": [],
+		"status": []
+	}
+}

@@ -1,0 +1,101 @@
+{
+	"authority": "did:plc:oniisbmovjng3ijy3g6dkxch",
+	"schema": {
+		"lexicon": 1,
+		"id": "net.shiftwind.blob.appendUpload",
+		"defs": {
+			"main": {
+				"type": "procedure",
+				"description": "Send the next chunk of a resumable upload. The body is the chunk's bytes, with its Content-Length; offset must equal the bytes the upload has received. Every chunk but the last is a whole multiple of chunkBytes, and none is longer than maxChunkBytes. One chunk at a time per upload. A chunk cut short adds nothing: getUpload shows where to resume.",
+				"parameters": {
+					"type": "params",
+					"required": [
+						"uploadId",
+						"offset"
+					],
+					"properties": {
+						"offset": {
+							"type": "integer",
+							"description": "Where in the blob this chunk starts.",
+							"minimum": 0
+						},
+						"uploadId": {
+							"type": "string"
+						}
+					}
+				},
+				"input": {
+					"encoding": "*/*"
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"uploadId",
+							"received",
+							"size"
+						],
+						"properties": {
+							"size": {
+								"type": "integer",
+								"minimum": 1
+							},
+							"received": {
+								"type": "integer",
+								"minimum": 0
+							},
+							"uploadId": {
+								"type": "string"
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "UploadNotFound",
+						"description": "No such upload in progress (unknown, aborted or expired)."
+					},
+					{
+						"name": "OffsetMismatch",
+						"description": "The upload stands elsewhere; the message says where."
+					},
+					{
+						"name": "UploadBusy",
+						"description": "Another chunk of the upload is in progress, or this chunk lost its hold on the upload; check getUpload and resume."
+					},
+					{
+						"name": "PayloadTooLarge",
+						"description": "The chunk is longer than maxChunkBytes."
+					},
+					{
+						"name": "InvalidRequest",
+						"description": "The chunk breaks a rule (offset, length, size), the upload is already complete, or the chunk was cut short, or took over 30 minutes (HTTP 408): check getUpload and resume."
+					},
+					{
+						"name": "AccountTakedown"
+					},
+					{
+						"name": "ResumableUploadsUnavailable",
+						"description": "This PDS no longer takes this upload (the limit was lowered or switched off): abort it."
+					},
+					{
+						"name": "InstanceReadOnly"
+					},
+					{
+						"name": "ServiceUnavailable",
+						"description": "The server is restarting or busy (HTTP 503, Retry-After): resume shortly. A missing Content-Length is HTTP 411."
+					}
+				]
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreiggkdxbfhfcukspmj6tzdipxieucenprdm3qnd6buef4j5jb43pse",
+		"indexedAt": 1798824108488
+	},
+	"references": {
+		"main": []
+	}
+}

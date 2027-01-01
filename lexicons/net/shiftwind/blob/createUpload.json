@@ -1,0 +1,104 @@
+{
+	"authority": "did:plc:oniisbmovjng3ijy3g6dkxch",
+	"schema": {
+		"lexicon": 1,
+		"id": "net.shiftwind.blob.createUpload",
+		"defs": {
+			"main": {
+				"type": "procedure",
+				"description": "Start a resumable upload of a blob too big for com.atproto.repo.uploadBlob, of a given type and exact size. Send it with appendUpload, in chunks, then completeUpload: the result is an ordinary blob, referenced from records as any other. Offered where com.atproto.server.describeServer capabilities show xLargeBlob enabled, up to its maxBytes. Authenticated as uploadBlob is (OAuth: a blob permission for the type). An account has at most 4 uploads in progress, and its quota must have room for all of them; each has 12 hours to complete, and ends after two hours without a chunk.",
+				"input": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"mimeType",
+							"size"
+						],
+						"properties": {
+							"size": {
+								"type": "integer",
+								"description": "The blob's exact size in bytes.",
+								"minimum": 1
+							},
+							"mimeType": {
+								"type": "string",
+								"description": "The blob's MIME type.",
+								"maxLength": 256
+							}
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"uploadId",
+							"chunkBytes",
+							"maxChunkBytes",
+							"expiresAt"
+						],
+						"properties": {
+							"uploadId": {
+								"type": "string"
+							},
+							"expiresAt": {
+								"type": "string",
+								"format": "datetime"
+							},
+							"chunkBytes": {
+								"type": "integer",
+								"description": "Every chunk but the last is a whole multiple of this.",
+								"minimum": 1
+							},
+							"maxChunkBytes": {
+								"type": "integer",
+								"description": "No chunk is longer than this.",
+								"minimum": 1
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "ResumableUploadsUnavailable",
+						"description": "This PDS (or instance) takes no resumable uploads."
+					},
+					{
+						"name": "PayloadTooLarge",
+						"description": "The size is over the resumable upload limit."
+					},
+					{
+						"name": "QuotaExceeded"
+					},
+					{
+						"name": "TooManyUploads",
+						"description": "The account has 4 uploads in progress."
+					},
+					{
+						"name": "AccountTakedown"
+					},
+					{
+						"name": "InstanceReadOnly"
+					},
+					{
+						"name": "AccountNotFound"
+					},
+					{
+						"name": "InvalidRequest",
+						"description": "mimeType or size missing or malformed."
+					}
+				]
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreifkrbc4cncj4q2gcqobvxvspw36zcq2wcyedyabcksjtyjjyur3my",
+		"indexedAt": 1798824108488
+	},
+	"references": {
+		"main": []
+	}
+}

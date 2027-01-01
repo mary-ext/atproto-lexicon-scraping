@@ -209,6 +209,15 @@
 							},
 							"maxLength": 12
 						},
+						"reached": {
+							"type": "array",
+							"description": "what this tracker has reached, oldest first (#reached, decision D-46). Written down as it happens, so raising a target or starting again takes nothing back; one taken back the same day is removed. Read for the owner's level and badges. Never carried by a copy or a challenge's template.",
+							"items": {
+								"type": "ref",
+								"ref": "#reached"
+							},
+							"maxLength": 500
+						},
 						"createdAt": {
 							"type": "string",
 							"format": "datetime"
@@ -547,6 +556,46 @@
 					}
 				}
 			},
+			"reached": {
+				"type": "object",
+				"description": "Something reached, and when (D-46): a goal that builds over time, one of its checkpoints, or every step of a project. Never written for a goal that reads a value kept in the owner's private space: that it was reached would say something about the value.",
+				"required": [
+					"kind",
+					"at"
+				],
+				"properties": {
+					"at": {
+						"type": "string",
+						"format": "datetime",
+						"description": "when it was written down"
+					},
+					"kind": {
+						"type": "string",
+						"description": "goal = the tracker's goal; checkpoint = one of its goal's checkpoints; project = every step done",
+						"maxLength": 32,
+						"knownValues": [
+							"goal",
+							"checkpoint",
+							"project"
+						]
+					},
+					"name": {
+						"type": "string",
+						"description": "the checkpoint's name, if it had one",
+						"maxLength": 300,
+						"maxGraphemes": 60
+					},
+					"value": {
+						"type": "integer",
+						"description": "the figure reached, scaled as the goal's targetValue was (goal, checkpoint); how many steps the project had (project)"
+					},
+					"startDate": {
+						"type": "string",
+						"format": "datetime",
+						"description": "the goal's startDate at the time, if it had one: the same figure in a plan begun again is another goal"
+					}
+				}
+			},
 			"reminder": {
 				"type": "object",
 				"description": "A local reminder time. Delivery (web push) is a later feature; this only stores intent.",
@@ -600,14 +649,14 @@
 			},
 			"connection": {
 				"type": "object",
-				"description": "Auto-tracking source. Instead of (or alongside) manual logs, derive this tracker's datapoints from another AT Protocol collection in the user's own repo, e.g. app.bsky.feed.post → posts per day, or fm.teal.alpha.feed.play → scrobbles. The app reads the collection with com.atproto.repo.listRecords, buckets each record into a local civil day by its timestamp, and maps each day to an entry value per `metric`. Auto-tracked trackers are read-only in the UI (manual logging is disabled). Pair `metric:distinct` with a sum-aggregation reach goal for goals like 'listen to 100 artists' (cumulative unique count).",
+				"description": "Auto-tracking source. Instead of (or alongside) manual logs, derive this tracker's datapoints from another AT Protocol collection in the user's own repo, e.g. app.bsky.feed.post → posts per day, or fm.teal.feed.play → scrobbles. The app reads the collection with com.atproto.repo.listRecords, buckets each record into a local civil day by its timestamp, and maps each day to an entry value per `metric`. Auto-tracked trackers are read-only in the UI (manual logging is disabled). Pair `metric:distinct` with a sum-aggregation reach goal for goals like 'listen to 100 artists' (cumulative unique count).",
 				"required": [
 					"collection"
 				],
 				"properties": {
 					"field": {
 						"type": "string",
-						"description": "dot-path into the record for distinct/sum (e.g. artistName, subject.uri). Ignored for count.",
+						"description": "dot-path into the record for distinct/sum (e.g. subject.uri; a list on the way is read through, so artists.artistName is each artist's name). Ignored for count.",
 						"maxLength": 128
 					},
 					"metric": {
@@ -638,7 +687,7 @@
 					"collection": {
 						"type": "string",
 						"format": "nsid",
-						"description": "NSID of the source collection in the user's repo (e.g. app.bsky.feed.post, fm.teal.alpha.feed.play)"
+						"description": "NSID of the source collection in the user's repo (e.g. app.bsky.feed.post, fm.teal.feed.play)"
 					},
 					"connectedAt": {
 						"type": "string",
@@ -705,8 +754,8 @@
 		"$type": "com.atproto.lexicon.schema"
 	},
 	"meta": {
-		"cid": "bafyreihtqd5vdpwqvrjpzu5cpu4dpeziw2ojlyhmwu2tsknq6jtfvgiqtm",
-		"indexedAt": 1798431929473
+		"cid": "bafyreie455olrmd4xz5y4tfysaotb6jrtnsf5imeqyub4zjq7h6yn2eyzi",
+		"indexedAt": 1798824108488
 	},
 	"references": {
 		"goal": [],
@@ -717,6 +766,7 @@
 		"rating": [],
 		"source": [],
 		"cadence": [],
+		"reached": [],
 		"reminder": [],
 		"checkpoint": [],
 		"connection": [],

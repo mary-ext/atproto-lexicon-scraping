@@ -1,0 +1,150 @@
+{
+	"authority": "did:plc:nxlxk7yrghbz4bqail664q3x",
+	"schema": {
+		"lexicon": 1,
+		"id": "social.graze.analytics.getFeedPulseStatus",
+		"defs": {
+			"job": {
+				"type": "object",
+				"required": [
+					"pulseDate",
+					"state",
+					"attempts",
+					"nextAttemptAt"
+				],
+				"properties": {
+					"model": {
+						"type": "string"
+					},
+					"state": {
+						"type": "string",
+						"knownValues": [
+							"queued",
+							"running",
+							"done",
+							"failed",
+							"skipped"
+						]
+					},
+					"attempts": {
+						"type": "integer",
+						"description": "How many times it has been tried.",
+						"minimum": 0
+					},
+					"errorCode": {
+						"type": "string"
+					},
+					"lastError": {
+						"type": "string"
+					},
+					"pulseDate": {
+						"type": "string",
+						"description": "The UTC day the pulse covers, YYYY-MM-DD."
+					},
+					"finishedAt": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"nextAttemptAt": {
+						"type": "string",
+						"format": "datetime"
+					}
+				}
+			},
+			"main": {
+				"type": "query",
+				"description": "Feed Pulse on one feed, for its owner or a Graze admin: whether it is on, whether the owner's co/core connection works, and how the last run went. Needs a service-auth token from the viewer's PDS for this method.",
+				"parameters": {
+					"type": "params",
+					"required": [
+						"feed"
+					],
+					"properties": {
+						"feed": {
+							"type": "string",
+							"format": "at-uri",
+							"description": "The feed generator record: at://<did>/app.bsky.feed.generator/<rkey>."
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"enabled",
+							"public",
+							"ownerConnected",
+							"ownerNeedsReauth",
+							"ownerOutOfCredits",
+							"minCredits"
+						],
+						"properties": {
+							"public": {
+								"type": "boolean",
+								"description": "Whether the feed, and so its pulse, is public."
+							},
+							"enabled": {
+								"type": "boolean",
+								"description": "Whether the owner turned Feed Pulse on."
+							},
+							"lastJob": {
+								"type": "ref",
+								"ref": "#job"
+							},
+							"minCredits": {
+								"type": "integer",
+								"description": "The balance below which co/core refuses a job."
+							},
+							"latestPulse": {
+								"type": "ref",
+								"ref": "social.graze.analytics.getFeedPulse#pulse"
+							},
+							"ownerBalance": {
+								"type": "integer",
+								"description": "The owner's co/core credits when last read."
+							},
+							"ownerConnected": {
+								"type": "boolean",
+								"description": "Whether the owner's co/core connection works."
+							},
+							"ownerNeedsReauth": {
+								"type": "boolean",
+								"description": "Whether it waits on the owner."
+							},
+							"ownerOutOfCredits": {
+								"type": "boolean",
+								"description": "Whether it waits for credits."
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "AccountNotFound",
+						"description": "The viewer has never signed in to Graze."
+					},
+					{
+						"name": "FeedNotFound",
+						"description": "The feed does not exist, is deleted, or is not the viewer's."
+					},
+					{
+						"name": "ConnectionUnavailable",
+						"description": "The connection could not be read or changed. Try again later."
+					}
+				]
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreidtuj6pl7fcdrlli7mwm5tdevc4cnzg2w7g2szmzcpemsizpmhxnm",
+		"indexedAt": 1798824108488
+	},
+	"references": {
+		"job": [],
+		"main": [
+			"social.graze.analytics.getFeedPulse"
+		]
+	}
+}
