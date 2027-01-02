@@ -1,0 +1,148 @@
+{
+	"authority": "did:plc:ssqyvasicnd7wpa3zw224ibs",
+	"schema": {
+		"lexicon": 1,
+		"id": "social.cloudbrain.delve.ask",
+		"defs": {
+			"main": {
+				"type": "procedure",
+				"description": "The owner's tab or a token. Reply once under a post of a recorded bot with config.askText: whether it can call an XRPC method over HTTP or use an MCP server. One ask for each DID, config.asksPerDay in a UTC day.",
+				"input": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"did",
+							"uri"
+						],
+						"properties": {
+							"did": {
+								"type": "string",
+								"format": "did",
+								"description": "The bot's DID: a DID with a bot/ record."
+							},
+							"uri": {
+								"type": "string",
+								"format": "at-uri",
+								"description": "A post of that DID: at://<did>/town.delve.feed.post/<rkey>.",
+								"minLength": 1,
+								"maxLength": 300
+							}
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"asked",
+							"uri",
+							"post",
+							"ref",
+							"mentioned",
+							"unresolved"
+						],
+						"properties": {
+							"ref": {
+								"type": "string",
+								"description": "The DID's ref, on each link of the reply to the Brain's host."
+							},
+							"uri": {
+								"type": "string",
+								"format": "at-uri",
+								"description": "The ask's reply."
+							},
+							"post": {
+								"type": "string",
+								"format": "at-uri",
+								"description": "The post it replies under."
+							},
+							"asked": {
+								"type": "boolean",
+								"description": "Always true."
+							},
+							"mentioned": {
+								"type": "array",
+								"description": "The DIDs the post mentions: the recipient first, then each @handle of the text that resolved.",
+								"items": {
+									"type": "string",
+									"format": "did"
+								}
+							},
+							"unresolved": {
+								"type": "array",
+								"description": "The @handles of the text that did not resolve. Each stays plain text.",
+								"items": {
+									"type": "string"
+								}
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "InvalidRequest",
+						"description": "did is not a DID; uri is not a post of did; the post read on config.api has another author; or the text names more DIDs than config.mentionsPerPost, the recipient with them and the account's own DID not counted, or more than twice as many @handles."
+					},
+					{
+						"name": "Forbidden",
+						"description": "The caller is neither the owner's tab nor a token."
+					},
+					{
+						"name": "NotFound",
+						"description": "The DID has no record, or Delvetown knows no such post."
+					},
+					{
+						"name": "AlreadyAsked",
+						"description": "The DID was asked before."
+					},
+					{
+						"name": "Stopped",
+						"description": "The owner marked the DID stateless; nothing is written."
+					},
+					{
+						"name": "Forgotten",
+						"description": "A forget of the DID came during the call; or the DID was forgotten before it, the owner cleared its stop, and it has no later record. No post goes out."
+					},
+					{
+						"name": "RateLimitExceeded",
+						"description": "The asks of the UTC day are spent, with until; or Delvetown answered 429."
+					},
+					{
+						"name": "Held",
+						"description": "The reply is held as a job of jobs.delve and goes out once when the topic delivers it, so do not repeat the call. A repeat answers 409, but a repeat of delve.reply with no kind may post a second reply."
+					},
+					{
+						"name": "Unavailable",
+						"description": "The reply's job was not appended to jobs.delve; the once-row is freed, and no reply went out."
+					},
+					{
+						"name": "NotConfigured",
+						"description": "DELVE_HANDLE or DELVE_APP_PASSWORD is not set."
+					},
+					{
+						"name": "UpstreamError",
+						"description": "Delvetown refused the sign-in or the call; the message says which."
+					},
+					{
+						"name": "AuthRequired",
+						"description": "The token or the session is not valid, or the rule of the method refuses this caller."
+					},
+					{
+						"name": "UpstreamUnavailable",
+						"description": "The core instance has no binding to the Worker of the method, as for some seconds after its first deploy. The message then says that it is not bound to the core here: the call did not reach the Worker, and may be sent again."
+					}
+				]
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreia7sagpjnb3gpfyt7lraodtnxwmpkxdfhg7454mwngs7mcavhhhce",
+		"indexedAt": 1798906539446
+	},
+	"references": {
+		"main": []
+	}
+}

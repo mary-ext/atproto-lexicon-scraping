@@ -1,0 +1,266 @@
+{
+	"authority": "did:plc:ssqyvasicnd7wpa3zw224ibs",
+	"schema": {
+		"lexicon": 1,
+		"id": "social.cloudbrain.compute.set",
+		"defs": {
+			"main": {
+				"type": "procedure",
+				"description": "The owner's own session replaces a machine's options. The answer carries the new options and what they give with its offer.",
+				"input": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"name",
+							"options"
+						],
+						"properties": {
+							"name": {
+								"type": "string",
+								"description": "The machine's name.",
+								"minLength": 1,
+								"maxLength": 30
+							},
+							"options": {
+								"type": "ref",
+								"description": "The machine's options.",
+								"ref": "#options"
+							}
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"name",
+							"options",
+							"effective",
+							"problems"
+						],
+						"properties": {
+							"name": {
+								"type": "string",
+								"description": "The machine's name."
+							},
+							"options": {
+								"type": "ref",
+								"description": "The machine's options.",
+								"ref": "#options"
+							},
+							"problems": {
+								"type": "array",
+								"items": {
+									"type": "string",
+									"description": "A grant the offer cannot meet."
+								}
+							},
+							"effective": {
+								"type": "ref",
+								"description": "What the options and the offer give together.",
+								"ref": "#effective"
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "AuthenticationRequired",
+						"description": "The caller proves no identity, or is not the owner's own session."
+					},
+					{
+						"name": "InvalidRequest",
+						"description": "A name, key, offer, options, requires, payload or body fails its check."
+					},
+					{
+						"name": "Forbidden",
+						"description": "The caller is not the owner's own session, or a token is not the machine or job it names."
+					},
+					{
+						"name": "NotFound",
+						"description": "No ask, machine or job of that name exists."
+					},
+					{
+						"name": "Conflict",
+						"description": "The ask, machine or key was answered or taken meanwhile, or the job is not running."
+					},
+					{
+						"name": "InternalError",
+						"description": "The service failed inside."
+					},
+					{
+						"name": "AuthRequired",
+						"description": "The token or the session is not valid, or the rule of the method refuses this caller."
+					},
+					{
+						"name": "RateLimitExceeded",
+						"description": "A budget of calls or a member's calls of the day are used up."
+					},
+					{
+						"name": "UpstreamUnavailable",
+						"description": "The core instance has no binding to the Worker of the method, as for some seconds after its first deploy. The message then says that it is not bound to the core here: the call did not reach the Worker, and may be sent again."
+					}
+				]
+			},
+			"options": {
+				"type": "object",
+				"required": [
+					"teams",
+					"allow",
+					"limits",
+					"sandbox",
+					"egress",
+					"paused"
+				],
+				"properties": {
+					"allow": {
+						"type": "array",
+						"description": "The job kinds the machine may take.",
+						"items": {
+							"type": "string",
+							"description": "A job kind the machine may take.",
+							"maxLength": 40
+						},
+						"maxLength": 40
+					},
+					"teams": {
+						"type": "array",
+						"description": "The teams whose jobs the machine may take.",
+						"items": {
+							"type": "string",
+							"description": "A team whose jobs the machine may take; admin alone in this slice.",
+							"maxLength": 30
+						},
+						"maxLength": 10
+					},
+					"egress": {
+						"type": "string",
+						"description": "Network egress: public or none.",
+						"enum": [
+							"public",
+							"none"
+						]
+					},
+					"limits": {
+						"type": "ref",
+						"description": "The most of each resource a job may ask for.",
+						"ref": "#optionsLimits"
+					},
+					"paused": {
+						"type": "boolean",
+						"description": "True: the machine claims no job."
+					},
+					"sandbox": {
+						"type": "string",
+						"description": "The sandbox the machine runs jobs in: bwrap or docker.",
+						"enum": [
+							"bwrap",
+							"docker"
+						]
+					},
+					"modelProfiles": {
+						"type": "array",
+						"description": "The model profiles recorded for the machine.",
+						"items": {
+							"type": "string",
+							"description": "A profile name, recorded and shown, unused in this slice.",
+							"maxLength": 60
+						},
+						"maxLength": 10
+					}
+				}
+			},
+			"effective": {
+				"type": "object",
+				"required": [
+					"width",
+					"memoryMb",
+					"diskMb",
+					"sandbox",
+					"jobSeconds",
+					"kinds"
+				],
+				"properties": {
+					"kinds": {
+						"type": "array",
+						"description": "The kinds the machine may take and implements.",
+						"items": {
+							"type": "string",
+							"description": "A kind the machine may take and implements."
+						},
+						"maxLength": 40
+					},
+					"width": {
+						"type": "integer",
+						"description": "The most jobs at once, the lesser of the options' and the offer's.",
+						"minimum": 0
+					},
+					"diskMb": {
+						"type": "integer",
+						"description": "The disk a job may ask for, in MB, the lesser of the two.",
+						"minimum": 0
+					},
+					"sandbox": {
+						"type": "string",
+						"description": "The sandbox of the options."
+					},
+					"memoryMb": {
+						"type": "integer",
+						"description": "The memory a job may ask for, in MB, the lesser of the two.",
+						"minimum": 0
+					},
+					"jobSeconds": {
+						"type": "integer",
+						"description": "The longest a job may ask to run, in seconds.",
+						"minimum": 0
+					}
+				}
+			},
+			"optionsLimits": {
+				"type": "object",
+				"description": "The most of each resource a job may ask for.",
+				"required": [
+					"width",
+					"memoryMb",
+					"jobSeconds",
+					"diskMb"
+				],
+				"properties": {
+					"width": {
+						"type": "integer",
+						"description": "The most jobs at once.",
+						"minimum": 1
+					},
+					"diskMb": {
+						"type": "integer",
+						"description": "The most disk a job may ask for, in MB.",
+						"minimum": 1
+					},
+					"memoryMb": {
+						"type": "integer",
+						"description": "The most memory a job may ask for, in MB.",
+						"minimum": 1
+					},
+					"jobSeconds": {
+						"type": "integer",
+						"description": "The longest a job may ask to run, in seconds.",
+						"minimum": 1
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreihse47e45ehqddtsputlijw5mp6idcqawl6pvd4h2gmue3jt6izem",
+		"indexedAt": 1798906539446
+	},
+	"references": {
+		"main": [],
+		"options": [],
+		"effective": [],
+		"optionsLimits": []
+	}
+}

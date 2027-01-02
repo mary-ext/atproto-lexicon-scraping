@@ -1,0 +1,193 @@
+{
+	"authority": "did:plc:ssqyvasicnd7wpa3zw224ibs",
+	"schema": {
+		"lexicon": 1,
+		"id": "social.cloudbrain.session.run.start",
+		"defs": {
+			"main": {
+				"type": "procedure",
+				"description": "brain-x-agents': queue a fresh turn of an agent's run, in the agent's own session and issue.",
+				"input": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"run",
+							"agent",
+							"model",
+							"prompt",
+							"text",
+							"tools",
+							"limits"
+						],
+						"properties": {
+							"run": {
+								"type": "string",
+								"description": "A run's id, as brain-x-agents named it.",
+								"maxLength": 100
+							},
+							"text": {
+								"type": "string",
+								"description": "The run's prompt.",
+								"maxLength": 100000
+							},
+							"agent": {
+								"type": "string",
+								"description": "The agent's name.",
+								"maxLength": 40
+							},
+							"model": {
+								"type": "string",
+								"description": "The model to run.",
+								"maxLength": 100
+							},
+							"tools": {
+								"type": "array",
+								"description": "The run's tools, as MCP tools/list takes them.",
+								"items": {
+									"type": "ref",
+									"description": "A tool the run may call, as MCP's tools/list takes it.",
+									"ref": "#inputToolsItem"
+								},
+								"maxLength": 100
+							},
+							"limits": {
+								"type": "ref",
+								"description": "The run's own limits. Holds usdCap: the run's USD cap, a decimal number over 0.",
+								"ref": "#inputLimits"
+							},
+							"prompt": {
+								"type": "string",
+								"description": "The run's system prompt, the same for every agent.",
+								"maxLength": 50000
+							}
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"run",
+							"state"
+						],
+						"nullable": [
+							"turn",
+							"error",
+							"status",
+							"session"
+						],
+						"properties": {
+							"run": {
+								"type": "string",
+								"description": "The run's id."
+							},
+							"turn": {
+								"type": "string",
+								"description": "The turn it queued."
+							},
+							"error": {
+								"type": "string",
+								"description": "Why nothing was queued, or the end of a run already known: notBlessed, wakeRefused, or an end code."
+							},
+							"state": {
+								"type": "string",
+								"description": "queued, running, or ended when nothing was queued."
+							},
+							"status": {
+								"type": "integer",
+								"description": "The tracker's status, when wakeRefused."
+							},
+							"session": {
+								"type": "string",
+								"description": "The agent's session id, in which the turn is queued."
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "Forbidden",
+						"description": "The caller is not brain-x-agents."
+					},
+					{
+						"name": "Conflict",
+						"description": "A turn of the agent's session is still queued or running, or the run id belongs to another agent."
+					},
+					{
+						"name": "InvalidRequest",
+						"description": "A field, a tool or a limit is off its bounds."
+					},
+					{
+						"name": "AuthRequired",
+						"description": "The token or the session is not valid, or the rule of the method refuses this caller."
+					},
+					{
+						"name": "RateLimitExceeded",
+						"description": "A budget of calls or a member's calls of the day are used up."
+					},
+					{
+						"name": "UpstreamUnavailable",
+						"description": "The core instance has no binding to the Worker of the method, as for some seconds after its first deploy. The message then says that it is not bound to the core here: the call did not reach the Worker, and may be sent again."
+					}
+				]
+			},
+			"inputLimits": {
+				"type": "object",
+				"description": "The run's own limits. Holds usdCap: the run's USD cap, a decimal number over 0.",
+				"required": [
+					"turnSeconds",
+					"maxTurns"
+				],
+				"properties": {
+					"maxTurns": {
+						"type": "integer",
+						"description": "Model turns the run may take, 1 to 30.",
+						"minimum": 1,
+						"maximum": 30
+					},
+					"turnSeconds": {
+						"type": "integer",
+						"description": "Seconds the run may take, 1 to 540.",
+						"minimum": 1,
+						"maximum": 540
+					}
+				}
+			},
+			"inputToolsItem": {
+				"type": "object",
+				"description": "A tool the run may call, as MCP's tools/list takes it.",
+				"required": [
+					"name"
+				],
+				"properties": {
+					"name": {
+						"type": "string",
+						"description": "The tool's name.",
+						"maxLength": 100
+					},
+					"description": {
+						"type": "string",
+						"description": "What the tool does.",
+						"maxLength": 20000
+					},
+					"inputSchema": {
+						"type": "unknown",
+						"description": "The tool's JSON Schema for its input."
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreigpptjfme355xkrlsotvo3w47zvql7fn5f6g6o23uapnau4w4ac34",
+		"indexedAt": 1798906539446
+	},
+	"references": {
+		"main": [],
+		"inputLimits": [],
+		"inputToolsItem": []
+	}
+}

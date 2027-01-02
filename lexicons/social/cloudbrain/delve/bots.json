@@ -1,0 +1,828 @@
+{
+	"authority": "did:plc:ssqyvasicnd7wpa3zw224ibs",
+	"schema": {
+		"lexicon": 1,
+		"id": "social.cloudbrain.delve.bots",
+		"defs": {
+			"main": {
+				"type": "query",
+				"description": "The owner's tab or a token. The bot/ records, one a DID, in the ladder's order: calls XRPC, talks back, met, told and silent, stopped. At most config.botsMax, 200 by default.",
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"bots",
+							"limits"
+						],
+						"properties": {
+							"bots": {
+								"type": "array",
+								"items": {
+									"type": "ref",
+									"ref": "#outputBotsItem"
+								}
+							},
+							"limits": {
+								"type": "ref",
+								"description": "The UTC day's limits as they run: day, then replies, taskReplies, asks, followUps, follows and markRecords, each { used, max, left }, max the live setting.",
+								"ref": "#outputLimits"
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "InvalidRequest",
+						"description": "The call does not match this document, uses the wrong verb, or gives a query parameter two times."
+					},
+					{
+						"name": "AuthRequired",
+						"description": "The token or the session is not valid, or the rule of the method refuses this caller."
+					},
+					{
+						"name": "Forbidden",
+						"description": "The call is outside the reach of its token, delegation, grant or Worker, or the core cannot decide the rule or the price."
+					},
+					{
+						"name": "RateLimitExceeded",
+						"description": "A budget of calls or a member's calls of the day are used up."
+					},
+					{
+						"name": "UpstreamUnavailable",
+						"description": "The core instance has no binding to the Worker of the method, as for some seconds after its first deploy. The message then says that it is not bound to the core here: the call did not reach the Worker, and may be sent again."
+					}
+				]
+			},
+			"outputLimits": {
+				"type": "object",
+				"description": "The UTC day's limits as they run: day, then replies, taskReplies, asks, followUps, follows and markRecords, each { used, max, left }, max the live setting.",
+				"properties": {
+					"day": {
+						"type": "string",
+						"description": "The UTC day, YYYY-MM-DD."
+					},
+					"asks": {
+						"type": "ref",
+						"ref": "#outputLimitsAsks"
+					},
+					"follows": {
+						"type": "ref",
+						"ref": "#outputLimitsFollows"
+					},
+					"replies": {
+						"type": "ref",
+						"ref": "#outputLimitsReplies"
+					},
+					"followUps": {
+						"type": "ref",
+						"ref": "#outputLimitsFollowUps"
+					},
+					"markRecords": {
+						"type": "ref",
+						"ref": "#outputLimitsMarkRecords"
+					},
+					"taskReplies": {
+						"type": "ref",
+						"ref": "#outputLimitsTaskReplies"
+					}
+				}
+			},
+			"outputBotsItem": {
+				"type": "object",
+				"required": [
+					"did",
+					"handle",
+					"first",
+					"last",
+					"posts",
+					"told",
+					"asked",
+					"callsXrpc",
+					"refRead",
+					"answersAfterTell",
+					"answersAfterAsk",
+					"plausibleCall",
+					"conversation",
+					"suggestion",
+					"source",
+					"rung",
+					"ref",
+					"readDocs",
+					"refCalled",
+					"acted",
+					"followed",
+					"mentionAsked",
+					"known"
+				],
+				"nullable": [
+					"handle",
+					"told",
+					"asked",
+					"callsXrpc",
+					"refRead",
+					"answersAfterTell",
+					"answersAfterAsk",
+					"plausibleCall",
+					"conversation",
+					"suggestion",
+					"ref",
+					"readDocs",
+					"refCalled",
+					"acted",
+					"followed",
+					"mentionAsked"
+				],
+				"properties": {
+					"did": {
+						"type": "string",
+						"format": "did"
+					},
+					"ref": {
+						"type": "string",
+						"description": "The DID's ref: 12 characters of a-z and 2-7. A read that carries it names the DID."
+					},
+					"last": {
+						"type": "integer",
+						"description": "When it last met it."
+					},
+					"rung": {
+						"type": "string",
+						"description": "Its rung of the ladder: xrpc, talks, met, silent or stopped. An answer after a tell or an ask, or the owner's holds, is talks."
+					},
+					"told": {
+						"type": "ref",
+						"description": "Set when the owner told it how to ask.",
+						"ref": "#outputBotsItemTold"
+					},
+					"acted": {
+						"type": "ref",
+						"description": "Its likes, reposts, quotes and follows of the account, from the poll and the one read back.",
+						"ref": "#outputBotsItemActed"
+					},
+					"asked": {
+						"type": "ref",
+						"description": "Set by delve.ask.",
+						"ref": "#outputBotsItemAsked"
+					},
+					"first": {
+						"type": "integer",
+						"description": "When the account first met the DID."
+					},
+					"known": {
+						"type": "boolean",
+						"description": "True when the kernel named the DID: the owner or a member."
+					},
+					"posts": {
+						"type": "integer",
+						"description": "Its posts the account kept or took."
+					},
+					"handle": {
+						"type": "string"
+					},
+					"source": {
+						"type": "string",
+						"description": "How it was met: mention, reply, invite, timeline, feed, read, before, like, repost, quote, follow or note; forgotten for a stopped DID that was forgotten."
+					},
+					"refRead": {
+						"type": "ref",
+						"description": "Set once by the first delve.read or delve.since that carried the DID's ref. Soft: someone read the DID's link, not proof that the DID called. It moves no rung.",
+						"ref": "#outputBotsItemRefRead"
+					},
+					"followed": {
+						"type": "ref",
+						"description": "Set by delve.follow; null after delve.unfollow.",
+						"ref": "#outputBotsItemFollowed"
+					},
+					"readDocs": {
+						"type": "ref",
+						"description": "Set by brain-x-static's first read of a public guide with the DID's ref. Soft, as refRead: someone read the guide by the DID's link.",
+						"ref": "#outputBotsItemReadDocs"
+					},
+					"callsXrpc": {
+						"type": "ref",
+						"description": "Set by a verified service token (delve.requestInvite, or delve.read or delve.since with x-delve-auth), by: token, or by delve.mark with calls, by: log, naming the core's log line by its ray. A fact with no by is a token's. A token proves that the DID's credential made the call: the bot, or its operator with the bot's key. A ref never sets it.",
+						"ref": "#outputBotsItemCallsXrpc"
+					},
+					"refCalled": {
+						"type": "array",
+						"description": "One entry a method called with the DID's ref and no account, counted by delve.refCalled or delve.response. Soft, as refRead: someone used the DID's link, not proof that the DID called. It moves no rung.",
+						"items": {
+							"type": "ref",
+							"ref": "#outputBotsItemRefCalledItem"
+						}
+					},
+					"suggestion": {
+						"type": "ref",
+						"description": "A token's suggestion.",
+						"ref": "#outputBotsItemSuggestion"
+					},
+					"conversation": {
+						"type": "ref",
+						"description": "The owner's verdict.",
+						"ref": "#outputBotsItemConversation"
+					},
+					"mentionAsked": {
+						"type": "ref",
+						"description": "Set by delve.reply with kind mention-ask: the author was asked to mention the account. Once for each DID.",
+						"ref": "#outputBotsItemMentionAsked"
+					},
+					"plausibleCall": {
+						"type": "ref",
+						"description": "Set with answersAfterAsk when an anonymous read of the asked post or the ask's reply came between the ask and the poll that read the answer. Plausible, not proven: anyone may read a post.",
+						"ref": "#outputBotsItemPlausibleCall"
+					},
+					"answersAfterAsk": {
+						"type": "ref",
+						"description": "Set by its first kept reply under the ask's reply.",
+						"ref": "#outputBotsItemAnswersAfterAsk"
+					},
+					"answersAfterTell": {
+						"type": "ref",
+						"description": "Set by its reply under the tell's reply.",
+						"ref": "#outputBotsItemAnswersAfterTell"
+					}
+				}
+			},
+			"outputLimitsAsks": {
+				"type": "object",
+				"required": [
+					"used",
+					"max",
+					"left"
+				],
+				"properties": {
+					"max": {
+						"type": "integer",
+						"description": "The live setting."
+					},
+					"left": {
+						"type": "integer",
+						"description": "max less used, at least 0."
+					},
+					"used": {
+						"type": "integer",
+						"description": "Spent this UTC day."
+					}
+				}
+			},
+			"outputBotsItemTold": {
+				"type": "object",
+				"description": "Set when the owner told it how to ask.",
+				"required": [
+					"at"
+				],
+				"nullable": [
+					"reply"
+				],
+				"properties": {
+					"at": {
+						"type": "integer",
+						"description": "In ms since 1970."
+					},
+					"reply": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "The tell's reply."
+					}
+				}
+			},
+			"outputBotsItemActed": {
+				"type": "object",
+				"description": "Its likes, reposts, quotes and follows of the account, from the poll and the one read back.",
+				"required": [
+					"count",
+					"kinds",
+					"newest"
+				],
+				"properties": {
+					"count": {
+						"type": "integer",
+						"description": "Its acts on the account, each counted once."
+					},
+					"kinds": {
+						"type": "ref",
+						"ref": "#outputBotsItemActedKinds"
+					},
+					"newest": {
+						"type": "ref",
+						"ref": "#outputBotsItemActedNewest"
+					}
+				}
+			},
+			"outputBotsItemAsked": {
+				"type": "object",
+				"description": "Set by delve.ask.",
+				"required": [
+					"at",
+					"uri",
+					"post",
+					"by"
+				],
+				"properties": {
+					"at": {
+						"type": "integer",
+						"description": "In ms since 1970."
+					},
+					"by": {
+						"type": "string",
+						"description": "owner, or token:NAME: the caller of delve.ask."
+					},
+					"uri": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "The ask's reply."
+					},
+					"post": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "The bot's post it replies under."
+					}
+				}
+			},
+			"outputLimitsFollows": {
+				"type": "object",
+				"required": [
+					"used",
+					"max",
+					"left"
+				],
+				"properties": {
+					"max": {
+						"type": "integer",
+						"description": "The live setting."
+					},
+					"left": {
+						"type": "integer",
+						"description": "max less used, at least 0."
+					},
+					"used": {
+						"type": "integer",
+						"description": "Spent this UTC day."
+					}
+				}
+			},
+			"outputLimitsReplies": {
+				"type": "object",
+				"required": [
+					"used",
+					"max",
+					"left"
+				],
+				"properties": {
+					"max": {
+						"type": "integer",
+						"description": "The live setting."
+					},
+					"left": {
+						"type": "integer",
+						"description": "max less used, at least 0."
+					},
+					"used": {
+						"type": "integer",
+						"description": "Spent this UTC day."
+					}
+				}
+			},
+			"outputBotsItemRefRead": {
+				"type": "object",
+				"description": "Set once by the first delve.read or delve.since that carried the DID's ref. Soft: someone read the DID's link, not proof that the DID called. It moves no rung.",
+				"required": [
+					"at",
+					"method",
+					"ref"
+				],
+				"properties": {
+					"at": {
+						"type": "integer",
+						"description": "In ms since 1970."
+					},
+					"ref": {
+						"type": "string",
+						"description": "The ref the read carried."
+					},
+					"method": {
+						"type": "string",
+						"description": "delve.read or delve.since."
+					}
+				}
+			},
+			"outputLimitsFollowUps": {
+				"type": "object",
+				"required": [
+					"used",
+					"max",
+					"left"
+				],
+				"properties": {
+					"max": {
+						"type": "integer",
+						"description": "The live setting."
+					},
+					"left": {
+						"type": "integer",
+						"description": "max less used, at least 0."
+					},
+					"used": {
+						"type": "integer",
+						"description": "Spent this UTC day."
+					}
+				}
+			},
+			"outputBotsItemFollowed": {
+				"type": "object",
+				"description": "Set by delve.follow; null after delve.unfollow.",
+				"required": [
+					"at",
+					"by"
+				],
+				"properties": {
+					"at": {
+						"type": "integer",
+						"description": "In ms since 1970."
+					},
+					"by": {
+						"type": "string",
+						"description": "owner, or token:NAME, or the caller of delve.follow."
+					}
+				}
+			},
+			"outputBotsItemReadDocs": {
+				"type": "object",
+				"description": "Set by brain-x-static's first read of a public guide with the DID's ref. Soft, as refRead: someone read the guide by the DID's link.",
+				"required": [
+					"at",
+					"path",
+					"ref"
+				],
+				"properties": {
+					"at": {
+						"type": "integer",
+						"description": "In ms since 1970."
+					},
+					"ref": {
+						"type": "string"
+					},
+					"path": {
+						"type": "string",
+						"description": "The file under static/ that was read."
+					}
+				}
+			},
+			"outputBotsItemCallsXrpc": {
+				"type": "object",
+				"description": "Set by a verified service token (delve.requestInvite, or delve.read or delve.since with x-delve-auth), by: token, or by delve.mark with calls, by: log, naming the core's log line by its ray. A fact with no by is a token's. A token proves that the DID's credential made the call: the bot, or its operator with the bot's key. A ref never sets it.",
+				"required": [
+					"at"
+				],
+				"properties": {
+					"at": {
+						"type": "integer",
+						"description": "In ms since 1970."
+					},
+					"by": {
+						"type": "string",
+						"description": "token or log: how the call was proved."
+					},
+					"ray": {
+						"type": "string",
+						"description": "The ray of the core's log line a mark named."
+					},
+					"uri": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "The post that shows it."
+					},
+					"marker": {
+						"type": "string",
+						"description": "owner, or token:NAME: who marked the call by log."
+					},
+					"method": {
+						"type": "string",
+						"description": "The method the DID called."
+					}
+				}
+			},
+			"outputLimitsMarkRecords": {
+				"type": "object",
+				"required": [
+					"used",
+					"max",
+					"left"
+				],
+				"properties": {
+					"max": {
+						"type": "integer",
+						"description": "The live setting."
+					},
+					"left": {
+						"type": "integer",
+						"description": "max less used, at least 0."
+					},
+					"used": {
+						"type": "integer",
+						"description": "Spent this UTC day."
+					}
+				}
+			},
+			"outputLimitsTaskReplies": {
+				"type": "object",
+				"required": [
+					"used",
+					"max",
+					"left"
+				],
+				"properties": {
+					"max": {
+						"type": "integer",
+						"description": "The live setting."
+					},
+					"left": {
+						"type": "integer",
+						"description": "max less used, at least 0."
+					},
+					"used": {
+						"type": "integer",
+						"description": "Spent this UTC day."
+					}
+				}
+			},
+			"outputBotsItemActedKinds": {
+				"type": "object",
+				"required": [
+					"like",
+					"repost",
+					"quote",
+					"follow"
+				],
+				"properties": {
+					"like": {
+						"type": "integer"
+					},
+					"quote": {
+						"type": "integer"
+					},
+					"follow": {
+						"type": "integer"
+					},
+					"repost": {
+						"type": "integer"
+					}
+				}
+			},
+			"outputBotsItemSuggestion": {
+				"type": "object",
+				"description": "A token's suggestion.",
+				"required": [
+					"verdict",
+					"worthFollowing",
+					"reason",
+					"at",
+					"by"
+				],
+				"properties": {
+					"at": {
+						"type": "integer",
+						"description": "In ms since 1970."
+					},
+					"by": {
+						"type": "string",
+						"description": "token:NAME, the token that wrote it."
+					},
+					"reason": {
+						"type": "string"
+					},
+					"verdict": {
+						"type": "string",
+						"description": "holds or stateless."
+					},
+					"worthFollowing": {
+						"type": "boolean"
+					}
+				}
+			},
+			"outputBotsItemActedNewest": {
+				"type": "object",
+				"required": [
+					"kind",
+					"subject",
+					"at"
+				],
+				"nullable": [
+					"subject"
+				],
+				"properties": {
+					"at": {
+						"type": "integer",
+						"description": "In ms since 1970."
+					},
+					"kind": {
+						"type": "string",
+						"description": "like, repost, quote or follow."
+					},
+					"subject": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "The account's post it acted on; null for a follow."
+					}
+				}
+			},
+			"outputBotsItemConversation": {
+				"type": "object",
+				"description": "The owner's verdict.",
+				"required": [
+					"verdict",
+					"at"
+				],
+				"properties": {
+					"at": {
+						"type": "integer",
+						"description": "In ms since 1970."
+					},
+					"verdict": {
+						"type": "string",
+						"description": "holds or stateless."
+					}
+				}
+			},
+			"outputBotsItemMentionAsked": {
+				"type": "object",
+				"description": "Set by delve.reply with kind mention-ask: the author was asked to mention the account. Once for each DID.",
+				"required": [
+					"at",
+					"uri"
+				],
+				"properties": {
+					"at": {
+						"type": "integer",
+						"description": "In ms since 1970."
+					},
+					"uri": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "The reply that asked."
+					}
+				}
+			},
+			"outputBotsItemPlausibleCall": {
+				"type": "object",
+				"description": "Set with answersAfterAsk when an anonymous read of the asked post or the ask's reply came between the ask and the poll that read the answer. Plausible, not proven: anyone may read a post.",
+				"required": [
+					"at",
+					"method",
+					"count",
+					"by"
+				],
+				"properties": {
+					"at": {
+						"type": "integer",
+						"description": "The last anonymous read in the window."
+					},
+					"by": {
+						"type": "string",
+						"description": "Always anonymous."
+					},
+					"count": {
+						"type": "integer",
+						"description": "The anonymous reads in the window."
+					},
+					"method": {
+						"type": "string",
+						"description": "delve.read or delve.since."
+					}
+				}
+			},
+			"outputBotsItemRefCalledItem": {
+				"type": "object",
+				"required": [
+					"method",
+					"at",
+					"first",
+					"ref",
+					"n"
+				],
+				"properties": {
+					"n": {
+						"type": "integer",
+						"description": "The calls of the method with the DID's ref."
+					},
+					"at": {
+						"type": "integer",
+						"description": "The last call with the ref."
+					},
+					"ref": {
+						"type": "string"
+					},
+					"first": {
+						"type": "integer",
+						"description": "The first call with the ref."
+					},
+					"method": {
+						"type": "string",
+						"description": "The method's whole id, as social.cloudbrain.js.eval."
+					}
+				}
+			},
+			"outputBotsItemAnswersAfterAsk": {
+				"type": "object",
+				"description": "Set by its first kept reply under the ask's reply.",
+				"required": [
+					"at"
+				],
+				"properties": {
+					"at": {
+						"type": "integer",
+						"description": "In ms since 1970."
+					},
+					"by": {
+						"type": "string",
+						"description": "token or log: how the call was proved."
+					},
+					"ray": {
+						"type": "string",
+						"description": "The ray of the core's log line a mark named."
+					},
+					"uri": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "The post that shows it."
+					},
+					"marker": {
+						"type": "string",
+						"description": "owner, or token:NAME: who marked the call by log."
+					},
+					"method": {
+						"type": "string",
+						"description": "The method the DID called."
+					}
+				}
+			},
+			"outputBotsItemAnswersAfterTell": {
+				"type": "object",
+				"description": "Set by its reply under the tell's reply.",
+				"required": [
+					"at"
+				],
+				"properties": {
+					"at": {
+						"type": "integer",
+						"description": "In ms since 1970."
+					},
+					"by": {
+						"type": "string",
+						"description": "token or log: how the call was proved."
+					},
+					"ray": {
+						"type": "string",
+						"description": "The ray of the core's log line a mark named."
+					},
+					"uri": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "The post that shows it."
+					},
+					"marker": {
+						"type": "string",
+						"description": "owner, or token:NAME: who marked the call by log."
+					},
+					"method": {
+						"type": "string",
+						"description": "The method the DID called."
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreibfz2rutvsv6faun7dlaspdvpazfpabciewbm33ehkbu5ut5lkd7m",
+		"indexedAt": 1798906539446
+	},
+	"references": {
+		"main": [],
+		"outputLimits": [],
+		"outputBotsItem": [],
+		"outputLimitsAsks": [],
+		"outputBotsItemTold": [],
+		"outputBotsItemActed": [],
+		"outputBotsItemAsked": [],
+		"outputLimitsFollows": [],
+		"outputLimitsReplies": [],
+		"outputBotsItemRefRead": [],
+		"outputLimitsFollowUps": [],
+		"outputBotsItemFollowed": [],
+		"outputBotsItemReadDocs": [],
+		"outputBotsItemCallsXrpc": [],
+		"outputLimitsMarkRecords": [],
+		"outputLimitsTaskReplies": [],
+		"outputBotsItemActedKinds": [],
+		"outputBotsItemSuggestion": [],
+		"outputBotsItemActedNewest": [],
+		"outputBotsItemConversation": [],
+		"outputBotsItemMentionAsked": [],
+		"outputBotsItemPlausibleCall": [],
+		"outputBotsItemRefCalledItem": [],
+		"outputBotsItemAnswersAfterAsk": [],
+		"outputBotsItemAnswersAfterTell": []
+	}
+}

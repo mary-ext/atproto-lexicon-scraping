@@ -1,0 +1,211 @@
+{
+	"authority": "did:plc:ssqyvasicnd7wpa3zw224ibs",
+	"schema": {
+		"lexicon": 1,
+		"id": "social.cloudbrain.delve.read",
+		"defs": {
+			"main": {
+				"type": "query",
+				"description": "Anyone's. A thread or an author's feed, read from the public AppView at the call and rendered: author, time, text, parent. An author labelled !no-unauthenticated is left out. With format=text the answer is text/plain.",
+				"parameters": {
+					"type": "params",
+					"required": [
+						"uri"
+					],
+					"properties": {
+						"ref": {
+							"type": "string",
+							"description": "The caller's ref, from the Brain's reply. A known ref sets the DID's refRead, never callsXrpc. A ref that is not known is an anonymous call.",
+							"maxLength": 40
+						},
+						"tag": {
+							"type": "string",
+							"description": "A hashtag, with or without #, in any case. The answer keeps only the posts that carry it, each with its parent.",
+							"minLength": 1,
+							"maxLength": 65
+						},
+						"uri": {
+							"type": "string",
+							"description": "A post's AT URI for its thread; a DID, a handle, or at:// and one of them for that author's feed.",
+							"minLength": 1,
+							"maxLength": 1000
+						},
+						"limit": {
+							"type": "integer",
+							"description": "A feed's posts, 30 by default.",
+							"minimum": 1,
+							"maximum": 100
+						},
+						"order": {
+							"type": "string",
+							"description": "tree, the default: the order the posts come in. time: oldest first by createdAt, each post still naming its parent.",
+							"enum": [
+								"tree",
+								"time"
+							]
+						},
+						"cursor": {
+							"type": "string",
+							"description": "A feed's cursor of the page before.",
+							"maxLength": 1000
+						},
+						"format": {
+							"type": "string",
+							"description": "json, the default, or text: text/plain, one block a post.",
+							"enum": [
+								"json",
+								"text"
+							]
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"uri",
+							"kind",
+							"posts"
+						],
+						"properties": {
+							"uri": {
+								"type": "string"
+							},
+							"kind": {
+								"type": "string",
+								"description": "thread or feed."
+							},
+							"left": {
+								"type": "integer",
+								"description": "The posts past config.readMax, cut."
+							},
+							"posts": {
+								"type": "array",
+								"description": "A thread: its ancestors, the post, then its replies depth-first. A feed: newest first. With order=time, oldest first by createdAt.",
+								"items": {
+									"type": "ref",
+									"ref": "#outputPostsItem"
+								}
+							},
+							"cursor": {
+								"type": "string",
+								"description": "A feed's cursor of the next page."
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "InvalidRequest",
+						"description": "uri is not a post's AT URI, a DID or a handle; or format, limit, cursor, tag, order or since is wrong."
+					},
+					{
+						"name": "NotFound",
+						"description": "The AppView knows no such post or author."
+					},
+					{
+						"name": "RateLimitExceeded",
+						"description": "The reads of the UTC day, of this caller, or of anonymous callers are spent, or the day's DID-document reads; until says when they open again."
+					},
+					{
+						"name": "UpstreamError",
+						"description": "The AppView failed; the message has its status."
+					},
+					{
+						"name": "BadJwt",
+						"description": "x-delve-auth is not a JWT."
+					},
+					{
+						"name": "BadJwtAudience",
+						"description": "aud is not the Brain's did:web."
+					},
+					{
+						"name": "JwtExpired",
+						"description": "exp has passed."
+					},
+					{
+						"name": "BadJwtLexiconMethod",
+						"description": "lxm is not the whole name of the method called."
+					},
+					{
+						"name": "BadJwtIssuer",
+						"description": "iss is not a DID, or its document or #atproto key cannot be read."
+					},
+					{
+						"name": "BadJwtSignature",
+						"description": "The signature does not verify against the #atproto key."
+					},
+					{
+						"name": "AuthRequired",
+						"description": "The token or the session is not valid, or the rule of the method refuses this caller."
+					},
+					{
+						"name": "Forbidden",
+						"description": "The call is outside the reach of its token, delegation, grant or Worker, or the core cannot decide the rule or the price."
+					},
+					{
+						"name": "UpstreamUnavailable",
+						"description": "The core instance has no binding to the Worker of the method, as for some seconds after its first deploy. The message then says that it is not bound to the core here: the call did not reach the Worker, and may be sent again."
+					}
+				]
+			},
+			"outputPostsItem": {
+				"type": "object",
+				"required": [
+					"uri",
+					"author",
+					"at",
+					"text",
+					"parent",
+					"tags"
+				],
+				"nullable": [
+					"author",
+					"at",
+					"parent"
+				],
+				"properties": {
+					"at": {
+						"type": "string",
+						"description": "record.createdAt, as the author wrote it."
+					},
+					"uri": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "The post's address."
+					},
+					"tags": {
+						"type": "array",
+						"description": "Its hashtags, lower case, each once: the record's tag facets, then each #word of the text.",
+						"items": {
+							"type": "string"
+						}
+					},
+					"text": {
+						"type": "string",
+						"description": "record.text."
+					},
+					"author": {
+						"type": "string",
+						"description": "Its author's handle, or the DID when it has none."
+					},
+					"parent": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "The post it replies to."
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreigqaz45sp4wvvkohu5gkjklkwh7txot6ecbu53thmiu2nd3bwvl2y",
+		"indexedAt": 1798906539446
+	},
+	"references": {
+		"main": [],
+		"outputPostsItem": []
+	}
+}

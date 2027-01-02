@@ -1,0 +1,642 @@
+{
+	"authority": "did:plc:ssqyvasicnd7wpa3zw224ibs",
+	"schema": {
+		"lexicon": 1,
+		"id": "social.cloudbrain.loop.receive",
+		"defs": {
+			"ask": {
+				"type": "object",
+				"description": "A host that waits to be let in.",
+				"required": [
+					"id",
+					"name",
+					"team",
+					"code",
+					"at",
+					"until"
+				],
+				"properties": {
+					"at": {
+						"type": "integer"
+					},
+					"id": {
+						"type": "string",
+						"description": "What loop.admit takes."
+					},
+					"code": {
+						"type": "string",
+						"description": "The fingerprint of the host's key, as ABC-DEF: the same code the host printed."
+					},
+					"name": {
+						"type": "string"
+					},
+					"team": {
+						"type": "string"
+					},
+					"until": {
+						"type": "integer",
+						"description": "When the ask ends, in ms since the epoch."
+					}
+				}
+			},
+			"host": {
+				"type": "object",
+				"required": [
+					"name",
+					"kind",
+					"seen",
+					"since",
+					"personas",
+					"workerModel",
+					"rule",
+					"width",
+					"running",
+					"landing",
+					"draining",
+					"profile",
+					"up"
+				],
+				"nullable": [
+					"workerModel",
+					"rule",
+					"width",
+					"profile"
+				],
+				"properties": {
+					"up": {
+						"type": "boolean",
+						"description": "fly: its machine is not stopped or destroyed. other: seen inside hostLeaseMinutes."
+					},
+					"kind": {
+						"type": "string",
+						"description": "fly for the machine fly.status names, else other.",
+						"enum": [
+							"fly",
+							"other"
+						]
+					},
+					"name": {
+						"type": "string",
+						"description": "The drain's machine, as it names itself in host=."
+					},
+					"rule": {
+						"type": "string",
+						"description": "Whether its set's rule is loopRoute.rule, or null when it sent none.",
+						"enum": [
+							"same",
+							"differs"
+						]
+					},
+					"seen": {
+						"type": "integer",
+						"description": "The last step of a stream of this host, or its last loop.personas, in ms since the epoch."
+					},
+					"since": {
+						"type": "integer",
+						"description": "The first such call after the host was last down."
+					},
+					"width": {
+						"type": "integer",
+						"description": "The sessions it runs at once, as its width= said, or null."
+					},
+					"holder": {
+						"type": "string",
+						"description": "The holder (the delegation of the drain's LOOP_TOKEN) that last wrote the row. Another holder writes it only once it is down."
+					},
+					"landing": {
+						"type": "array",
+						"description": "The issues that land there, as its drain last said.",
+						"items": {
+							"type": "string"
+						}
+					},
+					"profile": {
+						"type": "ref",
+						"ref": "#profile"
+					},
+					"running": {
+						"type": "array",
+						"description": "The issues whose sessions take a place of its width, as its drain last said in loop.personas.",
+						"items": {
+							"type": "string"
+						}
+					},
+					"draining": {
+						"type": "boolean",
+						"description": "True when loop.host told it to take nothing new."
+					},
+					"personas": {
+						"type": "array",
+						"description": "Its personas set (loop.personas with host), [] before one.",
+						"items": {
+							"type": "string"
+						}
+					},
+					"workerModel": {
+						"type": "string",
+						"description": "The model it gives an ordinary worker, as its drain last said in loop.personas, or null before it sent one."
+					}
+				}
+			},
+			"main": {
+				"type": "procedure",
+				"description": "The target of the subscription to the tracker's topic. An entry is answered at once and decided after the answer; a call with no entry is decided first and answered as loop.check.",
+				"input": {
+					"encoding": "*/*",
+					"schema": {
+						"type": "object",
+						"properties": {
+							"at": {
+								"type": "integer",
+								"description": "When the entry was appended, in ms since 1970."
+							},
+							"key": {
+								"type": "string",
+								"description": "The key the entry was appended with."
+							},
+							"seq": {
+								"type": "integer",
+								"description": "The entry's place in the topic. A seq at or behind the last received is a repeat.",
+								"minimum": 0
+							},
+							"body": {
+								"type": "unknown",
+								"description": "The tracker's line of the event."
+							},
+							"hops": {
+								"type": "integer",
+								"description": "The length of the chain of delegated calls that carried the entry, 0 from outside."
+							},
+							"topic": {
+								"type": "string",
+								"description": "The topic of the entry."
+							},
+							"sender": {
+								"type": "string",
+								"description": "The caller the core named at the append."
+							}
+						}
+					}
+				},
+				"output": {
+					"description": "{ seq, repeat } for an entry; what loop.status answers for a call with no entry.",
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"nullable": [
+							"paused",
+							"last",
+							"flyOff"
+						],
+						"properties": {
+							"on": {
+								"type": "boolean",
+								"description": "The setting on."
+							},
+							"now": {
+								"type": "ref",
+								"ref": "#machine"
+							},
+							"seq": {
+								"type": "integer"
+							},
+							"last": {
+								"type": "ref",
+								"ref": "#decision"
+							},
+							"hosts": {
+								"type": "array",
+								"description": "Each host a drain has named in loop.assign (\"Hosts\"), by name.",
+								"items": {
+									"type": "ref",
+									"ref": "#host"
+								}
+							},
+							"loops": {
+								"type": "unknown",
+								"description": "The id of each other loop that has decided, to its last decision. Absent when none has."
+							},
+							"stall": {
+								"type": "ref",
+								"description": "The stall of the loop main: starts in a row that took no work (\"A stall\").",
+								"ref": "#outputStall"
+							},
+							"flyOff": {
+								"type": "ref",
+								"ref": "#flyOff"
+							},
+							"paused": {
+								"type": "string",
+								"description": "Why the loop main is paused, or null: while it is, no new run of main starts."
+							},
+							"repeat": {
+								"type": "boolean",
+								"description": "True for an entry already received, which is not decided again."
+							},
+							"personas": {
+								"type": "array",
+								"description": "The personas set, [] before any loop.personas.",
+								"items": {
+									"type": "string"
+								}
+							},
+							"enrolling": {
+								"type": "array",
+								"description": "Each host that waits to be let in (loop.enroll), the oldest first.",
+								"items": {
+									"type": "ref",
+									"ref": "#ask"
+								}
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "UpstreamFailure",
+						"description": "A call of the tracker, of brain-x-fly or of the kernel failed; the message says which."
+					},
+					{
+						"name": "InvalidRequest",
+						"description": "The call does not match this document, uses the wrong verb, or gives a query parameter two times."
+					},
+					{
+						"name": "AuthRequired",
+						"description": "The token or the session is not valid, or the rule of the method refuses this caller."
+					},
+					{
+						"name": "Forbidden",
+						"description": "The call is outside the reach of its token, delegation, grant or Worker, or the core cannot decide the rule or the price."
+					},
+					{
+						"name": "RateLimitExceeded",
+						"description": "A budget of calls or a member's calls of the day are used up."
+					},
+					{
+						"name": "UpstreamUnavailable",
+						"description": "The core instance has no binding to the Worker of the method, as for some seconds after its first deploy. The message then says that it is not bound to the core here: the call did not reach the Worker, and may be sent again."
+					}
+				]
+			},
+			"flyOff": {
+				"type": "object",
+				"description": "To the owner: when Fly is held off (loop.host told the host of Fly's machine to take nothing new), the word that holds it off, or null when Fly takes work.",
+				"required": [
+					"at",
+					"by",
+					"why"
+				],
+				"nullable": [
+					"at",
+					"by"
+				],
+				"properties": {
+					"at": {
+						"type": "integer",
+						"description": "When the word was last changed, in ms since the epoch, or null."
+					},
+					"by": {
+						"type": "string",
+						"description": "Who gave the word, or null."
+					},
+					"why": {
+						"type": "string",
+						"description": "Why Fly is held off, in words."
+					}
+				}
+			},
+			"status": {
+				"type": "object",
+				"required": [
+					"on",
+					"paused",
+					"now",
+					"personas",
+					"last",
+					"flyOff"
+				],
+				"nullable": [
+					"paused",
+					"last",
+					"flyOff"
+				],
+				"properties": {
+					"on": {
+						"type": "boolean",
+						"description": "The setting on."
+					},
+					"now": {
+						"type": "ref",
+						"ref": "#machine"
+					},
+					"last": {
+						"type": "ref",
+						"ref": "#decision"
+					},
+					"hosts": {
+						"type": "array",
+						"description": "Each host a drain has named in loop.assign (\"Hosts\"), by name.",
+						"items": {
+							"type": "ref",
+							"ref": "#host"
+						}
+					},
+					"loops": {
+						"type": "unknown",
+						"description": "The id of each other loop that has decided, to its last decision. Absent when none has."
+					},
+					"stall": {
+						"type": "ref",
+						"description": "The stall of the loop main: starts in a row that took no work (\"A stall\").",
+						"ref": "#statusStall"
+					},
+					"flyOff": {
+						"type": "ref",
+						"ref": "#flyOff"
+					},
+					"paused": {
+						"type": "string",
+						"description": "Why the loop main is paused, or null: while it is, no new run of main starts."
+					},
+					"personas": {
+						"type": "array",
+						"description": "The personas set, [] before any loop.personas.",
+						"items": {
+							"type": "string"
+						}
+					},
+					"enrolling": {
+						"type": "array",
+						"description": "Each host that waits to be let in (loop.enroll), the oldest first.",
+						"items": {
+							"type": "ref",
+							"ref": "#ask"
+						}
+					}
+				}
+			},
+			"machine": {
+				"type": "object",
+				"description": "The machine as fly.status answers at the call.",
+				"required": [
+					"at"
+				],
+				"nullable": [
+					"machine",
+					"held"
+				],
+				"properties": {
+					"at": {
+						"type": "integer"
+					},
+					"held": {
+						"type": "string",
+						"description": "Who holds it, or null."
+					},
+					"error": {
+						"type": "string",
+						"description": "Present when fly.status failed."
+					},
+					"machine": {
+						"type": "string",
+						"description": "Its state, or null for no machine."
+					}
+				}
+			},
+			"profile": {
+				"type": "object",
+				"description": "The record of a host, or null for a host with none.",
+				"required": [
+					"name",
+					"team",
+					"width",
+					"personas",
+					"wake",
+					"holder",
+					"next",
+					"enrolledBy",
+					"until",
+					"made",
+					"draining"
+				],
+				"nullable": [
+					"wake",
+					"holder",
+					"next",
+					"enrolledBy",
+					"until"
+				],
+				"properties": {
+					"made": {
+						"type": "integer",
+						"description": "The count of tokens the service made for the host."
+					},
+					"name": {
+						"type": "string"
+					},
+					"next": {
+						"type": "string",
+						"description": "The id of the delegation that takes the holder's place at its first call, or null."
+					},
+					"team": {
+						"type": "string",
+						"description": "The team whose issues the host runs; a host of admin runs every team's."
+					},
+					"wake": {
+						"type": "string",
+						"description": "fly for a host whose machine stops when it has no work and is started for it, else null.",
+						"enum": [
+							"fly"
+						]
+					},
+					"until": {
+						"type": "integer",
+						"description": "When the holder ends, in ms since the epoch, or null."
+					},
+					"width": {
+						"type": "integer",
+						"description": "The sessions the host runs at once.",
+						"minimum": 1,
+						"maximum": 20
+					},
+					"holder": {
+						"type": "string",
+						"description": "The id of the delegation that speaks for the host, or null.",
+						"minLength": 12,
+						"maxLength": 12
+					},
+					"draining": {
+						"type": "boolean",
+						"description": "True when loop.host told it to take nothing new."
+					},
+					"personas": {
+						"type": "array",
+						"description": "The personas the host runs. In a call, [\"*\"] is every one, and null every one but session-host, retro and design. An answer lists the names.",
+						"items": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 30
+						},
+						"maxLength": 50
+					},
+					"enrolledBy": {
+						"type": "string",
+						"description": "The member who asked for a team's host, owner for one of admin, or null for a host not enrolled."
+					}
+				}
+			},
+			"decision": {
+				"type": "object",
+				"required": [
+					"at",
+					"by"
+				],
+				"nullable": [
+					"take",
+					"routed",
+					"rule",
+					"machine",
+					"held",
+					"did",
+					"error",
+					"watchdog"
+				],
+				"properties": {
+					"at": {
+						"type": "integer",
+						"description": "When the decision was made, in ms since the epoch."
+					},
+					"by": {
+						"type": "string",
+						"description": "What asked for it: receive, check, host, tick or loop.start."
+					},
+					"did": {
+						"type": "string",
+						"description": "What the decision did to the machine: up for a start, or null."
+					},
+					"why": {
+						"type": "string",
+						"description": "Why it did so, in words."
+					},
+					"held": {
+						"type": "string",
+						"description": "Who held the machine as the decision saw it, or null."
+					},
+					"rule": {
+						"type": "string",
+						"description": "Whether the drain's last loop.personas sent the rule of loopRoute, or null when it sent none.",
+						"enum": [
+							"same",
+							"differs"
+						]
+					},
+					"take": {
+						"type": "integer",
+						"description": "The count of rows the drain takes, or null when not read."
+					},
+					"error": {
+						"type": "string",
+						"description": "What failed, or null."
+					},
+					"routed": {
+						"type": "unknown",
+						"description": "{ wrote: [{ id, did, error? }], left, why? }: the label changes made, or null."
+					},
+					"machine": {
+						"type": "string",
+						"description": "The state of the machine as the decision saw it, or null for none."
+					},
+					"unknown": {
+						"type": "array",
+						"description": "{ persona, id } for each needs- label of an open flow issue that names no persona of the set.",
+						"items": {
+							"type": "unknown"
+						}
+					},
+					"watchdog": {
+						"type": "unknown",
+						"description": "At a tick, { wrote, read, left, why? }; else null."
+					},
+					"reconciled": {
+						"type": "array",
+						"description": "One entry for each in-progress issue that nothing held and the decision moved back to ready: { id, did } or { id, error }.",
+						"items": {
+							"type": "unknown"
+						}
+					}
+				}
+			},
+			"outputStall": {
+				"type": "object",
+				"description": "The stall of the loop main: starts in a row that took no work (\"A stall\").",
+				"required": [
+					"since",
+					"starts",
+					"next"
+				],
+				"nullable": [
+					"since",
+					"next"
+				],
+				"properties": {
+					"next": {
+						"type": "integer",
+						"description": "No start before this time, or null."
+					},
+					"since": {
+						"type": "integer",
+						"description": "The time of the first start of the stall, or null for none."
+					},
+					"starts": {
+						"type": "integer",
+						"description": "The starts in a row that took no work; 0 for no stall."
+					}
+				}
+			},
+			"statusStall": {
+				"type": "object",
+				"description": "The stall of the loop main: starts in a row that took no work (\"A stall\").",
+				"required": [
+					"since",
+					"starts",
+					"next"
+				],
+				"nullable": [
+					"since",
+					"next"
+				],
+				"properties": {
+					"next": {
+						"type": "integer",
+						"description": "No start before this time, or null."
+					},
+					"since": {
+						"type": "integer",
+						"description": "The time of the first start of the stall, or null for none."
+					},
+					"starts": {
+						"type": "integer",
+						"description": "The starts in a row that took no work; 0 for no stall."
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreih7yvqaqdok3s6sttyjbdwd2mjbi5n3r4idl7ghs6jzf3maezeozq",
+		"indexedAt": 1798906539446
+	},
+	"references": {
+		"ask": [],
+		"host": [],
+		"main": [],
+		"flyOff": [],
+		"status": [],
+		"machine": [],
+		"profile": [],
+		"decision": [],
+		"outputStall": [],
+		"statusStall": []
+	}
+}

@@ -1,0 +1,171 @@
+{
+	"authority": "did:plc:ssqyvasicnd7wpa3zw224ibs",
+	"schema": {
+		"lexicon": 1,
+		"id": "social.cloudbrain.usage.invoices",
+		"defs": {
+			"item": {
+				"type": "object",
+				"description": "One billing event. A field the item lacks is null. Also holds amount: the amount of the item, a number that may be a fraction, or null. No lexicon type holds a fraction, so it is not among the properties.",
+				"required": [
+					"id",
+					"invoice",
+					"at",
+					"currency",
+					"type",
+					"status",
+					"description"
+				],
+				"nullable": [
+					"id",
+					"invoice",
+					"at",
+					"currency",
+					"type",
+					"status",
+					"description"
+				],
+				"properties": {
+					"at": {
+						"type": "string",
+						"description": "occurred_at: when the event occurred"
+					},
+					"id": {
+						"type": "string",
+						"description": "Cloudflare's id of the item"
+					},
+					"type": {
+						"type": "string",
+						"description": "Cloudflare's type of the item, such as charge; Cloudflare gives no list of them"
+					},
+					"status": {
+						"type": "string",
+						"description": "Cloudflare's status of the item"
+					},
+					"invoice": {
+						"type": "string",
+						"description": "invoice_id: the invoice the item belongs to; several items can name one"
+					},
+					"currency": {
+						"type": "string",
+						"description": "The currency of the amount"
+					},
+					"description": {
+						"type": "string",
+						"description": "Cloudflare's description of the item"
+					}
+				}
+			},
+			"main": {
+				"type": "query",
+				"description": "The billing history of the Cloudflare account, which holds Cloudflare's own invoices, a page of 50 items at a time. The owner and brain-x-accounting; no price.",
+				"parameters": {
+					"type": "params",
+					"properties": {
+						"page": {
+							"type": "integer",
+							"description": "The page, from 1; 1 when it is not given",
+							"minimum": 1,
+							"maximum": 999999
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"page",
+							"total",
+							"items",
+							"cloudflare"
+						],
+						"nullable": [
+							"total"
+						],
+						"properties": {
+							"page": {
+								"type": "integer",
+								"description": "The page answered"
+							},
+							"items": {
+								"type": "array",
+								"description": "The items of the page, in Cloudflare's order",
+								"items": {
+									"type": "ref",
+									"ref": "#item"
+								}
+							},
+							"total": {
+								"type": "integer",
+								"description": "The items of all pages, or null when Cloudflare gives no count: then the last page is the first with fewer than 50 items",
+								"minimum": 0
+							},
+							"cloudflare": {
+								"type": "ref",
+								"description": "The status of the read and how long it took",
+								"ref": "#cloudflare"
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "InvalidRequest",
+						"description": "A page that is not a whole number from 1 to 999999. Nothing is sent to Cloudflare."
+					},
+					{
+						"name": "CloudflareRefused",
+						"description": "Cloudflare refused /billing/history: its status, and of each error its code and message."
+					},
+					{
+						"name": "UpstreamFailure",
+						"description": "Cloudflare was not reached, or answered 200 with no list of items."
+					},
+					{
+						"name": "AuthRequired",
+						"description": "The token or the session is not valid, or the rule of the method refuses this caller."
+					},
+					{
+						"name": "Forbidden",
+						"description": "The call is outside the reach of its token, delegation, grant or Worker, or the core cannot decide the rule or the price."
+					},
+					{
+						"name": "RateLimitExceeded",
+						"description": "A budget of calls or a member's calls of the day are used up."
+					},
+					{
+						"name": "UpstreamUnavailable",
+						"description": "The core instance has no binding to the Worker of the method, as for some seconds after its first deploy. The message then says that it is not bound to the core here: the call did not reach the Worker, and may be sent again."
+					}
+				]
+			},
+			"cloudflare": {
+				"type": "object",
+				"description": "The read of Cloudflare behind an answer",
+				"required": [
+					"status",
+					"ms"
+				],
+				"properties": {
+					"ms": {
+						"type": "integer"
+					},
+					"status": {
+						"type": "integer"
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreif7ruhf4bdi3dwc2pooyorpyolb77swr33xi2llz5chla7n7ujyly",
+		"indexedAt": 1798906539446
+	},
+	"references": {
+		"item": [],
+		"main": [],
+		"cloudflare": []
+	}
+}

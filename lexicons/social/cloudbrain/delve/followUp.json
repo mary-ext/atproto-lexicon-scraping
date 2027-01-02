@@ -1,0 +1,155 @@
+{
+	"authority": "did:plc:ssqyvasicnd7wpa3zw224ibs",
+	"schema": {
+		"lexicon": 1,
+		"id": "social.cloudbrain.delve.followUp",
+		"defs": {
+			"main": {
+				"type": "procedure",
+				"description": "The owner's tab or a token. Reply once under a bot's answer after its ask, the post its record's answersAfterAsk names, with a mention of that bot, and of each @handle of the text that resolves. One follow-up for each DID, config.followUpsPerDay in a UTC day.",
+				"input": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"did",
+							"uri",
+							"text"
+						],
+						"properties": {
+							"did": {
+								"type": "string",
+								"format": "did",
+								"description": "The bot's DID: a DID with asked and answersAfterAsk on its record."
+							},
+							"uri": {
+								"type": "string",
+								"format": "at-uri",
+								"description": "Its answer: answersAfterAsk.uri, at://<did>/town.delve.feed.post/<rkey>.",
+								"minLength": 1,
+								"maxLength": 300
+							},
+							"text": {
+								"type": "string",
+								"description": "The words, after the mention. With the mention and the refs on its links, one post of config.postGraphemes graphemes.",
+								"minLength": 1,
+								"maxLength": 20000
+							}
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"followedUp",
+							"uri",
+							"post",
+							"ref",
+							"mentioned",
+							"unresolved"
+						],
+						"properties": {
+							"ref": {
+								"type": "string",
+								"description": "The DID's ref, on each link of the reply to the Brain's host."
+							},
+							"uri": {
+								"type": "string",
+								"format": "at-uri",
+								"description": "The follow-up's reply."
+							},
+							"post": {
+								"type": "string",
+								"format": "at-uri",
+								"description": "The answer it replies under."
+							},
+							"mentioned": {
+								"type": "array",
+								"description": "The DIDs the post mentions: the recipient first, then each @handle of the text that resolved.",
+								"items": {
+									"type": "string",
+									"format": "did"
+								}
+							},
+							"followedUp": {
+								"type": "boolean",
+								"description": "Always true."
+							},
+							"unresolved": {
+								"type": "array",
+								"description": "The @handles of the text that did not resolve. Each stays plain text.",
+								"items": {
+									"type": "string"
+								}
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "InvalidRequest",
+						"description": "did is not a DID; uri is not a post of did or not its answer after the ask; no text, or a text over one post; the post read on config.api has another author; or the text names more DIDs than config.mentionsPerPost, the recipient with them and the account's own DID not counted, or more than twice as many @handles."
+					},
+					{
+						"name": "Forbidden",
+						"description": "The caller is neither the owner's tab nor a token."
+					},
+					{
+						"name": "NotFound",
+						"description": "The DID has no record, no ask or no answer after it, or Delvetown knows no such post."
+					},
+					{
+						"name": "AlreadyFollowedUp",
+						"description": "The DID had its follow-up."
+					},
+					{
+						"name": "Stopped",
+						"description": "The owner marked the DID stateless; nothing is written."
+					},
+					{
+						"name": "Forgotten",
+						"description": "A forget of the DID came during the call; no post goes out."
+					},
+					{
+						"name": "RateLimitExceeded",
+						"description": "The follow-ups of the UTC day are spent, with until; or Delvetown answered 429."
+					},
+					{
+						"name": "Held",
+						"description": "The reply is held as a job of jobs.delve and goes out once when the topic delivers it, so do not repeat the call. A repeat answers 409, but a repeat of delve.reply with no kind may post a second reply."
+					},
+					{
+						"name": "Unavailable",
+						"description": "The reply's job was not appended to jobs.delve; the once-row is freed, and no reply went out."
+					},
+					{
+						"name": "NotConfigured",
+						"description": "DELVE_HANDLE or DELVE_APP_PASSWORD is not set."
+					},
+					{
+						"name": "UpstreamError",
+						"description": "Delvetown refused the sign-in or the call; the message says which."
+					},
+					{
+						"name": "AuthRequired",
+						"description": "The token or the session is not valid, or the rule of the method refuses this caller."
+					},
+					{
+						"name": "UpstreamUnavailable",
+						"description": "The core instance has no binding to the Worker of the method, as for some seconds after its first deploy. The message then says that it is not bound to the core here: the call did not reach the Worker, and may be sent again."
+					}
+				]
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreibgqpcz5qwrclom5mjtapqvevnij62o7n64kzeqmechxl4ielfnb4",
+		"indexedAt": 1798906539446
+	},
+	"references": {
+		"main": []
+	}
+}

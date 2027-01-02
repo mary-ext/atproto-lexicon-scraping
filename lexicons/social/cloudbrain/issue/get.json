@@ -1,0 +1,345 @@
+{
+	"authority": "did:plc:ssqyvasicnd7wpa3zw224ibs",
+	"schema": {
+		"lexicon": 1,
+		"id": "social.cloudbrain.issue.get",
+		"defs": {
+			"main": {
+				"type": "query",
+				"description": "One issue, its parts, its events and what its runs cost: brief, the head and a page of its events, or full, every event whole.",
+				"parameters": {
+					"type": "params",
+					"required": [
+						"id"
+					],
+					"properties": {
+						"id": {
+							"type": "string",
+							"description": "the issue, a-z 0-9 -, 40 at most"
+						},
+						"type": {
+							"type": "string",
+							"description": "all, or a comma list of event types; commented when left out"
+						},
+						"view": {
+							"type": "string",
+							"description": "brief or full; the setting getView when left out"
+						},
+						"limit": {
+							"type": "string",
+							"description": "events, 1 to 500; the setting briefLimit when left out"
+						},
+						"order": {
+							"type": "string",
+							"description": "newest or oldest; newest when left out"
+						},
+						"since": {
+							"type": "string",
+							"description": "a seq: the events after it"
+						},
+						"whole": {
+							"type": "string",
+							"description": "1: each event with every field"
+						},
+						"before": {
+							"type": "string",
+							"description": "a seq: the events before it"
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"issue",
+							"children"
+						],
+						"properties": {
+							"cut": {
+								"type": "unknown"
+							},
+							"cost": {
+								"type": "unknown"
+							},
+							"page": {
+								"type": "ref",
+								"description": "The brief view: a page of the events. Also holds type: the text all, or the list of the event types asked for. No lexicon type holds it, so it is not among the properties.",
+								"ref": "#outputPage"
+							},
+							"issue": {
+								"type": "ref",
+								"ref": "#issue"
+							},
+							"events": {
+								"type": "array",
+								"description": "the full view: every event, oldest first",
+								"items": {
+									"type": "ref",
+									"ref": "#event"
+								}
+							},
+							"children": {
+								"type": "array",
+								"items": {
+									"type": "ref",
+									"ref": "#issue"
+								}
+							},
+							"verdicts": {
+								"type": "unknown",
+								"description": "the full view: the moves, swaps and label removals of the issue, each judged for the caller"
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "InvalidRequest",
+						"description": "a parameter that is not as asked"
+					},
+					{
+						"name": "SqlError",
+						"description": "the database failed"
+					},
+					{
+						"name": "NotFound",
+						"description": "no such issue"
+					},
+					{
+						"name": "AuthRequired",
+						"description": "The token or the session is not valid, or the rule of the method refuses this caller."
+					},
+					{
+						"name": "Forbidden",
+						"description": "The call is outside the reach of its token, delegation, grant or Worker, or the core cannot decide the rule or the price."
+					},
+					{
+						"name": "RateLimitExceeded",
+						"description": "A budget of calls or a member's calls of the day are used up."
+					},
+					{
+						"name": "UpstreamUnavailable",
+						"description": "The core instance has no binding to the Worker of the method, as for some seconds after its first deploy. The message then says that it is not bound to the core here: the call did not reach the Worker, and may be sent again."
+					}
+				]
+			},
+			"event": {
+				"type": "object",
+				"required": [
+					"seq",
+					"type"
+				],
+				"properties": {
+					"at": {
+						"type": "integer",
+						"description": "ms since 1970"
+					},
+					"by": {
+						"type": "unknown"
+					},
+					"id": {
+						"type": "string",
+						"description": "the issue"
+					},
+					"key": {
+						"type": "string"
+					},
+					"seq": {
+						"type": "integer",
+						"description": "its place in the record"
+					},
+					"sig": {
+						"type": "string"
+					},
+					"hash": {
+						"type": "string"
+					},
+					"prev": {
+						"type": "string"
+					},
+					"type": {
+						"type": "string",
+						"description": "opened commented labelled linked granted attached cost classified held waits reviewed moved swapped narrowed policy"
+					},
+					"hidden": {
+						"type": "boolean",
+						"description": "of an issue the caller may not read: what is left of it"
+					}
+				}
+			},
+			"issue": {
+				"type": "object",
+				"required": [
+					"id"
+				],
+				"nullable": [
+					"parent"
+				],
+				"properties": {
+					"id": {
+						"type": "string"
+					},
+					"seq": {
+						"type": "integer"
+					},
+					"body": {
+						"type": "string"
+					},
+					"kind": {
+						"type": "string"
+					},
+					"owed": {
+						"type": "unknown",
+						"description": "{ persona, review, tries, of? } of a landing no host runs, left out when there is none"
+					},
+					"type": {
+						"type": "unknown",
+						"description": "{ name, how, sure, list, seq, at, was } that issue.classify set, left out when there is none"
+					},
+					"about": {
+						"type": "string"
+					},
+					"lease": {
+						"type": "unknown",
+						"description": "{ host, persona, n, until } of the live lease on it, left out when there is none"
+					},
+					"state": {
+						"type": "string"
+					},
+					"title": {
+						"type": "string"
+					},
+					"closed": {
+						"type": "boolean"
+					},
+					"hidden": {
+						"type": "boolean",
+						"description": "an issue the caller may not read, as { id, kind, state, closed, parent, hidden }"
+					},
+					"labels": {
+						"type": "array",
+						"items": {
+							"type": "string"
+						}
+					},
+					"parent": {
+						"type": "string"
+					},
+					"workflow": {
+						"type": "string"
+					},
+					"updated_at": {
+						"type": "integer"
+					},
+					"bodyLeftOut": {
+						"type": "boolean"
+					}
+				}
+			},
+			"wrote": {
+				"type": "object",
+				"required": [
+					"seq"
+				],
+				"properties": {
+					"id": {
+						"type": "string"
+					},
+					"seq": {
+						"type": "integer"
+					},
+					"auto": {
+						"type": "array",
+						"description": "the moves the service made in the same call",
+						"items": {
+							"type": "unknown"
+						}
+					},
+					"took": {
+						"type": "array",
+						"description": "issue.wait: the waiting lines kept for it that it took",
+						"items": {
+							"type": "ref",
+							"ref": "#wroteTookItem"
+						}
+					},
+					"woke": {
+						"type": "array",
+						"description": "the labels the service put for waits this write made true",
+						"items": {
+							"type": "unknown"
+						}
+					},
+					"event": {
+						"type": "ref",
+						"ref": "#event"
+					},
+					"duplicate": {
+						"type": "boolean",
+						"description": "the key was kept: the first write's answer"
+					}
+				}
+			},
+			"outputPage": {
+				"type": "object",
+				"description": "The brief view: a page of the events. Also holds type: the text all, or the list of the event types asked for. No lexicon type holds it, so it is not among the properties.",
+				"required": [
+					"events",
+					"more"
+				],
+				"nullable": [
+					"next"
+				],
+				"properties": {
+					"more": {
+						"type": "boolean"
+					},
+					"next": {
+						"type": "unknown",
+						"description": "the params of the next page, or null"
+					},
+					"order": {
+						"type": "string"
+					},
+					"events": {
+						"type": "array",
+						"items": {
+							"type": "unknown"
+						}
+					}
+				}
+			},
+			"wroteTookItem": {
+				"type": "object",
+				"required": [
+					"id"
+				],
+				"properties": {
+					"id": {
+						"type": "string"
+					},
+					"label": {
+						"type": "integer"
+					},
+					"comment": {
+						"type": "integer"
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreieajeafz3nr6fg3llk4yubc7epltxc7dd6evyejji7pfk2ih5lc2i",
+		"indexedAt": 1798906539446
+	},
+	"references": {
+		"main": [],
+		"event": [],
+		"issue": [],
+		"wrote": [],
+		"outputPage": [],
+		"wroteTookItem": []
+	}
+}

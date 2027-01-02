@@ -1,0 +1,91 @@
+{
+	"authority": "did:plc:ssqyvasicnd7wpa3zw224ibs",
+	"schema": {
+		"lexicon": 1,
+		"id": "social.cloudbrain.accounting.take",
+		"defs": {
+			"main": {
+				"type": "procedure",
+				"description": "Keep one mail or one PDF. The same one twice is kept once.",
+				"parameters": {
+					"type": "params",
+					"properties": {
+						"verified": {
+							"type": "boolean",
+							"description": "Whether the signature of the mail's sender passed. Ignored for a PDF.",
+							"default": false
+						}
+					}
+				},
+				"input": {
+					"description": "The mail as message/rfc822 or the PDF as application/pdf, as it came, at most 10 MB.",
+					"encoding": "*/*"
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"id",
+							"duplicate"
+						],
+						"properties": {
+							"id": {
+								"type": "string",
+								"description": "The id of the document.",
+								"minLength": 64,
+								"maxLength": 64
+							},
+							"duplicate": {
+								"type": "boolean",
+								"description": "Whether the document is kept already. Nothing is written then."
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "Forbidden",
+						"description": "The caller is neither the owner's own session nor brain-x-mail, or it is brain-x-mail with a PDF."
+					},
+					{
+						"name": "InvalidRequest",
+						"description": "The content type is neither message/rfc822 nor application/pdf, the body is empty, or it is sent as a PDF and is none."
+					},
+					{
+						"name": "PayloadTooLarge",
+						"description": "The body is over 10 MB."
+					},
+					{
+						"name": "MailboxFull",
+						"description": "waitMax documents wait, and the mail is not a verified one of a sender the owner allowed. Status 429."
+					},
+					{
+						"name": "Busy",
+						"description": "Other calls changed the same rows 10 times in a row. Nothing is written."
+					},
+					{
+						"name": "AuthRequired",
+						"description": "The token or the session is not valid, or the rule of the method refuses this caller."
+					},
+					{
+						"name": "RateLimitExceeded",
+						"description": "A budget of calls or a member's calls of the day are used up."
+					},
+					{
+						"name": "UpstreamUnavailable",
+						"description": "The core instance has no binding to the Worker of the method, as for some seconds after its first deploy. The message then says that it is not bound to the core here: the call did not reach the Worker, and may be sent again."
+					}
+				]
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreigehscdthfmiyy5h7b4wgfxsjioheww2ylzv7o2x2yswkr3km7eni",
+		"indexedAt": 1798906539446
+	},
+	"references": {
+		"main": []
+	}
+}

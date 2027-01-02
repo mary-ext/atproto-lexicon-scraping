@@ -1,0 +1,200 @@
+{
+	"authority": "did:web:atplay.games",
+	"schema": {
+		"lexicon": 1,
+		"id": "games.atplay.match.proof",
+		"defs": {
+			"key": {
+				"type": "object",
+				"description": "A key for one hidden item.",
+				"required": [
+					"hidden",
+					"key"
+				],
+				"properties": {
+					"to": {
+						"type": "integer",
+						"description": "The seat this key is for. The key is then encrypted so only that player can use it. Absent when the key is for everyone.",
+						"minimum": 0
+					},
+					"key": {
+						"type": "bytes",
+						"maxLength": 128
+					},
+					"full": {
+						"type": "boolean",
+						"description": "Whether this is the item's whole key, not only this player's part of it."
+					},
+					"hidden": {
+						"type": "integer",
+						"minimum": 0
+					}
+				}
+			},
+			"main": {
+				"type": "record",
+				"description": "One player's contributions to a match's cryptography, kept so the match can be checked. It sits beside their seat record, under the same record key.",
+				"key": "tid",
+				"record": {
+					"type": "object",
+					"required": [
+						"invitation",
+						"work"
+					],
+					"properties": {
+						"work": {
+							"type": "array",
+							"description": "What this player has contributed, oldest first.",
+							"items": {
+								"type": "ref",
+								"ref": "#entry"
+							}
+						},
+						"opened": {
+							"type": "array",
+							"description": "The secrets behind this player's shuffles, published when they finish with the match.",
+							"items": {
+								"type": "ref",
+								"ref": "#opened"
+							}
+						},
+						"boxSecret": {
+							"type": "bytes",
+							"description": "The secret half of this player's box key, published when they finish with the match so keys addressed to them can be checked.",
+							"maxLength": 128
+						},
+						"invitation": {
+							"type": "ref",
+							"ref": "com.atproto.repo.strongRef"
+						}
+					}
+				}
+			},
+			"pass": {
+				"type": "object",
+				"description": "A pile after this player's turn at shuffling it.",
+				"required": [
+					"shuffle",
+					"items"
+				],
+				"properties": {
+					"items": {
+						"type": "bytes",
+						"description": "The encrypted items, in order.",
+						"maxLength": 65536
+					},
+					"shuffle": {
+						"type": "integer",
+						"minimum": 1
+					}
+				}
+			},
+			"entry": {
+				"type": "object",
+				"description": "One step's contributions.",
+				"required": [
+					"round"
+				],
+				"properties": {
+					"box": {
+						"type": "bytes",
+						"description": "This player's public key. Others use it to send them keys nobody else can read.",
+						"maxLength": 128
+					},
+					"keys": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#key"
+						}
+					},
+					"memo": {
+						"type": "bytes",
+						"description": "The sealed move, encrypted so that only this player can read it back.",
+						"maxLength": 2048
+					},
+					"salt": {
+						"type": "bytes",
+						"description": "The secret that opens this player's seal.",
+						"minLength": 32,
+						"maxLength": 32
+					},
+					"seal": {
+						"type": "bytes",
+						"description": "A commitment to a move made at the same time as other players' moves.",
+						"minLength": 32,
+						"maxLength": 32
+					},
+					"nonce": {
+						"type": "bytes",
+						"description": "Random bytes this player's secrets for the match are derived from, together with a seed they keep private.",
+						"minLength": 32,
+						"maxLength": 32
+					},
+					"round": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"commit": {
+						"type": "bytes",
+						"description": "A commitment to this player's share of every random result in the match.",
+						"minLength": 32,
+						"maxLength": 32
+					},
+					"passes": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#pass"
+						}
+					},
+					"reveal": {
+						"type": "bytes",
+						"description": "This player's share of a random result.",
+						"minLength": 32,
+						"maxLength": 32
+					},
+					"ticket": {
+						"type": "bytes",
+						"description": "Shows the inviter that this player was given the match's link.",
+						"minLength": 32,
+						"maxLength": 32
+					}
+				}
+			},
+			"opened": {
+				"type": "object",
+				"description": "The secret this player used for one shuffle, published so the shuffle can be checked.",
+				"required": [
+					"shuffle",
+					"seed"
+				],
+				"properties": {
+					"seed": {
+						"type": "bytes",
+						"minLength": 32,
+						"maxLength": 32
+					},
+					"shuffle": {
+						"type": "integer",
+						"minimum": 1
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreihykrnb3ff6jdc6j6akaozyhotdngthekrppnw4ruo5cbofezxiwy",
+		"indexedAt": 1798906539446
+	},
+	"references": {
+		"key": [],
+		"main": [
+			"com.atproto.repo.strongRef"
+		],
+		"pass": [],
+		"entry": [],
+		"opened": []
+	}
+}

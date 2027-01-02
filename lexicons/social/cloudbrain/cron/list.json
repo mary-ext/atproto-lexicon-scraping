@@ -1,0 +1,195 @@
+{
+	"authority": "did:plc:ssqyvasicnd7wpa3zw224ibs",
+	"schema": {
+		"lexicon": 1,
+		"id": "social.cloudbrain.cron.list",
+		"defs": {
+			"main": {
+				"type": "query",
+				"description": "List every entry, with its latest try and its next firing.",
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"entries"
+						],
+						"properties": {
+							"entries": {
+								"type": "array",
+								"items": {
+									"type": "ref",
+									"description": "An entry. Also holds body: the body of each call as the put gave it, any JSON, null included, and {} when the put gave none. It is never absent. No lexicon type holds any JSON, so it is not among the properties.",
+									"ref": "#outputEntriesItem"
+								}
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "Forbidden",
+						"description": "A caller that is not the owner."
+					},
+					{
+						"name": "InvalidRequest",
+						"description": "The call does not match this document, uses the wrong verb, or gives a query parameter two times."
+					},
+					{
+						"name": "AuthRequired",
+						"description": "The token or the session is not valid, or the rule of the method refuses this caller."
+					},
+					{
+						"name": "RateLimitExceeded",
+						"description": "A budget of calls or a member's calls of the day are used up."
+					},
+					{
+						"name": "UpstreamUnavailable",
+						"description": "The core instance has no binding to the Worker of the method, as for some seconds after its first deploy. The message then says that it is not bound to the core here: the call did not reach the Worker, and may be sent again."
+					}
+				]
+			},
+			"outputEntriesItem": {
+				"type": "object",
+				"description": "An entry. Also holds body: the body of each call as the put gave it, any JSON, null included, and {} when the put gave none. It is never absent. No lexicon type holds any JSON, so it is not among the properties.",
+				"required": [
+					"name",
+					"at",
+					"tz",
+					"target",
+					"params",
+					"delegation",
+					"status",
+					"error",
+					"created",
+					"next",
+					"last"
+				],
+				"nullable": [
+					"next",
+					"last"
+				],
+				"properties": {
+					"at": {
+						"type": "string",
+						"description": "Five fields of a cron line, minute, hour, day of month, month and weekday, as Vixie cron writes them, with no names of months or days."
+					},
+					"tz": {
+						"type": "string",
+						"description": "A zone of the IANA database that Intl.DateTimeFormat takes, as Europe/Paris or UTC."
+					},
+					"last": {
+						"type": "ref",
+						"description": "The latest try, or null before the first.",
+						"ref": "#outputEntriesItemLast"
+					},
+					"name": {
+						"type": "string",
+						"description": "The entry's name: a lower case letter, then up to 39 of a-z, 0-9 and -."
+					},
+					"next": {
+						"type": "string",
+						"format": "datetime",
+						"description": "The next firing, an ISO time in UTC; null for a refused entry or an at that comes at no time in the next 5 years."
+					},
+					"error": {
+						"type": "string",
+						"description": "The core's message when refused, empty when ok."
+					},
+					"params": {
+						"type": "ref",
+						"description": "The query of each call, name to text.",
+						"ref": "#outputEntriesItemParams"
+					},
+					"status": {
+						"type": "string",
+						"description": "ok, or refused once the core refused a firing for the delegation. A refused entry fires nothing.",
+						"enum": [
+							"ok",
+							"refused"
+						]
+					},
+					"target": {
+						"type": "string",
+						"description": "The method's whole name."
+					},
+					"created": {
+						"type": "integer",
+						"description": "When the put was made, in ms since 1970."
+					},
+					"delegation": {
+						"type": "string",
+						"description": "The id of a delegation the owner made for brain-x-cron, with the target and quota.get in its scope: 12 hex digits."
+					}
+				}
+			},
+			"outputEntriesItemLast": {
+				"type": "object",
+				"description": "The latest try, or null before the first.",
+				"required": [
+					"slot",
+					"local",
+					"try",
+					"status",
+					"answer",
+					"outcome",
+					"at"
+				],
+				"properties": {
+					"at": {
+						"type": "string",
+						"format": "datetime",
+						"description": "When the try ended."
+					},
+					"try": {
+						"type": "integer",
+						"description": "The try, from 1."
+					},
+					"slot": {
+						"type": "string",
+						"format": "datetime",
+						"description": "The UTC minute of the firing."
+					},
+					"local": {
+						"type": "string",
+						"description": "Its wall time in tz, as YYYY-MM-DDTHH:MM."
+					},
+					"answer": {
+						"type": "string",
+						"description": "The first 300 characters of the answer's body."
+					},
+					"status": {
+						"type": "integer",
+						"description": "The answer's status, 0 for a refusal of the network or no answer in tryMs."
+					},
+					"outcome": {
+						"type": "string",
+						"description": "What the try left.",
+						"enum": [
+							"done",
+							"again",
+							"given up",
+							"refused"
+						]
+					}
+				}
+			},
+			"outputEntriesItemParams": {
+				"type": "object",
+				"description": "The query of each call, name to text.",
+				"properties": {}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreiaygigpbxan3nbsb6dd4feblgk44hmpi7cbv7vhhs2lbrogxjayqq",
+		"indexedAt": 1798906539446
+	},
+	"references": {
+		"main": [],
+		"outputEntriesItem": [],
+		"outputEntriesItemLast": [],
+		"outputEntriesItemParams": []
+	}
+}

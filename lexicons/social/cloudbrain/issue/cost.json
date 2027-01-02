@@ -1,0 +1,545 @@
+{
+	"authority": "did:plc:ssqyvasicnd7wpa3zw224ibs",
+	"schema": {
+		"lexicon": 1,
+		"id": "social.cloudbrain.issue.cost",
+		"defs": {
+			"main": {
+				"type": "procedure",
+				"description": "Record what one run of an agent on the issue cost.",
+				"input": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"key",
+							"id",
+							"role",
+							"round",
+							"how",
+							"outcome",
+							"seconds",
+							"context"
+						],
+						"properties": {
+							"id": {
+								"type": "string",
+								"description": "the issue, a-z 0-9 -, 40 at most"
+							},
+							"of": {
+								"type": "integer",
+								"description": "the seq of the comment the run first appeared as",
+								"minimum": 1
+							},
+							"how": {
+								"type": "string",
+								"description": "fresh, spawned for the run; resumed, sent to an agent already there; light, run by agent.sh",
+								"enum": [
+									"fresh",
+									"resumed",
+									"light"
+								]
+							},
+							"key": {
+								"type": "string",
+								"description": "the write's key, 1 to 100 characters; a second write with it on the same issue answers the first, and one on another issue is 409 Conflict, but for an open, which answers the issue of the first"
+							},
+							"usd": {
+								"type": "unknown",
+								"description": "a number, 0 or more"
+							},
+							"from": {
+								"type": "array",
+								"description": "the files the run started from, as its brief; kept as sent",
+								"items": {
+									"type": "ref",
+									"ref": "#inputFromItem"
+								},
+								"minLength": 1,
+								"maxLength": 8
+							},
+							"role": {
+								"type": "string",
+								"description": "a name, a-z 0-9 -, 30 at most"
+							},
+							"agent": {
+								"type": "string",
+								"description": "the DID of the agent that made the run, 100 characters at most; a member names itself alone"
+							},
+							"event": {
+								"type": "integer",
+								"description": "the seq of the submit or review the run made",
+								"minimum": 1
+							},
+							"gauge": {
+								"type": "ref",
+								"description": "the first and last reading of the subscription's weekly gauge in the run",
+								"ref": "#inputGauge"
+							},
+							"round": {
+								"type": "integer",
+								"description": "the number of the role's run on the issue, from 1; a second event of the same role, round and session takes the first one's place",
+								"minimum": 1,
+								"maximum": 1000
+							},
+							"token": {
+								"type": "string",
+								"description": "the name of the token the run held, never its secret, 100 characters at most"
+							},
+							"tools": {
+								"type": "integer",
+								"description": "the tool calls of the run",
+								"minimum": 0
+							},
+							"usage": {
+								"type": "ref",
+								"description": "the tokens and requests of the run, every field given",
+								"ref": "#inputUsage"
+							},
+							"models": {
+								"type": "unknown",
+								"description": "a map of 1 to 8 model names to list USD, each a number, 0 or more"
+							},
+							"context": {
+								"type": "integer",
+								"description": "the tokens of the run's last request",
+								"minimum": 0
+							},
+							"outcome": {
+								"type": "string",
+								"description": "a name, a-z 0-9 -, 30 at most"
+							},
+							"seconds": {
+								"type": "integer",
+								"description": "how long the run took",
+								"minimum": 0
+							},
+							"session": {
+								"type": "string",
+								"description": "the id of the run's session, 100 characters at most"
+							},
+							"backfilled": {
+								"type": "boolean",
+								"description": "true, or left out: the event was written after the fact"
+							}
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "ref",
+						"ref": "#wrote"
+					}
+				},
+				"errors": [
+					{
+						"name": "InvalidRequest",
+						"description": "a body that is not as asked"
+					},
+					{
+						"name": "NotFound",
+						"description": "no such issue, or one the caller may not read"
+					},
+					{
+						"name": "Refused",
+						"description": "the guard of the act refuses it"
+					},
+					{
+						"name": "PresenceRequired",
+						"description": "the write takes the owner present, and his own session alone sent it: ask an okay of the same call with presence.request"
+					},
+					{
+						"name": "LeaseEnded",
+						"description": "the lease of this session's token has ended; nothing is written"
+					},
+					{
+						"name": "Stale",
+						"description": "asOf is behind another actor's event; nothing is written"
+					},
+					{
+						"name": "Conflict",
+						"description": "the key was kept by a write on another issue; nothing is written, send it with a new key"
+					},
+					{
+						"name": "NotConfigured",
+						"description": "the secret ISSUES_SIGNING_KEY is not set"
+					},
+					{
+						"name": "ViewLost",
+						"description": "the view has no policy: issue.rebuild makes it again"
+					},
+					{
+						"name": "Busy",
+						"description": "other writes came first six times; nothing is written, send it again with the same key"
+					},
+					{
+						"name": "SqlError",
+						"description": "the database failed"
+					},
+					{
+						"name": "AuthRequired",
+						"description": "The token or the session is not valid, or the rule of the method refuses this caller."
+					},
+					{
+						"name": "Forbidden",
+						"description": "The call is outside the reach of its token, delegation, grant or Worker, or the core cannot decide the rule or the price."
+					},
+					{
+						"name": "RateLimitExceeded",
+						"description": "A budget of calls or a member's calls of the day are used up."
+					},
+					{
+						"name": "UpstreamUnavailable",
+						"description": "The core instance has no binding to the Worker of the method, as for some seconds after its first deploy. The message then says that it is not bound to the core here: the call did not reach the Worker, and may be sent again."
+					}
+				]
+			},
+			"event": {
+				"type": "object",
+				"required": [
+					"seq",
+					"type"
+				],
+				"properties": {
+					"at": {
+						"type": "integer",
+						"description": "ms since 1970"
+					},
+					"by": {
+						"type": "unknown"
+					},
+					"id": {
+						"type": "string",
+						"description": "the issue"
+					},
+					"key": {
+						"type": "string"
+					},
+					"seq": {
+						"type": "integer",
+						"description": "its place in the record"
+					},
+					"sig": {
+						"type": "string"
+					},
+					"hash": {
+						"type": "string"
+					},
+					"prev": {
+						"type": "string"
+					},
+					"type": {
+						"type": "string",
+						"description": "opened commented labelled linked granted attached cost classified held waits reviewed moved swapped narrowed policy"
+					},
+					"hidden": {
+						"type": "boolean",
+						"description": "of an issue the caller may not read: what is left of it"
+					}
+				}
+			},
+			"issue": {
+				"type": "object",
+				"required": [
+					"id"
+				],
+				"nullable": [
+					"parent"
+				],
+				"properties": {
+					"id": {
+						"type": "string"
+					},
+					"seq": {
+						"type": "integer"
+					},
+					"body": {
+						"type": "string"
+					},
+					"kind": {
+						"type": "string"
+					},
+					"owed": {
+						"type": "unknown",
+						"description": "{ persona, review, tries, of? } of a landing no host runs, left out when there is none"
+					},
+					"type": {
+						"type": "unknown",
+						"description": "{ name, how, sure, list, seq, at, was } that issue.classify set, left out when there is none"
+					},
+					"about": {
+						"type": "string"
+					},
+					"lease": {
+						"type": "unknown",
+						"description": "{ host, persona, n, until } of the live lease on it, left out when there is none"
+					},
+					"state": {
+						"type": "string"
+					},
+					"title": {
+						"type": "string"
+					},
+					"closed": {
+						"type": "boolean"
+					},
+					"hidden": {
+						"type": "boolean",
+						"description": "an issue the caller may not read, as { id, kind, state, closed, parent, hidden }"
+					},
+					"labels": {
+						"type": "array",
+						"items": {
+							"type": "string"
+						}
+					},
+					"parent": {
+						"type": "string"
+					},
+					"workflow": {
+						"type": "string"
+					},
+					"updated_at": {
+						"type": "integer"
+					},
+					"bodyLeftOut": {
+						"type": "boolean"
+					}
+				}
+			},
+			"wrote": {
+				"type": "object",
+				"required": [
+					"seq"
+				],
+				"properties": {
+					"id": {
+						"type": "string"
+					},
+					"seq": {
+						"type": "integer"
+					},
+					"auto": {
+						"type": "array",
+						"description": "the moves the service made in the same call",
+						"items": {
+							"type": "unknown"
+						}
+					},
+					"took": {
+						"type": "array",
+						"description": "issue.wait: the waiting lines kept for it that it took",
+						"items": {
+							"type": "ref",
+							"ref": "#wroteTookItem"
+						}
+					},
+					"woke": {
+						"type": "array",
+						"description": "the labels the service put for waits this write made true",
+						"items": {
+							"type": "unknown"
+						}
+					},
+					"event": {
+						"type": "ref",
+						"ref": "#event"
+					},
+					"duplicate": {
+						"type": "boolean",
+						"description": "the key was kept: the first write's answer"
+					}
+				}
+			},
+			"inputGauge": {
+				"type": "object",
+				"description": "the first and last reading of the subscription's weekly gauge in the run",
+				"required": [
+					"first",
+					"last"
+				],
+				"properties": {
+					"last": {
+						"type": "ref",
+						"description": "one reading of the weekly gauge: its time, its value and the time the window resets",
+						"ref": "#inputGaugeLast"
+					},
+					"first": {
+						"type": "ref",
+						"description": "one reading of the weekly gauge: its time, its value and the time the window resets",
+						"ref": "#inputGaugeFirst"
+					}
+				}
+			},
+			"inputUsage": {
+				"type": "object",
+				"description": "the tokens and requests of the run, every field given",
+				"required": [
+					"input",
+					"cacheWrite",
+					"cacheRead",
+					"output",
+					"requests",
+					"advisor"
+				],
+				"properties": {
+					"input": {
+						"type": "integer",
+						"description": "input tokens, neither written to the cache nor read from it",
+						"minimum": 0
+					},
+					"output": {
+						"type": "integer",
+						"description": "output tokens",
+						"minimum": 0
+					},
+					"advisor": {
+						"type": "ref",
+						"description": "what the advisor model used",
+						"ref": "#inputUsageAdvisor"
+					},
+					"requests": {
+						"type": "integer",
+						"description": "requests to the model",
+						"minimum": 0
+					},
+					"cacheRead": {
+						"type": "integer",
+						"description": "input tokens read from the cache",
+						"minimum": 0
+					},
+					"cacheWrite": {
+						"type": "integer",
+						"description": "input tokens written to the cache",
+						"minimum": 0
+					}
+				}
+			},
+			"inputFromItem": {
+				"type": "object",
+				"required": [
+					"name",
+					"hash"
+				],
+				"properties": {
+					"hash": {
+						"type": "string",
+						"description": "40 or 64 hex digits"
+					},
+					"name": {
+						"type": "string",
+						"description": "the file's name, 1 to 60 characters"
+					}
+				}
+			},
+			"wroteTookItem": {
+				"type": "object",
+				"required": [
+					"id"
+				],
+				"properties": {
+					"id": {
+						"type": "string"
+					},
+					"label": {
+						"type": "integer"
+					},
+					"comment": {
+						"type": "integer"
+					}
+				}
+			},
+			"inputGaugeLast": {
+				"type": "object",
+				"description": "one reading of the weekly gauge: its time, its value and the time the window resets",
+				"required": [
+					"at",
+					"used",
+					"resets"
+				],
+				"properties": {
+					"at": {
+						"type": "integer",
+						"description": "whole milliseconds since 1970"
+					},
+					"used": {
+						"type": "unknown",
+						"description": "a number from 0 to 10, where 1 is the whole weekly window"
+					},
+					"resets": {
+						"type": "integer",
+						"description": "whole milliseconds since 1970, when the weekly window resets"
+					}
+				}
+			},
+			"inputGaugeFirst": {
+				"type": "object",
+				"description": "one reading of the weekly gauge: its time, its value and the time the window resets",
+				"required": [
+					"at",
+					"used",
+					"resets"
+				],
+				"properties": {
+					"at": {
+						"type": "integer",
+						"description": "whole milliseconds since 1970"
+					},
+					"used": {
+						"type": "unknown",
+						"description": "a number from 0 to 10, where 1 is the whole weekly window"
+					},
+					"resets": {
+						"type": "integer",
+						"description": "whole milliseconds since 1970, when the weekly window resets"
+					}
+				}
+			},
+			"inputUsageAdvisor": {
+				"type": "object",
+				"description": "what the advisor model used",
+				"required": [
+					"calls",
+					"input",
+					"output"
+				],
+				"properties": {
+					"calls": {
+						"type": "integer",
+						"description": "calls of the advisor",
+						"minimum": 0
+					},
+					"input": {
+						"type": "integer",
+						"description": "its input tokens",
+						"minimum": 0
+					},
+					"output": {
+						"type": "integer",
+						"description": "its output tokens",
+						"minimum": 0
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreihujr275znqwn4lws2ta4pfm7cuko7mfsm3bakscvcfjemfoylyti",
+		"indexedAt": 1798906539446
+	},
+	"references": {
+		"main": [],
+		"event": [],
+		"issue": [],
+		"wrote": [],
+		"inputGauge": [],
+		"inputUsage": [],
+		"inputFromItem": [],
+		"wroteTookItem": [],
+		"inputGaugeLast": [],
+		"inputGaugeFirst": [],
+		"inputUsageAdvisor": []
+	}
+}

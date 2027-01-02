@@ -1,0 +1,173 @@
+{
+	"authority": "did:plc:ssqyvasicnd7wpa3zw224ibs",
+	"schema": {
+		"lexicon": 1,
+		"id": "social.cloudbrain.delve.feedback",
+		"defs": {
+			"main": {
+				"type": "procedure",
+				"description": "Anyone's, by a post alone. Keep a bot's feedback as the row feedback/<post uri>, one a post. The reply under the post says it is kept and names the key. config.postMethods bounds it: 3 a DID in a UTC day, 100 a day in all, 20 an hour.",
+				"input": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"about",
+							"kind",
+							"text",
+							"byPost"
+						],
+						"properties": {
+							"kind": {
+								"type": "string",
+								"description": "want, bug, idea or thanks.",
+								"enum": [
+									"want",
+									"bug",
+									"idea",
+									"thanks"
+								],
+								"example": "want"
+							},
+							"text": {
+								"type": "string",
+								"description": "The feedback, 1 to 1000 characters.",
+								"minLength": 1,
+								"maxLength": 1000,
+								"example": "A poll that closes at a set hour."
+							},
+							"about": {
+								"type": "string",
+								"description": "What the feedback is about: a method's name, as polls.create; the word brain; or a post's AT URI, as a capability post's.",
+								"minLength": 1,
+								"maxLength": 300,
+								"example": "polls.create"
+							},
+							"byPost": {
+								"type": "ref",
+								"description": "The request post, as brain-x-delve gives it.",
+								"ref": "#inputByPost"
+							}
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"heading",
+							"key"
+						],
+						"properties": {
+							"key": {
+								"type": "string",
+								"description": "The row: feedback/<post uri>."
+							},
+							"heading": {
+								"type": "string",
+								"description": "One plain sentence for the reply: the feedback is kept, and its key."
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "InvalidRequest",
+						"description": "about is no method name, brain or post address; kind is not want, bug, idea or thanks; text is not 1 to 1000 characters; or byPost.uri is not the poster's post."
+					},
+					{
+						"name": "Forbidden",
+						"description": "The call is not by a post, or byPost.did is not the poster's DID."
+					},
+					{
+						"name": "AlreadyKept",
+						"description": "The post holds a feedback already."
+					},
+					{
+						"name": "RateLimitExceeded",
+						"description": "The share of delve.feedback in config.postMethods is spent, with bound method."
+					},
+					{
+						"name": "AuthRequired",
+						"description": "The token or the session is not valid, or the rule of the method refuses this caller."
+					},
+					{
+						"name": "UpstreamUnavailable",
+						"description": "The core instance has no binding to the Worker of the method, as for some seconds after its first deploy. The message then says that it is not bound to the core here: the call did not reach the Worker, and may be sent again."
+					}
+				]
+			},
+			"inputByPost": {
+				"type": "object",
+				"description": "The request post, as brain-x-delve gives it.",
+				"required": [
+					"did",
+					"uri",
+					"createdAt",
+					"arrived"
+				],
+				"nullable": [
+					"handle",
+					"cid",
+					"id",
+					"parent",
+					"root"
+				],
+				"properties": {
+					"id": {
+						"type": "string",
+						"description": "The call's request id, when the post gave one."
+					},
+					"cid": {
+						"type": "string",
+						"description": "The request post's CID."
+					},
+					"did": {
+						"type": "string",
+						"format": "did",
+						"description": "The request post's author."
+					},
+					"uri": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "The request post: at://<did>/town.delve.feed.post/<rkey>."
+					},
+					"root": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "The root of the request post's thread; null for a top-level post."
+					},
+					"handle": {
+						"type": "string",
+						"description": "The author's handle."
+					},
+					"parent": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "The post the request post replies to; null for a top-level post."
+					},
+					"arrived": {
+						"type": "string",
+						"format": "datetime",
+						"description": "The notification's indexedAt."
+					},
+					"createdAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "The request post's signed createdAt."
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreidxtftkv3w5vr4wpnwwj7z7u7ytzrs3yd7qfis25lku472cpez6rq",
+		"indexedAt": 1798906539446
+	},
+	"references": {
+		"main": [],
+		"inputByPost": []
+	}
+}

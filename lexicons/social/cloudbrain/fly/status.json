@@ -1,0 +1,235 @@
+{
+	"authority": "did:plc:ssqyvasicnd7wpa3zw224ibs",
+	"schema": {
+		"lexicon": 1,
+		"id": "social.cloudbrain.fly.status",
+		"defs": {
+			"main": {
+				"type": "query",
+				"description": "The machine, its hours today, who holds its lock, a yield asked, and the count of work. A reading of Fly.io and the tracker is served again while it is young.",
+				"parameters": {
+					"type": "params",
+					"required": [],
+					"properties": {
+						"loop": {
+							"type": "string",
+							"description": "The id of a loop: a letter, then letters, digits and -, 30 characters at most. main, or none, is the machine of the setting machine."
+						},
+						"fresh": {
+							"type": "boolean",
+							"description": "true reads Fly.io and the tracker now."
+						},
+						"maxAge": {
+							"type": "integer",
+							"description": "The age in seconds up to which a kept reading is served. The setting statusSeconds, 5, when not given.",
+							"minimum": 0,
+							"maximum": 86400
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"description": "Also holds hoursToday: the hours the machine ran in the day of UTC, a number to 3 decimals. No lexicon type holds a fraction, so it is not among the properties. Also holds idleMinutes: the setting in force, the minutes with no lock after which the tick stops the machine, a number. No lexicon type holds a fraction, so it is not among the properties.",
+						"required": [
+							"app",
+							"machine",
+							"volume",
+							"loop",
+							"yield",
+							"work",
+							"made"
+						],
+						"nullable": [
+							"machine",
+							"volume",
+							"loop",
+							"yield",
+							"pending"
+						],
+						"properties": {
+							"age": {
+								"type": "integer",
+								"description": "How old the reading of Fly.io and the tracker is, in ms; 0 for one made by the call."
+							},
+							"app": {
+								"type": "string",
+								"description": "The app."
+							},
+							"loop": {
+								"type": "string",
+								"description": "Who holds the lock loop-<machine id>."
+							},
+							"made": {
+								"type": "array",
+								"description": "The machines fly.start made.",
+								"items": {
+									"type": "ref",
+									"ref": "#outputMadeItem"
+								}
+							},
+							"work": {
+								"type": "integer",
+								"description": "How many issues a loop on the machine would act on."
+							},
+							"yield": {
+								"type": "integer",
+								"description": "The time in ms a yield was asked."
+							},
+							"loopId": {
+								"type": "string",
+								"description": "The loop asked, when not main."
+							},
+							"volume": {
+								"type": "string",
+								"description": "The volume of the machine's first mount."
+							},
+							"machine": {
+								"type": "ref",
+								"ref": "#outputMachine"
+							},
+							"pending": {
+								"type": "unknown",
+								"description": "The row update/ID: { guest?, image?, imageAsked?, imageBefore?, host?, urgent?, reason?, by, at, secrets? }, what waits for the machine's next stop; null when nothing waits. fly.machine.set writes each field but secrets, { version, names, by, at }, which fly.secret.copy writes. by and at are absent when secrets alone waits."
+							},
+							"retired": {
+								"type": "array",
+								"description": "The volume ids that host moves left, kept until the owner deletes them.",
+								"items": {
+									"type": "string"
+								}
+							},
+							"machines": {
+								"type": "array",
+								"description": "The app's machines, when no machine is named.",
+								"items": {
+									"type": "ref",
+									"ref": "#outputMachinesItem"
+								}
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "InvalidRequest",
+						"description": "The body or query is not as the method takes, or the secret FLY_API_TOKEN (FLY_MEMBERS_TOKEN for a members' loop) is not set."
+					},
+					{
+						"name": "Conflict",
+						"description": "The members' app is asked for outside a loop."
+					},
+					{
+						"name": "UpstreamFailure",
+						"description": "Fly.io failed or answered an error to a call the service made."
+					},
+					{
+						"name": "AuthRequired",
+						"description": "The token or the session is not valid, or the rule of the method refuses this caller."
+					},
+					{
+						"name": "Forbidden",
+						"description": "The call is outside the reach of its token, delegation, grant or Worker, or the core cannot decide the rule or the price."
+					},
+					{
+						"name": "RateLimitExceeded",
+						"description": "A budget of calls or a member's calls of the day are used up."
+					},
+					{
+						"name": "UpstreamUnavailable",
+						"description": "The core instance has no binding to the Worker of the method, as for some seconds after its first deploy. The message then says that it is not bound to the core here: the call did not reach the Worker, and may be sent again."
+					}
+				]
+			},
+			"outputMachine": {
+				"type": "object",
+				"required": [
+					"id",
+					"state"
+				],
+				"nullable": [
+					"region",
+					"image",
+					"guest"
+				],
+				"properties": {
+					"id": {
+						"type": "string",
+						"description": "The machine id."
+					},
+					"guest": {
+						"type": "unknown",
+						"description": "{ cpu_kind, cpus, memory_mb }, as Fly.io answers it."
+					},
+					"image": {
+						"type": "string",
+						"description": "The machine's image."
+					},
+					"state": {
+						"type": "string",
+						"description": "Fly.io's state of the machine, as started, stopped or destroyed."
+					},
+					"region": {
+						"type": "string",
+						"description": "The machine's region."
+					}
+				}
+			},
+			"outputMadeItem": {
+				"type": "object",
+				"required": [
+					"id"
+				],
+				"nullable": [
+					"name"
+				],
+				"properties": {
+					"id": {
+						"type": "string",
+						"description": "The machine id."
+					},
+					"name": {
+						"type": "string",
+						"description": "Its name."
+					}
+				}
+			},
+			"outputMachinesItem": {
+				"type": "object",
+				"required": [
+					"id",
+					"state"
+				],
+				"nullable": [
+					"name"
+				],
+				"properties": {
+					"id": {
+						"type": "string",
+						"description": "The machine id."
+					},
+					"name": {
+						"type": "string",
+						"description": "Its name."
+					},
+					"state": {
+						"type": "string",
+						"description": "Its state."
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreihwxytyh2dno3wk62uqoolenuxh5e6qzxtu7clmervee7uamp4a4e",
+		"indexedAt": 1798906539446
+	},
+	"references": {
+		"main": [],
+		"outputMachine": [],
+		"outputMadeItem": [],
+		"outputMachinesItem": []
+	}
+}

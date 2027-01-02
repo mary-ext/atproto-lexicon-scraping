@@ -1,0 +1,365 @@
+{
+	"authority": "did:plc:ssqyvasicnd7wpa3zw224ibs",
+	"schema": {
+		"lexicon": 1,
+		"id": "social.cloudbrain.knowledge.put",
+		"defs": {
+			"main": {
+				"type": "procedure",
+				"description": "Enter or change one entry, or 100 at most as entries. The caller the core names enters it.",
+				"input": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"nullable": [
+							"id",
+							"kind",
+							"public",
+							"title",
+							"text",
+							"url",
+							"source",
+							"published",
+							"file",
+							"sha256",
+							"method",
+							"staleSince",
+							"cites",
+							"tags",
+							"ifAbsent",
+							"unlessPublic",
+							"readers",
+							"change"
+						],
+						"properties": {
+							"id": {
+								"type": "string",
+								"description": "a-z 0-9 . _ : -, 100 characters at most. Default: the SHA-256 of the kind, the URL and the title."
+							},
+							"url": {
+								"type": "string",
+								"description": "An http or https address that parses."
+							},
+							"file": {
+								"type": "string",
+								"description": "The path of the kept copy in brain-static, 200 characters at most."
+							},
+							"kind": {
+								"type": "string",
+								"description": "a-z 0-9 -, 40 characters at most. Needed for a new entry."
+							},
+							"tags": {
+								"type": "array",
+								"description": "Tags, a-z 0-9 -, added to those kept, 16 at most.",
+								"items": {
+									"type": "string"
+								},
+								"maxLength": 16
+							},
+							"text": {
+								"type": "string",
+								"description": "16000 characters at most, and 60000 for an entry wiki:. An empty text clears it."
+							},
+							"cites": {
+								"type": "array",
+								"description": "Ids of the entries it is drawn from, added to those kept, 50 at most.",
+								"items": {
+									"type": "string"
+								},
+								"maxLength": 50
+							},
+							"title": {
+								"type": "string",
+								"description": "1 to 500 characters. Needed for a new entry."
+							},
+							"change": {
+								"type": "integer",
+								"description": "Only brain-x-wiki, for an entry wiki:: its change number. A change below the one kept writes nothing and answers stale.",
+								"minimum": 0
+							},
+							"method": {
+								"type": "string",
+								"description": "How the enterer entered it, 100 characters at most. Needed for a new entry."
+							},
+							"public": {
+								"type": "boolean",
+								"description": "true: anyone who may call a method reads it. A new entry is private by default."
+							},
+							"sha256": {
+								"type": "string",
+								"description": "The SHA-256 of the kept copy, 64 hex digits."
+							},
+							"source": {
+								"type": "string",
+								"description": "a-z 0-9 -, 40 characters at most."
+							},
+							"entries": {
+								"type": "array",
+								"description": "The entries, in place of one.",
+								"items": {
+									"type": "ref",
+									"ref": "#given"
+								},
+								"minLength": 1,
+								"maxLength": 100
+							},
+							"readers": {
+								"type": "array",
+								"description": "Only brain-x-wiki, for an entry wiki:: who reads it: web, a DID (did:plc:… or did:web:…), team:<name>, public or page:<32 hex> of a DID's SHA-256. Left out of a kept entry: its readers stay.",
+								"items": {
+									"type": "string"
+								},
+								"maxLength": 200
+							},
+							"ifAbsent": {
+								"type": "boolean",
+								"description": "Leave a kept entry whole and answer it in kept."
+							},
+							"published": {
+								"type": "string",
+								"description": "The date the source gives, as text, 40 characters at most."
+							},
+							"staleSince": {
+								"type": "integer",
+								"description": "When its source first differed from it, in milliseconds. 0 clears it.",
+								"minimum": 0
+							},
+							"unlessPublic": {
+								"type": "boolean",
+								"description": "Leave a kept public entry whole and count it in skipped."
+							}
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"properties": {
+							"ids": {
+								"type": "array",
+								"description": "The ids written.",
+								"items": {
+									"type": "string"
+								}
+							},
+							"kept": {
+								"type": "array",
+								"description": "The entries left whole by ifAbsent.",
+								"items": {
+									"type": "ref",
+									"ref": "#outputKeptItem"
+								}
+							},
+							"stale": {
+								"type": "boolean",
+								"description": "A change of an entry wiki: is below the one kept: nothing written."
+							},
+							"changed": {
+								"type": "integer",
+								"description": "Kept entries changed."
+							},
+							"entered": {
+								"type": "integer",
+								"description": "New entries."
+							},
+							"skipped": {
+								"type": "integer",
+								"description": "Entries left whole by unlessPublic."
+							},
+							"vectors": {
+								"type": "integer",
+								"description": "Entries embedded in this call."
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "InvalidRequest",
+						"description": "An entry does not hold, named by its place and field."
+					},
+					{
+						"name": "Forbidden",
+						"description": "The caller is neither the Brain nor a person, an id of wiki: came from another than brain-x-wiki, readers came from another, or an id was entered by another."
+					},
+					{
+						"name": "Contended",
+						"description": "Other puts wrote an id between its read and its write, putTries times. The other ids are written."
+					},
+					{
+						"name": "AuthRequired",
+						"description": "The token or the session is not valid, or the rule of the method refuses this caller."
+					},
+					{
+						"name": "RateLimitExceeded",
+						"description": "A budget of calls or a member's calls of the day are used up."
+					},
+					{
+						"name": "UpstreamUnavailable",
+						"description": "The core instance has no binding to the Worker of the method, as for some seconds after its first deploy. The message then says that it is not bound to the core here: the call did not reach the Worker, and may be sent again."
+					}
+				]
+			},
+			"given": {
+				"type": "object",
+				"nullable": [
+					"id",
+					"kind",
+					"public",
+					"title",
+					"text",
+					"url",
+					"source",
+					"published",
+					"file",
+					"sha256",
+					"method",
+					"staleSince",
+					"cites",
+					"tags",
+					"ifAbsent",
+					"unlessPublic",
+					"readers",
+					"change"
+				],
+				"properties": {
+					"id": {
+						"type": "string",
+						"description": "a-z 0-9 . _ : -, 100 characters at most. Default: the SHA-256 of the kind, the URL and the title."
+					},
+					"url": {
+						"type": "string",
+						"description": "An http or https address that parses."
+					},
+					"file": {
+						"type": "string",
+						"description": "The path of the kept copy in brain-static, 200 characters at most."
+					},
+					"kind": {
+						"type": "string",
+						"description": "a-z 0-9 -, 40 characters at most. Needed for a new entry."
+					},
+					"tags": {
+						"type": "array",
+						"description": "Tags, a-z 0-9 -, added to those kept, 16 at most.",
+						"items": {
+							"type": "string"
+						},
+						"maxLength": 16
+					},
+					"text": {
+						"type": "string",
+						"description": "16000 characters at most, and 60000 for an entry wiki:. An empty text clears it."
+					},
+					"cites": {
+						"type": "array",
+						"description": "Ids of the entries it is drawn from, added to those kept, 50 at most.",
+						"items": {
+							"type": "string"
+						},
+						"maxLength": 50
+					},
+					"title": {
+						"type": "string",
+						"description": "1 to 500 characters. Needed for a new entry."
+					},
+					"change": {
+						"type": "integer",
+						"description": "Only brain-x-wiki, for an entry wiki:: its change number. A change below the one kept writes nothing and answers stale.",
+						"minimum": 0
+					},
+					"method": {
+						"type": "string",
+						"description": "How the enterer entered it, 100 characters at most. Needed for a new entry."
+					},
+					"public": {
+						"type": "boolean",
+						"description": "true: anyone who may call a method reads it. A new entry is private by default."
+					},
+					"sha256": {
+						"type": "string",
+						"description": "The SHA-256 of the kept copy, 64 hex digits."
+					},
+					"source": {
+						"type": "string",
+						"description": "a-z 0-9 -, 40 characters at most."
+					},
+					"readers": {
+						"type": "array",
+						"description": "Only brain-x-wiki, for an entry wiki:: who reads it: web, a DID (did:plc:… or did:web:…), team:<name>, public or page:<32 hex> of a DID's SHA-256. Left out of a kept entry: its readers stay.",
+						"items": {
+							"type": "string"
+						},
+						"maxLength": 200
+					},
+					"ifAbsent": {
+						"type": "boolean",
+						"description": "Leave a kept entry whole and answer it in kept."
+					},
+					"published": {
+						"type": "string",
+						"description": "The date the source gives, as text, 40 characters at most."
+					},
+					"staleSince": {
+						"type": "integer",
+						"description": "When its source first differed from it, in milliseconds. 0 clears it.",
+						"minimum": 0
+					},
+					"unlessPublic": {
+						"type": "boolean",
+						"description": "Leave a kept public entry whole and count it in skipped."
+					}
+				}
+			},
+			"outputKeptItem": {
+				"type": "object",
+				"required": [
+					"id",
+					"public"
+				],
+				"nullable": [
+					"url",
+					"file",
+					"sha256",
+					"staleSince"
+				],
+				"properties": {
+					"id": {
+						"type": "string",
+						"description": "Its id."
+					},
+					"url": {
+						"type": "string",
+						"description": "Its url."
+					},
+					"file": {
+						"type": "string",
+						"description": "Its file."
+					},
+					"public": {
+						"type": "boolean"
+					},
+					"sha256": {
+						"type": "string",
+						"description": "Its sha256."
+					},
+					"staleSince": {
+						"type": "integer",
+						"description": "Its staleSince."
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreihqltqgn4xzhdajbzihbsh7w7uq77ecy6ujple7s4iudtys46t25m",
+		"indexedAt": 1798906539446
+	},
+	"references": {
+		"main": [],
+		"given": [],
+		"outputKeptItem": []
+	}
+}

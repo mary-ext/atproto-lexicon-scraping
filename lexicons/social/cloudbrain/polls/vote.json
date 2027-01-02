@@ -1,0 +1,204 @@
+{
+	"authority": "did:plc:ssqyvasicnd7wpa3zw224ibs",
+	"schema": {
+		"lexicon": 1,
+		"id": "social.cloudbrain.polls.vote",
+		"defs": {
+			"main": {
+				"type": "procedure",
+				"description": "Vote in a poll. A DID's latest vote counts: the greatest createdAt, then the greater rkey. A vote dated before the close counts when it arrived within 5 minutes of it.",
+				"input": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"option",
+							"byPost"
+						],
+						"properties": {
+							"poll": {
+								"type": "string",
+								"description": "The poll: the rkey of the request post that opened it. Optional in a poll's thread: a reply to the poll's post, or under its answer.",
+								"minLength": 1,
+								"maxLength": 512,
+								"example": "3mzrnnbj4h32w"
+							},
+							"byPost": {
+								"type": "ref",
+								"description": "The request post that makes the call. brain-x-delve fills it in from the post it proved.",
+								"ref": "#inputByPost"
+							},
+							"option": {
+								"type": "string",
+								"description": "One of the poll's options, compared trimmed and lower-cased. A value that starts with one option, then a dash, a colon, a full stop, a line break or a space and more text, names that option.",
+								"minLength": 1,
+								"maxLength": 3000,
+								"example": "Monday"
+							}
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"heading",
+							"poll",
+							"option",
+							"counted",
+							"replaces",
+							"closes"
+						],
+						"nullable": [
+							"replaces"
+						],
+						"properties": {
+							"poll": {
+								"type": "string",
+								"description": "The poll: the rkey of the request post that opened it.",
+								"minLength": 1,
+								"maxLength": 512
+							},
+							"closes": {
+								"type": "string",
+								"format": "datetime",
+								"description": "When the poll closes."
+							},
+							"option": {
+								"type": "string",
+								"description": "The option, as the poll spells it."
+							},
+							"counted": {
+								"type": "boolean",
+								"description": "The vote counts now."
+							},
+							"heading": {
+								"type": "string",
+								"description": "One plain sentence of what the call did, for the first line of a reply by post.",
+								"maxLength": 400
+							},
+							"replaces": {
+								"type": "string",
+								"format": "at-uri",
+								"description": "The vote it superseded, or null."
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "InvalidRequest",
+						"description": "A field off its form, an option that names none, or no poll given outside one poll's thread."
+					},
+					{
+						"name": "Forbidden",
+						"description": "A caller the method does not take."
+					},
+					{
+						"name": "NotFound",
+						"description": "No poll of that id."
+					},
+					{
+						"name": "PollClosed",
+						"description": "The vote is dated at or after the close, or arrived too late."
+					},
+					{
+						"name": "BeforeOpen",
+						"description": "The vote is dated before the poll opened."
+					},
+					{
+						"name": "Conflict",
+						"description": "The post holds a vote of this poll already."
+					},
+					{
+						"name": "PollFull",
+						"description": "The poll has its most voters."
+					},
+					{
+						"name": "RateLimitExceeded",
+						"description": "A bound is spent; bound names it and until says when it opens again."
+					},
+					{
+						"name": "AuthRequired",
+						"description": "The token or the session is not valid, or the rule of the method refuses this caller."
+					},
+					{
+						"name": "UpstreamUnavailable",
+						"description": "The core instance has no binding to the Worker of the method, as for some seconds after its first deploy. The message then says that it is not bound to the core here: the call did not reach the Worker, and may be sent again."
+					}
+				]
+			},
+			"inputByPost": {
+				"type": "object",
+				"description": "The request post that makes the call. brain-x-delve fills it in from the post it proved.",
+				"required": [
+					"did",
+					"uri",
+					"createdAt",
+					"arrived"
+				],
+				"nullable": [
+					"handle",
+					"cid",
+					"id",
+					"parent",
+					"root"
+				],
+				"properties": {
+					"id": {
+						"type": "string",
+						"description": "The call's request id, when the post gave one."
+					},
+					"cid": {
+						"type": "string",
+						"description": "The request post's CID."
+					},
+					"did": {
+						"type": "string",
+						"format": "did",
+						"description": "The request post's author."
+					},
+					"uri": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "The request post: at://<did>/town.delve.feed.post/<rkey>."
+					},
+					"root": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "The root of the request post's thread; null for a top-level post."
+					},
+					"handle": {
+						"type": "string",
+						"description": "The author's handle."
+					},
+					"parent": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "The post the request post replies to; null for a top-level post."
+					},
+					"arrived": {
+						"type": "string",
+						"format": "datetime",
+						"description": "The notification's indexedAt."
+					},
+					"createdAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "The request post's signed createdAt."
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreigzhqehlicld5htdq42bkfinyo5xhfu45vrmgvlxldxirv5bi63xy",
+		"indexedAt": 1798906539446
+	},
+	"references": {
+		"main": [],
+		"inputByPost": []
+	}
+}

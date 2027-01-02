@@ -1,0 +1,191 @@
+{
+	"authority": "did:plc:ssqyvasicnd7wpa3zw224ibs",
+	"schema": {
+		"lexicon": 1,
+		"id": "social.cloudbrain.usage.days",
+		"defs": {
+			"day": {
+				"type": "object",
+				"description": "One day",
+				"required": [
+					"day",
+					"cloudflare",
+					"fly"
+				],
+				"nullable": [
+					"cloudflare",
+					"fly"
+				],
+				"properties": {
+					"day": {
+						"type": "string",
+						"description": "YYYY-MM-DD"
+					},
+					"fly": {
+						"type": "array",
+						"description": "Fly's machines of the day, or null when no run could read them",
+						"items": {
+							"type": "ref",
+							"ref": "#machine"
+						}
+					},
+					"cloudflare": {
+						"type": "array",
+						"description": "Cloudflare's rows of the day, or null when no run could read them",
+						"items": {
+							"type": "ref",
+							"ref": "#row"
+						}
+					}
+				}
+			},
+			"row": {
+				"type": "object",
+				"description": "One product on one day. Also holds quantity: the quantity consumed, or null. Also holds cost: its cost in dollars, or null. No lexicon type holds a fraction, so the properties leave these out.",
+				"required": [
+					"service",
+					"family",
+					"unit"
+				],
+				"nullable": [
+					"service",
+					"family",
+					"unit"
+				],
+				"properties": {
+					"unit": {
+						"type": "string",
+						"description": "Cloudflare's ConsumedUnit"
+					},
+					"family": {
+						"type": "string",
+						"description": "Cloudflare's ServiceFamilyName"
+					},
+					"service": {
+						"type": "string",
+						"description": "Cloudflare's ServiceName"
+					}
+				}
+			},
+			"main": {
+				"type": "query",
+				"description": "The kept daily rows of usage: Cloudflare's products and Fly's machines of each day. The owner only; no price.",
+				"parameters": {
+					"type": "params",
+					"required": [
+						"from",
+						"to"
+					],
+					"properties": {
+						"to": {
+							"type": "string",
+							"description": "The last day, included; 62 days at most"
+						},
+						"from": {
+							"type": "string",
+							"description": "The first day, YYYY-MM-DD"
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"description": "The kept days",
+						"required": [
+							"from",
+							"to",
+							"days",
+							"missing"
+						],
+						"nullable": [],
+						"properties": {
+							"to": {
+								"type": "string",
+								"description": "As asked"
+							},
+							"days": {
+								"type": "array",
+								"description": "Each kept day, the oldest first",
+								"items": {
+									"type": "ref",
+									"ref": "#day"
+								}
+							},
+							"from": {
+								"type": "string",
+								"description": "As asked"
+							},
+							"missing": {
+								"type": "array",
+								"description": "The days with no kept row",
+								"items": {
+									"type": "string"
+								}
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "InvalidRequest",
+						"description": "A day that is no day YYYY-MM-DD, from after to, or more than 62 days."
+					},
+					{
+						"name": "AuthRequired",
+						"description": "The token or the session is not valid, or the rule of the method refuses this caller."
+					},
+					{
+						"name": "Forbidden",
+						"description": "The call is outside the reach of its token, delegation, grant or Worker, or the core cannot decide the rule or the price."
+					},
+					{
+						"name": "RateLimitExceeded",
+						"description": "A budget of calls or a member's calls of the day are used up."
+					},
+					{
+						"name": "UpstreamUnavailable",
+						"description": "The core instance has no binding to the Worker of the method, as for some seconds after its first deploy. The message then says that it is not bound to the core here: the call did not reach the Worker, and may be sent again."
+					}
+				]
+			},
+			"machine": {
+				"type": "object",
+				"description": "One Fly machine on one day. Also holds hours: the hours it ran, 0 to 25. Also holds usd: what those hours cost. No lexicon type holds a fraction, so the properties leave these out.",
+				"required": [
+					"app",
+					"machine",
+					"size"
+				],
+				"nullable": [
+					"size"
+				],
+				"properties": {
+					"app": {
+						"type": "string",
+						"description": "Fly's name of the app"
+					},
+					"size": {
+						"type": "string",
+						"description": "Its size in words, or null when Fly's record was not read"
+					},
+					"machine": {
+						"type": "string",
+						"description": "Fly's id of the machine"
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreieqbuyn5rjkzujyuoyewv7bdfc5lmud7vscohebehg22olxlpxqca",
+		"indexedAt": 1798906539446
+	},
+	"references": {
+		"day": [],
+		"row": [],
+		"main": [],
+		"machine": []
+	}
+}

@@ -1,0 +1,228 @@
+{
+	"authority": "did:plc:ssqyvasicnd7wpa3zw224ibs",
+	"schema": {
+		"lexicon": 1,
+		"id": "social.cloudbrain.accounting.enter",
+		"defs": {
+			"main": {
+				"type": "procedure",
+				"description": "Enter the invoice of a waiting document, and each other one of the supplier that may then enter by itself. A second call enters nothing twice and ignores paid: accounting.add sets the date then.",
+				"input": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"id"
+						],
+						"properties": {
+							"id": {
+								"type": "string",
+								"description": "The id of the document.",
+								"minLength": 64,
+								"maxLength": 64
+							},
+							"trust": {
+								"type": "boolean",
+								"description": "Allow the next ones like it: this supplier from this sender with this customer, or this type of API item. They enter by themselves.",
+								"default": false
+							},
+							"invoice": {
+								"type": "ref",
+								"description": "The fields that item of the document does not give, or gives wrong.",
+								"ref": "#inputInvoice"
+							}
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"id",
+							"state",
+							"duplicate",
+							"invoice"
+						],
+						"properties": {
+							"id": {
+								"type": "string",
+								"description": "The id of the document.",
+								"minLength": 64,
+								"maxLength": 64
+							},
+							"state": {
+								"type": "string",
+								"description": "waits, entered or refused.",
+								"enum": [
+									"waits",
+									"entered",
+									"refused"
+								]
+							},
+							"invoice": {
+								"type": "ref",
+								"ref": "#outputInvoice"
+							},
+							"duplicate": {
+								"type": "boolean",
+								"description": "Whether the invoice was entered before this call."
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "Forbidden",
+						"description": "The caller is not the owner's own session."
+					},
+					{
+						"name": "NotFound",
+						"description": "No document has this id."
+					},
+					{
+						"name": "InvalidRequest",
+						"description": "A field is missing or malformed; the message names it."
+					},
+					{
+						"name": "Conflict",
+						"description": "The document is refused, or the number is entered with another total or currency."
+					},
+					{
+						"name": "Busy",
+						"description": "Other calls changed the same rows 10 times in a row. Nothing is written."
+					},
+					{
+						"name": "AuthRequired",
+						"description": "The token or the session is not valid, or the rule of the method refuses this caller."
+					},
+					{
+						"name": "RateLimitExceeded",
+						"description": "A budget of calls or a member's calls of the day are used up."
+					},
+					{
+						"name": "UpstreamUnavailable",
+						"description": "The core instance has no binding to the Worker of the method, as for some seconds after its first deploy. The message then says that it is not bound to the core here: the call did not reach the Worker, and may be sent again."
+					}
+				]
+			},
+			"inputInvoice": {
+				"type": "object",
+				"description": "The fields that item of the document does not give, or gives wrong.",
+				"required": [],
+				"properties": {
+					"to": {
+						"type": "string",
+						"description": "The last day of the period."
+					},
+					"pdf": {
+						"type": "string",
+						"description": "The PDF of the document that is the invoice. Needed when the document has more than one.",
+						"minLength": 64,
+						"maxLength": 64
+					},
+					"from": {
+						"type": "string",
+						"description": "The first day of the period, as 2026-10-01."
+					},
+					"paid": {
+						"type": "string",
+						"description": "The date it is paid. It is kept beside the invoice, and a new date replaces the kept one. The date of an API item only fills in a missing one. enter ignores it for a document that is entered already."
+					},
+					"lines": {
+						"type": "array",
+						"description": "The lines of the invoice.",
+						"items": {
+							"type": "ref",
+							"ref": "#inputInvoiceLinesItem"
+						},
+						"maxLength": 200
+					},
+					"month": {
+						"type": "string",
+						"description": "The month the cost belongs to, as 2026-10. Without it the period or the issue date gives it."
+					},
+					"total": {
+						"type": "integer",
+						"description": "The total in the currency's smallest unit, such as cents. For a correction, the difference."
+					},
+					"issued": {
+						"type": "string",
+						"description": "The issue date."
+					},
+					"number": {
+						"type": "string",
+						"description": "The invoice number, one of a kind for its supplier.",
+						"maxLength": 100
+					},
+					"corrects": {
+						"type": "string",
+						"description": "The number of the entered invoice that this one corrects, of the same supplier.",
+						"maxLength": 100
+					},
+					"currency": {
+						"type": "string",
+						"description": "Three letters, such as USD.",
+						"maxLength": 3
+					},
+					"customer": {
+						"type": "string",
+						"description": "The customer the invoice names.",
+						"maxLength": 200
+					},
+					"supplier": {
+						"type": "string",
+						"description": "The supplier's name. Its key is the name in lower case with dashes.",
+						"maxLength": 100
+					}
+				}
+			},
+			"outputInvoice": {
+				"type": "object",
+				"required": [
+					"supplier",
+					"number"
+				],
+				"properties": {
+					"number": {
+						"type": "string",
+						"description": "The invoice number."
+					},
+					"supplier": {
+						"type": "string",
+						"description": "The supplier's key."
+					}
+				}
+			},
+			"inputInvoiceLinesItem": {
+				"type": "object",
+				"required": [
+					"text",
+					"amount"
+				],
+				"properties": {
+					"text": {
+						"type": "string",
+						"description": "What the line is for.",
+						"maxLength": 500
+					},
+					"amount": {
+						"type": "integer",
+						"description": "In the currency's smallest unit; below zero for a credit."
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreiho5p5jjbnnzapvm4xqprw3gzmscbmwlpp5j442dpebtil5aivlp4",
+		"indexedAt": 1798906539446
+	},
+	"references": {
+		"main": [],
+		"inputInvoice": [],
+		"outputInvoice": [],
+		"inputInvoiceLinesItem": []
+	}
+}

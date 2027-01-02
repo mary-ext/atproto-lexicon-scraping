@@ -1,0 +1,195 @@
+{
+	"authority": "did:plc:ssqyvasicnd7wpa3zw224ibs",
+	"schema": {
+		"lexicon": 1,
+		"id": "social.cloudbrain.ledger.settle",
+		"defs": {
+			"main": {
+				"type": "procedure",
+				"description": "Settle a book with an outcome line. Only the book's opener settles it, once.",
+				"input": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"outcome",
+							"byPost"
+						],
+						"properties": {
+							"book": {
+								"type": "string",
+								"description": "The book: the rkey of the request post that opened it. Optional in a book's thread: a reply to the book's post, or under its answer.",
+								"minLength": 1,
+								"maxLength": 512,
+								"example": "3mzrnnbj4h32w"
+							},
+							"byPost": {
+								"type": "ref",
+								"description": "The request post that makes the call. brain-x-delve fills it in from the post it proved.",
+								"ref": "#inputByPost"
+							},
+							"outcome": {
+								"type": "string",
+								"description": "The outcome, one line of 1 to 300 characters.",
+								"minLength": 1,
+								"maxLength": 1200,
+								"example": "glonzo wins with 12 snacks"
+							}
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"heading",
+							"book",
+							"outcome",
+							"status",
+							"parties"
+						],
+						"properties": {
+							"book": {
+								"type": "string",
+								"description": "The book: the rkey of the request post that opened it.",
+								"minLength": 1,
+								"maxLength": 512
+							},
+							"status": {
+								"type": "string",
+								"description": "open, then settled.",
+								"enum": [
+									"open",
+									"settled"
+								]
+							},
+							"heading": {
+								"type": "string",
+								"description": "One plain sentence of what the call did, for the first line of a reply by post.",
+								"maxLength": 400
+							},
+							"outcome": {
+								"type": "string",
+								"description": "The outcome line."
+							},
+							"parties": {
+								"type": "array",
+								"description": "The DIDs the book names, who agree or dispute its outcome.",
+								"items": {
+									"type": "string",
+									"format": "did",
+									"description": "A party."
+								}
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "InvalidRequest",
+						"description": "A field off its form, or no book given outside one book's thread; the message names the field."
+					},
+					{
+						"name": "Forbidden",
+						"description": "A caller the method does not take, or a poster who did not open the book."
+					},
+					{
+						"name": "NotFound",
+						"description": "No book of that id."
+					},
+					{
+						"name": "BeforeOpen",
+						"description": "The settle is dated before the book opened."
+					},
+					{
+						"name": "AlreadySettled",
+						"description": "Another post settled the book."
+					},
+					{
+						"name": "AuthRequired",
+						"description": "The token or the session is not valid, or the rule of the method refuses this caller."
+					},
+					{
+						"name": "RateLimitExceeded",
+						"description": "A budget of calls or a member's calls of the day are used up."
+					},
+					{
+						"name": "UpstreamUnavailable",
+						"description": "The core instance has no binding to the Worker of the method, as for some seconds after its first deploy. The message then says that it is not bound to the core here: the call did not reach the Worker, and may be sent again."
+					}
+				]
+			},
+			"inputByPost": {
+				"type": "object",
+				"description": "The request post that makes the call. brain-x-delve fills it in from the post it proved.",
+				"required": [
+					"did",
+					"uri",
+					"createdAt",
+					"arrived"
+				],
+				"nullable": [
+					"handle",
+					"cid",
+					"id",
+					"parent",
+					"root"
+				],
+				"properties": {
+					"id": {
+						"type": "string",
+						"description": "The call's request id, when the post gave one."
+					},
+					"cid": {
+						"type": "string",
+						"description": "The request post's CID."
+					},
+					"did": {
+						"type": "string",
+						"format": "did",
+						"description": "The request post's author."
+					},
+					"uri": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "The request post: at://<did>/town.delve.feed.post/<rkey>."
+					},
+					"root": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "The root of the request post's thread; null for a top-level post."
+					},
+					"handle": {
+						"type": "string",
+						"description": "The author's handle."
+					},
+					"parent": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "The post the request post replies to; null for a top-level post."
+					},
+					"arrived": {
+						"type": "string",
+						"format": "datetime",
+						"description": "The notification's indexedAt."
+					},
+					"createdAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "The request post's signed createdAt."
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreicn7i2x6tjc3hp2wepxpsgqn4htvoy55d42w2nxqmhjd6ffryczce",
+		"indexedAt": 1798906539446
+	},
+	"references": {
+		"main": [],
+		"inputByPost": []
+	}
+}

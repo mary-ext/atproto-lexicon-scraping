@@ -1,0 +1,135 @@
+{
+	"authority": "did:plc:afnsz2d2bapzt4taqcqkieuh",
+	"schema": {
+		"lexicon": 1,
+		"id": "org.atplugins.plugin.release",
+		"defs": {
+			"file": {
+				"type": "object",
+				"description": "A file of the plugin.",
+				"required": [
+					"path",
+					"blob"
+				],
+				"properties": {
+					"blob": {
+						"type": "blob",
+						"description": "The file content, without compression or encoding. A host may apply a lower size limit.",
+						"accept": [
+							"*/*"
+						],
+						"maxSize": 100000000
+					},
+					"path": {
+						"type": "string",
+						"description": "Path relative to the root of the plugin, without a leading slash. Each segment consists of ASCII letters, digits and - . _ ~ @ +, and does not start with a dot. A host determines the content type from the file extension, not from the MIME type of the blob.",
+						"minLength": 1,
+						"maxLength": 300
+					}
+				}
+			},
+			"main": {
+				"type": "record",
+				"description": "The files of a plugin at one version. Stored in the public repository of the developer. Must not be changed after creation: create a new record for each version, because existing placements keep using this one, and a repository drops blobs that no record references. If the record is deleted or the account is not active, hosts must not display the release.",
+				"key": "tid",
+				"record": {
+					"type": "object",
+					"required": [
+						"plugin",
+						"files",
+						"createdAt"
+					],
+					"properties": {
+						"cards": {
+							"type": "string",
+							"description": "Whose card entry is displayed for a placement: the one by the account that created the placement (owner), or the latest one by any account with write access (writers). If absent, owner.",
+							"maxLength": 100,
+							"knownValues": [
+								"owner",
+								"writers"
+							]
+						},
+						"files": {
+							"type": "array",
+							"description": "Must contain index.html, which is the entry point. A host may apply lower limits to the number of files and their size.",
+							"items": {
+								"type": "ref",
+								"ref": "#file"
+							},
+							"minLength": 1,
+							"maxLength": 1000
+						},
+						"notes": {
+							"type": "string",
+							"description": "Release notes.",
+							"maxLength": 10000,
+							"maxGraphemes": 1000
+						},
+						"plugin": {
+							"type": "string",
+							"format": "at-uri",
+							"description": "URI of the org.atplugins.plugin.declaration, in the same repository."
+						},
+						"connects": {
+							"type": "array",
+							"description": "The external origins the plugin connects to. A host allows connections to these origins only, and shows them to the user before the plugin runs for the first time. If absent, no external connections are allowed.",
+							"items": {
+								"type": "ref",
+								"ref": "#connection"
+							},
+							"maxLength": 20
+						},
+						"features": {
+							"type": "array",
+							"description": "Additional features the plugin uses. A host does not provide a feature that is not listed.",
+							"items": {
+								"type": "union",
+								"refs": [
+									"org.atplugins.plugin.defs#sendsNotices"
+								]
+							},
+							"maxLength": 20
+						},
+						"createdAt": {
+							"type": "string",
+							"format": "datetime",
+							"description": "When the release was published, as claimed by the developer."
+						}
+					}
+				}
+			},
+			"connection": {
+				"type": "object",
+				"description": "An external origin the plugin connects to.",
+				"required": [
+					"origin"
+				],
+				"properties": {
+					"origin": {
+						"type": "string",
+						"format": "uri",
+						"description": "An HTTPS origin such as https://api.example.com, without a path or a trailing slash. A host must reject any other value, including a host name longer than 253 characters. WebSocket connections (wss) to the same host are also allowed. Requests are sent from an opaque origin, so the server has to respond with Access-Control-Allow-Origin: *."
+					},
+					"purpose": {
+						"type": "string",
+						"description": "Why the plugin connects to the origin. Shown to users as a statement by the developer.",
+						"maxLength": 1000,
+						"maxGraphemes": 100
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreiesuwxqzt7fkw3b2cmedabuh27tk7ah6patu4kovho5jfydo3id5e",
+		"indexedAt": 1798906539446
+	},
+	"references": {
+		"file": [],
+		"main": [
+			"org.atplugins.plugin.defs"
+		],
+		"connection": []
+	}
+}

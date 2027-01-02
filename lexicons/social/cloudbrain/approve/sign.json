@@ -1,0 +1,180 @@
+{
+	"authority": "did:plc:ssqyvasicnd7wpa3zw224ibs",
+	"schema": {
+		"lexicon": 1,
+		"id": "social.cloudbrain.approve.sign",
+		"defs": {
+			"main": {
+				"type": "procedure",
+				"description": "Approve a held deploy with the review key, for a live lease, a pass that stands and a place under the day's cap.",
+				"input": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"issue",
+							"n",
+							"patch",
+							"review",
+							"request"
+						],
+						"nullable": [
+							"carried"
+						],
+						"properties": {
+							"n": {
+								"type": "integer",
+								"description": "The number of the lease, as issue.take answered it.",
+								"minimum": 1
+							},
+							"issue": {
+								"type": "string",
+								"description": "The issue the lease is on.",
+								"minLength": 1,
+								"maxLength": 100
+							},
+							"patch": {
+								"type": "string",
+								"description": "The SHA-256 of the patch to deploy.",
+								"minLength": 64,
+								"maxLength": 64
+							},
+							"review": {
+								"type": "integer",
+								"description": "The seq of the reviewer's pass.",
+								"minimum": 1
+							},
+							"carried": {
+								"type": "ref",
+								"description": "For a pass carried to a re-based patch: the patch the review names, and how the two are the same.",
+								"ref": "#inputCarried"
+							},
+							"request": {
+								"type": "string",
+								"description": "The id of the deployer's approval request.",
+								"minLength": 4,
+								"maxLength": 80
+							}
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"request",
+							"status",
+							"again"
+						],
+						"properties": {
+							"again": {
+								"type": "boolean",
+								"description": "The request was approved before this call, which took no place."
+							},
+							"status": {
+								"type": "string",
+								"description": "approved"
+							},
+							"request": {
+								"type": "string",
+								"description": "The id of the request."
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "LeaseEnded",
+						"description": "403. No live lease of that number on the issue."
+					},
+					{
+						"name": "Refused",
+						"description": "403. The caller is not the holder of the host, the host is not allowed, or the body is not a smoke run."
+					},
+					{
+						"name": "TeamSends",
+						"description": "403. The issue is of a team that sends dry runs alone."
+					},
+					{
+						"name": "Unavailable",
+						"description": "503. The tracker or brain-x-loop did not answer, or another call of the same request ended meanwhile. The same call again is safe."
+					},
+					{
+						"name": "NotConfigured",
+						"description": "500. A setting or a secret is missing; the message names it."
+					},
+					{
+						"name": "UpstreamRefused",
+						"description": "502. The kernel, the deployer or Cloudflare refused the service's own secret; the message names it."
+					},
+					{
+						"name": "UpstreamFailed",
+						"description": "502. The kernel, the deployer or Cloudflare gave no answer."
+					},
+					{
+						"name": "NotReleased",
+						"description": "403. A check of approve.release refused the version; the message names it, and the okay is not spent."
+					},
+					{
+						"name": "NoPass",
+						"description": "403. The review is not a reviewer's pass of the patch that stands."
+					},
+					{
+						"name": "Capped",
+						"description": "429. The day's approvals are used. Also holds day, cap and team."
+					},
+					{
+						"name": "InvalidRequest",
+						"description": "The call does not match this document, uses the wrong verb, or gives a query parameter two times."
+					},
+					{
+						"name": "AuthRequired",
+						"description": "The token or the session is not valid, or the rule of the method refuses this caller."
+					},
+					{
+						"name": "Forbidden",
+						"description": "The call is outside the reach of its token, delegation, grant or Worker, or the core cannot decide the rule or the price."
+					},
+					{
+						"name": "RateLimitExceeded",
+						"description": "A budget of calls or a member's calls of the day are used up."
+					},
+					{
+						"name": "UpstreamUnavailable",
+						"description": "The core instance has no binding to the Worker of the method, as for some seconds after its first deploy. The message then says that it is not bound to the core here: the call did not reach the Worker, and may be sent again."
+					}
+				]
+			},
+			"inputCarried": {
+				"type": "object",
+				"description": "For a pass carried to a re-based patch: the patch the review names, and how the two are the same.",
+				"required": [
+					"patch"
+				],
+				"properties": {
+					"same": {
+						"type": "string",
+						"description": "files or lines",
+						"maxLength": 20
+					},
+					"patch": {
+						"type": "string",
+						"description": "The SHA-256 of the passed patch.",
+						"minLength": 64,
+						"maxLength": 64
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreichrn3a5xs5ie3nc2fgajwuumb6myzev52p64ryjpantdmi7acawi",
+		"indexedAt": 1798906539446
+	},
+	"references": {
+		"main": [],
+		"inputCarried": []
+	}
+}

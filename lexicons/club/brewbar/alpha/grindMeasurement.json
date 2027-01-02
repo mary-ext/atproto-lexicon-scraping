@@ -1,0 +1,480 @@
+{
+	"authority": "did:plc:x5koufamm3brwxcjgc4qbcrs",
+	"schema": {
+		"lexicon": 1,
+		"id": "club.brewbar.alpha.grindMeasurement",
+		"defs": {
+			"box": {
+				"type": "object",
+				"required": [
+					"left",
+					"top",
+					"right",
+					"bottom"
+				],
+				"properties": {
+					"top": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"left": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"right": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"bottom": {
+						"type": "integer",
+						"minimum": 0
+					}
+				}
+			},
+			"line": {
+				"type": "object",
+				"required": [
+					"x1",
+					"y1",
+					"x2",
+					"y2"
+				],
+				"properties": {
+					"x1": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"x2": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"y1": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"y2": {
+						"type": "integer",
+						"minimum": 0
+					}
+				}
+			},
+			"main": {
+				"type": "record",
+				"description": "A grind measurement: a photo of ground coffee on white paper beside a reference of known size, and the sizes that the app measured in it, for one grinder at one setting.",
+				"key": "tid",
+				"record": {
+					"type": "object",
+					"required": [
+						"grind",
+						"measuredAt",
+						"photo",
+						"photoMarks",
+						"reference",
+						"pixelsPerMmMilli",
+						"method",
+						"statistics",
+						"createdAt"
+					],
+					"properties": {
+						"bag": {
+							"type": "string",
+							"format": "at-uri"
+						},
+						"gear": {
+							"type": "string",
+							"format": "at-uri",
+							"description": "The user's gear record of the grinder, because two units of one model can grind differently at one setting."
+						},
+						"note": {
+							"type": "string",
+							"maxLength": 8000,
+							"maxGraphemes": 2000
+						},
+						"zero": {
+							"type": "string",
+							"description": "Where the count of the setting starts: at the burrs touching, or at the zero of the grinder's dial.",
+							"maxLength": 64,
+							"knownValues": [
+								"burrsTouching",
+								"dial"
+							]
+						},
+						"grind": {
+							"type": "ref",
+							"description": "The grinder, as its equipment, and the setting that made the grounds.",
+							"ref": "club.brewbar.alpha.defs#grind"
+						},
+						"photo": {
+							"type": "blob",
+							"description": "The part of the photo that holds the reference and the grounds, at the resolution of the analysis unless it was too large to store.",
+							"accept": [
+								"image/jpeg"
+							],
+							"maxSize": 5000000
+						},
+						"coffee": {
+							"type": "ref",
+							"description": "The coffee that was ground. Roast and bean change the sizes, so measurements compare best on one coffee.",
+							"ref": "club.brewbar.alpha.defs#entityRef"
+						},
+						"method": {
+							"type": "ref",
+							"ref": "#method"
+						},
+						"warnings": {
+							"type": "array",
+							"description": "What the app found wrong with the photo when it measured it.",
+							"items": {
+								"type": "string",
+								"maxLength": 64,
+								"knownValues": [
+									"fewParticles",
+									"unevenLight",
+									"coarsePixels"
+								]
+							},
+							"maxLength": 10
+						},
+						"createdAt": {
+							"type": "string",
+							"format": "datetime"
+						},
+						"histogram": {
+							"type": "array",
+							"description": "The share of the volume in each diameter bin, on a log scale, smallest first.",
+							"items": {
+								"type": "ref",
+								"ref": "#sizeBin"
+							},
+							"maxLength": 80
+						},
+						"particles": {
+							"type": "blob",
+							"description": "A JSON object of the shape #particleTable: every counted ground, so that later code can compute other statistics.",
+							"accept": [
+								"application/json"
+							],
+							"maxSize": 1000000
+						},
+						"reference": {
+							"type": "ref",
+							"ref": "#reference"
+						},
+						"measuredAt": {
+							"type": "string",
+							"format": "datetime"
+						},
+						"photoMarks": {
+							"type": "ref",
+							"ref": "#photoMarks"
+						},
+						"statistics": {
+							"type": "ref",
+							"ref": "#statistics"
+						},
+						"pixelsPerMmMilli": {
+							"type": "integer",
+							"description": "The scale of the analysis, in thousandths of a pixel per millimetre, at the resolution of the original photo.",
+							"minimum": 1
+						}
+					}
+				}
+			},
+			"method": {
+				"type": "object",
+				"description": "How the grounds were found. The thresholds make two measurements comparable only when they agree.",
+				"required": [
+					"name",
+					"version"
+				],
+				"properties": {
+					"name": {
+						"type": "string",
+						"description": "coffeegrindsize: Jonathan Gagné's method, as the app ports it.",
+						"maxLength": 64,
+						"knownValues": [
+							"coffeegrindsize"
+						]
+					},
+					"version": {
+						"type": "string",
+						"maxLength": 32
+					},
+					"minSurface": {
+						"type": "integer",
+						"description": "The smallest ground, in pixels.",
+						"minimum": 0
+					},
+					"maxCostCenti": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"maxParticleAxis": {
+						"type": "integer",
+						"description": "The largest ground radius, in pixels.",
+						"minimum": 0
+					},
+					"minRoundnessCenti": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"thresholdPermille": {
+						"type": "integer",
+						"description": "A pixel darker than this share of the paper's median brightness belongs to a ground.",
+						"minimum": 0
+					},
+					"referenceThresholdCenti": {
+						"type": "integer",
+						"minimum": 0
+					}
+				}
+			},
+			"sizeBin": {
+				"type": "object",
+				"required": [
+					"fromUm",
+					"toUm",
+					"volumeShareCentiPct",
+					"count"
+				],
+				"properties": {
+					"toUm": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"count": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"fromUm": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"volumeShareCentiPct": {
+						"type": "integer",
+						"minimum": 0
+					}
+				}
+			},
+			"reference": {
+				"type": "object",
+				"description": "The object of known size in the photo.",
+				"required": [
+					"name",
+					"sizeUm"
+				],
+				"properties": {
+					"name": {
+						"type": "string",
+						"description": "Such as \"1 euro\", or \"custom\" for an object the user measured.",
+						"maxLength": 256,
+						"maxGraphemes": 64
+					},
+					"sizeUm": {
+						"type": "integer",
+						"description": "The length of the coin line on the object, in micrometres.",
+						"minimum": 1
+					}
+				}
+			},
+			"photoMarks": {
+				"type": "object",
+				"description": "The marks of the user, in pixels of the stored photo.",
+				"required": [
+					"coin",
+					"box",
+					"originalWidth",
+					"originalHeight",
+					"shrinkPermille"
+				],
+				"properties": {
+					"box": {
+						"type": "ref",
+						"ref": "#box"
+					},
+					"coin": {
+						"type": "ref",
+						"ref": "#line"
+					},
+					"originalWidth": {
+						"type": "integer",
+						"description": "The width of the photo that the user chose, in pixels.",
+						"minimum": 1
+					},
+					"originalHeight": {
+						"type": "integer",
+						"minimum": 1
+					},
+					"shrinkPermille": {
+						"type": "integer",
+						"description": "The size of the stored photo against the original, in thousandths: 1000 when the stored photo keeps every pixel.",
+						"minimum": 1,
+						"maximum": 1000
+					}
+				}
+			},
+			"statistics": {
+				"type": "object",
+				"required": [
+					"particleCount",
+					"d10Um",
+					"d50Um",
+					"d90Um",
+					"surfaceAverageUm2"
+				],
+				"properties": {
+					"d10Um": {
+						"type": "integer",
+						"description": "A tenth of the volume lies in grounds smaller than this diameter.",
+						"minimum": 0
+					},
+					"d50Um": {
+						"type": "integer",
+						"description": "Half of the volume lies in grounds smaller than this diameter.",
+						"minimum": 0
+					},
+					"d90Um": {
+						"type": "integer",
+						"description": "Nine tenths of the volume lie in grounds smaller than this diameter.",
+						"minimum": 0
+					},
+					"qualityCenti": {
+						"type": "integer",
+						"description": "Gagné's quality, the average surface over its spread, in hundredths. Higher is a more even grind.",
+						"minimum": 0
+					},
+					"particleCount": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"diameterStddevUm": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"surfaceStddevUm2": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"darkShareCentiPct": {
+						"type": "integer",
+						"description": "The share of the pixels in the box that were darker than the threshold, in hundredths of a percent.",
+						"minimum": 0
+					},
+					"diameterAverageUm": {
+						"type": "integer",
+						"description": "Gagné's average diameter, weighted by the reachable volume of each ground.",
+						"minimum": 0
+					},
+					"smallestCountedUm": {
+						"type": "integer",
+						"description": "Grounds smaller than this diameter were too few pixels to count.",
+						"minimum": 0
+					},
+					"surfaceAverageUm2": {
+						"type": "integer",
+						"description": "Gagné's average surface seen from above, in square micrometres. Two grinders match best on this value.",
+						"minimum": 0
+					},
+					"efficiencyCentiPct": {
+						"type": "integer",
+						"description": "The share of the mass that water reaches, in hundredths of a percent.",
+						"minimum": 0
+					},
+					"paperEvennessCenti": {
+						"type": "integer",
+						"description": "The brightness of the darkest part of the paper against the median, in hundredths.",
+						"minimum": 0
+					},
+					"backgroundMedianCenti": {
+						"type": "integer",
+						"description": "The median brightness of the blue channel in the box, 0 to 25500.",
+						"minimum": 0
+					}
+				}
+			},
+			"particleTable": {
+				"type": "object",
+				"description": "The shape of the JSON in the particles blob: one column per field, one entry per ground, in pixels of the original photo.",
+				"required": [
+					"columns",
+					"row",
+					"column",
+					"surface",
+					"longAxis",
+					"shortAxis",
+					"roundness"
+				],
+				"properties": {
+					"row": {
+						"type": "array",
+						"description": "The row of the ground's centre, from the top of the box.",
+						"items": {
+							"type": "integer"
+						}
+					},
+					"column": {
+						"type": "array",
+						"description": "The column of the ground's centre, from the left of the box.",
+						"items": {
+							"type": "integer"
+						}
+					},
+					"columns": {
+						"type": "array",
+						"description": "The names of the columns, as a check.",
+						"items": {
+							"type": "string"
+						}
+					},
+					"surface": {
+						"type": "array",
+						"description": "The ground's pixels.",
+						"items": {
+							"type": "integer"
+						}
+					},
+					"longAxis": {
+						"type": "array",
+						"description": "The long axis, in thousandths of a pixel.",
+						"items": {
+							"type": "integer"
+						}
+					},
+					"roundness": {
+						"type": "array",
+						"description": "The roundness, in thousandths.",
+						"items": {
+							"type": "integer"
+						}
+					},
+					"shortAxis": {
+						"type": "array",
+						"description": "The short axis, in thousandths of a pixel.",
+						"items": {
+							"type": "integer"
+						}
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreiblukwygf5pd3dcveeyo3bhbb3fk7cmpegta5od7evgobjhffyjh4",
+		"indexedAt": 1798906539446
+	},
+	"references": {
+		"box": [],
+		"line": [],
+		"main": [
+			"club.brewbar.alpha.defs",
+			"com.atproto.repo.strongRef"
+		],
+		"method": [],
+		"sizeBin": [],
+		"reference": [],
+		"photoMarks": [],
+		"statistics": [],
+		"particleTable": []
+	}
+}

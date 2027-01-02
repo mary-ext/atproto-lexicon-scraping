@@ -1,0 +1,276 @@
+{
+	"authority": "did:plc:ssqyvasicnd7wpa3zw224ibs",
+	"schema": {
+		"lexicon": 1,
+		"id": "social.cloudbrain.admin.overview",
+		"defs": {
+			"main": {
+				"type": "query",
+				"description": "The owner in his own tab, or his delegation with the cap session for this method. The scope of the connection's binding and its asks, each method with its type, access, cost and service, and the terms of a first approval.",
+				"parameters": {
+					"type": "params",
+					"properties": {
+						"connection": {
+							"type": "string",
+							"description": "16 hex, of connection.list; or chat, for every chat of the owner."
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"offer",
+							"binding",
+							"asks"
+						],
+						"nullable": [
+							"binding"
+						],
+						"properties": {
+							"asks": {
+								"type": "array",
+								"description": "The asks of the connection, oldest first.",
+								"items": {
+									"type": "ref",
+									"description": "One ask: its id, code, status, held, until, at, reason and methods.",
+									"ref": "#outputAsksItem"
+								}
+							},
+							"offer": {
+								"type": "ref",
+								"description": "The terms in force of a first approval of this connection: choices and days. Also holds daily: US dollars a UTC day. No lexicon type holds a decimal, so it is not among the properties.",
+								"ref": "#outputOffer"
+							},
+							"binding": {
+								"type": "ref",
+								"description": "The live binding, or null: delegation, until, methods and scope. Also holds daily: US dollars a UTC day, or null. No lexicon type holds a decimal, so it is not among the properties.",
+								"ref": "#outputBinding"
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "InvalidRequest",
+						"description": "connection is not 16 hex"
+					},
+					{
+						"name": "Forbidden",
+						"description": "neither the owner's own tab nor his delegation with the cap session for this method"
+					},
+					{
+						"name": "AuthRequired",
+						"description": "The token or the session is not valid, or the rule of the method refuses this caller."
+					},
+					{
+						"name": "RateLimitExceeded",
+						"description": "A budget of calls or a member's calls of the day are used up."
+					},
+					{
+						"name": "UpstreamUnavailable",
+						"description": "The core instance has no binding to the Worker of the method, as for some seconds after its first deploy. The message then says that it is not bound to the core here: the call did not reach the Worker, and may be sent again."
+					}
+				]
+			},
+			"outputOffer": {
+				"type": "object",
+				"description": "The terms in force of a first approval of this connection: choices and days. Also holds daily: US dollars a UTC day. No lexicon type holds a decimal, so it is not among the properties.",
+				"required": [
+					"choices",
+					"days"
+				],
+				"properties": {
+					"days": {
+						"type": "integer",
+						"description": "The life of an approval, in days."
+					},
+					"choices": {
+						"type": "array",
+						"description": "The choices of the approval page.",
+						"items": {
+							"type": "ref",
+							"description": "One choice.",
+							"ref": "#outputOfferChoicesItem"
+						}
+					}
+				}
+			},
+			"outputBinding": {
+				"type": "object",
+				"description": "The live binding, or null: delegation, until, methods and scope. Also holds daily: US dollars a UTC day, or null. No lexicon type holds a decimal, so it is not among the properties.",
+				"properties": {
+					"scope": {
+						"type": "array",
+						"description": "The scope entries, with their method's words and service.",
+						"items": {
+							"type": "ref",
+							"description": "One scope entry.",
+							"ref": "#outputBindingScopeItem"
+						}
+					},
+					"until": {
+						"type": "integer",
+						"description": "The binding's end, in ms."
+					},
+					"methods": {
+						"type": "unknown",
+						"description": "The scope entries as stored, each a method name or { id, method, when, perDay, total }."
+					},
+					"delegation": {
+						"type": "string",
+						"description": "The delegation's 12 hex id."
+					}
+				}
+			},
+			"outputAsksItem": {
+				"type": "object",
+				"description": "One ask: its id, code, status, held, until, at, reason and methods.",
+				"properties": {
+					"at": {
+						"type": "integer",
+						"description": "When the ask was made, in ms."
+					},
+					"id": {
+						"type": "string",
+						"description": "The ask's 12 hex id."
+					},
+					"code": {
+						"type": "string",
+						"description": "The ask's code, shown on the card."
+					},
+					"held": {
+						"type": "boolean",
+						"description": "true when the live binding reaches every method of the ask by an entry that is not used up."
+					},
+					"until": {
+						"type": "integer",
+						"description": "When a waiting ask ends, in ms."
+					},
+					"reason": {
+						"type": "string",
+						"description": "The person's goal, as the model wrote it."
+					},
+					"status": {
+						"type": "string",
+						"description": "pending, granted, denied or expired."
+					},
+					"methods": {
+						"type": "array",
+						"description": "The methods asked for, with their service and words.",
+						"items": {
+							"type": "ref",
+							"description": "One method.",
+							"ref": "#outputAsksItemMethodsItem"
+						}
+					}
+				}
+			},
+			"outputBindingScopeItem": {
+				"type": "object",
+				"description": "One scope entry.",
+				"properties": {
+					"cost": {
+						"type": "string",
+						"description": "What a call costs, in a sentence."
+					},
+					"type": {
+						"type": "string",
+						"description": "query or procedure."
+					},
+					"index": {
+						"type": "integer",
+						"description": "The position of the entry in the binding's methods."
+					},
+					"total": {
+						"type": "integer",
+						"description": "The entry's calls in all, when it has a budget."
+					},
+					"access": {
+						"type": "string",
+						"description": "Who may call it, in a sentence."
+					},
+					"method": {
+						"type": "string",
+						"description": "The method's whole name."
+					},
+					"perDay": {
+						"type": "integer",
+						"description": "The entry's calls a UTC day, when it has a budget."
+					},
+					"worker": {
+						"type": "string",
+						"description": "The Worker that serves the method."
+					},
+					"service": {
+						"type": "string",
+						"description": "The method's service, the first part after social.cloudbrain."
+					}
+				}
+			},
+			"outputOfferChoicesItem": {
+				"type": "object",
+				"description": "One choice.",
+				"required": [
+					"label",
+					"entries"
+				],
+				"properties": {
+					"label": {
+						"type": "string",
+						"description": "The choice in words."
+					},
+					"entries": {
+						"type": "unknown",
+						"description": "The scope entries it gives, each a method name or { method, perDay }."
+					}
+				}
+			},
+			"outputAsksItemMethodsItem": {
+				"type": "object",
+				"description": "One method.",
+				"properties": {
+					"cost": {
+						"type": "string",
+						"description": "What a call costs, in a sentence."
+					},
+					"type": {
+						"type": "string",
+						"description": "query or procedure."
+					},
+					"access": {
+						"type": "string",
+						"description": "Who may call it, in a sentence."
+					},
+					"method": {
+						"type": "string",
+						"description": "The method's whole name."
+					},
+					"worker": {
+						"type": "string",
+						"description": "The Worker that serves the method."
+					},
+					"service": {
+						"type": "string",
+						"description": "The method's service."
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreidcew5bjgwhjkryvwwby3zugme3tlaqlm56ae4wpgvg52zbmdhcdi",
+		"indexedAt": 1798906539446
+	},
+	"references": {
+		"main": [],
+		"outputOffer": [],
+		"outputBinding": [],
+		"outputAsksItem": [],
+		"outputBindingScopeItem": [],
+		"outputOfferChoicesItem": [],
+		"outputAsksItemMethodsItem": []
+	}
+}

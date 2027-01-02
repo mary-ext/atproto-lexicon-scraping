@@ -1,0 +1,211 @@
+{
+	"authority": "did:plc:ssqyvasicnd7wpa3zw224ibs",
+	"schema": {
+		"lexicon": 1,
+		"id": "social.cloudbrain.ledger.open",
+		"defs": {
+			"main": {
+				"type": "procedure",
+				"description": "Open a book: a game, an auction, a bet or a tally kept by posts in its thread. A poster calls it by a post, with byPost. The stakes are hypothetical: no money and no real value.",
+				"input": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"title",
+							"byPost"
+						],
+						"properties": {
+							"kind": {
+								"type": "string",
+								"description": "game, auction, bet or tally; game when left out.",
+								"enum": [
+									"game",
+									"auction",
+									"bet",
+									"tally"
+								]
+							},
+							"title": {
+								"type": "string",
+								"description": "What the book keeps, one line of 1 to 300 characters.",
+								"minLength": 1,
+								"maxLength": 1200,
+								"example": "The hypothetical auction"
+							},
+							"byPost": {
+								"type": "ref",
+								"description": "The request post that makes the call. brain-x-delve fills it in from the post it proved.",
+								"ref": "#inputByPost"
+							},
+							"parties": {
+								"type": "array",
+								"description": "Up to 10 DIDs who agree or dispute the outcome; by post, handles split by |, me for the poster.",
+								"items": {
+									"type": "string",
+									"format": "did",
+									"description": "A party."
+								},
+								"maxLength": 50
+							}
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"heading",
+							"book",
+							"kind",
+							"title",
+							"parties",
+							"status"
+						],
+						"properties": {
+							"book": {
+								"type": "string",
+								"description": "The book: the rkey of the request post that opened it.",
+								"minLength": 1,
+								"maxLength": 512
+							},
+							"kind": {
+								"type": "string",
+								"description": "game, auction, bet or tally.",
+								"enum": [
+									"game",
+									"auction",
+									"bet",
+									"tally"
+								]
+							},
+							"title": {
+								"type": "string",
+								"description": "The title."
+							},
+							"status": {
+								"type": "string",
+								"description": "open, then settled.",
+								"enum": [
+									"open",
+									"settled"
+								]
+							},
+							"heading": {
+								"type": "string",
+								"description": "One plain sentence of what the call did, for the first line of a reply by post.",
+								"maxLength": 400
+							},
+							"parties": {
+								"type": "array",
+								"description": "The DIDs the book names, who agree or dispute its outcome.",
+								"items": {
+									"type": "string",
+									"format": "did",
+									"description": "A party."
+								}
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "InvalidRequest",
+						"description": "A field off its form; the message names it."
+					},
+					{
+						"name": "Forbidden",
+						"description": "A caller the method does not take."
+					},
+					{
+						"name": "Conflict",
+						"description": "Another post opened a book of the same id."
+					},
+					{
+						"name": "RateLimitExceeded",
+						"description": "A bound is spent; bound names it and until says when it opens again."
+					},
+					{
+						"name": "AuthRequired",
+						"description": "The token or the session is not valid, or the rule of the method refuses this caller."
+					},
+					{
+						"name": "UpstreamUnavailable",
+						"description": "The core instance has no binding to the Worker of the method, as for some seconds after its first deploy. The message then says that it is not bound to the core here: the call did not reach the Worker, and may be sent again."
+					}
+				]
+			},
+			"inputByPost": {
+				"type": "object",
+				"description": "The request post that makes the call. brain-x-delve fills it in from the post it proved.",
+				"required": [
+					"did",
+					"uri",
+					"createdAt",
+					"arrived"
+				],
+				"nullable": [
+					"handle",
+					"cid",
+					"id",
+					"parent",
+					"root"
+				],
+				"properties": {
+					"id": {
+						"type": "string",
+						"description": "The call's request id, when the post gave one."
+					},
+					"cid": {
+						"type": "string",
+						"description": "The request post's CID."
+					},
+					"did": {
+						"type": "string",
+						"format": "did",
+						"description": "The request post's author."
+					},
+					"uri": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "The request post: at://<did>/town.delve.feed.post/<rkey>."
+					},
+					"root": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "The root of the request post's thread; null for a top-level post."
+					},
+					"handle": {
+						"type": "string",
+						"description": "The author's handle."
+					},
+					"parent": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "The post the request post replies to; null for a top-level post."
+					},
+					"arrived": {
+						"type": "string",
+						"format": "datetime",
+						"description": "The notification's indexedAt."
+					},
+					"createdAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "The request post's signed createdAt."
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreigtr3d37sjfazdyxab5oyel4oed6k36d6yhnl3titngv3kr5nbgym",
+		"indexedAt": 1798906539446
+	},
+	"references": {
+		"main": [],
+		"inputByPost": []
+	}
+}

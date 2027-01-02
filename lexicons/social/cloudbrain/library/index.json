@@ -1,0 +1,146 @@
+{
+	"authority": "did:plc:ssqyvasicnd7wpa3zw224ibs",
+	"schema": {
+		"lexicon": 1,
+		"id": "social.cloudbrain.library.index",
+		"defs": {
+			"main": {
+				"type": "procedure",
+				"description": "Write the module cards of a notebook again from its newest kept file, all or only the modules named, and keep its cell entries; with worker, the card and the cells of a Worker's module from the source it runs, and for the owner or a token its version.",
+				"input": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"nullable": [
+							"modules"
+						],
+						"properties": {
+							"name": {
+								"type": "string",
+								"description": "The notebook's name: 1 to 80 characters from A-Z a-z 0-9 @ . _ -, not dots alone.",
+								"minLength": 1,
+								"maxLength": 80
+							},
+							"worker": {
+								"type": "string",
+								"description": "brain, brain-core, brain-db, brain-deployer or brain-x-NAME, not brain-x-m-, in place of name: its module's card and cells are written from getSource.",
+								"maxLength": 80
+							},
+							"modules": {
+								"type": "array",
+								"description": "Names @user/name: only their cards are written. A name the notebook lacks is passed over.",
+								"items": {
+									"type": "string"
+								},
+								"minLength": 1,
+								"maxLength": 100
+							},
+							"rebuild": {
+								"type": "boolean",
+								"description": "false does what a put does: it enters the missing cards and writes again the ones of this notebook that differ.",
+								"default": true
+							}
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"description": "Also holds published: the module version of what runs, [{ id, uri, cid, sourceCid, published }], with published false when the newest was the same; the text \"owner-only\" for a member's call; the text \"off\" when config.publishOnDeploy is false. It is absent with name in place of worker, and never null. No lexicon type holds it, so it is not among the properties.",
+						"required": [
+							"cards",
+							"stale"
+						],
+						"properties": {
+							"gone": {
+								"type": "integer",
+								"description": "The cell entries deleted: cells the module no longer has.",
+								"minimum": 0
+							},
+							"hash": {
+								"type": "string",
+								"description": "The hash getSource gave."
+							},
+							"name": {
+								"type": "string",
+								"description": "The notebook's name: 1 to 80 characters from A-Z a-z 0-9 @ . _ -, not dots alone.",
+								"minLength": 1,
+								"maxLength": 80
+							},
+							"cards": {
+								"type": "integer",
+								"description": "The module cards entered or written again.",
+								"minimum": 0
+							},
+							"cells": {
+								"type": "integer",
+								"description": "The cell entries written: entered, or written again because their code, address or readers moved.",
+								"minimum": 0
+							},
+							"stale": {
+								"type": "integer",
+								"description": "The cards made from this notebook that still differ from its newest file, as their write failed.",
+								"minimum": 0
+							},
+							"module": {
+								"type": "string",
+								"description": "Its module, @user/name."
+							},
+							"worker": {
+								"type": "string",
+								"description": "The Worker whose card was written."
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "NotFound",
+						"description": "No notebook of the name, or one the caller does not reach; or no Worker of the name, whose cells are then deleted."
+					},
+					{
+						"name": "InvalidRequest",
+						"description": "modules is not 1 to 100 names @user/name, or worker is not a Worker of the owner's, or comes with name or modules."
+					},
+					{
+						"name": "UpstreamFailed",
+						"description": "brain-x-static did not give the kept file, getSource gave no module, infra.getModules gave another hash, brain-x-pds did not keep the version, or another publish of the module landed twice during the call."
+					},
+					{
+						"name": "UpstreamTimeout",
+						"description": "brain-x-pds gave no answer in config.moduleTimeoutMs."
+					},
+					{
+						"name": "ClaimTakenOver",
+						"description": "Another publish took over the claim on prev while this one stopped."
+					},
+					{
+						"name": "AuthRequired",
+						"description": "The token or the session is not valid, or the rule of the method refuses this caller."
+					},
+					{
+						"name": "Forbidden",
+						"description": "The call is outside the reach of its token, delegation, grant or Worker, or the core cannot decide the rule or the price."
+					},
+					{
+						"name": "RateLimitExceeded",
+						"description": "A budget of calls or a member's calls of the day are used up."
+					},
+					{
+						"name": "UpstreamUnavailable",
+						"description": "The core instance has no binding to the Worker of the method, as for some seconds after its first deploy. The message then says that it is not bound to the core here: the call did not reach the Worker, and may be sent again."
+					}
+				]
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreias4bbkci77vxn4mmwbrltdqrw3p3a2lhhzx55mmm7lzmufnabsfa",
+		"indexedAt": 1798906539446
+	},
+	"references": {
+		"main": []
+	}
+}

@@ -1,0 +1,92 @@
+{
+	"authority": "did:plc:afnsz2d2bapzt4taqcqkieuh",
+	"schema": {
+		"lexicon": 1,
+		"id": "org.atplugins.plugin.joinRoom",
+		"defs": {
+			"main": {
+				"type": "procedure",
+				"description": "Join the room of a placement. Called over HTTP with the service auth token of the user as a bearer token. Implemented by the service named in live of the placement. The service checks by itself whether the user can read and write the placement.",
+				"input": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"placement",
+							"room"
+						],
+						"properties": {
+							"room": {
+								"type": "string",
+								"description": "The room ID of the placement: the DID of the account that created the placement, a slash, and the base64url-encoded SHA-256 of the placement URI, a line feed and the seed. Every host derives the same value. When the placement is not public, only accounts that can read it can derive the value, so treat it as a secret.",
+								"minLength": 1,
+								"maxLength": 2200
+							},
+							"quiet": {
+								"type": "boolean",
+								"description": "Receive events without being listed. Other clients are not notified, and sending is not allowed."
+							},
+							"placement": {
+								"type": "string",
+								"format": "at-uri"
+							}
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"ticket",
+							"token",
+							"client",
+							"expiresAt"
+						],
+						"properties": {
+							"token": {
+								"type": "string",
+								"description": "Bearer token for org.atplugins.plugin.sendToRoom. Valid while the client is connected. Must not be sent in a URL.",
+								"maxLength": 2000
+							},
+							"client": {
+								"type": "string",
+								"description": "Identifies one open instance of the plugin. A new value is issued on every join.",
+								"minLength": 1,
+								"maxLength": 64
+							},
+							"ticket": {
+								"type": "string",
+								"description": "Opens org.atplugins.plugin.subscribeRoomEvents. Can be used once, and only for that. It is sent in a URL, so it must not be accepted as proof for anything else.",
+								"maxLength": 2000
+							},
+							"expiresAt": {
+								"type": "string",
+								"format": "datetime",
+								"description": "When the ticket expires if it has not been used."
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "NotAllowed",
+						"description": "The user cannot read the placement, or the room does not match it."
+					},
+					{
+						"name": "RateLimited",
+						"description": "Too many requests."
+					}
+				]
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreifzcdkppialwio6unve5vfeoklg4uqqdc4veemewuilpopg7wn4xm",
+		"indexedAt": 1798906539446
+	},
+	"references": {
+		"main": []
+	}
+}

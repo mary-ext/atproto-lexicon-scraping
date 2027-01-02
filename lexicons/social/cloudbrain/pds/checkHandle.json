@@ -1,0 +1,134 @@
+{
+	"authority": "did:plc:ssqyvasicnd7wpa3zw224ibs",
+	"schema": {
+		"lexicon": 1,
+		"id": "social.cloudbrain.pds.checkHandle",
+		"defs": {
+			"main": {
+				"type": "query",
+				"description": "Resolve a handle to a DID now, by DNS and by HTTPS, read that DID's document, and compare the DID with one given. Open to a call by post.",
+				"parameters": {
+					"type": "params",
+					"required": [
+						"handle"
+					],
+					"properties": {
+						"did": {
+							"type": "string",
+							"format": "did",
+							"description": "The DID the caller expects; the answer's matches compares it."
+						},
+						"handle": {
+							"type": "string",
+							"description": "An atproto handle, as penny.hailey.at; one leading @ is dropped.",
+							"maxLength": 254
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"description": "The check. Also holds why: with checked true an object, the reason for each of dns, http and document that found nothing, absent when all three were found; with checked false the refusal, a text. It is never null. No lexicon type holds it, so it is not among the properties.",
+						"required": [
+							"checked",
+							"handle"
+						],
+						"nullable": [
+							"did",
+							"method",
+							"dns",
+							"http",
+							"document",
+							"expected"
+						],
+						"properties": {
+							"did": {
+								"type": "string",
+								"format": "did"
+							},
+							"dns": {
+								"type": "string",
+								"format": "did",
+								"description": "The DID of the TXT record _atproto.<handle>."
+							},
+							"http": {
+								"type": "string",
+								"format": "did",
+								"description": "The DID of https://<handle>/.well-known/atproto-did."
+							},
+							"handle": {
+								"type": "string",
+								"description": "The handle in lower case."
+							},
+							"method": {
+								"type": "string",
+								"description": "The source of did: both when the two sources agree.",
+								"knownValues": [
+									"dns",
+									"http",
+									"both"
+								]
+							},
+							"readAt": {
+								"type": "string",
+								"format": "datetime",
+								"description": "When the reads began."
+							},
+							"checked": {
+								"type": "boolean",
+								"description": "True when the resolution ran; false when the handle's host is refused."
+							},
+							"matches": {
+								"type": "boolean",
+								"description": "Whether did is the DID given; set when one was given."
+							},
+							"document": {
+								"type": "unknown",
+								"description": "{ pds, alsoKnownAs } of the DID document of did, or null."
+							},
+							"expected": {
+								"type": "string",
+								"description": "The did given, or null."
+							},
+							"bidirectional": {
+								"type": "boolean",
+								"description": "Whether the document's alsoKnownAs holds at://<handle>."
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "InvalidRequest",
+						"description": "The handle is not an atproto handle, or the did is not a DID."
+					},
+					{
+						"name": "AuthRequired",
+						"description": "The token or the session is not valid, or the rule of the method refuses this caller."
+					},
+					{
+						"name": "Forbidden",
+						"description": "The call is outside the reach of its token, delegation, grant or Worker, or the core cannot decide the rule or the price."
+					},
+					{
+						"name": "RateLimitExceeded",
+						"description": "A budget of calls or a member's calls of the day are used up."
+					},
+					{
+						"name": "UpstreamUnavailable",
+						"description": "The core instance has no binding to the Worker of the method, as for some seconds after its first deploy. The message then says that it is not bound to the core here: the call did not reach the Worker, and may be sent again."
+					}
+				]
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreig5wqdnruq6fsvmlq4zmpldgroe6t775rw77mqsre522zqtsezd3e",
+		"indexedAt": 1798906539446
+	},
+	"references": {
+		"main": []
+	}
+}

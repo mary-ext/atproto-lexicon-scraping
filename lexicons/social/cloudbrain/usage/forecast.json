@@ -1,0 +1,585 @@
+{
+	"authority": "did:plc:ssqyvasicnd7wpa3zw224ibs",
+	"schema": {
+		"lexicon": 1,
+		"id": "social.cloudbrain.usage.forecast",
+		"defs": {
+			"day": {
+				"type": "object",
+				"description": "One day of a replay.",
+				"required": [
+					"day",
+					"told"
+				],
+				"nullable": [],
+				"properties": {
+					"day": {
+						"type": "string",
+						"description": "The day the data ends on, YYYY-MM-DD. A live run tells on the day after it"
+					},
+					"told": {
+						"type": "array",
+						"description": "What would have been told",
+						"items": {
+							"type": "ref",
+							"ref": "#notice"
+						}
+					}
+				}
+			},
+			"run": {
+				"type": "object",
+				"description": "One run.",
+				"required": [
+					"day",
+					"ms",
+					"told"
+				],
+				"nullable": [],
+				"properties": {
+					"ms": {
+						"type": "integer",
+						"description": "How long it took"
+					},
+					"day": {
+						"type": "string",
+						"description": "The day of the data"
+					},
+					"told": {
+						"type": "integer",
+						"description": "How many usage costs it told"
+					}
+				}
+			},
+			"main": {
+				"type": "query",
+				"description": "What each metered product of the Cloudflare account costs in 30 days, forecast from its daily quantities, and which forecasts are over the line. It also answers what was told, and the last message and run. With from and to it is a replay: what would have been told on each past day. It writes nothing and tells nobody. The owner only; no price.",
+				"parameters": {
+					"type": "params",
+					"properties": {
+						"to": {
+							"type": "string",
+							"description": "The last day of a replay, YYYY-MM-DD, included; 62 days at most"
+						},
+						"from": {
+							"type": "string",
+							"description": "The first day of a replay, YYYY-MM-DD, with to"
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"description": "The present forecast has day, products, families, machines, told, outages, message and run. A replay has from, to, days, count and missing. Also holds forecastUsd: the line in dollars for 30 days. Such a field is a number that may be a fraction. No lexicon type holds a fraction, so it is not among the properties.",
+						"required": [
+							"unpriced",
+							"ignored",
+							"covers",
+							"cloudflare"
+						],
+						"nullable": [
+							"day",
+							"message",
+							"run"
+						],
+						"properties": {
+							"to": {
+								"type": "string",
+								"description": "As asked"
+							},
+							"day": {
+								"type": "string",
+								"description": "The newest day with a row of Cloudflare's, which the forecast ends on, or null when there is none"
+							},
+							"run": {
+								"type": "ref",
+								"description": "The last run that ended, or null",
+								"ref": "#run"
+							},
+							"days": {
+								"type": "array",
+								"description": "Each day of the replay that has a row of Cloudflare's",
+								"items": {
+									"type": "ref",
+									"ref": "#day"
+								}
+							},
+							"from": {
+								"type": "string",
+								"description": "As asked"
+							},
+							"told": {
+								"type": "array",
+								"description": "Each cost and each supplier that was told, with how far its telling came",
+								"items": {
+									"type": "ref",
+									"ref": "#told"
+								}
+							},
+							"count": {
+								"type": "integer",
+								"description": "How many costs the replay tells",
+								"minimum": 0
+							},
+							"covers": {
+								"type": "string",
+								"description": "What the forecast holds and how a replay differs from a live run"
+							},
+							"ignored": {
+								"type": "array",
+								"description": "The settings, or the entries of forecastPrices, that have a wrong shape and are not used",
+								"items": {
+									"type": "string"
+								}
+							},
+							"message": {
+								"type": "ref",
+								"description": "The last message to the owner, or null",
+								"ref": "#message"
+							},
+							"missing": {
+								"type": "array",
+								"description": "The days of the replay with no row of Cloudflare's, which are not judged",
+								"items": {
+									"type": "string"
+								}
+							},
+							"outages": {
+								"type": "array",
+								"description": "Each source that could not be read at the last run",
+								"items": {
+									"type": "ref",
+									"ref": "#outage"
+								}
+							},
+							"families": {
+								"type": "array",
+								"description": "Each family, summed over its products that are not over the line, the highest forecast first",
+								"items": {
+									"type": "ref",
+									"ref": "#family"
+								}
+							},
+							"machines": {
+								"type": "array",
+								"description": "Each Fly machine of the kept days, forecast from the last three days that Fly's metrics were read",
+								"items": {
+									"type": "ref",
+									"ref": "#machine"
+								}
+							},
+							"products": {
+								"type": "array",
+								"description": "Each product with a quantity above 0 and a price, the highest forecast first",
+								"items": {
+									"type": "ref",
+									"ref": "#product"
+								}
+							},
+							"unpriced": {
+								"type": "array",
+								"description": "The products with a quantity above 0 and no known price, which are not forecast",
+								"items": {
+									"type": "ref",
+									"ref": "#unpriced"
+								}
+							},
+							"cloudflare": {
+								"type": "ref",
+								"ref": "#cloudflare"
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "InvalidRequest",
+						"description": "A day that is no day YYYY-MM-DD, one of from and to without the other, from after to, or more than 62 days. Nothing is sent to Cloudflare."
+					},
+					{
+						"name": "CloudflareRefused",
+						"description": "Cloudflare refused /billable-usage: its status, and of each error its code and message."
+					},
+					{
+						"name": "UpstreamFailure",
+						"description": "Cloudflare was not reached, or answered 200 with no list of rows."
+					},
+					{
+						"name": "AuthRequired",
+						"description": "The token or the session is not valid, or the rule of the method refuses this caller."
+					},
+					{
+						"name": "Forbidden",
+						"description": "The call is outside the reach of its token, delegation, grant or Worker, or the core cannot decide the rule or the price."
+					},
+					{
+						"name": "RateLimitExceeded",
+						"description": "A budget of calls or a member's calls of the day are used up."
+					},
+					{
+						"name": "UpstreamUnavailable",
+						"description": "The core instance has no binding to the Worker of the method, as for some seconds after its first deploy. The message then says that it is not bound to the core here: the call did not reach the Worker, and may be sent again."
+					}
+				]
+			},
+			"told": {
+				"type": "object",
+				"description": "One telling. A usage cost has label, by, was and driver, and a machine has size and on. An invoice has supplier and word. Also holds told: the forecast at the telling, not there for an invoice. Also holds was: the forecast of a week before, or null when it is not known. Also holds sent: true once the message went; false while it waits; under, back under the line before it went; or off, with no topic set. Such a field is a number that may be a fraction. No lexicon type holds a fraction, so it is not among the properties.",
+				"required": [
+					"name",
+					"kind",
+					"n",
+					"at",
+					"issue",
+					"under"
+				],
+				"nullable": [
+					"issue",
+					"driver",
+					"size"
+				],
+				"properties": {
+					"n": {
+						"type": "integer",
+						"description": "How many times it was told"
+					},
+					"at": {
+						"type": "string",
+						"description": "The day it was told for, YYYY-MM-DD"
+					},
+					"by": {
+						"type": "string",
+						"description": "rate or growth"
+					},
+					"on": {
+						"type": "boolean",
+						"description": "Whether the machine was always on at the telling"
+					},
+					"kind": {
+						"type": "string",
+						"description": "product, family, machine or invoice"
+					},
+					"name": {
+						"type": "string",
+						"description": "The end of the label cost-NAME of its issue"
+					},
+					"size": {
+						"type": "string",
+						"description": "The machine's size at the telling, or null"
+					},
+					"word": {
+						"type": "string",
+						"description": "passed or doubled"
+					},
+					"issue": {
+						"type": "string",
+						"description": "The issue, or null while the tracker has not taken it"
+					},
+					"label": {
+						"type": "string",
+						"description": "The cost in words"
+					},
+					"under": {
+						"type": "integer",
+						"description": "The days in a row under the line, 3 at most; 1 for an invoice that is under it"
+					},
+					"driver": {
+						"type": "string",
+						"description": "What drives it, or null"
+					},
+					"family": {
+						"type": "string",
+						"description": "Of a family, its name"
+					},
+					"source": {
+						"type": "string",
+						"description": "cloudflare or fly"
+					},
+					"supplier": {
+						"type": "string",
+						"description": "The ledger's id of the supplier"
+					}
+				}
+			},
+			"price": {
+				"type": "object",
+				"description": "The price used. A cost is price for each per of the quantity over included. Also holds included: the allowance of a period. Also holds per: the billed unit, in the product's unit. Also holds price: dollars for one billed unit. Such a field is a number that may be a fraction. No lexicon type holds a fraction, so it is not among the properties.",
+				"required": [
+					"round",
+					"page"
+				],
+				"nullable": [
+					"page"
+				],
+				"properties": {
+					"page": {
+						"type": "string",
+						"description": "The address of the price page, or null for a price from the product's own rows or a setting that names none"
+					},
+					"round": {
+						"type": "string",
+						"description": "How the billed units are rounded: up, nearest or none"
+					}
+				}
+			},
+			"family": {
+				"type": "object",
+				"description": "The products of one family that are not over the line by themselves. Also holds rateUsd: the cost of 30 days at the present rate. Also holds growthUsd: the cost of 30 days at the present growth. Such a field is a number that may be a fraction. No lexicon type holds a fraction, so it is not among the properties.",
+				"required": [
+					"name",
+					"by",
+					"products"
+				],
+				"nullable": [
+					"by"
+				],
+				"properties": {
+					"by": {
+						"type": "string",
+						"description": "Which forecast is over the line: rate, or growth when the rate is not over it. null when neither is"
+					},
+					"name": {
+						"type": "string",
+						"description": "Cloudflare's ServiceFamilyName"
+					},
+					"products": {
+						"type": "array",
+						"description": "The names of those with a forecast above 0",
+						"items": {
+							"type": "string"
+						}
+					}
+				}
+			},
+			"notice": {
+				"type": "object",
+				"description": "One cost told. Also holds usd: the forecast that is over the line. Also holds rateUsd: the cost of 30 days at the present rate. Also holds growthUsd: the cost of 30 days at the present growth. Such a field is a number that may be a fraction. No lexicon type holds a fraction, so it is not among the properties.",
+				"required": [
+					"kind",
+					"name",
+					"why",
+					"by"
+				],
+				"nullable": [],
+				"properties": {
+					"by": {
+						"type": "string",
+						"description": "rate or growth"
+					},
+					"why": {
+						"type": "string",
+						"description": "first; doubled, at twice what it was told at or more; or returned, after three days in a row under the line"
+					},
+					"kind": {
+						"type": "string",
+						"description": "product or family"
+					},
+					"name": {
+						"type": "string",
+						"description": "The product or the family"
+					},
+					"products": {
+						"type": "array",
+						"description": "Of a family, the products in the sum",
+						"items": {
+							"type": "string"
+						}
+					}
+				}
+			},
+			"outage": {
+				"type": "object",
+				"description": "A source that could not be read. Also holds sent: as in told. Such a field is a number that may be a fraction. No lexicon type holds a fraction, so it is not among the properties.",
+				"required": [
+					"source",
+					"since",
+					"status"
+				],
+				"nullable": [],
+				"properties": {
+					"since": {
+						"type": "string",
+						"description": "The first day it could not be read for"
+					},
+					"source": {
+						"type": "string",
+						"description": "cloudflare or fly"
+					},
+					"status": {
+						"type": "integer",
+						"description": "Its status; 200 when it answered with no row of the day"
+					}
+				}
+			},
+			"machine": {
+				"type": "object",
+				"description": "One Fly machine. Also holds rateUsd: the cost of 30 days at its hours. Such a field is a number that may be a fraction. No lexicon type holds a fraction, so it is not among the properties.",
+				"required": [
+					"machine",
+					"app",
+					"size",
+					"alwaysOn",
+					"by"
+				],
+				"nullable": [
+					"size",
+					"by"
+				],
+				"properties": {
+					"by": {
+						"type": "string",
+						"description": "rate when it is over the line, else null"
+					},
+					"app": {
+						"type": "string",
+						"description": "Fly's name of the app"
+					},
+					"size": {
+						"type": "string",
+						"description": "Its size, or null when it was not read"
+					},
+					"machine": {
+						"type": "string",
+						"description": "Fly's id"
+					},
+					"alwaysOn": {
+						"type": "boolean",
+						"description": "23 hours or more on each of the three days"
+					}
+				}
+			},
+			"message": {
+				"type": "object",
+				"description": "One message. The field seq is its place on the topic, and null when the topic refused it.",
+				"required": [
+					"day",
+					"text",
+					"seq"
+				],
+				"nullable": [
+					"seq"
+				],
+				"properties": {
+					"day": {
+						"type": "string",
+						"description": "The day of its run"
+					},
+					"seq": {
+						"type": "integer"
+					},
+					"text": {
+						"type": "string",
+						"description": "Its words"
+					}
+				}
+			},
+			"product": {
+				"type": "object",
+				"description": "One product. Also holds rateUsd: the cost of 30 days at the present rate. Also holds growthUsd: the cost of 30 days at the present growth. Also holds rateQuantity: the quantity of 30 days at the present rate. Also holds growthQuantity: the same at the present growth. Such a field is a number that may be a fraction. No lexicon type holds a fraction, so it is not among the properties.",
+				"required": [
+					"name",
+					"service",
+					"unit",
+					"family",
+					"by",
+					"price"
+				],
+				"nullable": [
+					"family",
+					"by"
+				],
+				"properties": {
+					"by": {
+						"type": "string",
+						"description": "Which forecast is over the line: rate, or growth when the rate is not over it. null when neither is"
+					},
+					"name": {
+						"type": "string",
+						"description": "A short name"
+					},
+					"unit": {
+						"type": "string",
+						"description": "Cloudflare's ConsumedUnit"
+					},
+					"price": {
+						"type": "ref",
+						"ref": "#price"
+					},
+					"family": {
+						"type": "string",
+						"description": "Cloudflare's ServiceFamilyName, or null"
+					},
+					"service": {
+						"type": "string",
+						"description": "Cloudflare's ServiceName"
+					}
+				}
+			},
+			"unpriced": {
+				"type": "object",
+				"description": "A product with no known price.",
+				"required": [
+					"service",
+					"unit"
+				],
+				"nullable": [],
+				"properties": {
+					"unit": {
+						"type": "string",
+						"description": "Cloudflare's ConsumedUnit"
+					},
+					"service": {
+						"type": "string",
+						"description": "Cloudflare's ServiceName"
+					}
+				}
+			},
+			"cloudflare": {
+				"type": "object",
+				"description": "The two reads of Cloudflare behind an answer",
+				"required": [
+					"status",
+					"info",
+					"ms",
+					"cached"
+				],
+				"nullable": [],
+				"properties": {
+					"ms": {
+						"type": "integer"
+					},
+					"info": {
+						"type": "integer"
+					},
+					"cached": {
+						"type": "boolean"
+					},
+					"status": {
+						"type": "integer"
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreidpdbi2a7pfuxlpuyn3srue5mhulokgu436q4mxfepqi2kh2t7bke",
+		"indexedAt": 1798906539446
+	},
+	"references": {
+		"day": [],
+		"run": [],
+		"main": [],
+		"told": [],
+		"price": [],
+		"family": [],
+		"notice": [],
+		"outage": [],
+		"machine": [],
+		"message": [],
+		"product": [],
+		"unpriced": [],
+		"cloudflare": []
+	}
+}

@@ -153,6 +153,18 @@
 							"maxLength": 200,
 							"maxGraphemes": 100
 						},
+						"tile": {
+							"type": "string",
+							"description": "how the owner has this tracker's tile drawn on their board (decision D-58): progress toward the goal, this week's days, the last twelve weeks as a calendar, this year, or the figure alone. Absent, or one the tracker can't be drawn as, is the picture that fits it. Display only: it changes no figure. Never carried by someone else's copy or a challenge's template.",
+							"maxLength": 64,
+							"knownValues": [
+								"progress",
+								"week",
+								"calendar",
+								"year",
+								"figure"
+							]
+						},
 						"unit": {
 							"type": "string",
 							"description": "e.g. kg, km, $, cups, min. Usually blank for toggle. With `dimension`, the dimension's base unit (m, g, ml, °C, m/s).",
@@ -218,6 +230,10 @@
 							},
 							"maxLength": 500
 						},
+						"position": {
+							"type": "integer",
+							"description": "where the owner put this tracker among their own on their board when it is in no area, or in no check-in (decision D-80): lower is earlier, and one without it comes before those with it. An area keeps its trackers' order in its members, and a check-in in the order it asks. Display only: it changes no figure. Never carried by a copy or a challenge's template."
+						},
 						"createdAt": {
 							"type": "string",
 							"format": "datetime"
@@ -234,6 +250,11 @@
 								"temperature",
 								"speed"
 							]
+						},
+						"precision": {
+							"type": "ref",
+							"description": "how precisely the owner reads and types this tracker (water in whole fl oz), when it isn't at its unit's own places. Only meaningful with `dimension`. Never changes what is stored: figures already logged keep theirs.",
+							"ref": "#precision"
 						},
 						"reminders": {
 							"type": "array",
@@ -623,6 +644,48 @@
 					}
 				}
 			},
+			"precision": {
+				"type": "object",
+				"description": "how precisely a measured figure is read and typed (decision D-54): `places` decimal places wherever it is shown in `unit`. It names the unit it was chosen in, so it says nothing to a reader on another unit, who gets that unit's own places.",
+				"required": [
+					"unit",
+					"places"
+				],
+				"properties": {
+					"unit": {
+						"type": "string",
+						"description": "the unit these places are for",
+						"maxLength": 16,
+						"knownValues": [
+							"km",
+							"m",
+							"cm",
+							"mm",
+							"mi",
+							"yd",
+							"ft",
+							"in",
+							"kg",
+							"g",
+							"lb",
+							"oz",
+							"ml",
+							"L",
+							"fl oz",
+							"°C",
+							"°F",
+							"km/h",
+							"mph"
+						]
+					},
+					"places": {
+						"type": "integer",
+						"description": "decimal places shown and kept as typed (0 = whole numbers only)",
+						"minimum": 0,
+						"maximum": 2
+					}
+				}
+			},
 			"checkpoint": {
 				"type": "object",
 				"description": "A stepping stone on the way to a reach goal (D-30): a figure short of the target, scaled like targetValue, with an optional date, on or before the goal's deadline when it has one, and an optional name.",
@@ -649,7 +712,7 @@
 			},
 			"connection": {
 				"type": "object",
-				"description": "Auto-tracking source. Instead of (or alongside) manual logs, derive this tracker's datapoints from another AT Protocol collection in the user's own repo, e.g. app.bsky.feed.post → posts per day, or fm.teal.feed.play → scrobbles. The app reads the collection with com.atproto.repo.listRecords, buckets each record into a local civil day by its timestamp, and maps each day to an entry value per `metric`. Auto-tracked trackers are read-only in the UI (manual logging is disabled). Pair `metric:distinct` with a sum-aggregation reach goal for goals like 'listen to 100 artists' (cumulative unique count).",
+				"description": "Auto-tracking source. Instead of (or alongside) manual logs, derive this tracker's datapoints from another AT Protocol collection in the user's own repo, e.g. app.bsky.feed.post → posts per day, or fm.teal.feed.play → scrobbles. With linkPath it counts the records in other people's repos that name them instead, e.g. app.bsky.graph.follow → new followers. The app reads the collection with com.atproto.repo.listRecords, buckets each record into a local civil day by its timestamp, and maps each day to an entry value per `metric`. Auto-tracked trackers are read-only in the UI (manual logging is disabled). Pair `metric:distinct` with a sum-aggregation reach goal for goals like 'listen to 100 artists' (cumulative unique count).",
 				"required": [
 					"collection"
 				],
@@ -677,6 +740,11 @@
 							"ref": "#connectionFilter"
 						},
 						"maxLength": 8
+					},
+					"linkPath": {
+						"type": "string",
+						"description": "Count the records in other people's repos that name this tracker's owner (their DID) at this place, instead of the owner's own records: the place inside the record as a public index of links writes it, with a leading dot, e.g. .subject of app.bsky.graph.follow for new Bluesky followers. Who they name is never stored: it is always the tracker's owner, so a copy counts its own owner's. Goes with the metric count, or distinct with the field did (each person once); dateField and filters don't apply, since a record is put on the day its key (a TID) was made. Absent: the owner's own records.",
+						"maxLength": 512
 					},
 					"dateField": {
 						"type": "string",
@@ -747,6 +815,15 @@
 						"type": "string",
 						"description": "comparison value for eq/neq/contains (ignored for exists/absent)",
 						"maxLength": 256
+					},
+					"orEquals": {
+						"type": "array",
+						"description": "More values that stand beside `equals`, any of which will do: eq/contains pass on any of them, neq only when it is none of them (ignored for exists/absent). E.g. path site of site.standard.document, equals one publication's at:// URI and orEquals the others counted with it. A reader that doesn't know this field tests `equals` alone.",
+						"items": {
+							"type": "string",
+							"maxLength": 256
+						},
+						"maxLength": 100
 					}
 				}
 			}
@@ -754,8 +831,8 @@
 		"$type": "com.atproto.lexicon.schema"
 	},
 	"meta": {
-		"cid": "bafyreie455olrmd4xz5y4tfysaotb6jrtnsf5imeqyub4zjq7h6yn2eyzi",
-		"indexedAt": 1798824108488
+		"cid": "bafyreiagfvofrw3wzyfeakgez4jilmlddrctc3u5gxfecqr4sq2iq7edre",
+		"indexedAt": 1798906539446
 	},
 	"references": {
 		"goal": [],
@@ -768,6 +845,7 @@
 		"cadence": [],
 		"reached": [],
 		"reminder": [],
+		"precision": [],
 		"checkpoint": [],
 		"connection": [],
 		"entryOption": [],

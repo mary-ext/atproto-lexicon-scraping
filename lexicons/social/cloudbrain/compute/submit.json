@@ -1,0 +1,196 @@
+{
+	"authority": "did:plc:ssqyvasicnd7wpa3zw224ibs",
+	"schema": {
+		"lexicon": 1,
+		"id": "social.cloudbrain.compute.submit",
+		"defs": {
+			"main": {
+				"type": "procedure",
+				"description": "The owner's own session submits one job under a key. The same key answers the same job. team is admin alone. A kind the rows hold no record of answers 400; shell and claude are written on first use. With models, the model is picked here and kept for each attempt.",
+				"input": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"key",
+							"kind",
+							"team",
+							"requires",
+							"payload"
+						],
+						"properties": {
+							"key": {
+								"type": "string",
+								"description": "The caller's idempotency key: 1 to 100 characters.",
+								"minLength": 1,
+								"maxLength": 100
+							},
+							"kind": {
+								"type": "string",
+								"description": "The job's kind, a compute/kind row or shell.",
+								"minLength": 1,
+								"maxLength": 40
+							},
+							"team": {
+								"type": "string",
+								"description": "The job's team: admin alone in this slice.",
+								"minLength": 1,
+								"maxLength": 30
+							},
+							"models": {
+								"type": "ref",
+								"description": "The model the job needs: model or needs, not both. Also takes usd, a number over 0: the most the job may spend, in US dollars.",
+								"ref": "#inputModels"
+							},
+							"payload": {
+								"type": "unknown",
+								"description": "The job's payload, checked against the kind's schema."
+							},
+							"requires": {
+								"type": "ref",
+								"description": "The job's requirements.",
+								"ref": "#requires"
+							}
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"id",
+							"state"
+						],
+						"properties": {
+							"id": {
+								"type": "string",
+								"description": "The job's id, 32 hex digits."
+							},
+							"state": {
+								"type": "string",
+								"description": "The job's state; queued for a new job.",
+								"enum": [
+									"queued",
+									"claimed",
+									"done",
+									"failed"
+								]
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "AuthenticationRequired",
+						"description": "The caller proves no identity, or is not the owner's own session."
+					},
+					{
+						"name": "InvalidRequest",
+						"description": "A name, key, offer, options, requires, payload or body fails its check."
+					},
+					{
+						"name": "Forbidden",
+						"description": "The caller is not the owner's own session, or a token is not the machine or job it names."
+					},
+					{
+						"name": "Conflict",
+						"description": "The ask, machine or key was answered or taken meanwhile, or the job is not running."
+					},
+					{
+						"name": "NoModelFits",
+						"description": "No model that is on fits models. The field need names the need that failed, or model."
+					},
+					{
+						"name": "Unavailable",
+						"description": "brain-x-model did not answer. No job was made, and the same key may be sent again."
+					},
+					{
+						"name": "InternalError",
+						"description": "The service failed inside."
+					},
+					{
+						"name": "AuthRequired",
+						"description": "The token or the session is not valid, or the rule of the method refuses this caller."
+					},
+					{
+						"name": "RateLimitExceeded",
+						"description": "A budget of calls or a member's calls of the day are used up."
+					},
+					{
+						"name": "UpstreamUnavailable",
+						"description": "The core instance has no binding to the Worker of the method, as for some seconds after its first deploy. The message then says that it is not bound to the core here: the call did not reach the Worker, and may be sent again."
+					}
+				]
+			},
+			"requires": {
+				"type": "object",
+				"required": [],
+				"properties": {
+					"tools": {
+						"type": "array",
+						"description": "The tools the job needs, by name.",
+						"items": {
+							"type": "string",
+							"description": "A tool the job needs, by name.",
+							"maxLength": 60
+						},
+						"maxLength": 40
+					},
+					"labels": {
+						"type": "array",
+						"description": "The labels the job needs.",
+						"items": {
+							"type": "string",
+							"description": "A label the job needs.",
+							"maxLength": 60
+						},
+						"maxLength": 40
+					},
+					"sandbox": {
+						"type": "string",
+						"description": "The sandbox the job needs.",
+						"maxLength": 40
+					},
+					"seconds": {
+						"type": "integer",
+						"description": "The seconds the job may run.",
+						"minimum": 0
+					},
+					"memoryMb": {
+						"type": "integer",
+						"description": "The memory the job needs, in MB.",
+						"minimum": 0
+					}
+				}
+			},
+			"inputModels": {
+				"type": "object",
+				"description": "The model the job needs: model or needs, not both. Also takes usd, a number over 0: the most the job may spend, in US dollars.",
+				"required": [],
+				"properties": {
+					"model": {
+						"type": "string",
+						"description": "A model's id, as model.list gives it.",
+						"minLength": 1,
+						"maxLength": 100
+					},
+					"needs": {
+						"type": "unknown",
+						"description": "What the model must have: any of provider, strength, images, context, output and effort, as model.pick takes them."
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreib3tmkcl2a4zy4r3ix2q46w6wncwiznqbmgk7wnbjiy32vrostcha",
+		"indexedAt": 1798906539446
+	},
+	"references": {
+		"main": [],
+		"requires": [],
+		"inputModels": []
+	}
+}

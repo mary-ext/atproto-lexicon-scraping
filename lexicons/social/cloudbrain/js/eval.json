@@ -1,0 +1,115 @@
+{
+	"authority": "did:plc:ssqyvasicnd7wpa3zw224ibs",
+	"schema": {
+		"lexicon": 1,
+		"id": "social.cloudbrain.js.eval",
+		"defs": {
+			"main": {
+				"type": "procedure",
+				"description": "Anyone. Run JavaScript in a fresh QuickJS context with no network, no module loader and no timers, and answer its value. Over HTTP with no account, 10 calls a client address and 500 in all a UTC day.",
+				"parameters": {
+					"type": "params",
+					"properties": {
+						"ref": {
+							"type": "string",
+							"description": "A Delvetown link's ref. Over HTTP with no account, a ref of 1 to 64 characters of A-Z a-z 0-9 _ - is told to brain-x-delve. The answer is the same without it."
+						}
+					}
+				},
+				"input": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"code"
+						],
+						"properties": {
+							"code": {
+								"type": "string",
+								"description": "A script, at most 10000 characters. Its value is the value of its last statement; a promise is settled first.",
+								"example": "[1,2,3].map(x => x * x).reduce((a, b) => a + b)"
+							},
+							"input": {
+								"type": "string",
+								"description": "JSON text, at most 10000 characters: the global input, parsed. Left out, input is null.",
+								"example": "{\"n\": 3}"
+							}
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"description": "With ok true, the answer also holds value: the value's JSON, parsed, of any type. No lexicon type holds any JSON, so value is not among the properties; json is the same value as text.",
+						"required": [
+							"ok"
+						],
+						"nullable": [
+							"line"
+						],
+						"properties": {
+							"ms": {
+								"type": "integer",
+								"description": "The call's time on the Worker's clock, which on Cloudflare moves only at I/O."
+							},
+							"ok": {
+								"type": "boolean",
+								"description": "The code ran to its value within the bounds."
+							},
+							"json": {
+								"type": "string",
+								"description": "With ok true: the value as JSON text, null for a value with none. A call by post gets value alone."
+							},
+							"line": {
+								"type": "integer",
+								"description": "The line of code where the value was thrown, or null."
+							},
+							"logs": {
+								"type": "array",
+								"description": "Each console line, in order.",
+								"items": {
+									"type": "string"
+								}
+							},
+							"error": {
+								"type": "string",
+								"description": "timeout, memory, too long (code, input, or an answer over 4000 characters of JSON, json not counted), or the thrown value's name: message."
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "InvalidRequest",
+						"description": "code is not a string, or input is not JSON text."
+					},
+					{
+						"name": "RateLimitExceeded",
+						"description": "A bound of the day is spent; bound names it and until says when it opens again."
+					},
+					{
+						"name": "AuthRequired",
+						"description": "The token or the session is not valid, or the rule of the method refuses this caller."
+					},
+					{
+						"name": "Forbidden",
+						"description": "The call is outside the reach of its token, delegation, grant or Worker, or the core cannot decide the rule or the price."
+					},
+					{
+						"name": "UpstreamUnavailable",
+						"description": "The core instance has no binding to the Worker of the method, as for some seconds after its first deploy. The message then says that it is not bound to the core here: the call did not reach the Worker, and may be sent again."
+					}
+				]
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreievti7x6lbcazokiuc4ustiaq2bc2di6jb33sksxofv7bigtpnwqi",
+		"indexedAt": 1798906539446
+	},
+	"references": {
+		"main": []
+	}
+}

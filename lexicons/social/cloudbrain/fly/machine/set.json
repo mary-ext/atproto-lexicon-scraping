@@ -1,0 +1,195 @@
+{
+	"authority": "did:plc:ssqyvasicnd7wpa3zw224ibs",
+	"schema": {
+		"lexicon": 1,
+		"id": "social.cloudbrain.fly.machine.set",
+		"defs": {
+			"main": {
+				"type": "procedure",
+				"description": "Changes the guest or the image of a machine, or moves a loop's machine to a new host, and answers it as Fly.io then reads it, with before and imageBefore. A loop's machine that runs takes the change at its next stop, as pending.",
+				"input": {
+					"description": "One of cpus, memoryMb, cpuKind, image and host at least.",
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"id"
+						],
+						"properties": {
+							"id": {
+								"type": "string",
+								"description": "A machine id: 6 to 40 letters in lower case and digits."
+							},
+							"cpus": {
+								"type": "integer",
+								"description": "The CPUs of the machine; 16 for performance alone. Left out, as the machine has.",
+								"enum": [
+									1,
+									2,
+									4,
+									8,
+									16
+								]
+							},
+							"host": {
+								"type": "string",
+								"description": "Move a loop's machine to a new host at its stop: its volume forked, a new machine made, the old one destroyed.",
+								"enum": [
+									"new"
+								]
+							},
+							"force": {
+								"type": "boolean",
+								"description": "Change a running machine now, which restarts it and ends its run. Not with host.",
+								"default": false
+							},
+							"image": {
+								"type": "string",
+								"description": "registry.fly.io/<the setting app>:<label> or …@sha256:<digest>. A label is read to its digest at the call, and the digest is what is applied.",
+								"maxLength": 300
+							},
+							"reason": {
+								"type": "string",
+								"description": "1 to 200 characters: why, kept on the row and in the line fly.move."
+							},
+							"urgent": {
+								"type": "boolean",
+								"description": "Kept on the row, for the log and a reader of pending.",
+								"default": false
+							},
+							"cpuKind": {
+								"type": "string",
+								"description": "The kind of the CPUs. Left out, as the machine has.",
+								"enum": [
+									"shared",
+									"performance"
+								]
+							},
+							"memoryMb": {
+								"type": "integer",
+								"description": "A multiple of 256."
+							}
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"id",
+							"state",
+							"env",
+							"before"
+						],
+						"nullable": [
+							"region",
+							"image",
+							"guest",
+							"restart",
+							"updated_at",
+							"pending",
+							"before",
+							"imageBefore"
+						],
+						"properties": {
+							"id": {
+								"type": "string",
+								"description": "The machine id."
+							},
+							"env": {
+								"type": "array",
+								"description": "The names of the machine's env, sorted. No value.",
+								"items": {
+									"type": "string"
+								}
+							},
+							"guest": {
+								"type": "unknown",
+								"description": "{ cpu_kind, cpus, memory_mb }, as Fly.io answers it."
+							},
+							"image": {
+								"type": "string",
+								"description": "The machine's image."
+							},
+							"state": {
+								"type": "string",
+								"description": "Fly.io's state of the machine."
+							},
+							"before": {
+								"type": "unknown",
+								"description": "The guest before the call; null when Fly.io names none."
+							},
+							"region": {
+								"type": "string",
+								"description": "The machine's region."
+							},
+							"pending": {
+								"type": "unknown",
+								"description": "The row update/ID: { guest?, image?, imageAsked?, imageBefore?, host?, urgent?, reason?, by, at, secrets? }, what waits for the machine's next stop; null when nothing waits. fly.machine.set writes each field but secrets, { version, names, by, at }, which fly.secret.copy writes. by and at are absent when secrets alone waits."
+							},
+							"restart": {
+								"type": "unknown",
+								"description": "The machine's restart policy, as Fly.io answers it."
+							},
+							"updated_at": {
+								"type": "string",
+								"description": "The time Fly.io last changed the machine."
+							},
+							"imageBefore": {
+								"type": "string",
+								"description": "The image before the call, by its digest when Fly.io names one."
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "Forbidden",
+						"description": "The caller is not the owner's tab, a token of his or a Worker under a delegation of his; for machine.set, a size outside the setting sizeLimits, no such setting, force from a caller that is not the owner's tab, or such a caller's change of a running machine that is no loop's."
+					},
+					{
+						"name": "NotFound",
+						"description": "No such machine under the app."
+					},
+					{
+						"name": "Conflict",
+						"description": "The lock loop-<id> of a machine that is no loop's is held and force is not true, another call holds the claim of a loop's stopped machine, host for a machine that is no loop's, or a host move refused."
+					},
+					{
+						"name": "RateLimited",
+						"description": "A caller that is not the owner's tab has changed the machine's size the setting sizeChangesADay times, its image the setting imageChangesADay times, or moved the setting hostMovesADay machines, today (UTC)."
+					},
+					{
+						"name": "InvalidRequest",
+						"description": "The body or query is not as the method takes, or the secret FLY_API_TOKEN (FLY_MEMBERS_TOKEN for a members' loop) is not set."
+					},
+					{
+						"name": "UpstreamFailure",
+						"description": "Fly.io failed or answered an error to a call the service made."
+					},
+					{
+						"name": "AuthRequired",
+						"description": "The token or the session is not valid, or the rule of the method refuses this caller."
+					},
+					{
+						"name": "RateLimitExceeded",
+						"description": "A budget of calls or a member's calls of the day are used up."
+					},
+					{
+						"name": "UpstreamUnavailable",
+						"description": "The core instance has no binding to the Worker of the method, as for some seconds after its first deploy. The message then says that it is not bound to the core here: the call did not reach the Worker, and may be sent again."
+					}
+				]
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreightgszepw7j57dk3sdsvpqplvbsomps3yxoqxedyy652euowwn74",
+		"indexedAt": 1798906539446
+	},
+	"references": {
+		"main": []
+	}
+}

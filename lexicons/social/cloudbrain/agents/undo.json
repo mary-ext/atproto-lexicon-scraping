@@ -1,0 +1,178 @@
+{
+	"authority": "did:plc:ssqyvasicnd7wpa3zw224ibs",
+	"schema": {
+		"lexicon": 1,
+		"id": "social.cloudbrain.agents.undo",
+		"defs": {
+			"main": {
+				"type": "procedure",
+				"description": "Put back the words that a change replaced, or remove the entry or the skill that it added.",
+				"input": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"name",
+							"change"
+						],
+						"nullable": [
+							"both",
+							"why"
+						],
+						"properties": {
+							"why": {
+								"type": "string",
+								"description": "The person's reason, which later runs are told; at most 500 characters."
+							},
+							"both": {
+								"type": "boolean",
+								"description": "true undoes the later changes that build on this one too. Without it they answer 409 Conflict, with their numbers in later."
+							},
+							"name": {
+								"type": "string",
+								"description": "The agent's name: a lower case letter or digit, then up to 39 of a-z, 0-9 and -, and not i followed by digits."
+							},
+							"change": {
+								"type": "integer",
+								"description": "The number of the change.",
+								"minimum": 1
+							}
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"undone"
+						],
+						"properties": {
+							"entry": {
+								"type": "ref",
+								"description": "The entry as kept.",
+								"ref": "#outputEntry"
+							},
+							"skill": {
+								"type": "string",
+								"description": "The name of the skill, for a change of one."
+							},
+							"undone": {
+								"type": "array",
+								"description": "The changes undone.",
+								"items": {
+									"type": "integer",
+									"description": "The number of a change."
+								}
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "InvalidRequest",
+						"description": "A field is off its form, or the change is an issue."
+					},
+					{
+						"name": "Forbidden",
+						"description": "This caller may not make this change."
+					},
+					{
+						"name": "NotFound",
+						"description": "No such agent, entry or wording, or an agent the caller may not read."
+					},
+					{
+						"name": "Conflict",
+						"description": "A limit is full, a version is behind the row, or another write won."
+					},
+					{
+						"name": "AuthRequired",
+						"description": "The token or the session is not valid, or the rule of the method refuses this caller."
+					},
+					{
+						"name": "RateLimitExceeded",
+						"description": "A budget of calls or a member's calls of the day are used up."
+					},
+					{
+						"name": "UpstreamUnavailable",
+						"description": "The core instance has no binding to the Worker of the method, as for some seconds after its first deploy. The message then says that it is not bound to the core here: the call did not reach the Worker, and may be sent again."
+					}
+				]
+			},
+			"outputEntry": {
+				"type": "object",
+				"description": "The entry as kept.",
+				"required": [
+					"id",
+					"kind",
+					"text",
+					"writer",
+					"at",
+					"version",
+					"met",
+					"removed"
+				],
+				"properties": {
+					"at": {
+						"type": "integer",
+						"description": "When the wording was saved, in milliseconds since 1970."
+					},
+					"id": {
+						"type": "string",
+						"description": "The entry's id."
+					},
+					"met": {
+						"type": "boolean",
+						"description": "For a goal: true when the goal is met."
+					},
+					"kind": {
+						"type": "string",
+						"description": "The kind of memory: fact, goal or tried.",
+						"enum": [
+							"fact",
+							"goal",
+							"tried"
+						]
+					},
+					"text": {
+						"type": "string",
+						"description": "The wording, at most 500 characters."
+					},
+					"metBy": {
+						"type": "unknown",
+						"description": "Who marked the goal as met: { run }, { did, name } or { did, name, run }."
+					},
+					"change": {
+						"type": "integer",
+						"description": "The number of the run's change that these words came from; absent for a person's own words."
+					},
+					"writer": {
+						"type": "unknown",
+						"description": "{ run }, { did, name }, or { did, name, run } for words of a run that a person allowed."
+					},
+					"removed": {
+						"type": "boolean",
+						"description": "true when a person removed the entry."
+					},
+					"version": {
+						"type": "integer",
+						"description": "The version of the wording, from 1."
+					},
+					"removedBy": {
+						"type": "unknown",
+						"description": "Who removed the entry: { did, name }."
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreifopiiia73ppg3rmzqqpcab6amthuizxsluuq7idfzvxzf36eeszm",
+		"indexedAt": 1798906539446
+	},
+	"references": {
+		"main": [],
+		"outputEntry": []
+	}
+}

@@ -1,0 +1,96 @@
+{
+	"authority": "did:plc:afnsz2d2bapzt4taqcqkieuh",
+	"schema": {
+		"lexicon": 1,
+		"id": "org.atplugins.plugin.sendNotice",
+		"defs": {
+			"main": {
+				"type": "procedure",
+				"description": "Send a notification to users of a host who have saved an entry in a placement. Called over HTTP with the service auth token of the account that publishes the plugin as a bearer token. The service to call is given as service by org.atplugins.host.requestSession.",
+				"input": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"room",
+							"id"
+						],
+						"properties": {
+							"at": {
+								"type": "string",
+								"format": "datetime",
+								"description": "When to deliver the notification, up to one year ahead. If absent, immediately."
+							},
+							"id": {
+								"type": "string",
+								"format": "record-key",
+								"description": "ID of the notification. Each recipient gets a notification with the same ID at most once. Calling again with the same ID before delivery replaces the notification, and calling without text cancels it.",
+								"minLength": 1,
+								"maxLength": 128
+							},
+							"to": {
+								"type": "array",
+								"description": "Recipients. If absent, every account that has saved an entry in the placement by the time of delivery.",
+								"items": {
+									"type": "string",
+									"format": "did"
+								},
+								"minLength": 1,
+								"maxLength": 100
+							},
+							"page": {
+								"type": "string",
+								"description": "Passed to the plugin as page in org.atplugins.host.defs#context when it is opened from the notification.",
+								"maxLength": 1000
+							},
+							"room": {
+								"type": "string",
+								"description": "The room ID of the placement: the DID of the account that created the placement, a slash, and the base64url-encoded SHA-256 of the placement URI, a line feed and the seed. Every host derives the same value. When the placement is not public, only accounts that can read it can derive the value, so treat it as a secret.",
+								"minLength": 1,
+								"maxLength": 2200
+							},
+							"text": {
+								"type": "string",
+								"description": "Text of the notification. If absent, the notification with this ID is canceled.",
+								"minLength": 1,
+								"maxLength": 1200,
+								"maxGraphemes": 120
+							}
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [],
+						"properties": {
+							"reached": {
+								"type": "integer",
+								"description": "Number of users the notification was delivered to so far. Absent if the host does not report it."
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "RateLimited",
+						"description": "Too many requests. See the Retry-After header."
+					},
+					{
+						"name": "NotAllowed",
+						"description": "The release does not list the notifications feature, or the room does not belong to the plugin."
+					}
+				]
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreidf3jyqz6ih4vbd66jjmw2zq7pq7yiis23yiayisdt5ekduiy7ba4",
+		"indexedAt": 1798906539446
+	},
+	"references": {
+		"main": []
+	}
+}

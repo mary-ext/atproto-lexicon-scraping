@@ -1,0 +1,242 @@
+{
+	"authority": "did:plc:ssqyvasicnd7wpa3zw224ibs",
+	"schema": {
+		"lexicon": 1,
+		"id": "social.cloudbrain.colibri.guest.put",
+		"defs": {
+			"main": {
+				"type": "procedure",
+				"description": "Register a guest room of root's, or change one: its owner, the channels root may speak in and the DIDs root may answer. A second put keeps the room owner's rules, and usdPerDay, asksPerDay, asksOpen, research and members when it leaves them out. The owner's session alone.",
+				"input": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"community",
+							"owner",
+							"channels",
+							"answer"
+						],
+						"nullable": [
+							"usdPerDay",
+							"asksPerDay",
+							"asksOpen"
+						],
+						"properties": {
+							"name": {
+								"type": "string",
+								"description": "A name for the room, shown in an ask's title.",
+								"maxLength": 100
+							},
+							"seen": {
+								"type": "array",
+								"description": "Watermarks to set, one a channel: { channel, message } or { channel, at }. channel is one of channels, by space or name. message is a message's uri or rkey, and the listener's next read hands on the messages after it. at is a datetime with its zone, not in the future, and the next read hands on the messages from that time on. A read reaches the channel's newest 50 messages. A message the intake has a row of is not acted on again.",
+								"items": {
+									"type": "unknown"
+								},
+								"minLength": 1,
+								"maxLength": 50
+							},
+							"owner": {
+								"type": "string",
+								"format": "did",
+								"description": "The room's owner, whose rules narrow what root does there."
+							},
+							"answer": {
+								"type": "array",
+								"description": "The DIDs root may answer.",
+								"items": {
+									"type": "string",
+									"format": "did"
+								},
+								"maxLength": 50
+							},
+							"listen": {
+								"type": "boolean",
+								"description": "True by default: root's listener hears the room."
+							},
+							"appview": {
+								"type": "unknown",
+								"description": "{ did, url }: the room's AppView, its service-auth audience and https origin. The settings' appviewDid and appviewUrl by default."
+							},
+							"members": {
+								"type": "boolean",
+								"description": "True: root answers each member of the room, beside answer, as community.listMembers names them at each ask and reply. Left out, the room keeps what it had; false at first."
+							},
+							"asksOpen": {
+								"type": "integer",
+								"description": "The room's asks open at once. The setting asksOpen of all rooms holds too. null takes it off. Left out, the room keeps what it had.",
+								"minimum": 1,
+								"maximum": 1000
+							},
+							"channels": {
+								"type": "array",
+								"description": "Channels root may speak in, each its space or its name, as community.listChannels read as root names them.",
+								"items": {
+									"type": "string"
+								},
+								"maxLength": 50
+							},
+							"research": {
+								"type": "boolean",
+								"description": "True gives research ahead: each later ask has the ref guest-research:ahead. Left out, the room keeps what it had; false at first."
+							},
+							"community": {
+								"type": "string",
+								"format": "did",
+								"description": "The room's community."
+							},
+							"usdPerDay": {
+								"type": "unknown",
+								"description": "A number over 0 and at most 1000: the most USD the room's asks may cost in a UTC day. null takes the cap off. Left out, the room keeps the cap it had."
+							},
+							"asksPerDay": {
+								"type": "integer",
+								"description": "The room's asks a UTC day, in place of the setting answersPerRoomDay. null gives the setting back. Left out, the room keeps what it had.",
+								"minimum": 1,
+								"maximum": 1000
+							}
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"description": "A guest room. Also holds usdPerDay: the most USD the room's asks may cost in a UTC day, a decimal number. It is absent with no cap. No lexicon type holds it, so it is not among the properties.",
+						"required": [
+							"community",
+							"owner",
+							"appview",
+							"listen",
+							"bound",
+							"rules",
+							"by",
+							"at",
+							"guestOn"
+						],
+						"nullable": [
+							"name"
+						],
+						"properties": {
+							"at": {
+								"type": "integer",
+								"description": "When the row was put, in ms."
+							},
+							"by": {
+								"type": "string"
+							},
+							"name": {
+								"type": "string"
+							},
+							"seen": {
+								"type": "array",
+								"description": "The watermarks this put set, { channel, placement }. Absent when the input had none.",
+								"items": {
+									"type": "unknown"
+								}
+							},
+							"bound": {
+								"type": "unknown",
+								"description": "{ channels, answer }: the channels' spaces root may speak in, and the DIDs it may answer. The owner's alone."
+							},
+							"owner": {
+								"type": "string",
+								"format": "did",
+								"description": "The room's owner."
+							},
+							"rules": {
+								"type": "array",
+								"description": "The room owner's rules, { text, ref, by, at, channels?, quiet? }, oldest first.",
+								"items": {
+									"type": "unknown"
+								}
+							},
+							"listen": {
+								"type": "boolean"
+							},
+							"appview": {
+								"type": "unknown",
+								"description": "{ did, url } of the room's AppView."
+							},
+							"guestOn": {
+								"type": "boolean",
+								"description": "The setting guestOn. While it is false root's listener hears no room, whatever a room's listen says."
+							},
+							"members": {
+								"type": "boolean",
+								"description": "True when root answers each member of the room, beside bound.answer. Absent when false."
+							},
+							"asksOpen": {
+								"type": "integer",
+								"description": "The room's asks open at once, beside the setting asksOpen of all rooms. Absent with no such bound.",
+								"minimum": 1,
+								"maximum": 1000
+							},
+							"research": {
+								"type": "boolean",
+								"description": "True when research is given ahead: a study of the room needs no word of the owner's. Absent when false."
+							},
+							"community": {
+								"type": "string",
+								"format": "did"
+							},
+							"asksPerDay": {
+								"type": "integer",
+								"description": "The room's asks a UTC day, in place of the setting answersPerRoomDay. Absent when the setting holds.",
+								"minimum": 1,
+								"maximum": 1000
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "Forbidden",
+						"description": "The caller is not the owner's session."
+					},
+					{
+						"name": "InvalidRequest",
+						"description": "A field is missing or out of form."
+					},
+					{
+						"name": "UnknownChannel",
+						"description": "A channel is not among the room's channels as community.listChannels names them, or one of seen is not among channels."
+					},
+					{
+						"name": "NoMessage",
+						"description": "A message of seen is not in its channel; nothing was written."
+					},
+					{
+						"name": "NotReadable",
+						"description": "community.listChannels, community.listMembers or channel.listMessages as root was refused; nothing was written."
+					},
+					{
+						"name": "UpstreamFailure",
+						"description": "community.listChannels, community.listMembers or channel.listMessages gave no answer, a 429 or a 5xx; nothing was written."
+					},
+					{
+						"name": "AuthRequired",
+						"description": "The token or the session is not valid, or the rule of the method refuses this caller."
+					},
+					{
+						"name": "RateLimitExceeded",
+						"description": "A budget of calls or a member's calls of the day are used up."
+					},
+					{
+						"name": "UpstreamUnavailable",
+						"description": "The core instance has no binding to the Worker of the method, as for some seconds after its first deploy. The message then says that it is not bound to the core here: the call did not reach the Worker, and may be sent again."
+					}
+				]
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreih3uxdvb3wjs6ab6rxwhkasoolsbnsznlcc4r2zanarc5fg3vodxa",
+		"indexedAt": 1798906539446
+	},
+	"references": {
+		"main": []
+	}
+}

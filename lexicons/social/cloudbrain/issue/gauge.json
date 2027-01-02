@@ -1,0 +1,316 @@
+{
+	"authority": "did:plc:ssqyvasicnd7wpa3zw224ibs",
+	"schema": {
+		"lexicon": 1,
+		"id": "social.cloudbrain.issue.gauge",
+		"defs": {
+			"main": {
+				"type": "query",
+				"description": "The fit of the weekly cap from the gauge readings, or one issue's runs and their share of it.",
+				"parameters": {
+					"type": "params",
+					"properties": {
+						"id": {
+							"type": "string",
+							"description": "an issue: its runs, their readings and its share of the weekly cap; not with windows"
+						},
+						"windows": {
+							"type": "string",
+							"description": "1 to 12: the newest windows, the seven days before one resets; 2 when left out"
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"properties": {
+							"id": {
+								"type": "string",
+								"description": "with id: the issue"
+							},
+							"now": {
+								"type": "integer",
+								"description": "ms since 1970"
+							},
+							"usd": {
+								"type": "unknown",
+								"description": "with id: the issue's runs' list USD"
+							},
+							"days": {
+								"type": "array",
+								"description": "with windows: the last reading of each UTC day in them, the oldest day first; a day with no reading has no row",
+								"items": {
+									"type": "ref",
+									"ref": "#outputDaysItem"
+								}
+							},
+							"runs": {
+								"type": "array",
+								"items": {
+									"type": "unknown",
+									"description": "with id: each run"
+								}
+							},
+							"share": {
+								"type": "unknown",
+								"description": "with id: its runs' shares added, or null"
+							},
+							"windows": {
+								"type": "array",
+								"description": "the newest window first",
+								"items": {
+									"type": "unknown",
+									"description": "{ resets, from, parts }"
+								}
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "InvalidRequest",
+						"description": "a parameter that is not as asked"
+					},
+					{
+						"name": "SqlError",
+						"description": "the database failed"
+					},
+					{
+						"name": "NotFound",
+						"description": "no such issue"
+					},
+					{
+						"name": "Refused",
+						"description": "the owner and his tokens, and no bound token"
+					},
+					{
+						"name": "AuthRequired",
+						"description": "The token or the session is not valid, or the rule of the method refuses this caller."
+					},
+					{
+						"name": "Forbidden",
+						"description": "The call is outside the reach of its token, delegation, grant or Worker, or the core cannot decide the rule or the price."
+					},
+					{
+						"name": "RateLimitExceeded",
+						"description": "A budget of calls or a member's calls of the day are used up."
+					},
+					{
+						"name": "UpstreamUnavailable",
+						"description": "The core instance has no binding to the Worker of the method, as for some seconds after its first deploy. The message then says that it is not bound to the core here: the call did not reach the Worker, and may be sent again."
+					}
+				]
+			},
+			"event": {
+				"type": "object",
+				"required": [
+					"seq",
+					"type"
+				],
+				"properties": {
+					"at": {
+						"type": "integer",
+						"description": "ms since 1970"
+					},
+					"by": {
+						"type": "unknown"
+					},
+					"id": {
+						"type": "string",
+						"description": "the issue"
+					},
+					"key": {
+						"type": "string"
+					},
+					"seq": {
+						"type": "integer",
+						"description": "its place in the record"
+					},
+					"sig": {
+						"type": "string"
+					},
+					"hash": {
+						"type": "string"
+					},
+					"prev": {
+						"type": "string"
+					},
+					"type": {
+						"type": "string",
+						"description": "opened commented labelled linked granted attached cost classified held waits reviewed moved swapped narrowed policy"
+					},
+					"hidden": {
+						"type": "boolean",
+						"description": "of an issue the caller may not read: what is left of it"
+					}
+				}
+			},
+			"issue": {
+				"type": "object",
+				"required": [
+					"id"
+				],
+				"nullable": [
+					"parent"
+				],
+				"properties": {
+					"id": {
+						"type": "string"
+					},
+					"seq": {
+						"type": "integer"
+					},
+					"body": {
+						"type": "string"
+					},
+					"kind": {
+						"type": "string"
+					},
+					"owed": {
+						"type": "unknown",
+						"description": "{ persona, review, tries, of? } of a landing no host runs, left out when there is none"
+					},
+					"type": {
+						"type": "unknown",
+						"description": "{ name, how, sure, list, seq, at, was } that issue.classify set, left out when there is none"
+					},
+					"about": {
+						"type": "string"
+					},
+					"lease": {
+						"type": "unknown",
+						"description": "{ host, persona, n, until } of the live lease on it, left out when there is none"
+					},
+					"state": {
+						"type": "string"
+					},
+					"title": {
+						"type": "string"
+					},
+					"closed": {
+						"type": "boolean"
+					},
+					"hidden": {
+						"type": "boolean",
+						"description": "an issue the caller may not read, as { id, kind, state, closed, parent, hidden }"
+					},
+					"labels": {
+						"type": "array",
+						"items": {
+							"type": "string"
+						}
+					},
+					"parent": {
+						"type": "string"
+					},
+					"workflow": {
+						"type": "string"
+					},
+					"updated_at": {
+						"type": "integer"
+					},
+					"bodyLeftOut": {
+						"type": "boolean"
+					}
+				}
+			},
+			"wrote": {
+				"type": "object",
+				"required": [
+					"seq"
+				],
+				"properties": {
+					"id": {
+						"type": "string"
+					},
+					"seq": {
+						"type": "integer"
+					},
+					"auto": {
+						"type": "array",
+						"description": "the moves the service made in the same call",
+						"items": {
+							"type": "unknown"
+						}
+					},
+					"took": {
+						"type": "array",
+						"description": "issue.wait: the waiting lines kept for it that it took",
+						"items": {
+							"type": "ref",
+							"ref": "#wroteTookItem"
+						}
+					},
+					"woke": {
+						"type": "array",
+						"description": "the labels the service put for waits this write made true",
+						"items": {
+							"type": "unknown"
+						}
+					},
+					"event": {
+						"type": "ref",
+						"ref": "#event"
+					},
+					"duplicate": {
+						"type": "boolean",
+						"description": "the key was kept: the first write's answer"
+					}
+				}
+			},
+			"wroteTookItem": {
+				"type": "object",
+				"required": [
+					"id"
+				],
+				"properties": {
+					"id": {
+						"type": "string"
+					},
+					"label": {
+						"type": "integer"
+					},
+					"comment": {
+						"type": "integer"
+					}
+				}
+			},
+			"outputDaysItem": {
+				"type": "object",
+				"required": [
+					"day",
+					"used",
+					"resets"
+				],
+				"properties": {
+					"day": {
+						"type": "string",
+						"description": "a UTC day, YYYY-MM-DD"
+					},
+					"used": {
+						"type": "unknown",
+						"description": "the day's last reading, where 1 is the whole weekly window"
+					},
+					"resets": {
+						"type": "integer",
+						"description": "ms since 1970: when the window of that reading resets"
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreiepkrw3efu5fhmqad26w6q6unkoscwbkh4lbt6ctvjwzkt3xrxroi",
+		"indexedAt": 1798906539446
+	},
+	"references": {
+		"main": [],
+		"event": [],
+		"issue": [],
+		"wrote": [],
+		"wroteTookItem": [],
+		"outputDaysItem": []
+	}
+}

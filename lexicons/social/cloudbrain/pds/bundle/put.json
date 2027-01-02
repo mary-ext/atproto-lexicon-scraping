@@ -1,0 +1,234 @@
+{
+	"authority": "did:plc:ssqyvasicnd7wpa3zw224ibs",
+	"schema": {
+		"lexicon": 1,
+		"id": "social.cloudbrain.pds.bundle.put",
+		"defs": {
+			"main": {
+				"type": "procedure",
+				"description": "Write one com.lopecode.bundle to a draft repo, a DID of the setting bundleDids. A record it replaces is kept first as a com.lopecode.bundle.version.",
+				"input": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"did",
+							"rkey",
+							"title",
+							"files"
+						],
+						"properties": {
+							"did": {
+								"type": "string",
+								"format": "did",
+								"description": "The DID of the identity."
+							},
+							"rkey": {
+								"type": "string",
+								"format": "record-key",
+								"description": "The bundle's key, the last part of its address.",
+								"minLength": 1,
+								"maxLength": 480
+							},
+							"files": {
+								"type": "array",
+								"description": "Every file of the bundle, one for each script block of its page.",
+								"items": {
+									"type": "ref",
+									"ref": "#inputFilesItem"
+								},
+								"minLength": 1,
+								"maxLength": 2000
+							},
+							"title": {
+								"type": "string",
+								"description": "The bundle's title.",
+								"minLength": 1,
+								"maxLength": 3000
+							},
+							"draftOf": {
+								"type": "ref",
+								"description": "The published bundle the draft was built from.",
+								"ref": "#strongRef"
+							},
+							"swapCid": {
+								"type": "string",
+								"description": "The CID the record at rkey must have; the write fails with InvalidSwap otherwise."
+							},
+							"createdAt": {
+								"type": "string",
+								"format": "datetime",
+								"description": "Unset, the time of the call."
+							},
+							"draftIssue": {
+								"type": "string",
+								"description": "The id of the tracker issue of the draft.",
+								"minLength": 1,
+								"maxLength": 200
+							},
+							"description": {
+								"type": "string",
+								"description": "What the bundle is.",
+								"maxLength": 30000
+							}
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"uri",
+							"cid",
+							"uploaded",
+							"reused"
+						],
+						"properties": {
+							"cid": {
+								"type": "string",
+								"format": "cid"
+							},
+							"uri": {
+								"type": "string",
+								"format": "at-uri"
+							},
+							"reused": {
+								"type": "integer",
+								"description": "The files whose blob the record before cites, or an earlier file of the call."
+							},
+							"version": {
+								"type": "string",
+								"format": "at-uri",
+								"description": "The snapshot of the record replaced; unset on a first write."
+							},
+							"uploaded": {
+								"type": "integer",
+								"description": "The blobs written by this call."
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "RegistryUnbound",
+						"description": "The binding REGISTRY is missing."
+					},
+					{
+						"name": "IdentityRejected",
+						"description": "The directory refused the identity."
+					},
+					{
+						"name": "IdentityTombstoned",
+						"description": "The identity is tombstoned."
+					},
+					{
+						"name": "RepoDeactivated",
+						"description": "The repo of the identity is deactivated."
+					},
+					{
+						"name": "RepoUnbound",
+						"description": "The binding REPO is missing."
+					},
+					{
+						"name": "StorageUnavailable",
+						"description": "Cloudflare storage answered its code 10043, a passing fault; the call may be sent again."
+					},
+					{
+						"name": "Forbidden",
+						"description": "The DID is not in bundleDids, or the caller may not write its repo."
+					},
+					{
+						"name": "InvalidSwap",
+						"description": "The record at rkey is not swapCid, or changed during the call."
+					},
+					{
+						"name": "BlobTooLarge",
+						"description": "A file is over 60 MB."
+					},
+					{
+						"name": "InvalidRequest",
+						"description": "The call does not match this document, uses the wrong verb, or gives a query parameter two times."
+					},
+					{
+						"name": "AuthRequired",
+						"description": "The token or the session is not valid, or the rule of the method refuses this caller."
+					},
+					{
+						"name": "RateLimitExceeded",
+						"description": "A budget of calls or a member's calls of the day are used up."
+					},
+					{
+						"name": "UpstreamUnavailable",
+						"description": "The core instance has no binding to the Worker of the method, as for some seconds after its first deploy. The message then says that it is not bound to the core here: the call did not reach the Worker, and may be sent again."
+					}
+				]
+			},
+			"strongRef": {
+				"type": "object",
+				"required": [
+					"uri",
+					"cid"
+				],
+				"properties": {
+					"cid": {
+						"type": "string",
+						"format": "cid",
+						"description": "The CID of the record's version."
+					},
+					"uri": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "The URI of the record."
+					}
+				}
+			},
+			"inputFilesItem": {
+				"type": "object",
+				"required": [
+					"id",
+					"mime",
+					"encoding",
+					"text"
+				],
+				"properties": {
+					"id": {
+						"type": "string",
+						"description": "The id of the script block.",
+						"minLength": 1,
+						"maxLength": 1000
+					},
+					"mime": {
+						"type": "string",
+						"description": "The data-mime of the block, the blob's MIME type.",
+						"minLength": 1,
+						"maxLength": 255
+					},
+					"text": {
+						"type": "string",
+						"description": "The UTF-8 of the blob for text; the base64 of the blob for base64 and base64+gzip."
+					},
+					"encoding": {
+						"type": "string",
+						"description": "The block's data-encoding. The record keeps it.",
+						"enum": [
+							"text",
+							"base64",
+							"base64+gzip"
+						]
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreiekbbbq4p3ujiehhryrzzdobzjrs4ffyde2x3puip4ce7neld7w6u",
+		"indexedAt": 1798906539446
+	},
+	"references": {
+		"main": [],
+		"strongRef": [],
+		"inputFilesItem": []
+	}
+}

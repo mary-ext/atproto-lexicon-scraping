@@ -1,0 +1,180 @@
+{
+	"authority": "did:plc:ssqyvasicnd7wpa3zw224ibs",
+	"schema": {
+		"lexicon": 1,
+		"id": "social.cloudbrain.library.receive",
+		"defs": {
+			"main": {
+				"type": "procedure",
+				"description": "Take a deploy line of the deployer, pushed by brain-x-topic, write the card and the cells of the Worker's module from the source it runs, and publish that source as the newest version of the module; a removal deletes its cells. With config.jobs, a pushed line is held as a job of jobs.library, and the push of that job runs it.",
+				"parameters": {
+					"type": "params",
+					"properties": {
+						"stranded": {
+							"type": "string",
+							"description": "1 on the push of a give-up of jobs.library.failed."
+						}
+					}
+				},
+				"input": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"body"
+						],
+						"properties": {
+							"key": {
+								"type": "string",
+								"description": "The key of the topic's entry."
+							},
+							"body": {
+								"type": "unknown",
+								"description": "A line { at: \"deploy.<kind>\", target, hash, … }, a job's body, or a give-up."
+							},
+							"topic": {
+								"type": "string",
+								"description": "deploys, jobs.library or jobs.library.failed, for a push of brain-x-topic."
+							},
+							"sender": {
+								"type": "string",
+								"description": "deployer for deploys, worker:brain-x-library for jobs.library, worker:brain-x-topic for jobs.library.failed."
+							}
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"description": "Also holds published: the module version of what runs, [{ id, uri, cid, sourceCid, published }], with published false when the newest was the same; the text \"owner-only\" for a member's call; the text \"off\" when config.publishOnDeploy is false. It is absent for a line that writes nothing, a removal and a job, and never null. No lexicon type holds it, so it is not among the properties.",
+						"required": [
+							"cards"
+						],
+						"properties": {
+							"job": {
+								"type": "string",
+								"description": "The key of the job held: deploys/<the line's key>."
+							},
+							"key": {
+								"type": "string",
+								"description": "The job a push of jobs.library ran."
+							},
+							"done": {
+								"type": "boolean",
+								"description": "The job ended."
+							},
+							"gone": {
+								"type": "integer",
+								"description": "The cell entries deleted: cells the module no longer has.",
+								"minimum": 0
+							},
+							"hash": {
+								"type": "string",
+								"description": "The hash getSource gave."
+							},
+							"held": {
+								"type": "boolean",
+								"description": "The line is a job of jobs.library, held before this answer (config.jobs)."
+							},
+							"step": {
+								"type": "integer",
+								"description": "The job's next step.",
+								"minimum": 0
+							},
+							"cards": {
+								"type": "integer",
+								"description": "The cards written: 0 for a line that writes none, and for a job.",
+								"minimum": 0
+							},
+							"cells": {
+								"type": "integer",
+								"description": "The cell entries written: entered, or written again because their code, address or readers moved.",
+								"minimum": 0
+							},
+							"stale": {
+								"type": "integer",
+								"description": "The cards made from this notebook that still differ from its newest file, as their write failed.",
+								"minimum": 0
+							},
+							"module": {
+								"type": "string",
+								"description": "Its module, @user/name."
+							},
+							"worker": {
+								"type": "string",
+								"description": "The Worker whose card was written."
+							},
+							"ignored": {
+								"type": "string",
+								"description": "Why the line writes nothing: member, target, hash, gone, or the line's at."
+							},
+							"continued": {
+								"type": "string",
+								"description": "The continuation appended to jobs.library."
+							},
+							"duplicate": {
+								"type": "boolean",
+								"description": "The job was held already."
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "Forbidden",
+						"description": "A push of brain-x-topic that is no deploy line of deployer, no job of jobs.library from brain-x-library, and no give-up of one."
+					},
+					{
+						"name": "UpstreamFailed",
+						"description": "getSource gave no module, infra.getModules gave another hash, or the version was not published: the topic pushes the line again."
+					},
+					{
+						"name": "Unavailable",
+						"description": "The line or a job's continuation was not appended to jobs.library, or the tracker did not take the comment on a study's give-up: the topic pushes it again."
+					},
+					{
+						"name": "StepFailed",
+						"description": "A step of the job failed: the topic pushes it again."
+					},
+					{
+						"name": "InFlight",
+						"description": "A step of the job started under config.jobLeaseMs ago, or another job works on the same study: the topic pushes it again."
+					},
+					{
+						"name": "TooManySteps",
+						"description": "The job appended config.jobStepsMax continuations: the topic gives it up."
+					},
+					{
+						"name": "Failed",
+						"description": "A row of the job could not be written: the topic pushes it again."
+					},
+					{
+						"name": "InvalidRequest",
+						"description": "The call does not match this document, uses the wrong verb, or gives a query parameter two times."
+					},
+					{
+						"name": "AuthRequired",
+						"description": "The token or the session is not valid, or the rule of the method refuses this caller."
+					},
+					{
+						"name": "RateLimitExceeded",
+						"description": "A budget of calls or a member's calls of the day are used up."
+					},
+					{
+						"name": "UpstreamUnavailable",
+						"description": "The core instance has no binding to the Worker of the method, as for some seconds after its first deploy. The message then says that it is not bound to the core here: the call did not reach the Worker, and may be sent again."
+					}
+				]
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreicfpnbfovozpimjcxzmfjupqkgafz2qy3pu2wiyeyd5msispfthxy",
+		"indexedAt": 1798906539446
+	},
+	"references": {
+		"main": []
+	}
+}

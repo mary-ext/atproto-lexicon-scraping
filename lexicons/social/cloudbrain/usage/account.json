@@ -1,0 +1,187 @@
+{
+	"authority": "did:plc:ssqyvasicnd7wpa3zw224ibs",
+	"schema": {
+		"lexicon": 1,
+		"id": "social.cloudbrain.usage.account",
+		"defs": {
+			"row": {
+				"type": "object",
+				"description": "One product in one charge period. A field the row lacks is null. Also holds quantity: ConsumedQuantity, a number, or null. Also holds pricingQuantity: PricingQuantity, a number, or null. Also holds cost: ContractedCost, a number, or null. Also holds cumulatedCost: CumulatedContractedCost, a number, or null. Each number may be a fraction. No lexicon type holds a fraction, so the four are not among the properties.",
+				"required": [
+					"service",
+					"family",
+					"unit",
+					"pricingUnit",
+					"start",
+					"end"
+				],
+				"nullable": [
+					"service",
+					"family",
+					"unit",
+					"pricingUnit",
+					"start",
+					"end"
+				],
+				"properties": {
+					"end": {
+						"type": "string",
+						"description": "ChargePeriodEnd"
+					},
+					"unit": {
+						"type": "string",
+						"description": "ConsumedUnit"
+					},
+					"start": {
+						"type": "string",
+						"description": "ChargePeriodStart"
+					},
+					"family": {
+						"type": "string",
+						"description": "ServiceFamilyName"
+					},
+					"service": {
+						"type": "string",
+						"description": "ServiceName"
+					},
+					"pricingUnit": {
+						"type": "string",
+						"description": "PricingUnit"
+					}
+				}
+			},
+			"main": {
+				"type": "query",
+				"description": "What Cloudflare bills the account for, by product and charge period: the current billing period, or a range of days. The owner only; no price.",
+				"parameters": {
+					"type": "params",
+					"properties": {
+						"to": {
+							"type": "string",
+							"description": "The last day, YYYY-MM-DD, not before from"
+						},
+						"from": {
+							"type": "string",
+							"description": "The first day, YYYY-MM-DD"
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"description": "Also holds total: the sum of cost over the rows, a number that may be a fraction. No lexicon type holds a fraction, so it is not among the properties.",
+						"required": [
+							"from",
+							"to",
+							"anchor",
+							"currency",
+							"rows",
+							"cloudflare"
+						],
+						"nullable": [
+							"from",
+							"to",
+							"anchor",
+							"currency"
+						],
+						"properties": {
+							"to": {
+								"type": "string",
+								"description": "As asked, or null"
+							},
+							"from": {
+								"type": "string",
+								"description": "As asked, or null"
+							},
+							"rows": {
+								"type": "array",
+								"items": {
+									"type": "ref",
+									"ref": "#row"
+								}
+							},
+							"anchor": {
+								"type": "string",
+								"description": "billing_cycle_anchor_timestamp of the subscription that has not ended, or null"
+							},
+							"currency": {
+								"type": "string",
+								"description": "BillingCurrency of the first row, or null"
+							},
+							"cloudflare": {
+								"type": "ref",
+								"description": "The status of each of the two reads, how long both took, and whether this answer came from memory",
+								"ref": "#cloudflare"
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "InvalidRequest",
+						"description": "A day not in the form YYYY-MM-DD, or from after to. Nothing is sent to Cloudflare."
+					},
+					{
+						"name": "CloudflareRefused",
+						"description": "Cloudflare refused /billable-usage: its status, and of each error its code and message."
+					},
+					{
+						"name": "UpstreamFailure",
+						"description": "Cloudflare was not reached, or answered 200 with no list of rows."
+					},
+					{
+						"name": "AuthRequired",
+						"description": "The token or the session is not valid, or the rule of the method refuses this caller."
+					},
+					{
+						"name": "Forbidden",
+						"description": "The call is outside the reach of its token, delegation, grant or Worker, or the core cannot decide the rule or the price."
+					},
+					{
+						"name": "RateLimitExceeded",
+						"description": "A budget of calls or a member's calls of the day are used up."
+					},
+					{
+						"name": "UpstreamUnavailable",
+						"description": "The core instance has no binding to the Worker of the method, as for some seconds after its first deploy. The message then says that it is not bound to the core here: the call did not reach the Worker, and may be sent again."
+					}
+				]
+			},
+			"cloudflare": {
+				"type": "object",
+				"description": "The two reads of Cloudflare behind an answer",
+				"required": [
+					"status",
+					"info",
+					"ms",
+					"cached"
+				],
+				"properties": {
+					"ms": {
+						"type": "integer"
+					},
+					"info": {
+						"type": "integer"
+					},
+					"cached": {
+						"type": "boolean"
+					},
+					"status": {
+						"type": "integer"
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreiamt6hxj5kktak2cid3av6k6z3y2xyidvu27ux24skr4vj2apndjm",
+		"indexedAt": 1798906539446
+	},
+	"references": {
+		"row": [],
+		"main": [],
+		"cloudflare": []
+	}
+}

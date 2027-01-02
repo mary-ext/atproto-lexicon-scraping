@@ -1,0 +1,349 @@
+{
+	"authority": "did:plc:ssqyvasicnd7wpa3zw224ibs",
+	"schema": {
+		"lexicon": 1,
+		"id": "social.cloudbrain.person.get",
+		"defs": {
+			"main": {
+				"type": "query",
+				"description": "One person's facts: all and the names for the owner's tab and for the person signed in as did; without rooms and names for a token of the owner's; those of room and of no room for brain-x-colibri.",
+				"parameters": {
+					"type": "params",
+					"required": [
+						"did"
+					],
+					"properties": {
+						"did": {
+							"type": "string",
+							"format": "did",
+							"description": "The person's DID."
+						},
+						"room": {
+							"type": "string",
+							"format": "did",
+							"description": "The room's community DID, from brain-x-colibri; ignored from any other caller."
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"did",
+							"kind",
+							"help",
+							"caps",
+							"rooms",
+							"askedIn"
+						],
+						"nullable": [
+							"kind",
+							"help",
+							"handle",
+							"first",
+							"last"
+						],
+						"properties": {
+							"did": {
+								"type": "string",
+								"format": "did",
+								"description": "The DID asked for."
+							},
+							"caps": {
+								"type": "array",
+								"description": "What the person claimed or was seen to do, the newest 20. A claim is no permission.",
+								"items": {
+									"type": "ref",
+									"ref": "#outputCapsItem"
+								}
+							},
+							"help": {
+								"type": "string",
+								"description": "more, normal or brief; null when unset."
+							},
+							"kind": {
+								"type": "ref",
+								"description": "Null counts as a bot.",
+								"ref": "#outputKind"
+							},
+							"last": {
+								"type": "integer",
+								"description": "The last time, in ms, or null.",
+								"minimum": 0
+							},
+							"first": {
+								"type": "integer",
+								"description": "The first time anything was kept, in ms, or null.",
+								"minimum": 0
+							},
+							"names": {
+								"type": "ref",
+								"ref": "#outputNames"
+							},
+							"rooms": {
+								"type": "array",
+								"description": "The rooms of the person's facts, the newest 20.",
+								"items": {
+									"type": "string",
+									"format": "did",
+									"description": "A community DID."
+								}
+							},
+							"handle": {
+								"type": "string",
+								"description": "The handle last seen, or null. The owner and the person alone get it and the fields after it."
+							},
+							"askedIn": {
+								"type": "array",
+								"description": "The person's asks of the account in a room, the newest 20.",
+								"items": {
+									"type": "ref",
+									"ref": "#outputAskedInItem"
+								}
+							},
+							"channels": {
+								"type": "unknown",
+								"description": "By channel, { first, last } in ms."
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "InvalidRequest",
+						"description": "A field is absent, has another form, or has a name the method does not take."
+					},
+					{
+						"name": "Forbidden",
+						"description": "The caller is none of those the method names, or a person asked for another DID."
+					},
+					{
+						"name": "NotFound",
+						"description": "Nothing is kept of the DID for this caller."
+					},
+					{
+						"name": "AuthRequired",
+						"description": "The token or the session is not valid, or the rule of the method refuses this caller."
+					},
+					{
+						"name": "RateLimitExceeded",
+						"description": "A budget of calls or a member's calls of the day are used up."
+					},
+					{
+						"name": "UpstreamUnavailable",
+						"description": "The core instance has no binding to the Worker of the method, as for some seconds after its first deploy. The message then says that it is not bound to the core here: the call did not reach the Worker, and may be sent again."
+					}
+				]
+			},
+			"outputKind": {
+				"type": "object",
+				"description": "Null counts as a bot.",
+				"required": [
+					"value",
+					"by",
+					"ref",
+					"at"
+				],
+				"properties": {
+					"at": {
+						"type": "integer",
+						"description": "When it was noted, in ms.",
+						"minimum": 0
+					},
+					"by": {
+						"type": "string",
+						"description": "owner or room-owner; seen or self from a token."
+					},
+					"ref": {
+						"type": "string",
+						"description": "The message or post that shows it."
+					},
+					"value": {
+						"type": "string",
+						"description": "human or bot."
+					}
+				}
+			},
+			"outputNames": {
+				"type": "object",
+				"required": [
+					"dids",
+					"addresses",
+					"asked"
+				],
+				"nullable": [
+					"asked"
+				],
+				"properties": {
+					"dids": {
+						"type": "array",
+						"description": "The joined DIDs; for the person, those that sign-ins prove.",
+						"items": {
+							"type": "ref",
+							"ref": "#outputNamesDidsItem"
+						}
+					},
+					"asked": {
+						"type": "ref",
+						"ref": "#outputNamesAsked"
+					},
+					"addresses": {
+						"type": "array",
+						"description": "The linked addresses; for the person, those they linked.",
+						"items": {
+							"type": "ref",
+							"ref": "#outputNamesAddressesItem"
+						}
+					}
+				}
+			},
+			"outputCapsItem": {
+				"type": "object",
+				"required": [
+					"what",
+					"how",
+					"ref",
+					"at"
+				],
+				"properties": {
+					"at": {
+						"type": "integer",
+						"description": "When it was noted, in ms.",
+						"minimum": 0
+					},
+					"how": {
+						"type": "string",
+						"description": "claimed or seen."
+					},
+					"ref": {
+						"type": "string",
+						"description": "The message or post that shows it."
+					},
+					"room": {
+						"type": "string",
+						"format": "did",
+						"description": "The room's community DID, when learned in a room."
+					},
+					"what": {
+						"type": "string",
+						"description": "The capability in the noting session's words."
+					}
+				}
+			},
+			"outputNamesAsked": {
+				"type": "object",
+				"required": [
+					"to",
+					"at"
+				],
+				"properties": {
+					"at": {
+						"type": "integer",
+						"description": "When it was asked, in ms.",
+						"minimum": 0
+					},
+					"to": {
+						"type": "string",
+						"format": "did",
+						"description": "The other DID."
+					}
+				}
+			},
+			"outputAskedInItem": {
+				"type": "object",
+				"required": [
+					"ref",
+					"room",
+					"at"
+				],
+				"properties": {
+					"at": {
+						"type": "integer",
+						"description": "When it was noted, in ms.",
+						"minimum": 0
+					},
+					"ref": {
+						"type": "string",
+						"description": "The ask's message."
+					},
+					"room": {
+						"type": "string",
+						"format": "did",
+						"description": "The room's community DID."
+					}
+				}
+			},
+			"outputNamesDidsItem": {
+				"type": "object",
+				"required": [
+					"did",
+					"proof"
+				],
+				"properties": {
+					"did": {
+						"type": "string",
+						"format": "did",
+						"description": "A joined DID."
+					},
+					"proof": {
+						"type": "string",
+						"description": "signin or owner."
+					}
+				}
+			},
+			"outputNamesAddressesItem": {
+				"type": "object",
+				"required": [
+					"channel",
+					"address",
+					"did",
+					"by",
+					"at"
+				],
+				"nullable": [
+					"at"
+				],
+				"properties": {
+					"at": {
+						"type": "integer",
+						"description": "When it was linked, in ms; null when the kernel gave none.",
+						"minimum": 0
+					},
+					"by": {
+						"type": "string",
+						"description": "signin, owner or unknown."
+					},
+					"did": {
+						"type": "string",
+						"format": "did",
+						"description": "Whose it is."
+					},
+					"address": {
+						"type": "string",
+						"description": "The address as the channel knows it."
+					},
+					"channel": {
+						"type": "string",
+						"description": "The channel, as whatsapp or mail."
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreigb5wnh2pbweisdnwuvujrrqj6izuzhkltyr5ojbb3g55knufhl4u",
+		"indexedAt": 1798906539446
+	},
+	"references": {
+		"main": [],
+		"outputKind": [],
+		"outputNames": [],
+		"outputCapsItem": [],
+		"outputNamesAsked": [],
+		"outputAskedInItem": [],
+		"outputNamesDidsItem": [],
+		"outputNamesAddressesItem": []
+	}
+}

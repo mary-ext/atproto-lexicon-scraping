@@ -1,0 +1,222 @@
+{
+	"authority": "did:plc:ssqyvasicnd7wpa3zw224ibs",
+	"schema": {
+		"lexicon": 1,
+		"id": "social.cloudbrain.accounting.add",
+		"defs": {
+			"main": {
+				"type": "procedure",
+				"description": "Add a line with no document. By hand it is entered at once. An item of a supplier's API waits, or enters when the owner allowed its type and its number is new. An item that is kept already, with the same total and currency, gives its date paid where none is kept, unless it is refused.",
+				"input": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"invoice"
+						],
+						"properties": {
+							"source": {
+								"type": "string",
+								"description": "hand, or api for an item of a supplier's API.",
+								"default": "hand",
+								"enum": [
+									"hand",
+									"api"
+								]
+							},
+							"invoice": {
+								"type": "ref",
+								"description": "The whole line.",
+								"ref": "#inputInvoice"
+							}
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"state",
+							"duplicate"
+						],
+						"properties": {
+							"id": {
+								"type": "string",
+								"description": "The id of the document of an API item."
+							},
+							"state": {
+								"type": "string",
+								"description": "waits, entered or refused.",
+								"enum": [
+									"waits",
+									"entered",
+									"refused"
+								]
+							},
+							"invoice": {
+								"type": "ref",
+								"ref": "#outputInvoice"
+							},
+							"duplicate": {
+								"type": "boolean",
+								"description": "Whether the line or the item is kept already."
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "Forbidden",
+						"description": "The caller is not the owner's own session."
+					},
+					{
+						"name": "InvalidRequest",
+						"description": "A field is missing or malformed, or corrects names no entered invoice; the message names it."
+					},
+					{
+						"name": "Conflict",
+						"description": "The number is entered with another total or currency."
+					},
+					{
+						"name": "Busy",
+						"description": "Other calls changed the same rows 10 times in a row. Nothing is written."
+					},
+					{
+						"name": "AuthRequired",
+						"description": "The token or the session is not valid, or the rule of the method refuses this caller."
+					},
+					{
+						"name": "RateLimitExceeded",
+						"description": "A budget of calls or a member's calls of the day are used up."
+					},
+					{
+						"name": "UpstreamUnavailable",
+						"description": "The core instance has no binding to the Worker of the method, as for some seconds after its first deploy. The message then says that it is not bound to the core here: the call did not reach the Worker, and may be sent again."
+					}
+				]
+			},
+			"inputInvoice": {
+				"type": "object",
+				"description": "The whole line.",
+				"required": [
+					"supplier",
+					"number",
+					"currency",
+					"total"
+				],
+				"properties": {
+					"to": {
+						"type": "string",
+						"description": "The last day of the period."
+					},
+					"from": {
+						"type": "string",
+						"description": "The first day of the period, as 2026-10-01."
+					},
+					"paid": {
+						"type": "string",
+						"description": "The date it is paid. It is kept beside the invoice, and a new date replaces the kept one. The date of an API item only fills in a missing one. enter ignores it for a document that is entered already."
+					},
+					"type": {
+						"type": "string",
+						"description": "For source api: the supplier's own word for the item.",
+						"maxLength": 100
+					},
+					"lines": {
+						"type": "array",
+						"description": "The lines of the invoice.",
+						"items": {
+							"type": "ref",
+							"ref": "#inputInvoiceLinesItem"
+						},
+						"maxLength": 200
+					},
+					"month": {
+						"type": "string",
+						"description": "The month the cost belongs to, as 2026-10. Without it the period or the issue date gives it."
+					},
+					"total": {
+						"type": "integer",
+						"description": "The total in the currency's smallest unit, such as cents. For a correction, the difference."
+					},
+					"issued": {
+						"type": "string",
+						"description": "The issue date."
+					},
+					"number": {
+						"type": "string",
+						"description": "The invoice number, one of a kind for its supplier.",
+						"maxLength": 100
+					},
+					"corrects": {
+						"type": "string",
+						"description": "The number of the entered invoice that this one corrects, of the same supplier.",
+						"maxLength": 100
+					},
+					"currency": {
+						"type": "string",
+						"description": "Three letters, such as USD.",
+						"maxLength": 3
+					},
+					"customer": {
+						"type": "string",
+						"description": "The customer the invoice names.",
+						"maxLength": 200
+					},
+					"supplier": {
+						"type": "string",
+						"description": "The supplier's name. Its key is the name in lower case with dashes.",
+						"maxLength": 100
+					}
+				}
+			},
+			"outputInvoice": {
+				"type": "object",
+				"required": [
+					"supplier",
+					"number"
+				],
+				"properties": {
+					"number": {
+						"type": "string",
+						"description": "The invoice number."
+					},
+					"supplier": {
+						"type": "string",
+						"description": "The supplier's key."
+					}
+				}
+			},
+			"inputInvoiceLinesItem": {
+				"type": "object",
+				"required": [
+					"text",
+					"amount"
+				],
+				"properties": {
+					"text": {
+						"type": "string",
+						"description": "What the line is for.",
+						"maxLength": 500
+					},
+					"amount": {
+						"type": "integer",
+						"description": "In the currency's smallest unit; below zero for a credit."
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreia6dxruevtaicemz2wr576ts72ihortgjr2cjxy3ad6zlowiu5noe",
+		"indexedAt": 1798906539446
+	},
+	"references": {
+		"main": [],
+		"inputInvoice": [],
+		"outputInvoice": [],
+		"inputInvoiceLinesItem": []
+	}
+}

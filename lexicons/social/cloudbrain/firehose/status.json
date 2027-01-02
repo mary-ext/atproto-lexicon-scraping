@@ -1,0 +1,198 @@
+{
+	"authority": "did:plc:ssqyvasicnd7wpa3zw224ibs",
+	"schema": {
+		"lexicon": 1,
+		"id": "social.cloudbrain.firehose.status",
+		"defs": {
+			"main": {
+				"type": "query",
+				"description": "The listener's cursor, its lag, the last tick and the gaps it told.",
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"cursor",
+							"cursorUs",
+							"lagMs",
+							"tick",
+							"gaps",
+							"entries"
+						],
+						"nullable": [
+							"cursor",
+							"cursorUs",
+							"lagMs",
+							"tick"
+						],
+						"properties": {
+							"gaps": {
+								"type": "array",
+								"description": "The last gaps, oldest first.",
+								"items": {
+									"type": "ref",
+									"description": "One gap. Also holds hours: the hours skipped, a decimal number, null at the first tick. No lexicon type holds it, so it is not among the properties.",
+									"ref": "#outputGapsItem"
+								}
+							},
+							"tick": {
+								"type": "ref",
+								"description": "The last tick, or null before the first.",
+								"ref": "#outputTick"
+							},
+							"lagMs": {
+								"type": "integer",
+								"description": "The time now less the cursor, in ms; null before the first read."
+							},
+							"cursor": {
+								"type": "string",
+								"format": "datetime",
+								"description": "The time of the saved cursor; null before the first read."
+							},
+							"entries": {
+								"type": "integer",
+								"description": "The entries kept."
+							},
+							"cursorUs": {
+								"type": "integer",
+								"description": "The saved cursor, Jetstream's time_us; null before the first read."
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "Forbidden",
+						"description": "A caller that is neither the owner nor brain-x-polls."
+					},
+					{
+						"name": "InvalidRequest",
+						"description": "The call does not match this document, uses the wrong verb, or gives a query parameter two times."
+					},
+					{
+						"name": "AuthRequired",
+						"description": "The token or the session is not valid, or the rule of the method refuses this caller."
+					},
+					{
+						"name": "RateLimitExceeded",
+						"description": "A budget of calls or a member's calls of the day are used up."
+					},
+					{
+						"name": "UpstreamUnavailable",
+						"description": "The core instance has no binding to the Worker of the method, as for some seconds after its first deploy. The message then says that it is not bound to the core here: the call did not reach the Worker, and may be sent again."
+					}
+				]
+			},
+			"outputTick": {
+				"type": "object",
+				"description": "The last tick, or null before the first.",
+				"required": [
+					"at",
+					"events",
+					"matched",
+					"ms",
+					"status"
+				],
+				"nullable": [
+					"lagMs",
+					"ended"
+				],
+				"properties": {
+					"at": {
+						"type": "string",
+						"format": "datetime",
+						"description": "The tick's start."
+					},
+					"ms": {
+						"type": "integer",
+						"description": "How long the tick ran."
+					},
+					"why": {
+						"type": "string",
+						"description": "Why the hosts refused."
+					},
+					"ended": {
+						"type": "string",
+						"description": "What ended the read: present, idle, read, max, closed or error."
+					},
+					"lagMs": {
+						"type": "integer",
+						"description": "The tick's start less the cursor, in ms."
+					},
+					"events": {
+						"type": "integer",
+						"description": "Commit events read after the overlap."
+					},
+					"status": {
+						"type": "string",
+						"description": "ok, idle with no entry, stalled when the read brought nothing past the cursor while over stallLagUs behind, or unreachable when both hosts refused.",
+						"enum": [
+							"ok",
+							"idle",
+							"stalled",
+							"unreachable"
+						]
+					},
+					"matched": {
+						"type": "integer",
+						"description": "Matches over all entries."
+					}
+				}
+			},
+			"outputGapsItem": {
+				"type": "object",
+				"description": "One gap. Also holds hours: the hours skipped, a decimal number, null at the first tick. No lexicon type holds it, so it is not among the properties.",
+				"required": [
+					"at",
+					"from",
+					"to"
+				],
+				"nullable": [
+					"from"
+				],
+				"properties": {
+					"at": {
+						"type": "string",
+						"format": "datetime",
+						"description": "The tick that told the gap."
+					},
+					"to": {
+						"type": "string",
+						"format": "datetime",
+						"description": "Where the tick started."
+					},
+					"why": {
+						"type": "string",
+						"description": "stall for a step past a stall; left out for a cursor too old or none.",
+						"enum": [
+							"stall"
+						]
+					},
+					"from": {
+						"type": "string",
+						"format": "datetime",
+						"description": "The cursor before the gap; null at the first tick."
+					},
+					"toUs": {
+						"type": "integer",
+						"description": "A stall step's cursor after the step, Jetstream's time_us."
+					},
+					"fromUs": {
+						"type": "integer",
+						"description": "A stall step's cursor before the step, Jetstream's time_us."
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreiefkg3pn3yrdctcwwdfvp4vbrrtew423x2c5emg27hsilyb4he4fe",
+		"indexedAt": 1798906539446
+	},
+	"references": {
+		"main": [],
+		"outputTick": [],
+		"outputGapsItem": []
+	}
+}

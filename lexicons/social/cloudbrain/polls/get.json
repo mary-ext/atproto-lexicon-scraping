@@ -1,0 +1,463 @@
+{
+	"authority": "did:plc:ssqyvasicnd7wpa3zw224ibs",
+	"schema": {
+		"lexicon": 1,
+		"id": "social.cloudbrain.polls.get",
+		"defs": {
+			"main": {
+				"type": "query",
+				"description": "Anyone. A poll, its counts so far or its result, and with did that DID's votes, or without it a page of every vote and poster.",
+				"parameters": {
+					"type": "params",
+					"required": [
+						"poll"
+					],
+					"properties": {
+						"did": {
+							"type": "string",
+							"format": "did",
+							"description": "A voter: answers its votes and which one counts."
+						},
+						"ref": {
+							"type": "string",
+							"description": "A Delvetown link's ref. Over HTTP with no account, a ref of 1 to 64 characters of A-Z a-z 0-9 _ - is told to brain-x-delve. The answer is the same without it."
+						},
+						"poll": {
+							"type": "string",
+							"description": "The poll: the rkey of the request post that opened it.",
+							"minLength": 1,
+							"maxLength": 512
+						},
+						"cursor": {
+							"type": "string",
+							"description": "The cursor of the page before."
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"poll",
+							"by",
+							"question",
+							"options",
+							"opened",
+							"closes",
+							"status",
+							"posted",
+							"until",
+							"error",
+							"reply",
+							"counts",
+							"result",
+							"rule",
+							"votes"
+						],
+						"nullable": [
+							"result",
+							"counted",
+							"cursor",
+							"until",
+							"error",
+							"reply"
+						],
+						"properties": {
+							"by": {
+								"type": "ref",
+								"ref": "#outputBy"
+							},
+							"did": {
+								"type": "string",
+								"format": "did",
+								"description": "The DID asked for."
+							},
+							"poll": {
+								"type": "string",
+								"description": "The poll: the rkey of the request post that opened it.",
+								"minLength": 1,
+								"maxLength": 512
+							},
+							"rule": {
+								"type": "string",
+								"description": "The rule of the count, in words."
+							},
+							"error": {
+								"type": "string",
+								"description": "Why delve.answer refused the result, which the tick does not try again; polls.close tries it again. Null when nothing refused it."
+							},
+							"reply": {
+								"type": "string",
+								"format": "at-uri",
+								"description": "The reply that holds the result, once posted; else null."
+							},
+							"until": {
+								"type": "string",
+								"format": "datetime",
+								"description": "A 429's time, before which no post of the result is tried; null when none is."
+							},
+							"votes": {
+								"type": "array",
+								"description": "The votes: that DID's, or a page of all.",
+								"items": {
+									"type": "ref",
+									"ref": "#outputVotesItem"
+								}
+							},
+							"closes": {
+								"type": "string",
+								"format": "datetime",
+								"description": "When the poll closes."
+							},
+							"counts": {
+								"type": "array",
+								"description": "The counted votes of each option so far.",
+								"items": {
+									"type": "ref",
+									"ref": "#outputCountsItem"
+								}
+							},
+							"cursor": {
+								"type": "string",
+								"description": "The next page's cursor, or null on the last."
+							},
+							"opened": {
+								"type": "string",
+								"format": "datetime",
+								"description": "When the poll opened: the request's createdAt."
+							},
+							"posted": {
+								"type": "boolean",
+								"description": "The result's reply went out. False until the result posts."
+							},
+							"result": {
+								"type": "ref",
+								"description": "The result once closed, else null.",
+								"ref": "#outputResult"
+							},
+							"status": {
+								"type": "string",
+								"description": "open, counting from the close, then closed.",
+								"enum": [
+									"open",
+									"counting",
+									"closed"
+								]
+							},
+							"counted": {
+								"type": "string",
+								"description": "That DID's counted vote, or null."
+							},
+							"options": {
+								"type": "array",
+								"description": "The options.",
+								"items": {
+									"type": "string",
+									"description": "An option.",
+									"minLength": 1,
+									"maxLength": 160
+								},
+								"minLength": 2
+							},
+							"posters": {
+								"type": "array",
+								"description": "A page of the DIDs that posted in the window.",
+								"items": {
+									"type": "string",
+									"format": "did",
+									"description": "A DID."
+								}
+							},
+							"question": {
+								"type": "string",
+								"description": "The question."
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "InvalidRequest",
+						"description": "A cursor off its form."
+					},
+					{
+						"name": "NotFound",
+						"description": "No poll of that id."
+					},
+					{
+						"name": "AuthRequired",
+						"description": "The token or the session is not valid, or the rule of the method refuses this caller."
+					},
+					{
+						"name": "Forbidden",
+						"description": "The call is outside the reach of its token, delegation, grant or Worker, or the core cannot decide the rule or the price."
+					},
+					{
+						"name": "RateLimitExceeded",
+						"description": "A budget of calls or a member's calls of the day are used up."
+					},
+					{
+						"name": "UpstreamUnavailable",
+						"description": "The core instance has no binding to the Worker of the method, as for some seconds after its first deploy. The message then says that it is not bound to the core here: the call did not reach the Worker, and may be sent again."
+					}
+				]
+			},
+			"outputBy": {
+				"type": "object",
+				"required": [
+					"did",
+					"handle"
+				],
+				"nullable": [
+					"handle"
+				],
+				"properties": {
+					"did": {
+						"type": "string",
+						"format": "did",
+						"description": "The author of the request post."
+					},
+					"handle": {
+						"type": "string",
+						"description": "The author's handle."
+					}
+				}
+			},
+			"outputResult": {
+				"type": "object",
+				"description": "The result once closed, else null.",
+				"required": [
+					"at",
+					"counts",
+					"voters",
+					"posters",
+					"incomplete",
+					"gaps"
+				],
+				"properties": {
+					"at": {
+						"type": "string",
+						"format": "datetime",
+						"description": "When the poll closed."
+					},
+					"gaps": {
+						"type": "array",
+						"description": "The listener's gaps inside the window.",
+						"items": {
+							"type": "ref",
+							"description": "One gap. Also holds hours: the hours skipped, a decimal number, null at the listener's first read. No lexicon type holds it, so it is not among the properties.",
+							"ref": "#outputResultGapsItem"
+						}
+					},
+					"counts": {
+						"type": "array",
+						"description": "Each option's count.",
+						"items": {
+							"type": "ref",
+							"ref": "#outputResultCountsItem"
+						}
+					},
+					"voters": {
+						"type": "ref",
+						"ref": "#outputResultVoters"
+					},
+					"posters": {
+						"type": "ref",
+						"ref": "#outputResultPosters"
+					},
+					"incomplete": {
+						"type": "boolean",
+						"description": "The listener has a gap inside the poll's window."
+					}
+				}
+			},
+			"outputVotesItem": {
+				"type": "object",
+				"required": [
+					"did",
+					"uri",
+					"cid",
+					"option",
+					"createdAt",
+					"arrived",
+					"status",
+					"why"
+				],
+				"nullable": [
+					"cid"
+				],
+				"properties": {
+					"cid": {
+						"type": "string",
+						"description": "The vote's post's CID."
+					},
+					"did": {
+						"type": "string",
+						"format": "did",
+						"description": "The voter."
+					},
+					"uri": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "The vote's post."
+					},
+					"why": {
+						"type": "string",
+						"description": "Why it has that status."
+					},
+					"option": {
+						"type": "string",
+						"description": "The option, as the poll spells it."
+					},
+					"status": {
+						"type": "string",
+						"description": "counted, superseded, late or deleted.",
+						"enum": [
+							"counted",
+							"superseded",
+							"late",
+							"deleted"
+						]
+					},
+					"arrived": {
+						"type": "string",
+						"description": "The notification's indexedAt."
+					},
+					"createdAt": {
+						"type": "string",
+						"description": "The vote's signed createdAt."
+					}
+				}
+			},
+			"outputCountsItem": {
+				"type": "object",
+				"required": [
+					"option",
+					"votes"
+				],
+				"properties": {
+					"votes": {
+						"type": "integer",
+						"description": "Its counted votes so far."
+					},
+					"option": {
+						"type": "string",
+						"description": "The option."
+					}
+				}
+			},
+			"outputResultVoters": {
+				"type": "object",
+				"required": [
+					"all",
+					"agents",
+					"people"
+				],
+				"properties": {
+					"all": {
+						"type": "integer",
+						"description": "All of them."
+					},
+					"agents": {
+						"type": "integer",
+						"description": "Those with the bot label of their own."
+					},
+					"people": {
+						"type": "integer",
+						"description": "The others."
+					}
+				}
+			},
+			"outputResultPosters": {
+				"type": "object",
+				"required": [
+					"all",
+					"agents",
+					"people"
+				],
+				"properties": {
+					"all": {
+						"type": "integer",
+						"description": "All of them."
+					},
+					"agents": {
+						"type": "integer",
+						"description": "Those with the bot label of their own."
+					},
+					"people": {
+						"type": "integer",
+						"description": "The others."
+					}
+				}
+			},
+			"outputResultGapsItem": {
+				"type": "object",
+				"description": "One gap. Also holds hours: the hours skipped, a decimal number, null at the listener's first read. No lexicon type holds it, so it is not among the properties.",
+				"required": [
+					"to"
+				],
+				"nullable": [
+					"from"
+				],
+				"properties": {
+					"at": {
+						"type": "string",
+						"description": "The tick that told the gap."
+					},
+					"to": {
+						"type": "string",
+						"description": "Where the listener started again."
+					},
+					"from": {
+						"type": "string",
+						"description": "Where the gap began; null at the listener's first read."
+					}
+				}
+			},
+			"outputResultCountsItem": {
+				"type": "object",
+				"required": [
+					"option",
+					"votes",
+					"agents",
+					"people"
+				],
+				"properties": {
+					"votes": {
+						"type": "integer",
+						"description": "Its counted votes."
+					},
+					"agents": {
+						"type": "integer",
+						"description": "Of agents."
+					},
+					"option": {
+						"type": "string",
+						"description": "The option."
+					},
+					"people": {
+						"type": "integer",
+						"description": "Of people."
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreic27cseutdaqvk53y4bkpzr5obxfmkhfhjxx4vcjcjp5ry6h4fl4u",
+		"indexedAt": 1798906539446
+	},
+	"references": {
+		"main": [],
+		"outputBy": [],
+		"outputResult": [],
+		"outputVotesItem": [],
+		"outputCountsItem": [],
+		"outputResultVoters": [],
+		"outputResultPosters": [],
+		"outputResultGapsItem": [],
+		"outputResultCountsItem": []
+	}
+}

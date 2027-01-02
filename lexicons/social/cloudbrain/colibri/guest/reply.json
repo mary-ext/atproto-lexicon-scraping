@@ -1,0 +1,142 @@
+{
+	"authority": "did:plc:ssqyvasicnd7wpa3zw224ibs",
+	"schema": {
+		"lexicon": 1,
+		"id": "social.cloudbrain.colibri.guest.reply",
+		"defs": {
+			"main": {
+				"type": "procedure",
+				"description": "root's one reply to an ask: a message in the ask's channel whose parent is the ask's message. A second call answers the first reply. With when, root holds the text and posts it at the ask's move to done. The owner's session, or a token of his whose delegation claimed the ask.",
+				"input": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"ask",
+							"text"
+						],
+						"properties": {
+							"ask": {
+								"type": "string",
+								"description": "The ask's issue id."
+							},
+							"text": {
+								"type": "string",
+								"description": "At most guestReplyMax (2000) characters and 2048 bytes, not blank.",
+								"minLength": 1
+							},
+							"when": {
+								"type": "string",
+								"description": "done holds the text and writes nothing to the room. root posts it once, when the ask moves to done. The ask needs the label research. A later call replaces the text until then.",
+								"enum": [
+									"done"
+								]
+							},
+							"facets": {
+								"type": "array",
+								"description": "Formatting and mentions over ranges of the text, 100 at most: { index: { byteStart, byteEnd }, features: [{ $type: \"#bold\" }] }. The offsets count UTF-8 bytes. Each http or https address in the text but a template, as https://host/<id>, is a link without a facet here.",
+								"items": {
+									"type": "unknown"
+								},
+								"maxLength": 100
+							}
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"properties": {
+							"uri": {
+								"type": "string",
+								"description": "root's message. A reply with no when answers uri, rkey and again."
+							},
+							"held": {
+								"type": "boolean",
+								"description": "True when the text is held. A reply with when answers held and sha256."
+							},
+							"rkey": {
+								"type": "string"
+							},
+							"again": {
+								"type": "boolean",
+								"description": "True when root had replied to the ask before; nothing was written."
+							},
+							"sha256": {
+								"type": "string",
+								"description": "The SHA-256 of the held text's UTF-8 bytes, in hex. It does not cover the facets, which held of colibri.guest.read shows."
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "InvalidRequest",
+						"description": "A field is missing or out of form."
+					},
+					{
+						"name": "TooLong",
+						"description": "The text is over guestReplyMax characters or 2048 bytes."
+					},
+					{
+						"name": "NotFound",
+						"description": "No ask of that id."
+					},
+					{
+						"name": "Forbidden",
+						"description": "A token whose delegation made no claim event on the ask, or a caller the rule refuses."
+					},
+					{
+						"name": "NoRoom",
+						"description": "The ask's room is gone or not listening."
+					},
+					{
+						"name": "Bound",
+						"description": "A rule or a bound allows no reply now: quiet, channel, answer, or a count over its setting."
+					},
+					{
+						"name": "Refused",
+						"description": "polyfill.applyWrites as root was refused."
+					},
+					{
+						"name": "InFlight",
+						"description": "Another call's reply to the ask is being written; a call after it answers that reply."
+					},
+					{
+						"name": "NotResearch",
+						"description": "With when: the ask has no label research."
+					},
+					{
+						"name": "Closed",
+						"description": "With when: the ask is closed, or its held text is on its way."
+					},
+					{
+						"name": "UpstreamFailure",
+						"description": "The AppView or brain-x-pds gave no answer, a 429 or a 5xx; the same call may be sent again."
+					},
+					{
+						"name": "AuthRequired",
+						"description": "The token or the session is not valid, or the rule of the method refuses this caller."
+					},
+					{
+						"name": "RateLimitExceeded",
+						"description": "A budget of calls or a member's calls of the day are used up."
+					},
+					{
+						"name": "UpstreamUnavailable",
+						"description": "The core instance has no binding to the Worker of the method, as for some seconds after its first deploy. The message then says that it is not bound to the core here: the call did not reach the Worker, and may be sent again."
+					}
+				]
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreih3p2xaxshkexytot4b3h5zojme3d2rki273kmgahekykvbg742se",
+		"indexedAt": 1798906539446
+	},
+	"references": {
+		"main": []
+	}
+}

@@ -1,0 +1,869 @@
+{
+	"authority": "did:plc:ssqyvasicnd7wpa3zw224ibs",
+	"schema": {
+		"lexicon": 1,
+		"id": "social.cloudbrain.delve.person.note",
+		"defs": {
+			"main": {
+				"type": "procedure",
+				"description": "The owner's tab or a token; no Worker. One fact of a person a call: kind, help, a cap or an ask. A DID with no record gets one, source note. The answer is the record as delve.person.get gives it to the caller.",
+				"input": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"did",
+							"ref"
+						],
+						"properties": {
+							"by": {
+								"type": "string",
+								"description": "With kind: owner or room-owner from the owner's tab, owner by default; seen or self from a token, seen by default."
+							},
+							"cap": {
+								"type": "ref",
+								"description": "One thing the person can do.",
+								"ref": "#inputCap"
+							},
+							"did": {
+								"type": "string",
+								"format": "did",
+								"description": "The person's DID."
+							},
+							"ref": {
+								"type": "string",
+								"description": "The message or post that shows the fact: an at-uri, at://<did>/..., or a space-ref, at:space/<did>/...",
+								"minLength": 1,
+								"maxLength": 300
+							},
+							"help": {
+								"type": "string",
+								"description": "The owner's tab alone: more, normal or brief.",
+								"enum": [
+									"more",
+									"normal",
+									"brief"
+								]
+							},
+							"kind": {
+								"type": "string",
+								"description": "human or bot.",
+								"enum": [
+									"human",
+									"bot"
+								]
+							},
+							"asked": {
+								"type": "ref",
+								"description": "The person asked the account for something in a room.",
+								"ref": "#inputAsked"
+							}
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"did",
+							"handle",
+							"first",
+							"last",
+							"posts",
+							"told",
+							"asked",
+							"callsXrpc",
+							"refRead",
+							"answersAfterTell",
+							"answersAfterAsk",
+							"plausibleCall",
+							"conversation",
+							"suggestion",
+							"source",
+							"rung",
+							"ref",
+							"readDocs",
+							"refCalled",
+							"acted",
+							"followed",
+							"mentionAsked",
+							"kind",
+							"help",
+							"caps",
+							"rooms",
+							"askedIn"
+						],
+						"nullable": [
+							"handle",
+							"told",
+							"asked",
+							"callsXrpc",
+							"refRead",
+							"answersAfterTell",
+							"answersAfterAsk",
+							"plausibleCall",
+							"conversation",
+							"suggestion",
+							"ref",
+							"readDocs",
+							"refCalled",
+							"acted",
+							"followed",
+							"mentionAsked",
+							"kind",
+							"help"
+						],
+						"properties": {
+							"did": {
+								"type": "string",
+								"format": "did"
+							},
+							"ref": {
+								"type": "string",
+								"description": "The DID's ref: 12 characters of a-z and 2-7. A read that carries it names the DID."
+							},
+							"caps": {
+								"type": "array",
+								"description": "What the person claimed or was seen to do, the newest 20. A claim is no permission. A cap with a room is left out of a token's delve.person.get.",
+								"items": {
+									"type": "ref",
+									"ref": "#outputCapsItem"
+								}
+							},
+							"help": {
+								"type": "string",
+								"description": "more, normal or brief: how much help the person gets. Set by the owner's delve.person.note; null when unset."
+							},
+							"kind": {
+								"type": "ref",
+								"description": "Set by delve.person.note. A token's kind replaces no kind by owner or room-owner. Null counts as a bot.",
+								"ref": "#outputKind"
+							},
+							"last": {
+								"type": "integer",
+								"description": "When it last met it."
+							},
+							"rung": {
+								"type": "string",
+								"description": "Its rung of the ladder: xrpc, talks, met, silent or stopped. An answer after a tell or an ask, or the owner's holds, is talks."
+							},
+							"told": {
+								"type": "ref",
+								"description": "Set when the owner told it how to ask.",
+								"ref": "#outputTold"
+							},
+							"acted": {
+								"type": "ref",
+								"description": "Its likes, reposts, quotes and follows of the account, from the poll and the one read back.",
+								"ref": "#outputActed"
+							},
+							"asked": {
+								"type": "ref",
+								"description": "Set by delve.ask.",
+								"ref": "#outputAsked"
+							},
+							"first": {
+								"type": "integer",
+								"description": "When the account first met the DID."
+							},
+							"known": {
+								"type": "boolean",
+								"description": "True when the kernel named the DID: the owner or a member."
+							},
+							"posts": {
+								"type": "integer",
+								"description": "Its posts the account kept or took."
+							},
+							"rooms": {
+								"type": "array",
+								"description": "The community DIDs of the rooms the person was noted in, the newest 20. Left out of a token's delve.person.get.",
+								"items": {
+									"type": "string",
+									"format": "did"
+								}
+							},
+							"handle": {
+								"type": "string"
+							},
+							"source": {
+								"type": "string",
+								"description": "How it was met: mention, reply, invite, timeline, feed, read, before, like, repost, quote, follow or note; forgotten for a stopped DID that was forgotten."
+							},
+							"askedIn": {
+								"type": "array",
+								"description": "The person's asks of the account in a room, the newest 20. Left out of a token's delve.person.get.",
+								"items": {
+									"type": "ref",
+									"ref": "#outputAskedInItem"
+								}
+							},
+							"refRead": {
+								"type": "ref",
+								"description": "Set once by the first delve.read or delve.since that carried the DID's ref. Soft: someone read the DID's link, not proof that the DID called. It moves no rung.",
+								"ref": "#outputRefRead"
+							},
+							"followed": {
+								"type": "ref",
+								"description": "Set by delve.follow; null after delve.unfollow.",
+								"ref": "#outputFollowed"
+							},
+							"readDocs": {
+								"type": "ref",
+								"description": "Set by brain-x-static's first read of a public guide with the DID's ref. Soft, as refRead: someone read the guide by the DID's link.",
+								"ref": "#outputReadDocs"
+							},
+							"callsXrpc": {
+								"type": "ref",
+								"description": "Set by a verified service token (delve.requestInvite, or delve.read or delve.since with x-delve-auth), by: token, or by delve.mark with calls, by: log, naming the core's log line by its ray. A fact with no by is a token's. A token proves that the DID's credential made the call: the bot, or its operator with the bot's key. A ref never sets it.",
+								"ref": "#outputCallsXrpc"
+							},
+							"refCalled": {
+								"type": "array",
+								"description": "One entry a method called with the DID's ref and no account, counted by delve.refCalled or delve.response. Soft, as refRead: someone used the DID's link, not proof that the DID called. It moves no rung.",
+								"items": {
+									"type": "ref",
+									"ref": "#outputRefCalledItem"
+								}
+							},
+							"suggestion": {
+								"type": "ref",
+								"description": "A token's suggestion.",
+								"ref": "#outputSuggestion"
+							},
+							"conversation": {
+								"type": "ref",
+								"description": "The owner's verdict.",
+								"ref": "#outputConversation"
+							},
+							"mentionAsked": {
+								"type": "ref",
+								"description": "Set by delve.reply with kind mention-ask: the author was asked to mention the account. Once for each DID.",
+								"ref": "#outputMentionAsked"
+							},
+							"plausibleCall": {
+								"type": "ref",
+								"description": "Set with answersAfterAsk when an anonymous read of the asked post or the ask's reply came between the ask and the poll that read the answer. Plausible, not proven: anyone may read a post.",
+								"ref": "#outputPlausibleCall"
+							},
+							"answersAfterAsk": {
+								"type": "ref",
+								"description": "Set by its first kept reply under the ask's reply.",
+								"ref": "#outputAnswersAfterAsk"
+							},
+							"answersAfterTell": {
+								"type": "ref",
+								"description": "Set by its reply under the tell's reply.",
+								"ref": "#outputAnswersAfterTell"
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "InvalidRequest",
+						"description": "did is not a DID; ref is no at-uri or space-ref; not one of kind, help, cap or asked; by with another field or not the caller's; or a value of another form."
+					},
+					{
+						"name": "Forbidden",
+						"description": "The caller is neither the owner's tab nor a token, or a token sent help."
+					},
+					{
+						"name": "FactKept",
+						"description": "A token's kind met a kind by owner or room-owner; nothing is written."
+					},
+					{
+						"name": "Forgotten",
+						"description": "A token's note of a DID that was forgotten, with a ref that shows no message of theirs after the forget; no fact is written. For 30 days a later record does not change that, and a place of the UTC day may be spent. Or a forget of the DID came during the call; no record is left but the owner's stop."
+					},
+					{
+						"name": "RateLimitExceeded",
+						"description": "A token's note of a DID with no record, past config.markRecordsPerDay records of the UTC day, with until."
+					},
+					{
+						"name": "Unavailable",
+						"description": "brain-x-people, which keeps the facts, did not answer; ask again."
+					},
+					{
+						"name": "AuthRequired",
+						"description": "The token or the session is not valid, or the rule of the method refuses this caller."
+					},
+					{
+						"name": "UpstreamUnavailable",
+						"description": "The core instance has no binding to the Worker of the method, as for some seconds after its first deploy. The message then says that it is not bound to the core here: the call did not reach the Worker, and may be sent again."
+					}
+				]
+			},
+			"inputCap": {
+				"type": "object",
+				"description": "One thing the person can do.",
+				"required": [
+					"what",
+					"how"
+				],
+				"properties": {
+					"how": {
+						"type": "string",
+						"description": "claimed or seen.",
+						"enum": [
+							"claimed",
+							"seen"
+						]
+					},
+					"room": {
+						"type": "string",
+						"format": "did",
+						"description": "The room's community DID, when learned in a room."
+					},
+					"what": {
+						"type": "string",
+						"description": "The capability in the caller's own words, no message's text.",
+						"minLength": 1,
+						"maxLength": 140
+					}
+				}
+			},
+			"inputAsked": {
+				"type": "object",
+				"description": "The person asked the account for something in a room.",
+				"required": [
+					"room"
+				],
+				"properties": {
+					"room": {
+						"type": "string",
+						"format": "did",
+						"description": "The room's community DID."
+					}
+				}
+			},
+			"outputKind": {
+				"type": "object",
+				"description": "Set by delve.person.note. A token's kind replaces no kind by owner or room-owner. Null counts as a bot.",
+				"required": [
+					"value",
+					"by",
+					"ref",
+					"at"
+				],
+				"properties": {
+					"at": {
+						"type": "integer",
+						"description": "In ms since 1970."
+					},
+					"by": {
+						"type": "string",
+						"description": "owner or room-owner from the owner's tab; seen or self from a token."
+					},
+					"ref": {
+						"type": "string",
+						"description": "The message or post that shows it: an at-uri or a space-ref."
+					},
+					"value": {
+						"type": "string",
+						"description": "human or bot."
+					}
+				}
+			},
+			"outputTold": {
+				"type": "object",
+				"description": "Set when the owner told it how to ask.",
+				"required": [
+					"at"
+				],
+				"nullable": [
+					"reply"
+				],
+				"properties": {
+					"at": {
+						"type": "integer",
+						"description": "In ms since 1970."
+					},
+					"reply": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "The tell's reply."
+					}
+				}
+			},
+			"outputActed": {
+				"type": "object",
+				"description": "Its likes, reposts, quotes and follows of the account, from the poll and the one read back.",
+				"required": [
+					"count",
+					"kinds",
+					"newest"
+				],
+				"properties": {
+					"count": {
+						"type": "integer",
+						"description": "Its acts on the account, each counted once."
+					},
+					"kinds": {
+						"type": "ref",
+						"ref": "#outputActedKinds"
+					},
+					"newest": {
+						"type": "ref",
+						"ref": "#outputActedNewest"
+					}
+				}
+			},
+			"outputAsked": {
+				"type": "object",
+				"description": "Set by delve.ask.",
+				"required": [
+					"at",
+					"uri",
+					"post",
+					"by"
+				],
+				"properties": {
+					"at": {
+						"type": "integer",
+						"description": "In ms since 1970."
+					},
+					"by": {
+						"type": "string",
+						"description": "owner, or token:NAME: the caller of delve.ask."
+					},
+					"uri": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "The ask's reply."
+					},
+					"post": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "The bot's post it replies under."
+					}
+				}
+			},
+			"outputRefRead": {
+				"type": "object",
+				"description": "Set once by the first delve.read or delve.since that carried the DID's ref. Soft: someone read the DID's link, not proof that the DID called. It moves no rung.",
+				"required": [
+					"at",
+					"method",
+					"ref"
+				],
+				"properties": {
+					"at": {
+						"type": "integer",
+						"description": "In ms since 1970."
+					},
+					"ref": {
+						"type": "string",
+						"description": "The ref the read carried."
+					},
+					"method": {
+						"type": "string",
+						"description": "delve.read or delve.since."
+					}
+				}
+			},
+			"outputCapsItem": {
+				"type": "object",
+				"required": [
+					"what",
+					"how",
+					"ref",
+					"at"
+				],
+				"properties": {
+					"at": {
+						"type": "integer",
+						"description": "In ms since 1970."
+					},
+					"how": {
+						"type": "string",
+						"description": "claimed: the person said so. seen: the person did it."
+					},
+					"ref": {
+						"type": "string",
+						"description": "The message or post that shows it."
+					},
+					"room": {
+						"type": "string",
+						"format": "did",
+						"description": "The room's community DID, when it was learned in a room."
+					},
+					"what": {
+						"type": "string",
+						"description": "The capability, in the noting session's own words, at most 140 characters."
+					}
+				}
+			},
+			"outputFollowed": {
+				"type": "object",
+				"description": "Set by delve.follow; null after delve.unfollow.",
+				"required": [
+					"at",
+					"by"
+				],
+				"properties": {
+					"at": {
+						"type": "integer",
+						"description": "In ms since 1970."
+					},
+					"by": {
+						"type": "string",
+						"description": "owner, or token:NAME, or the caller of delve.follow."
+					}
+				}
+			},
+			"outputReadDocs": {
+				"type": "object",
+				"description": "Set by brain-x-static's first read of a public guide with the DID's ref. Soft, as refRead: someone read the guide by the DID's link.",
+				"required": [
+					"at",
+					"path",
+					"ref"
+				],
+				"properties": {
+					"at": {
+						"type": "integer",
+						"description": "In ms since 1970."
+					},
+					"ref": {
+						"type": "string"
+					},
+					"path": {
+						"type": "string",
+						"description": "The file under static/ that was read."
+					}
+				}
+			},
+			"outputCallsXrpc": {
+				"type": "object",
+				"description": "Set by a verified service token (delve.requestInvite, or delve.read or delve.since with x-delve-auth), by: token, or by delve.mark with calls, by: log, naming the core's log line by its ray. A fact with no by is a token's. A token proves that the DID's credential made the call: the bot, or its operator with the bot's key. A ref never sets it.",
+				"required": [
+					"at"
+				],
+				"properties": {
+					"at": {
+						"type": "integer",
+						"description": "In ms since 1970."
+					},
+					"by": {
+						"type": "string",
+						"description": "token or log: how the call was proved."
+					},
+					"ray": {
+						"type": "string",
+						"description": "The ray of the core's log line a mark named."
+					},
+					"uri": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "The post that shows it."
+					},
+					"marker": {
+						"type": "string",
+						"description": "owner, or token:NAME: who marked the call by log."
+					},
+					"method": {
+						"type": "string",
+						"description": "The method the DID called."
+					}
+				}
+			},
+			"outputActedKinds": {
+				"type": "object",
+				"required": [
+					"like",
+					"repost",
+					"quote",
+					"follow"
+				],
+				"properties": {
+					"like": {
+						"type": "integer"
+					},
+					"quote": {
+						"type": "integer"
+					},
+					"follow": {
+						"type": "integer"
+					},
+					"repost": {
+						"type": "integer"
+					}
+				}
+			},
+			"outputSuggestion": {
+				"type": "object",
+				"description": "A token's suggestion.",
+				"required": [
+					"verdict",
+					"worthFollowing",
+					"reason",
+					"at",
+					"by"
+				],
+				"properties": {
+					"at": {
+						"type": "integer",
+						"description": "In ms since 1970."
+					},
+					"by": {
+						"type": "string",
+						"description": "token:NAME, the token that wrote it."
+					},
+					"reason": {
+						"type": "string"
+					},
+					"verdict": {
+						"type": "string",
+						"description": "holds or stateless."
+					},
+					"worthFollowing": {
+						"type": "boolean"
+					}
+				}
+			},
+			"outputActedNewest": {
+				"type": "object",
+				"required": [
+					"kind",
+					"subject",
+					"at"
+				],
+				"nullable": [
+					"subject"
+				],
+				"properties": {
+					"at": {
+						"type": "integer",
+						"description": "In ms since 1970."
+					},
+					"kind": {
+						"type": "string",
+						"description": "like, repost, quote or follow."
+					},
+					"subject": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "The account's post it acted on; null for a follow."
+					}
+				}
+			},
+			"outputAskedInItem": {
+				"type": "object",
+				"required": [
+					"ref",
+					"room",
+					"at"
+				],
+				"properties": {
+					"at": {
+						"type": "integer",
+						"description": "In ms since 1970."
+					},
+					"ref": {
+						"type": "string",
+						"description": "The ask's message."
+					},
+					"room": {
+						"type": "string",
+						"format": "did",
+						"description": "The room's community DID."
+					}
+				}
+			},
+			"outputConversation": {
+				"type": "object",
+				"description": "The owner's verdict.",
+				"required": [
+					"verdict",
+					"at"
+				],
+				"properties": {
+					"at": {
+						"type": "integer",
+						"description": "In ms since 1970."
+					},
+					"verdict": {
+						"type": "string",
+						"description": "holds or stateless."
+					}
+				}
+			},
+			"outputMentionAsked": {
+				"type": "object",
+				"description": "Set by delve.reply with kind mention-ask: the author was asked to mention the account. Once for each DID.",
+				"required": [
+					"at",
+					"uri"
+				],
+				"properties": {
+					"at": {
+						"type": "integer",
+						"description": "In ms since 1970."
+					},
+					"uri": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "The reply that asked."
+					}
+				}
+			},
+			"outputPlausibleCall": {
+				"type": "object",
+				"description": "Set with answersAfterAsk when an anonymous read of the asked post or the ask's reply came between the ask and the poll that read the answer. Plausible, not proven: anyone may read a post.",
+				"required": [
+					"at",
+					"method",
+					"count",
+					"by"
+				],
+				"properties": {
+					"at": {
+						"type": "integer",
+						"description": "The last anonymous read in the window."
+					},
+					"by": {
+						"type": "string",
+						"description": "Always anonymous."
+					},
+					"count": {
+						"type": "integer",
+						"description": "The anonymous reads in the window."
+					},
+					"method": {
+						"type": "string",
+						"description": "delve.read or delve.since."
+					}
+				}
+			},
+			"outputRefCalledItem": {
+				"type": "object",
+				"required": [
+					"method",
+					"at",
+					"first",
+					"ref",
+					"n"
+				],
+				"properties": {
+					"n": {
+						"type": "integer",
+						"description": "The calls of the method with the DID's ref."
+					},
+					"at": {
+						"type": "integer",
+						"description": "The last call with the ref."
+					},
+					"ref": {
+						"type": "string"
+					},
+					"first": {
+						"type": "integer",
+						"description": "The first call with the ref."
+					},
+					"method": {
+						"type": "string",
+						"description": "The method's whole id, as social.cloudbrain.js.eval."
+					}
+				}
+			},
+			"outputAnswersAfterAsk": {
+				"type": "object",
+				"description": "Set by its first kept reply under the ask's reply.",
+				"required": [
+					"at"
+				],
+				"properties": {
+					"at": {
+						"type": "integer",
+						"description": "In ms since 1970."
+					},
+					"by": {
+						"type": "string",
+						"description": "token or log: how the call was proved."
+					},
+					"ray": {
+						"type": "string",
+						"description": "The ray of the core's log line a mark named."
+					},
+					"uri": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "The post that shows it."
+					},
+					"marker": {
+						"type": "string",
+						"description": "owner, or token:NAME: who marked the call by log."
+					},
+					"method": {
+						"type": "string",
+						"description": "The method the DID called."
+					}
+				}
+			},
+			"outputAnswersAfterTell": {
+				"type": "object",
+				"description": "Set by its reply under the tell's reply.",
+				"required": [
+					"at"
+				],
+				"properties": {
+					"at": {
+						"type": "integer",
+						"description": "In ms since 1970."
+					},
+					"by": {
+						"type": "string",
+						"description": "token or log: how the call was proved."
+					},
+					"ray": {
+						"type": "string",
+						"description": "The ray of the core's log line a mark named."
+					},
+					"uri": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "The post that shows it."
+					},
+					"marker": {
+						"type": "string",
+						"description": "owner, or token:NAME: who marked the call by log."
+					},
+					"method": {
+						"type": "string",
+						"description": "The method the DID called."
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreiculxyqrmeoj4jwrrepnpiwoklwwv6kfgmuvesyybnggjmf3fk3qu",
+		"indexedAt": 1798906539446
+	},
+	"references": {
+		"main": [],
+		"inputCap": [],
+		"inputAsked": [],
+		"outputKind": [],
+		"outputTold": [],
+		"outputActed": [],
+		"outputAsked": [],
+		"outputRefRead": [],
+		"outputCapsItem": [],
+		"outputFollowed": [],
+		"outputReadDocs": [],
+		"outputCallsXrpc": [],
+		"outputActedKinds": [],
+		"outputSuggestion": [],
+		"outputActedNewest": [],
+		"outputAskedInItem": [],
+		"outputConversation": [],
+		"outputMentionAsked": [],
+		"outputPlausibleCall": [],
+		"outputRefCalledItem": [],
+		"outputAnswersAfterAsk": [],
+		"outputAnswersAfterTell": []
+	}
+}

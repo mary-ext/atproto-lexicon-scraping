@@ -132,6 +132,15 @@
 							"maxLength": 200,
 							"maxGraphemes": 100
 						},
+						"winBy": {
+							"type": "string",
+							"description": "What wins a challenge whose goal is a streak. 'run': the longest run of days, weeks or months (the goal's cadence) in a row that count, anywhere between the dates. 'periods': how many of them count, in a row or not. One counts once the cadence's timesPerPeriod of its days are done; a day is done when it holds an entry that isn't 0. Absent = run.",
+							"maxLength": 64,
+							"knownValues": [
+								"run",
+								"periods"
+							]
+						},
 						"endDate": {
 							"type": "string",
 							"format": "datetime"
@@ -186,6 +195,11 @@
 							"type": "string",
 							"maxLength": 3000,
 							"maxGraphemes": 1500
+						},
+						"sharedTarget": {
+							"type": "integer",
+							"description": "One figure everyone in the challenge reaches together: what all the participants' totals add up to is measured against it, and nobody is asked to reach it alone. Scaled as goal.targetValue is (the template's scale, or the bound field's; seconds for time; a whole count). Only beside a reach goal that adds up (aggregation sum, or basis count) and names no targetValue of its own, so a reader that doesn't know this field shows the same challenge as one for the biggest total.",
+							"minimum": 1
 						}
 					}
 				}
@@ -495,6 +509,11 @@
 						},
 						"maxLength": 64
 					},
+					"connection": {
+						"type": "ref",
+						"description": "for number, what the tracker counts from another app's records in its owner's own repo (Books, Films, plays, posts), so a joiner's tracker fills itself in from their own (decision D-57). Never with connectedAt or backfilledAt, which are each tracker's own.",
+						"ref": "#connection"
+					},
 					"milestones": {
 						"type": "array",
 						"description": "for project, the milestone list",
@@ -579,13 +598,112 @@
 						"description": "when set, a LINKED milestone that auto-completes from the referenced tracker's goal status"
 					}
 				}
+			},
+			"connection": {
+				"type": "object",
+				"description": "Auto-tracking source. Instead of (or alongside) manual logs, derive this tracker's datapoints from another AT Protocol collection in the user's own repo, e.g. app.bsky.feed.post → posts per day, or fm.teal.feed.play → scrobbles. With linkPath it counts the records in other people's repos that name them instead, e.g. app.bsky.graph.follow → new followers. The app reads the collection with com.atproto.repo.listRecords, buckets each record into a local civil day by its timestamp, and maps each day to an entry value per `metric`. Auto-tracked trackers are read-only in the UI (manual logging is disabled). Pair `metric:distinct` with a sum-aggregation reach goal for goals like 'listen to 100 artists' (cumulative unique count).",
+				"required": [
+					"collection"
+				],
+				"properties": {
+					"field": {
+						"type": "string",
+						"description": "dot-path into the record for distinct/sum (e.g. subject.uri; a list on the way is read through, so artists.artistName is each artist's name). Ignored for count.",
+						"maxLength": 128
+					},
+					"metric": {
+						"type": "string",
+						"description": "count = one datapoint per record (records per day); distinct = number of newly-seen distinct `field` values per day (with a sum reach goal this yields a cumulative distinct total, e.g. unique artists); sum = per-day total of the numeric `field`",
+						"default": "count",
+						"enum": [
+							"count",
+							"distinct",
+							"sum"
+						]
+					},
+					"filters": {
+						"type": "array",
+						"description": "optional AND-ed conditions; a record counts only if every condition passes",
+						"items": {
+							"type": "ref",
+							"ref": "#connectionFilter"
+						},
+						"maxLength": 8
+					},
+					"linkPath": {
+						"type": "string",
+						"description": "Count the records in other people's repos that name this tracker's owner (their DID) at this place, instead of the owner's own records: the place inside the record as a public index of links writes it, with a leading dot, e.g. .subject of app.bsky.graph.follow for new Bluesky followers. Who they name is never stored: it is always the tracker's owner, so a copy counts its own owner's. Goes with the metric count, or distinct with the field did (each person once); dateField and filters don't apply, since a record is put on the day its key (a TID) was made. Absent: the owner's own records.",
+						"maxLength": 512
+					},
+					"dateField": {
+						"type": "string",
+						"description": "dot-path to the record timestamp used to bucket by local day (default createdAt)",
+						"default": "createdAt",
+						"maxLength": 128
+					},
+					"collection": {
+						"type": "string",
+						"format": "nsid",
+						"description": "NSID of the source collection in the user's repo (e.g. app.bsky.feed.post, fm.teal.feed.play)"
+					},
+					"connectedAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "when auto-tracking was enabled"
+					},
+					"backfilledAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "when a historical backfill last completed (drives the backfill button state)"
+					}
+				}
+			},
+			"connectionFilter": {
+				"type": "object",
+				"description": "A condition on a source record. The record counts only when the value at `path` satisfies `op` against `equals` (all conditions on a connection are AND-ed). Values are compared as strings; arrays are tested element-wise.",
+				"required": [
+					"path"
+				],
+				"properties": {
+					"op": {
+						"type": "string",
+						"description": "eq/neq = equals/not-equals `equals`; contains = substring (or array membership); exists/absent = the value at `path` is present/missing (no `equals` needed)",
+						"default": "eq",
+						"enum": [
+							"eq",
+							"neq",
+							"contains",
+							"exists",
+							"absent"
+						]
+					},
+					"path": {
+						"type": "string",
+						"description": "dot-path into the record (e.g. embed.$type, langs, reply.parent.uri)",
+						"maxLength": 128
+					},
+					"equals": {
+						"type": "string",
+						"description": "comparison value for eq/neq/contains (ignored for exists/absent)",
+						"maxLength": 256
+					},
+					"orEquals": {
+						"type": "array",
+						"description": "More values that stand beside `equals`, any of which will do: eq/contains pass on any of them, neq only when it is none of them (ignored for exists/absent). E.g. path site of site.standard.document, equals one publication's at:// URI and orEquals the others counted with it. A reader that doesn't know this field tests `equals` alone.",
+						"items": {
+							"type": "string",
+							"maxLength": 256
+						},
+						"maxLength": 100
+					}
+				}
 			}
 		},
 		"$type": "com.atproto.lexicon.schema"
 	},
 	"meta": {
-		"cid": "bafyreifoskwcc3hzpjgywuq67y7bes4mbvgrhhhf3phbtcniz56fszddva",
-		"indexedAt": 1798431929473
+		"cid": "bafyreieqht4m27ld7ihwtereu7bapsb4znk4iqjfxlqadlpwd5lran5f2a",
+		"indexedAt": 1798906539446
 	},
 	"references": {
 		"goal": [],
@@ -595,6 +713,8 @@
 		"rollup": [],
 		"cadence": [],
 		"template": [],
-		"milestone": []
+		"milestone": [],
+		"connection": [],
+		"connectionFilter": []
 	}
 }

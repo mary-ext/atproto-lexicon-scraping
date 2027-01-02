@@ -1,0 +1,159 @@
+{
+	"authority": "did:plc:ssqyvasicnd7wpa3zw224ibs",
+	"schema": {
+		"lexicon": 1,
+		"id": "social.cloudbrain.inbox.list",
+		"defs": {
+			"main": {
+				"type": "query",
+				"description": "Read the entries after an id, in order: the waiting ones, and with all the finished ones too.",
+				"parameters": {
+					"type": "params",
+					"properties": {
+						"all": {
+							"type": "boolean",
+							"description": "Answer finished entries as well.",
+							"default": false
+						},
+						"after": {
+							"type": "integer",
+							"description": "Answer only entries with a larger id.",
+							"default": 0
+						},
+						"limit": {
+							"type": "integer",
+							"description": "The most entries answered.",
+							"default": 50
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"entries",
+							"waiting"
+						],
+						"properties": {
+							"entries": {
+								"type": "array",
+								"items": {
+									"type": "ref",
+									"ref": "#entry"
+								}
+							},
+							"waiting": {
+								"type": "integer",
+								"description": "How many of the entries after the id wait."
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "AuthRequired",
+						"description": "The caller is not the owner or a token or member granted the method."
+					},
+					{
+						"name": "InvalidRequest",
+						"description": "The call does not match this document, uses the wrong verb, or gives a query parameter two times."
+					},
+					{
+						"name": "Forbidden",
+						"description": "The call is outside the reach of its token, delegation, grant or Worker, or the core cannot decide the rule or the price."
+					},
+					{
+						"name": "RateLimitExceeded",
+						"description": "A budget of calls or a member's calls of the day are used up."
+					},
+					{
+						"name": "UpstreamUnavailable",
+						"description": "The core instance has no binding to the Worker of the method, as for some seconds after its first deploy. The message then says that it is not bound to the core here: the call did not reach the Worker, and may be sent again."
+					}
+				]
+			},
+			"entry": {
+				"type": "object",
+				"description": "One message that arrived. Also holds body: the message as inbox.append took it, of any JSON type, always present and null when it had none. No lexicon type holds it, so it is not among the properties.",
+				"required": [
+					"id",
+					"source",
+					"from",
+					"key",
+					"received_at"
+				],
+				"nullable": [
+					"done_at"
+				],
+				"properties": {
+					"id": {
+						"type": "integer"
+					},
+					"key": {
+						"type": "string"
+					},
+					"from": {
+						"type": "string",
+						"description": "The caller the core named when the entry arrived."
+					},
+					"failed": {
+						"type": "string",
+						"description": "Why the entry could not be handled, when it finished as failed."
+					},
+					"source": {
+						"type": "string"
+					},
+					"done_at": {
+						"type": "integer",
+						"description": "Milliseconds since 1970; null while the entry waits."
+					},
+					"replies": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#reply"
+						},
+						"maxLength": 20
+					},
+					"received_at": {
+						"type": "integer",
+						"description": "Milliseconds since 1970."
+					}
+				}
+			},
+			"reply": {
+				"type": "object",
+				"required": [
+					"at",
+					"by",
+					"text"
+				],
+				"properties": {
+					"at": {
+						"type": "integer",
+						"description": "Milliseconds since 1970."
+					},
+					"by": {
+						"type": "string",
+						"description": "The caller who answered."
+					},
+					"text": {
+						"type": "string",
+						"description": "What the channel sent."
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreidflmwgwm5nklmi4c46ho6howktmefmdn2ugb7co4qiqiex5vpane",
+		"indexedAt": 1798906539446
+	},
+	"references": {
+		"main": [],
+		"entry": [],
+		"reply": []
+	}
+}

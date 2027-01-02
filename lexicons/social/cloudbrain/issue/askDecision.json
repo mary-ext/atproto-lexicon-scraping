@@ -1,0 +1,364 @@
+{
+	"authority": "did:plc:ssqyvasicnd7wpa3zw224ibs",
+	"schema": {
+		"lexicon": 1,
+		"id": "social.cloudbrain.issue.askDecision",
+		"defs": {
+			"main": {
+				"type": "procedure",
+				"description": "Ask the owner for one decision on a waiting issue: a link to the decision page and a code he checks there. Nothing moves until he presses.",
+				"input": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"key",
+							"id",
+							"move",
+							"reason"
+						],
+						"nullable": [
+							"then"
+						],
+						"properties": {
+							"id": {
+								"type": "string",
+								"description": "the issue, a-z 0-9 -, 40 at most"
+							},
+							"key": {
+								"type": "string",
+								"description": "the write's key, 1 to 100 characters; a second write with it on the same issue answers the first, and one on another issue is 409 Conflict, but for an open, which answers the issue of the first"
+							},
+							"move": {
+								"type": "string",
+								"description": "the decision asked of him",
+								"enum": [
+									"approve",
+									"send-back",
+									"finish",
+									"answer",
+									"release"
+								]
+							},
+							"then": {
+								"type": "string",
+								"description": "needs-ROLE, the label after an answer when the record names none"
+							},
+							"reason": {
+								"type": "string",
+								"description": "why he is asked, 1 to 300 characters"
+							}
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"nullable": [
+							"ask",
+							"label",
+							"then",
+							"until"
+						],
+						"properties": {
+							"id": {
+								"type": "string"
+							},
+							"ask": {
+								"type": "string",
+								"description": "16 hex digits"
+							},
+							"pin": {
+								"type": "unknown",
+								"description": "{ at, spec, review }"
+							},
+							"seq": {
+								"type": "integer",
+								"description": "done: the seq of the decision's event"
+							},
+							"url": {
+								"type": "string",
+								"description": "the decision page, or the kernel's /auth/request page of a held deploy"
+							},
+							"why": {
+								"type": "array",
+								"description": "stale: what differs",
+								"items": {
+									"type": "string"
+								}
+							},
+							"code": {
+								"type": "string",
+								"description": "ABC-DEF, the code the page shows"
+							},
+							"move": {
+								"type": "string"
+							},
+							"then": {
+								"type": "string"
+							},
+							"actor": {
+								"type": "string"
+							},
+							"label": {
+								"type": "unknown",
+								"description": "done: the label write that follows the decision, or null"
+							},
+							"until": {
+								"type": "integer",
+								"description": "ms since 1970"
+							},
+							"reason": {
+								"type": "string"
+							},
+							"status": {
+								"type": "string",
+								"description": "pending, done, cancelled, stale or expired"
+							},
+							"created": {
+								"type": "integer"
+							},
+							"labelled": {
+								"type": "boolean",
+								"description": "done: the label write's key is kept"
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "InvalidRequest",
+						"description": "a body that is not as asked"
+					},
+					{
+						"name": "NotFound",
+						"description": "no such issue"
+					},
+					{
+						"name": "Refused",
+						"description": "the owner and his tokens"
+					},
+					{
+						"name": "NotDecidable",
+						"description": "the issue does not wait for this decision; nothing is kept"
+					},
+					{
+						"name": "TooManyAsks",
+						"description": "5 asks of this caller wait already (askWaiting)"
+					},
+					{
+						"name": "LeaseEnded",
+						"description": "the lease of this session's token has ended; nothing is kept"
+					},
+					{
+						"name": "SqlError",
+						"description": "the database failed"
+					},
+					{
+						"name": "AuthRequired",
+						"description": "The token or the session is not valid, or the rule of the method refuses this caller."
+					},
+					{
+						"name": "Forbidden",
+						"description": "The call is outside the reach of its token, delegation, grant or Worker, or the core cannot decide the rule or the price."
+					},
+					{
+						"name": "RateLimitExceeded",
+						"description": "A budget of calls or a member's calls of the day are used up."
+					},
+					{
+						"name": "UpstreamUnavailable",
+						"description": "The core instance has no binding to the Worker of the method, as for some seconds after its first deploy. The message then says that it is not bound to the core here: the call did not reach the Worker, and may be sent again."
+					}
+				]
+			},
+			"event": {
+				"type": "object",
+				"required": [
+					"seq",
+					"type"
+				],
+				"properties": {
+					"at": {
+						"type": "integer",
+						"description": "ms since 1970"
+					},
+					"by": {
+						"type": "unknown"
+					},
+					"id": {
+						"type": "string",
+						"description": "the issue"
+					},
+					"key": {
+						"type": "string"
+					},
+					"seq": {
+						"type": "integer",
+						"description": "its place in the record"
+					},
+					"sig": {
+						"type": "string"
+					},
+					"hash": {
+						"type": "string"
+					},
+					"prev": {
+						"type": "string"
+					},
+					"type": {
+						"type": "string",
+						"description": "opened commented labelled linked granted attached cost classified held waits reviewed moved swapped narrowed policy"
+					},
+					"hidden": {
+						"type": "boolean",
+						"description": "of an issue the caller may not read: what is left of it"
+					}
+				}
+			},
+			"issue": {
+				"type": "object",
+				"required": [
+					"id"
+				],
+				"nullable": [
+					"parent"
+				],
+				"properties": {
+					"id": {
+						"type": "string"
+					},
+					"seq": {
+						"type": "integer"
+					},
+					"body": {
+						"type": "string"
+					},
+					"kind": {
+						"type": "string"
+					},
+					"owed": {
+						"type": "unknown",
+						"description": "{ persona, review, tries, of? } of a landing no host runs, left out when there is none"
+					},
+					"type": {
+						"type": "unknown",
+						"description": "{ name, how, sure, list, seq, at, was } that issue.classify set, left out when there is none"
+					},
+					"about": {
+						"type": "string"
+					},
+					"lease": {
+						"type": "unknown",
+						"description": "{ host, persona, n, until } of the live lease on it, left out when there is none"
+					},
+					"state": {
+						"type": "string"
+					},
+					"title": {
+						"type": "string"
+					},
+					"closed": {
+						"type": "boolean"
+					},
+					"hidden": {
+						"type": "boolean",
+						"description": "an issue the caller may not read, as { id, kind, state, closed, parent, hidden }"
+					},
+					"labels": {
+						"type": "array",
+						"items": {
+							"type": "string"
+						}
+					},
+					"parent": {
+						"type": "string"
+					},
+					"workflow": {
+						"type": "string"
+					},
+					"updated_at": {
+						"type": "integer"
+					},
+					"bodyLeftOut": {
+						"type": "boolean"
+					}
+				}
+			},
+			"wrote": {
+				"type": "object",
+				"required": [
+					"seq"
+				],
+				"properties": {
+					"id": {
+						"type": "string"
+					},
+					"seq": {
+						"type": "integer"
+					},
+					"auto": {
+						"type": "array",
+						"description": "the moves the service made in the same call",
+						"items": {
+							"type": "unknown"
+						}
+					},
+					"took": {
+						"type": "array",
+						"description": "issue.wait: the waiting lines kept for it that it took",
+						"items": {
+							"type": "ref",
+							"ref": "#wroteTookItem"
+						}
+					},
+					"woke": {
+						"type": "array",
+						"description": "the labels the service put for waits this write made true",
+						"items": {
+							"type": "unknown"
+						}
+					},
+					"event": {
+						"type": "ref",
+						"ref": "#event"
+					},
+					"duplicate": {
+						"type": "boolean",
+						"description": "the key was kept: the first write's answer"
+					}
+				}
+			},
+			"wroteTookItem": {
+				"type": "object",
+				"required": [
+					"id"
+				],
+				"properties": {
+					"id": {
+						"type": "string"
+					},
+					"label": {
+						"type": "integer"
+					},
+					"comment": {
+						"type": "integer"
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreicpqvwbmmsqd4umvppithvirbvrb3tpwzh7tpd2t3xqaki4yw6b54",
+		"indexedAt": 1798906539446
+	},
+	"references": {
+		"main": [],
+		"event": [],
+		"issue": [],
+		"wrote": [],
+		"wroteTookItem": []
+	}
+}

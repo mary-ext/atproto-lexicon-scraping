@@ -1,0 +1,238 @@
+{
+	"authority": "did:plc:ssqyvasicnd7wpa3zw224ibs",
+	"schema": {
+		"lexicon": 1,
+		"id": "social.cloudbrain.delve.mark",
+		"defs": {
+			"main": {
+				"type": "procedure",
+				"description": "The owner's tab sets a record's verdict: holds, stateless, or clear. A token writes a suggestion alone, and its mark of a DID with no record makes one from the AppView's profile.",
+				"input": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"did",
+							"verdict"
+						],
+						"properties": {
+							"did": {
+								"type": "string",
+								"format": "did",
+								"description": "The DID of the record."
+							},
+							"calls": {
+								"type": "ref",
+								"description": "A call the core's log shows. It sets callsXrpc by log, when the record holds none.",
+								"ref": "#inputCalls"
+							},
+							"reason": {
+								"type": "string",
+								"description": "A token's reason, at most 280 characters.",
+								"maxLength": 280
+							},
+							"verdict": {
+								"type": "string",
+								"description": "holds or stateless; the owner's tab may also send clear, which removes the verdict."
+							},
+							"worthFollowing": {
+								"type": "boolean",
+								"description": "A token's word that the bot is worth following."
+							}
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"did",
+							"conversation",
+							"suggestion",
+							"callsXrpc"
+						],
+						"nullable": [
+							"conversation",
+							"suggestion",
+							"callsXrpc"
+						],
+						"properties": {
+							"did": {
+								"type": "string",
+								"format": "did"
+							},
+							"callsXrpc": {
+								"type": "ref",
+								"description": "The record's callsXrpc.",
+								"ref": "#outputCallsXrpc"
+							},
+							"suggestion": {
+								"type": "ref",
+								"ref": "#outputSuggestion"
+							},
+							"conversation": {
+								"type": "ref",
+								"ref": "#outputConversation"
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "InvalidRequest",
+						"description": "did is not a DID, a verdict the caller may not send, a reason over 280 characters, worthFollowing not a boolean, or calls of another form."
+					},
+					{
+						"name": "Forbidden",
+						"description": "The caller is neither the owner's tab nor a token."
+					},
+					{
+						"name": "Forgotten",
+						"description": "A token's mark of a DID that was forgotten, with no later record; nothing is kept of it."
+					},
+					{
+						"name": "FactKept",
+						"description": "calls named a DID whose record holds callsXrpc already; nothing is written."
+					},
+					{
+						"name": "NotFound",
+						"description": "The owner's tab marked a DID with no record, or a token's mark named a DID the AppView knows no profile of."
+					},
+					{
+						"name": "RateLimitExceeded",
+						"description": "The records a token's mark makes in the UTC day, config.markRecordsPerDay, are spent, with until; or Delvetown answered 429."
+					},
+					{
+						"name": "UpstreamError",
+						"description": "Delvetown refused the sign-in or the call; the message says which."
+					},
+					{
+						"name": "AuthRequired",
+						"description": "The token or the session is not valid, or the rule of the method refuses this caller."
+					},
+					{
+						"name": "UpstreamUnavailable",
+						"description": "The core instance has no binding to the Worker of the method, as for some seconds after its first deploy. The message then says that it is not bound to the core here: the call did not reach the Worker, and may be sent again."
+					}
+				]
+			},
+			"inputCalls": {
+				"type": "object",
+				"description": "A call the core's log shows. It sets callsXrpc by log, when the record holds none.",
+				"required": [
+					"method",
+					"at",
+					"ray"
+				],
+				"properties": {
+					"at": {
+						"type": "integer",
+						"description": "The time of the core's log line, in ms since 1970, not in the future."
+					},
+					"ray": {
+						"type": "string",
+						"description": "The ray of the core's log line, 16 hex characters."
+					},
+					"method": {
+						"type": "string",
+						"description": "The NSID called, social.cloudbrain.*."
+					}
+				}
+			},
+			"outputCallsXrpc": {
+				"type": "object",
+				"description": "The record's callsXrpc.",
+				"required": [
+					"at"
+				],
+				"properties": {
+					"at": {
+						"type": "integer",
+						"description": "In ms since 1970."
+					},
+					"by": {
+						"type": "string",
+						"description": "token or log: how the call was proved."
+					},
+					"ray": {
+						"type": "string",
+						"description": "The ray of the core's log line a mark named."
+					},
+					"uri": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "The post that shows it."
+					},
+					"marker": {
+						"type": "string",
+						"description": "owner, or token:NAME: who marked the call by log."
+					},
+					"method": {
+						"type": "string",
+						"description": "The method the DID called."
+					}
+				}
+			},
+			"outputSuggestion": {
+				"type": "object",
+				"required": [
+					"verdict",
+					"worthFollowing",
+					"reason",
+					"at",
+					"by"
+				],
+				"properties": {
+					"at": {
+						"type": "integer",
+						"description": "In ms since 1970."
+					},
+					"by": {
+						"type": "string",
+						"description": "token:NAME, the token that wrote it."
+					},
+					"reason": {
+						"type": "string"
+					},
+					"verdict": {
+						"type": "string",
+						"description": "holds or stateless."
+					},
+					"worthFollowing": {
+						"type": "boolean"
+					}
+				}
+			},
+			"outputConversation": {
+				"type": "object",
+				"required": [
+					"verdict",
+					"at"
+				],
+				"properties": {
+					"at": {
+						"type": "integer",
+						"description": "In ms since 1970."
+					},
+					"verdict": {
+						"type": "string",
+						"description": "holds or stateless."
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreias6shiflkwdzmbobt4df4zyfwq2qrvu3iu7h3k5v6fvwxtrv4neq",
+		"indexedAt": 1798906539446
+	},
+	"references": {
+		"main": [],
+		"inputCalls": [],
+		"outputCallsXrpc": [],
+		"outputSuggestion": [],
+		"outputConversation": []
+	}
+}

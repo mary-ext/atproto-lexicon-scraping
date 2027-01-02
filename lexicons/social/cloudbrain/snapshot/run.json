@@ -1,0 +1,243 @@
+{
+	"authority": "did:plc:ssqyvasicnd7wpa3zw224ibs",
+	"schema": {
+		"lexicon": 1,
+		"id": "social.cloudbrain.snapshot.run",
+		"defs": {
+			"main": {
+				"type": "procedure",
+				"description": "Fetch every source now and keep today's files. Answers the day's index, as kept at /static/snapshot/<day>/index.json.",
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"day",
+							"ranAt",
+							"sources",
+							"papers",
+							"knowledge",
+							"issue",
+							"errors"
+						],
+						"properties": {
+							"day": {
+								"type": "string",
+								"description": "The UTC date of the run, YYYY-MM-DD."
+							},
+							"issue": {
+								"type": "ref",
+								"description": "The day's digest task: { id, seq }, { skipped } for a run that kept nothing, or { error } when the tracker refused it.",
+								"ref": "#outputIssue"
+							},
+							"ranAt": {
+								"type": "string",
+								"format": "datetime"
+							},
+							"errors": {
+								"type": "array",
+								"description": "Each source whose row has an error, as <name>: <error>, then each write of index.json, papers.json or days.json that failed.",
+								"items": {
+									"type": "string"
+								}
+							},
+							"papers": {
+								"type": "ref",
+								"ref": "#outputPapers"
+							},
+							"sources": {
+								"type": "array",
+								"description": "One row a source, in the order of the list.",
+								"items": {
+									"type": "ref",
+									"ref": "#sourceRow"
+								}
+							},
+							"knowledge": {
+								"type": "ref",
+								"description": "{ entered, changed } of knowledge.put, or { error } when it was refused.",
+								"ref": "#outputKnowledge"
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "InvalidRequest",
+						"description": "The call does not match this document, uses the wrong verb, or gives a query parameter two times."
+					},
+					{
+						"name": "AuthRequired",
+						"description": "The token or the session is not valid, or the rule of the method refuses this caller."
+					},
+					{
+						"name": "Forbidden",
+						"description": "The call is outside the reach of its token, delegation, grant or Worker, or the core cannot decide the rule or the price."
+					},
+					{
+						"name": "RateLimitExceeded",
+						"description": "A budget of calls or a member's calls of the day are used up."
+					},
+					{
+						"name": "UpstreamUnavailable",
+						"description": "The core instance has no binding to the Worker of the method, as for some seconds after its first deploy. The message then says that it is not bound to the core here: the call did not reach the Worker, and may be sent again."
+					}
+				]
+			},
+			"sourceRow": {
+				"type": "object",
+				"required": [
+					"name",
+					"tier",
+					"status",
+					"count",
+					"matched",
+					"of",
+					"bytes",
+					"ms",
+					"path",
+					"error"
+				],
+				"nullable": [
+					"path",
+					"error"
+				],
+				"properties": {
+					"ms": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"of": {
+						"type": "integer",
+						"description": "Items the feed held.",
+						"minimum": 0
+					},
+					"name": {
+						"type": "string"
+					},
+					"path": {
+						"type": "string",
+						"description": "The source's file of this run, under /static/; null when it wrote none."
+					},
+					"tier": {
+						"type": "string",
+						"enum": [
+							"research",
+							"blogger",
+							"aggregator"
+						]
+					},
+					"bytes": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"count": {
+						"type": "integer",
+						"description": "Items kept.",
+						"minimum": 0
+					},
+					"error": {
+						"type": "string",
+						"description": "Why the source gave nothing; null when it answered."
+					},
+					"lookup": {
+						"type": "boolean",
+						"description": "True for a source of papers to look up, not to read."
+					},
+					"status": {
+						"type": "integer",
+						"description": "The source's HTTP status; 0 when the fetch threw."
+					},
+					"matched": {
+						"type": "integer",
+						"description": "Items that passed keep and days.",
+						"minimum": 0
+					},
+					"knowledge": {
+						"type": "ref",
+						"description": "A source with a knowledge flag: { entered, kept } of its knowledge.put, or { error } with the counts before it.",
+						"ref": "#sourceRowKnowledge"
+					}
+				}
+			},
+			"outputIssue": {
+				"type": "object",
+				"description": "The day's digest task: { id, seq }, { skipped } for a run that kept nothing, or { error } when the tracker refused it.",
+				"properties": {
+					"id": {
+						"type": "string"
+					},
+					"seq": {
+						"type": "integer"
+					},
+					"error": {
+						"type": "string"
+					},
+					"skipped": {
+						"type": "string"
+					}
+				}
+			},
+			"outputPapers": {
+				"type": "object",
+				"required": [
+					"count",
+					"path"
+				],
+				"properties": {
+					"path": {
+						"type": "string",
+						"description": "The papers file, under /static/."
+					},
+					"count": {
+						"type": "integer",
+						"minimum": 0
+					}
+				}
+			},
+			"outputKnowledge": {
+				"type": "object",
+				"description": "{ entered, changed } of knowledge.put, or { error } when it was refused.",
+				"properties": {
+					"error": {
+						"type": "string"
+					},
+					"changed": {
+						"type": "integer"
+					},
+					"entered": {
+						"type": "integer"
+					}
+				}
+			},
+			"sourceRowKnowledge": {
+				"type": "object",
+				"description": "A source with a knowledge flag: { entered, kept } of its knowledge.put, or { error } with the counts before it.",
+				"properties": {
+					"kept": {
+						"type": "integer"
+					},
+					"error": {
+						"type": "string"
+					},
+					"entered": {
+						"type": "integer"
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreiampcdecbgh373rsjv7qvr6itpmxpmy2wg2mk5nnxjguulg67nqq4",
+		"indexedAt": 1798906539446
+	},
+	"references": {
+		"main": [],
+		"sourceRow": [],
+		"outputIssue": [],
+		"outputPapers": [],
+		"outputKnowledge": [],
+		"sourceRowKnowledge": []
+	}
+}

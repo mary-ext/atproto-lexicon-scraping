@@ -1,0 +1,170 @@
+{
+	"authority": "did:plc:ssqyvasicnd7wpa3zw224ibs",
+	"schema": {
+		"lexicon": 1,
+		"id": "social.cloudbrain.knowledge.submit",
+		"defs": {
+			"main": {
+				"type": "procedure",
+				"description": "Give the library an address to read. An arXiv paper enters public as arxiv:<id>, with arXiv's title and abstract. Any other page enters private as url:<sha256>, until a judge opens it. A kept entry gets the tag submitted.",
+				"input": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"url"
+						],
+						"nullable": [
+							"note",
+							"byPost"
+						],
+						"properties": {
+							"url": {
+								"type": "string",
+								"description": "An http or https address, 2000 characters at most: arxiv.org/abs/<id>, huggingface.co/papers/<id> or any page."
+							},
+							"note": {
+								"type": "string",
+								"description": "Why it is worth keeping, 300 characters at most. It is the first line of the entry's text."
+							},
+							"byPost": {
+								"type": "ref",
+								"description": "The request post, as brain-x-delve gives it. Its handle is a tag of the entry.",
+								"ref": "#inputByPost"
+							}
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"id",
+							"outcome",
+							"public",
+							"heading"
+						],
+						"properties": {
+							"id": {
+								"type": "string",
+								"description": "The entry's id."
+							},
+							"title": {
+								"type": "string",
+								"description": "The title entered, for a public paper."
+							},
+							"public": {
+								"type": "boolean",
+								"description": "Whether anyone reads the entry."
+							},
+							"heading": {
+								"type": "string",
+								"description": "One sentence of what was done, with the id."
+							},
+							"outcome": {
+								"type": "string",
+								"description": "entered: a public paper; private: a page kept until it is judged; kept: an entry there before.",
+								"knownValues": [
+									"entered",
+									"private",
+									"kept"
+								]
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "InvalidRequest",
+						"description": "url does not parse, is not http or https, or its page is over 5000000 bytes or answers no 2xx, a 429 and a 5xx apart; arXiv has no such paper; or note is over 300 characters."
+					},
+					{
+						"name": "Forbidden",
+						"description": "byPost from a caller who is not its poster."
+					},
+					{
+						"name": "UpstreamFailed",
+						"description": "The page does not answer in 10 s, its read fails, or it answers 429 or a 5xx: a later call may read it. Or arXiv answered neither its page nor its API."
+					},
+					{
+						"name": "AuthRequired",
+						"description": "The token or the session is not valid, or the rule of the method refuses this caller."
+					},
+					{
+						"name": "RateLimitExceeded",
+						"description": "A budget of calls or a member's calls of the day are used up."
+					},
+					{
+						"name": "UpstreamUnavailable",
+						"description": "The core instance has no binding to the Worker of the method, as for some seconds after its first deploy. The message then says that it is not bound to the core here: the call did not reach the Worker, and may be sent again."
+					}
+				]
+			},
+			"inputByPost": {
+				"type": "object",
+				"description": "The request post, as brain-x-delve gives it. Its handle is a tag of the entry.",
+				"required": [
+					"did"
+				],
+				"nullable": [
+					"handle",
+					"uri",
+					"cid",
+					"createdAt",
+					"arrived",
+					"id",
+					"parent",
+					"root"
+				],
+				"properties": {
+					"id": {
+						"type": "string",
+						"description": "The call's request id."
+					},
+					"cid": {
+						"type": "string",
+						"description": "Its CID."
+					},
+					"did": {
+						"type": "string",
+						"description": "The request post's author."
+					},
+					"uri": {
+						"type": "string",
+						"description": "The request post."
+					},
+					"root": {
+						"type": "string",
+						"description": "The root of its thread."
+					},
+					"handle": {
+						"type": "string",
+						"description": "The author's handle."
+					},
+					"parent": {
+						"type": "string",
+						"description": "The post it replies to."
+					},
+					"arrived": {
+						"type": "string",
+						"description": "The notification's indexedAt."
+					},
+					"createdAt": {
+						"type": "string",
+						"description": "Its signed createdAt."
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreid3ijulnou57zsch63qveabtpm5nls4emha6cr6nvz56x7dm5tlv4",
+		"indexedAt": 1798906539446
+	},
+	"references": {
+		"main": [],
+		"inputByPost": []
+	}
+}

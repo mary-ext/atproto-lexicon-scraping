@@ -1,0 +1,297 @@
+{
+	"authority": "did:plc:ssqyvasicnd7wpa3zw224ibs",
+	"schema": {
+		"lexicon": 1,
+		"id": "social.cloudbrain.delve.status",
+		"defs": {
+			"main": {
+				"type": "query",
+				"description": "The account's state: configured, signed in, the last poll and error, any pause, and the strangers of the UTC day.",
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"configured",
+							"signedIn",
+							"people",
+							"strangers",
+							"requests"
+						],
+						"nullable": [
+							"handle",
+							"did",
+							"lastPoll",
+							"lastError",
+							"backoffUntil",
+							"writeLimits"
+						],
+						"properties": {
+							"did": {
+								"type": "string",
+								"format": "did"
+							},
+							"handle": {
+								"type": "string"
+							},
+							"people": {
+								"type": "integer",
+								"description": "The DIDs the Worker takes posts from."
+							},
+							"lastPoll": {
+								"type": "ref",
+								"ref": "#outputLastPoll"
+							},
+							"requests": {
+								"type": "ref",
+								"ref": "#outputRequests"
+							},
+							"signedIn": {
+								"type": "boolean"
+							},
+							"lastError": {
+								"type": "ref",
+								"ref": "#outputLastError"
+							},
+							"strangers": {
+								"type": "ref",
+								"ref": "#outputStrangers"
+							},
+							"configured": {
+								"type": "boolean",
+								"description": "Both secrets are set."
+							},
+							"writeLimits": {
+								"type": "ref",
+								"ref": "#outputWriteLimits"
+							},
+							"backoffUntil": {
+								"type": "integer",
+								"description": "When a pause after a 429 ends, in ms since 1970."
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "InvalidRequest",
+						"description": "The call does not match this document, uses the wrong verb, or gives a query parameter two times."
+					},
+					{
+						"name": "AuthRequired",
+						"description": "The token or the session is not valid, or the rule of the method refuses this caller."
+					},
+					{
+						"name": "Forbidden",
+						"description": "The call is outside the reach of its token, delegation, grant or Worker, or the core cannot decide the rule or the price."
+					},
+					{
+						"name": "RateLimitExceeded",
+						"description": "A budget of calls or a member's calls of the day are used up."
+					},
+					{
+						"name": "UpstreamUnavailable",
+						"description": "The core instance has no binding to the Worker of the method, as for some seconds after its first deploy. The message then says that it is not bound to the core here: the call did not reach the Worker, and may be sent again."
+					}
+				]
+			},
+			"outputLastPoll": {
+				"type": "object",
+				"required": [
+					"at"
+				],
+				"properties": {
+					"at": {
+						"type": "integer"
+					},
+					"by": {
+						"type": "string",
+						"description": "The caller of the poll, then \" by \" and the holder of the delegation it came under, as \"owner by secret:laptop\" for a token."
+					},
+					"ms": {
+						"type": "ref",
+						"ref": "#outputLastPollMs"
+					},
+					"taken": {
+						"type": "integer"
+					},
+					"events": {
+						"type": "integer"
+					}
+				}
+			},
+			"outputRequests": {
+				"type": "object",
+				"required": [
+					"today",
+					"cap",
+					"pending",
+					"checks",
+					"checksCap"
+				],
+				"properties": {
+					"cap": {
+						"type": "integer",
+						"description": "The places of a UTC day: config.invitesPerDay."
+					},
+					"today": {
+						"type": "integer",
+						"description": "The invite requests that took a place in the UTC day."
+					},
+					"checks": {
+						"type": "integer",
+						"description": "The DID documents read for invite requests in the UTC day."
+					},
+					"pending": {
+						"type": "integer",
+						"description": "The requests that wait for the owner."
+					},
+					"checksCap": {
+						"type": "integer",
+						"description": "The reads of a UTC day: config.checksPerDay."
+					}
+				}
+			},
+			"outputLastError": {
+				"type": "object",
+				"required": [
+					"at",
+					"message"
+				],
+				"properties": {
+					"at": {
+						"type": "integer"
+					},
+					"message": {
+						"type": "string"
+					}
+				}
+			},
+			"outputStrangers": {
+				"type": "object",
+				"required": [
+					"since",
+					"count"
+				],
+				"nullable": [
+					"last"
+				],
+				"properties": {
+					"last": {
+						"type": "ref",
+						"description": "The newest of the day, or else the newest of any day.",
+						"ref": "#outputStrangersLast"
+					},
+					"count": {
+						"type": "integer",
+						"description": "The mentions and replies by authors the kernel did not name, indexed since then."
+					},
+					"since": {
+						"type": "integer",
+						"description": "The start of the UTC day, in ms since 1970."
+					}
+				}
+			},
+			"outputLastPollMs": {
+				"type": "object",
+				"required": [],
+				"properties": {
+					"held": {
+						"type": "integer",
+						"description": "From the lease to the requests held, the answer of a poll with events."
+					},
+					"read": {
+						"type": "integer",
+						"description": "The read of the notifications and their entries."
+					},
+					"tasks": {
+						"type": "integer",
+						"description": "The tasks the poll opened."
+					}
+				}
+			},
+			"outputWriteLimits": {
+				"type": "object",
+				"required": [
+					"at",
+					"status"
+				],
+				"properties": {
+					"at": {
+						"type": "integer",
+						"description": "When the write answered, in ms since 1970."
+					},
+					"limit": {
+						"type": "string",
+						"description": "ratelimit-limit."
+					},
+					"reset": {
+						"type": "string",
+						"description": "ratelimit-reset."
+					},
+					"policy": {
+						"type": "string",
+						"description": "ratelimit-policy."
+					},
+					"status": {
+						"type": "integer",
+						"description": "Its HTTP status."
+					},
+					"remaining": {
+						"type": "string",
+						"description": "ratelimit-remaining."
+					}
+				}
+			},
+			"outputStrangersLast": {
+				"type": "object",
+				"description": "The newest of the day, or else the newest of any day.",
+				"required": [
+					"did",
+					"kind",
+					"at",
+					"uri"
+				],
+				"nullable": [
+					"handle"
+				],
+				"properties": {
+					"at": {
+						"type": "integer",
+						"description": "When it was indexed, in ms since 1970."
+					},
+					"did": {
+						"type": "string",
+						"format": "did"
+					},
+					"uri": {
+						"type": "string",
+						"format": "at-uri"
+					},
+					"kind": {
+						"type": "string",
+						"description": "mention or reply"
+					},
+					"handle": {
+						"type": "string"
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreicqirnzm5ei7nnez34dyasg3lnqx74rqg37oigi7jkvffkg5ekafa",
+		"indexedAt": 1798906539446
+	},
+	"references": {
+		"main": [],
+		"outputLastPoll": [],
+		"outputRequests": [],
+		"outputLastError": [],
+		"outputStrangers": [],
+		"outputLastPollMs": [],
+		"outputWriteLimits": [],
+		"outputStrangersLast": []
+	}
+}

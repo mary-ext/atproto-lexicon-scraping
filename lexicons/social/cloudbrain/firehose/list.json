@@ -1,0 +1,289 @@
+{
+	"authority": "did:plc:ssqyvasicnd7wpa3zw224ibs",
+	"schema": {
+		"lexicon": 1,
+		"id": "social.cloudbrain.firehose.list",
+		"defs": {
+			"main": {
+				"type": "query",
+				"description": "List every entry, with its latest delivery and the count of events waiting for a retry.",
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"entries"
+						],
+						"properties": {
+							"entries": {
+								"type": "array",
+								"description": "Every entry.",
+								"items": {
+									"type": "ref",
+									"ref": "#outputEntriesItem"
+								}
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "Forbidden",
+						"description": "A caller that is not the owner."
+					},
+					{
+						"name": "InvalidRequest",
+						"description": "The call does not match this document, uses the wrong verb, or gives a query parameter two times."
+					},
+					{
+						"name": "AuthRequired",
+						"description": "The token or the session is not valid, or the rule of the method refuses this caller."
+					},
+					{
+						"name": "RateLimitExceeded",
+						"description": "A budget of calls or a member's calls of the day are used up."
+					},
+					{
+						"name": "UpstreamUnavailable",
+						"description": "The core instance has no binding to the Worker of the method, as for some seconds after its first deploy. The message then says that it is not bound to the core here: the call did not reach the Worker, and may be sent again."
+					}
+				]
+			},
+			"outputEntriesItem": {
+				"type": "object",
+				"required": [
+					"name",
+					"filter",
+					"target",
+					"params",
+					"delegation",
+					"status",
+					"error",
+					"created",
+					"last",
+					"pending"
+				],
+				"nullable": [
+					"last"
+				],
+				"properties": {
+					"last": {
+						"type": "ref",
+						"description": "The latest delivery, or null before the first.",
+						"ref": "#outputEntriesItemLast"
+					},
+					"name": {
+						"type": "string",
+						"description": "The entry's name: a lower case letter, then up to 39 of a-z, 0-9 and -."
+					},
+					"error": {
+						"type": "string",
+						"description": "The core's message when refused, empty when ok."
+					},
+					"filter": {
+						"type": "ref",
+						"ref": "#outputEntriesItemFilter"
+					},
+					"params": {
+						"type": "ref",
+						"description": "The query of each call, name to text.",
+						"ref": "#outputEntriesItemParams"
+					},
+					"status": {
+						"type": "string",
+						"description": "ok, or refused once the core refused a delivery for the delegation. A refused entry receives nothing.",
+						"enum": [
+							"ok",
+							"refused"
+						]
+					},
+					"target": {
+						"type": "string",
+						"description": "The method's whole name."
+					},
+					"created": {
+						"type": "integer",
+						"description": "When the put was made, in ms since 1970."
+					},
+					"pending": {
+						"type": "integer",
+						"description": "The events waiting for a retry."
+					},
+					"delegation": {
+						"type": "string",
+						"description": "The id of a delegation the owner made for brain-x-firehose, with the target and quota.get in its scope: 12 hex digits."
+					}
+				}
+			},
+			"outputEntriesItemLast": {
+				"type": "object",
+				"description": "The latest delivery, or null before the first.",
+				"required": [
+					"at",
+					"events",
+					"status",
+					"outcome"
+				],
+				"properties": {
+					"at": {
+						"type": "string",
+						"format": "datetime",
+						"description": "When the delivery ended."
+					},
+					"events": {
+						"type": "integer",
+						"description": "The events delivered."
+					},
+					"status": {
+						"type": "integer",
+						"description": "The last answer's status, 0 for a refusal of the network or no answer in tryMs."
+					},
+					"outcome": {
+						"type": "string",
+						"description": "What the last call left.",
+						"enum": [
+							"done",
+							"again",
+							"given up",
+							"refused"
+						]
+					}
+				}
+			},
+			"outputEntriesItemFilter": {
+				"type": "object",
+				"required": [
+					"collections",
+					"match",
+					"operations"
+				],
+				"properties": {
+					"match": {
+						"type": "array",
+						"description": "Clauses: with any, an event matches when one holds. Each field a clause gives must hold.",
+						"items": {
+							"type": "ref",
+							"ref": "#outputEntriesItemFilterMatchItem"
+						},
+						"maxLength": 10
+					},
+					"operations": {
+						"type": "array",
+						"description": "The operations that match. Left out, create alone.",
+						"items": {
+							"type": "string",
+							"description": "An operation.",
+							"enum": [
+								"create",
+								"update",
+								"delete"
+							]
+						},
+						"minLength": 1,
+						"maxLength": 3
+					},
+					"collections": {
+						"type": "array",
+						"description": "The collections an event is of.",
+						"items": {
+							"type": "string",
+							"description": "A whole NSID, or a prefix ending .*."
+						},
+						"minLength": 1,
+						"maxLength": 20
+					}
+				}
+			},
+			"outputEntriesItemParams": {
+				"type": "object",
+				"description": "The query of each call, name to text.",
+				"properties": {}
+			},
+			"outputEntriesItemFilterMatchItem": {
+				"type": "object",
+				"required": [],
+				"properties": {
+					"roots": {
+						"type": "array",
+						"description": "The record's reply.root.uri is one of these, or the record is one.",
+						"items": {
+							"type": "string",
+							"format": "at-uri",
+							"description": "An AT URI."
+						},
+						"minLength": 1,
+						"maxLength": 100
+					},
+					"authors": {
+						"type": "array",
+						"description": "The event's did is one of these.",
+						"items": {
+							"type": "string",
+							"format": "did",
+							"description": "A DID."
+						},
+						"minLength": 1,
+						"maxLength": 100
+					},
+					"mentions": {
+						"type": "array",
+						"description": "A #mention facet of the record names one of these.",
+						"items": {
+							"type": "string",
+							"format": "did",
+							"description": "A DID."
+						},
+						"minLength": 1,
+						"maxLength": 100
+					},
+					"textContains": {
+						"type": "array",
+						"description": "The record's text holds one of these, compared lower-cased.",
+						"items": {
+							"type": "string",
+							"description": "A text of 1 to 100 characters.",
+							"minLength": 1
+						},
+						"minLength": 1,
+						"maxLength": 100
+					},
+					"parentAuthors": {
+						"type": "array",
+						"description": "The record's reply.parent.uri is in one of these repositories.",
+						"items": {
+							"type": "string",
+							"format": "did",
+							"description": "A DID."
+						},
+						"minLength": 1,
+						"maxLength": 100
+					},
+					"subjectAuthors": {
+						"type": "array",
+						"description": "The record's subject.uri is in one of these repositories.",
+						"items": {
+							"type": "string",
+							"format": "did",
+							"description": "A DID."
+						},
+						"minLength": 1,
+						"maxLength": 100
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreias2e3wlfqi2glhs75uqgok53ufjpdkbjnummwbgc2unwfhlxx4sm",
+		"indexedAt": 1798906539446
+	},
+	"references": {
+		"main": [],
+		"outputEntriesItem": [],
+		"outputEntriesItemLast": [],
+		"outputEntriesItemFilter": [],
+		"outputEntriesItemParams": [],
+		"outputEntriesItemFilterMatchItem": []
+	}
+}

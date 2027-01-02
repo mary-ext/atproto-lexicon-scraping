@@ -1,0 +1,206 @@
+{
+	"authority": "did:plc:ssqyvasicnd7wpa3zw224ibs",
+	"schema": {
+		"lexicon": 1,
+		"id": "social.cloudbrain.usage.durableObjects",
+		"defs": {
+			"day": {
+				"type": "object",
+				"description": "One namespace on one day. Also holds activeTime: microseconds the objects were active. Also holds cpuTime: microseconds of CPU. Also holds duration: GB-s, the billed duration, weighted by the memory limit. Also holds rowsRead: rows read, of SQLite-backed objects. Also holds rowsWritten: rows written, of SQLite-backed objects. Also holds storageReadUnits: 4 KB read units, of key-value objects. Also holds storageWriteUnits: 4 KB write units, of key-value objects. Also holds subrequests: subrequests the objects sent. Also holds requests: invocations of the objects. Also holds errors: invocations that failed. Also holds wallTime: microseconds of wall time of the invocations. Such a field is a number that may be a fraction, 0 when Cloudflare gives none. No lexicon type holds a fraction, so it is not among the properties.",
+				"required": [
+					"date",
+					"namespaceId",
+					"scripts"
+				],
+				"nullable": [
+					"date"
+				],
+				"properties": {
+					"date": {
+						"type": "string",
+						"description": "The day, YYYY-MM-DD"
+					},
+					"scripts": {
+						"type": "array",
+						"description": "Each scriptName Cloudflare gives for the namespace's invocations, the most requests first; empty when it had none",
+						"items": {
+							"type": "ref",
+							"ref": "#script"
+						}
+					},
+					"namespaceId": {
+						"type": "string",
+						"description": "Cloudflare's id of the namespace"
+					}
+				}
+			},
+			"main": {
+				"type": "query",
+				"description": "Durable Objects usage of the account by namespace, over a range of days, from Cloudflare's GraphQL Analytics. The owner only; no price.",
+				"parameters": {
+					"type": "params",
+					"required": [
+						"from",
+						"to"
+					],
+					"properties": {
+						"to": {
+							"type": "string",
+							"description": "The last day, YYYY-MM-DD, not before from"
+						},
+						"from": {
+							"type": "string",
+							"description": "The first day, YYYY-MM-DD"
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"from",
+							"to",
+							"namespaces",
+							"days",
+							"truncated",
+							"cloudflare"
+						],
+						"properties": {
+							"to": {
+								"type": "string",
+								"description": "As asked"
+							},
+							"days": {
+								"type": "array",
+								"description": "Each namespace on each day, by day, the most duration first",
+								"items": {
+									"type": "ref",
+									"ref": "#day"
+								}
+							},
+							"from": {
+								"type": "string",
+								"description": "As asked"
+							},
+							"truncated": {
+								"type": "boolean",
+								"description": "Cloudflare answered as many groups as the query asks at most (10000), so some may be missing"
+							},
+							"cloudflare": {
+								"type": "ref",
+								"description": "The status of the read, how long it took, and whether this answer came from memory",
+								"ref": "#cloudflare"
+							},
+							"namespaces": {
+								"type": "array",
+								"description": "Each namespace, the most duration first",
+								"items": {
+									"type": "ref",
+									"ref": "#namespace"
+								}
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "InvalidRequest",
+						"description": "A day missing, not in the form YYYY-MM-DD, or from after to. Nothing is sent to Cloudflare."
+					},
+					{
+						"name": "CloudflareRefused",
+						"description": "Cloudflare refused the query: its status, and of each error its code and message."
+					},
+					{
+						"name": "UpstreamFailure",
+						"description": "Cloudflare was not reached, or answered with no account."
+					},
+					{
+						"name": "AuthRequired",
+						"description": "The token or the session is not valid, or the rule of the method refuses this caller."
+					},
+					{
+						"name": "Forbidden",
+						"description": "The call is outside the reach of its token, delegation, grant or Worker, or the core cannot decide the rule or the price."
+					},
+					{
+						"name": "RateLimitExceeded",
+						"description": "A budget of calls or a member's calls of the day are used up."
+					},
+					{
+						"name": "UpstreamUnavailable",
+						"description": "The core instance has no binding to the Worker of the method, as for some seconds after its first deploy. The message then says that it is not bound to the core here: the call did not reach the Worker, and may be sent again."
+					}
+				]
+			},
+			"script": {
+				"type": "object",
+				"description": "One scriptName and its share of the requests. Also holds requests: invocations of the objects. Such a field is a number that may be a fraction, 0 when Cloudflare gives none. No lexicon type holds a fraction, so it is not among the properties.",
+				"required": [
+					"name"
+				],
+				"properties": {
+					"name": {
+						"type": "string",
+						"description": "scriptName: the Worker that holds the class, or another Worker Cloudflare counts under the namespace"
+					}
+				}
+			},
+			"namespace": {
+				"type": "object",
+				"description": "One Durable Objects namespace over the range of days. Also holds activeTime: microseconds the objects were active. Also holds cpuTime: microseconds of CPU. Also holds duration: GB-s, the billed duration, weighted by the memory limit. Also holds rowsRead: rows read, of SQLite-backed objects. Also holds rowsWritten: rows written, of SQLite-backed objects. Also holds storageReadUnits: 4 KB read units, of key-value objects. Also holds storageWriteUnits: 4 KB write units, of key-value objects. Also holds subrequests: subrequests the objects sent. Also holds requests: invocations of the objects. Also holds errors: invocations that failed. Also holds wallTime: microseconds of wall time of the invocations. Such a field is a number that may be a fraction, 0 when Cloudflare gives none. No lexicon type holds a fraction, so it is not among the properties.",
+				"required": [
+					"namespaceId",
+					"scripts"
+				],
+				"properties": {
+					"scripts": {
+						"type": "array",
+						"description": "Each scriptName Cloudflare gives for the namespace's invocations, the most requests first; empty when it had none",
+						"items": {
+							"type": "ref",
+							"ref": "#script"
+						}
+					},
+					"namespaceId": {
+						"type": "string",
+						"description": "Cloudflare's id of the namespace"
+					}
+				}
+			},
+			"cloudflare": {
+				"type": "object",
+				"description": "The read of Cloudflare behind an answer",
+				"required": [
+					"status",
+					"ms",
+					"cached"
+				],
+				"properties": {
+					"ms": {
+						"type": "integer"
+					},
+					"cached": {
+						"type": "boolean"
+					},
+					"status": {
+						"type": "integer"
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreihpmena3fxfupf6psui7t7diqwnwdjeyvdeed3hhall4rmlkbepc4",
+		"indexedAt": 1798906539446
+	},
+	"references": {
+		"day": [],
+		"main": [],
+		"script": [],
+		"namespace": [],
+		"cloudflare": []
+	}
+}

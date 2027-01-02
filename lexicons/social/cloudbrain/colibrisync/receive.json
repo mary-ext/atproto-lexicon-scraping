@@ -1,0 +1,103 @@
+{
+	"authority": "did:plc:ssqyvasicnd7wpa3zw224ibs",
+	"schema": {
+		"lexicon": 1,
+		"id": "social.cloudbrain.colibrisync.receive",
+		"defs": {
+			"main": {
+				"type": "procedure",
+				"description": "Take a batch of the firehose entry colibri-sync. With toSpace true, write each legacy message, edit, delete and reaction of a paired channel into the Space once, through the Space's bridge calls as syncDid, under its real author. A slackMirror create of the bridge bot logs the delay from the Space to Slack, and writes nothing.",
+				"input": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"events"
+						],
+						"properties": {
+							"entry": {
+								"type": "string",
+								"description": "The firehose entry's name."
+							},
+							"events": {
+								"type": "array",
+								"description": "Jetstream commit events, in time_us order.",
+								"items": {
+									"type": "unknown"
+								}
+							}
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"seen",
+							"written",
+							"dropped",
+							"failed"
+						],
+						"properties": {
+							"seen": {
+								"type": "integer",
+								"description": "Events read.",
+								"minimum": 0
+							},
+							"failed": {
+								"type": "integer",
+								"description": "Events the AppView refused with a 4xx, and deletes of a reaction whose rkey is not known.",
+								"minimum": 0
+							},
+							"dropped": {
+								"type": "integer",
+								"description": "Events that wrote nothing.",
+								"minimum": 0
+							},
+							"written": {
+								"type": "integer",
+								"description": "Writes into the Space.",
+								"minimum": 0
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "Forbidden",
+						"description": "The caller is not the owner's delegation held by brain-x-firehose."
+					},
+					{
+						"name": "InvalidRequest",
+						"description": "The body is not { entry, events }."
+					},
+					{
+						"name": "UpstreamFailure",
+						"description": "The AppView answered 5xx, 429 or nothing, or brain-x-pds gave no token; the batch is sent again."
+					},
+					{
+						"name": "AuthRequired",
+						"description": "The token or the session is not valid, or the rule of the method refuses this caller."
+					},
+					{
+						"name": "RateLimitExceeded",
+						"description": "A budget of calls or a member's calls of the day are used up."
+					},
+					{
+						"name": "UpstreamUnavailable",
+						"description": "The core instance has no binding to the Worker of the method, as for some seconds after its first deploy. The message then says that it is not bound to the core here: the call did not reach the Worker, and may be sent again."
+					}
+				]
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreiamfloi4v7rqdef57tvlwnwsrua3ju3uevofa2ncfozq4mvvvpgl4",
+		"indexedAt": 1798906539446
+	},
+	"references": {
+		"main": []
+	}
+}

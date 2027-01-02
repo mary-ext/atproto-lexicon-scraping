@@ -1,0 +1,146 @@
+{
+	"authority": "did:plc:ssqyvasicnd7wpa3zw224ibs",
+	"schema": {
+		"lexicon": 1,
+		"id": "social.cloudbrain.usage.forecast.run",
+		"defs": {
+			"main": {
+				"type": "procedure",
+				"description": "Makes the cost forecast of one day: it keeps the day's rows, and tells the owner what is newly over the line, by an issue and one message. A second call for a day that is done does nothing. For brain-x-fly alone; no price.",
+				"input": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"description": "The day, and Fly's part of it",
+						"required": [
+							"day",
+							"fly"
+						],
+						"nullable": [],
+						"properties": {
+							"day": {
+								"type": "string",
+								"description": "The day of the data, YYYY-MM-DD, before today"
+							},
+							"fly": {
+								"type": "array",
+								"description": "Fly's part of the day and of any of the 6 days before it, one entry a day",
+								"items": {
+									"type": "ref",
+									"ref": "#part"
+								}
+							},
+							"last": {
+								"type": "boolean",
+								"description": "true: the last call of the day, which goes on when the day has no row or is not whole"
+							}
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"description": "The end of the call",
+						"required": [
+							"done"
+						],
+						"nullable": [],
+						"properties": {
+							"done": {
+								"type": "boolean",
+								"description": "false while Cloudflare has no row of the day, or the day is not whole: call again later"
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "InvalidRequest",
+						"description": "A day that is no day before today, or a part of another shape or of a day outside the 7. Nothing is written."
+					},
+					{
+						"name": "AuthRequired",
+						"description": "The token or the session is not valid, or the rule of the method refuses this caller."
+					},
+					{
+						"name": "Forbidden",
+						"description": "The call is outside the reach of its token, delegation, grant or Worker, or the core cannot decide the rule or the price."
+					},
+					{
+						"name": "RateLimitExceeded",
+						"description": "A budget of calls or a member's calls of the day are used up."
+					},
+					{
+						"name": "UpstreamUnavailable",
+						"description": "The core instance has no binding to the Worker of the method, as for some seconds after its first deploy. The message then says that it is not bound to the core here: the call did not reach the Worker, and may be sent again."
+					}
+				]
+			},
+			"part": {
+				"type": "object",
+				"description": "Fly's part of one day",
+				"required": [
+					"day",
+					"status",
+					"machines"
+				],
+				"nullable": [],
+				"properties": {
+					"day": {
+						"type": "string",
+						"description": "YYYY-MM-DD"
+					},
+					"status": {
+						"type": "integer",
+						"description": "The status of Fly's metrics: 200 when they were read"
+					},
+					"machines": {
+						"type": "array",
+						"description": "Each machine that ran on the day; empty when the metrics were not read",
+						"items": {
+							"type": "ref",
+							"ref": "#machine"
+						}
+					}
+				}
+			},
+			"machine": {
+				"type": "object",
+				"description": "One Fly machine on one day. Also holds hours: the hours it ran, 0 to 25. Also holds usd: what those hours cost. No lexicon type holds a fraction, so the properties leave these out.",
+				"required": [
+					"app",
+					"machine",
+					"size"
+				],
+				"nullable": [
+					"size"
+				],
+				"properties": {
+					"app": {
+						"type": "string",
+						"description": "Fly's name of the app"
+					},
+					"size": {
+						"type": "string",
+						"description": "Its size in words, or null when Fly's record was not read"
+					},
+					"machine": {
+						"type": "string",
+						"description": "Fly's id of the machine"
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreiczo6z6g4gogeyj7jlc6kpsj7o624lokiprwy3xfz4aw3ldt6dsxi",
+		"indexedAt": 1798906539446
+	},
+	"references": {
+		"main": [],
+		"part": [],
+		"machine": []
+	}
+}

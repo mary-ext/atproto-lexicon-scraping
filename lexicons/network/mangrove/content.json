@@ -10,8 +10,7 @@
 					"topic",
 					"language",
 					"items",
-					"citations",
-					"references"
+					"citations"
 				],
 				"properties": {
 					"items": {
@@ -61,15 +60,7 @@
 						"type": "array",
 						"items": {
 							"type": "ref",
-							"ref": "#citationSnapshot"
-						},
-						"maxLength": 1000
-					},
-					"references": {
-						"type": "array",
-						"items": {
-							"type": "ref",
-							"ref": "#referenceSnapshot"
+							"ref": "#citation"
 						},
 						"maxLength": 1000
 					},
@@ -79,8 +70,8 @@
 						"items": {
 							"type": "union",
 							"refs": [
-								"network.mangrove.reference.citation#targetSection",
-								"network.mangrove.reference.citation#targetInfo"
+								"#targetSection",
+								"#targetInfo"
 							],
 							"closed": true
 						},
@@ -179,13 +170,15 @@
 			},
 			"banner": {
 				"type": "object",
-				"required": [
-					"image"
-				],
+				"description": "Exactly one image or video is required.",
 				"properties": {
 					"image": {
 						"type": "ref",
 						"ref": "#image"
+					},
+					"video": {
+						"type": "ref",
+						"ref": "#video"
 					}
 				}
 			},
@@ -308,6 +301,32 @@
 					"snapshot": {
 						"type": "ref",
 						"ref": "#sectionSnapshot"
+					}
+				}
+			},
+			"citation": {
+				"type": "object",
+				"required": [
+					"reference",
+					"targets"
+				],
+				"properties": {
+					"targets": {
+						"type": "array",
+						"items": {
+							"type": "union",
+							"refs": [
+								"#targetSection",
+								"#targetInfo"
+							],
+							"closed": true
+						},
+						"minLength": 1,
+						"maxLength": 100
+					},
+					"reference": {
+						"type": "string",
+						"format": "at-uri"
 					}
 				}
 			},
@@ -556,22 +575,83 @@
 					}
 				}
 			},
+			"targetInfo": {
+				"type": "object",
+				"description": "Stable fact/value IDs anchor citation targets; legacy category and value indexes remain for display compatibility.",
+				"required": [
+					"info",
+					"categoryKey",
+					"factId"
+				],
+				"properties": {
+					"info": {
+						"type": "ref",
+						"ref": "com.atproto.repo.strongRef"
+					},
+					"index": {
+						"type": "ref",
+						"ref": "network.mangrove.richtext.facet#byteSlice"
+					},
+					"factId": {
+						"type": "string",
+						"format": "tid"
+					},
+					"valueId": {
+						"type": "string",
+						"format": "tid"
+					},
+					"valueIndex": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"categoryKey": {
+						"type": "string",
+						"minLength": 1,
+						"maxLength": 200
+					}
+				}
+			},
 			"infoboxFact": {
 				"type": "object",
 				"required": [
+					"factId",
 					"categoryKey",
 					"label",
+					"valueType",
 					"values",
+					"valueIds",
+					"metadataContributors",
+					"valueAttribution",
+					"contentContributors",
 					"source",
 					"contributors",
-					"license",
-					"citations"
+					"license"
 				],
 				"properties": {
+					"asOf": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"unit": {
+						"type": "string",
+						"maxLength": 200
+					},
 					"label": {
 						"type": "string",
 						"minLength": 1,
 						"maxLength": 1000
+					},
+					"facets": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "network.mangrove.topic.info#valueFacet"
+						},
+						"maxLength": 1000
+					},
+					"factId": {
+						"type": "string",
+						"format": "tid"
 					},
 					"source": {
 						"type": "ref",
@@ -592,13 +672,34 @@
 						"minLength": 1,
 						"maxLength": 2000
 					},
-					"citations": {
+					"valueIds": {
+						"type": "array",
+						"items": {
+							"type": "string",
+							"format": "tid"
+						},
+						"minLength": 1,
+						"maxLength": 100
+					},
+					"valueType": {
+						"type": "string",
+						"knownValues": [
+							"text",
+							"quantity",
+							"date"
+						]
+					},
+					"lastEditor": {
+						"type": "string",
+						"format": "did"
+					},
+					"references": {
 						"type": "array",
 						"items": {
 							"type": "ref",
-							"ref": "com.atproto.repo.strongRef"
+							"ref": "network.mangrove.topic.info#referenceSelection"
 						},
-						"maxLength": 100
+						"maxLength": 1000
 					},
 					"categoryKey": {
 						"type": "string",
@@ -610,6 +711,41 @@
 						"items": {
 							"type": "ref",
 							"ref": "network.mangrove.topic.section#contributor"
+						},
+						"minLength": 1,
+						"maxLength": 100
+					},
+					"datePrecision": {
+						"type": "string",
+						"knownValues": [
+							"year",
+							"month",
+							"day"
+						]
+					},
+					"valueAttribution": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "network.mangrove.topic.info#valueAttribution"
+						},
+						"minLength": 1,
+						"maxLength": 100
+					},
+					"contentContributors": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "network.mangrove.topic.section#contributor"
+						},
+						"minLength": 1,
+						"maxLength": 100
+					},
+					"metadataContributors": {
+						"type": "array",
+						"items": {
+							"type": "string",
+							"format": "did"
 						},
 						"minLength": 1,
 						"maxLength": 100
@@ -766,6 +902,29 @@
 					}
 				}
 			},
+			"targetSection": {
+				"type": "object",
+				"required": [
+					"section",
+					"blockId",
+					"index"
+				],
+				"properties": {
+					"index": {
+						"type": "ref",
+						"ref": "network.mangrove.richtext.facet#byteSlice"
+					},
+					"blockId": {
+						"type": "string",
+						"minLength": 1,
+						"maxLength": 128
+					},
+					"section": {
+						"type": "ref",
+						"ref": "com.atproto.repo.strongRef"
+					}
+				}
+			},
 			"horizontalRule": {
 				"type": "object",
 				"properties": {}
@@ -873,94 +1032,19 @@
 						"maxLength": 10
 					}
 				}
-			},
-			"citationSnapshot": {
-				"type": "object",
-				"required": [
-					"record",
-					"reference",
-					"targets",
-					"createdAt"
-				],
-				"properties": {
-					"origin": {
-						"type": "ref",
-						"ref": "com.atproto.repo.strongRef"
-					},
-					"record": {
-						"type": "ref",
-						"ref": "com.atproto.repo.strongRef"
-					},
-					"source": {
-						"type": "ref",
-						"ref": "network.mangrove.reference.citation#source"
-					},
-					"targets": {
-						"type": "array",
-						"items": {
-							"type": "union",
-							"refs": [
-								"network.mangrove.reference.citation#targetSection",
-								"network.mangrove.reference.citation#targetInfo"
-							],
-							"closed": true
-						},
-						"minLength": 1,
-						"maxLength": 100
-					},
-					"createdAt": {
-						"type": "string",
-						"format": "datetime"
-					},
-					"reference": {
-						"type": "ref",
-						"ref": "com.atproto.repo.strongRef"
-					}
-				}
-			},
-			"referenceSnapshot": {
-				"type": "object",
-				"required": [
-					"record",
-					"title"
-				],
-				"properties": {
-					"url": {
-						"type": "string",
-						"format": "uri",
-						"maxLength": 2000
-					},
-					"title": {
-						"type": "string",
-						"maxLength": 1000
-					},
-					"record": {
-						"type": "ref",
-						"ref": "com.atproto.repo.strongRef"
-					},
-					"metadata": {
-						"type": "ref",
-						"ref": "network.mangrove.reference#metadata"
-					},
-					"description": {
-						"type": "string",
-						"maxLength": 5000
-					}
-				}
 			}
 		},
 		"$type": "com.atproto.lexicon.schema"
 	},
 	"meta": {
-		"cid": "bafyreias4rlp6vugjvplopbnet7glmdnjxxxqsdmpoyyffi5ywwlwbmobu",
-		"indexedAt": 1797916543673
+		"cid": "bafyreifttfanzpnekl6d6w3k6uq5wa2wzpbffn5rj2ptumr5vsyuhnjdtm",
+		"indexedAt": 1798906539446
 	},
 	"references": {
 		"main": [
 			"com.atproto.repo.strongRef",
-			"network.mangrove.reference",
-			"network.mangrove.reference.citation",
 			"network.mangrove.richtext.facet",
+			"network.mangrove.topic.info",
 			"network.mangrove.topic.section"
 		],
 		"text": [
@@ -991,12 +1075,17 @@
 		],
 		"infobox": [
 			"com.atproto.repo.strongRef",
+			"network.mangrove.topic.info",
 			"network.mangrove.topic.section"
 		],
 		"section": [
 			"com.atproto.repo.strongRef",
 			"network.mangrove.richtext.facet",
 			"network.mangrove.topic.section"
+		],
+		"citation": [
+			"com.atproto.repo.strongRef",
+			"network.mangrove.richtext.facet"
 		],
 		"listItem": [
 			"network.mangrove.richtext.facet"
@@ -1028,8 +1117,13 @@
 		"bulletList": [
 			"network.mangrove.richtext.facet"
 		],
+		"targetInfo": [
+			"com.atproto.repo.strongRef",
+			"network.mangrove.richtext.facet"
+		],
 		"infoboxFact": [
 			"com.atproto.repo.strongRef",
+			"network.mangrove.topic.info",
 			"network.mangrove.topic.section"
 		],
 		"orderedList": [
@@ -1044,19 +1138,15 @@
 		"mediaSnapshot": [
 			"com.atproto.repo.strongRef"
 		],
+		"targetSection": [
+			"com.atproto.repo.strongRef",
+			"network.mangrove.richtext.facet"
+		],
 		"horizontalRule": [],
 		"sectionSnapshot": [
 			"com.atproto.repo.strongRef",
 			"network.mangrove.richtext.facet",
 			"network.mangrove.topic.section"
-		],
-		"citationSnapshot": [
-			"com.atproto.repo.strongRef",
-			"network.mangrove.reference.citation"
-		],
-		"referenceSnapshot": [
-			"com.atproto.repo.strongRef",
-			"network.mangrove.reference"
 		]
 	}
 }

@@ -1,0 +1,224 @@
+{
+	"authority": "did:plc:ssqyvasicnd7wpa3zw224ibs",
+	"schema": {
+		"lexicon": 1,
+		"id": "social.cloudbrain.delve.poll",
+		"defs": {
+			"main": {
+				"type": "procedure",
+				"description": "Read the account's notifications, and put each known author's mention or reply in the inbox. A like, repost, quote or follow is an act on its author's bot record. A body { entry, events } from the listener adds Jetstream's commit events of town posts, read for requests by post alone.",
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"configured"
+						],
+						"properties": {
+							"error": {
+								"type": "string",
+								"description": "What went wrong in the read, 300 characters at most."
+							},
+							"heard": {
+								"type": "integer",
+								"description": "With events, the commit events of town posts read; the poll then answers before its read."
+							},
+							"scout": {
+								"type": "ref",
+								"description": "The day's scout task, when this poll is the UTC day's first to open it.",
+								"ref": "#outputScout"
+							},
+							"taken": {
+								"type": "integer",
+								"description": "The posts put in the inbox."
+							},
+							"turns": {
+								"type": "array",
+								"description": "A task for each activity's turn, late turn or close with next unmet; absent when there is none.",
+								"items": {
+									"type": "ref",
+									"ref": "#outputTurnsItem"
+								}
+							},
+							"until": {
+								"type": "integer",
+								"description": "While backing off, when the pause ends, in ms since 1970."
+							},
+							"events": {
+								"type": "integer",
+								"description": "The notifications read that were newer than the last read, and the older ones that made an entry, a stranger's row or an act."
+							},
+							"answers": {
+								"type": "array",
+								"description": "A task for each answer after an ask that has none yet; absent when there is none.",
+								"items": {
+									"type": "ref",
+									"ref": "#outputAnswersItem"
+								}
+							},
+							"reading": {
+								"type": "boolean",
+								"description": "True when the read of the notifications runs after the answer, holding the lease to its end."
+							},
+							"replies": {
+								"type": "array",
+								"description": "A reply task for each reply this poll read under the account's post, or the guard that refused it; absent when there is none.",
+								"items": {
+									"type": "ref",
+									"ref": "#outputRepliesItem"
+								}
+							},
+							"skipped": {
+								"type": "string",
+								"description": "Why nothing was read: backing off, polled too recently, or a poll is running."
+							},
+							"requests": {
+								"type": "integer",
+								"description": "The requests by post acted on; absent when there is none."
+							},
+							"configured": {
+								"type": "boolean",
+								"description": "False when a secret is not set; nothing else is then answered."
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "Unavailable",
+						"description": "With events, a backoff, a running poll or a failed hold of a request: the listener sends them again."
+					},
+					{
+						"name": "InvalidRequest",
+						"description": "The call does not match this document, uses the wrong verb, or gives a query parameter two times."
+					},
+					{
+						"name": "AuthRequired",
+						"description": "The token or the session is not valid, or the rule of the method refuses this caller."
+					},
+					{
+						"name": "Forbidden",
+						"description": "The call is outside the reach of its token, delegation, grant or Worker, or the core cannot decide the rule or the price."
+					},
+					{
+						"name": "RateLimitExceeded",
+						"description": "A budget of calls or a member's calls of the day are used up."
+					},
+					{
+						"name": "UpstreamUnavailable",
+						"description": "The core instance has no binding to the Worker of the method, as for some seconds after its first deploy. The message then says that it is not bound to the core here: the call did not reach the Worker, and may be sent again."
+					}
+				]
+			},
+			"outputScout": {
+				"type": "object",
+				"description": "The day's scout task, when this poll is the UTC day's first to open it.",
+				"required": [],
+				"properties": {
+					"id": {
+						"type": "string",
+						"description": "delve-scout-<day>, the task opened."
+					},
+					"seq": {
+						"type": "integer",
+						"description": "The tracker's seq of its open."
+					},
+					"error": {
+						"type": "string",
+						"description": "Why the tracker refused the open."
+					}
+				}
+			},
+			"outputTurnsItem": {
+				"type": "object",
+				"required": [
+					"activity"
+				],
+				"properties": {
+					"id": {
+						"type": "string",
+						"description": "delve-turn-<rkey>, delve-turn-late-<rkey> or delve-turn-closing-<id>, the task opened."
+					},
+					"seq": {
+						"type": "integer",
+						"description": "The tracker's seq of its open."
+					},
+					"error": {
+						"type": "string",
+						"description": "Why the tracker refused the open; the next poll asks again."
+					},
+					"activity": {
+						"type": "string",
+						"description": "The activity's id."
+					}
+				}
+			},
+			"outputAnswersItem": {
+				"type": "object",
+				"required": [
+					"did"
+				],
+				"properties": {
+					"id": {
+						"type": "string",
+						"description": "delve-answer-<rkey of the answer>, the task opened."
+					},
+					"did": {
+						"type": "string",
+						"format": "did",
+						"description": "The DID that answered its ask."
+					},
+					"seq": {
+						"type": "integer",
+						"description": "The tracker's seq of its open."
+					},
+					"error": {
+						"type": "string",
+						"description": "Why the tracker refused the open; the next poll asks again."
+					}
+				}
+			},
+			"outputRepliesItem": {
+				"type": "object",
+				"required": [
+					"uri"
+				],
+				"properties": {
+					"id": {
+						"type": "string",
+						"description": "delve-reply-<rkey>, the task opened."
+					},
+					"seq": {
+						"type": "integer",
+						"description": "The tracker's seq of its open."
+					},
+					"uri": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "The reply under the account's post."
+					},
+					"error": {
+						"type": "string",
+						"description": "Why the tracker refused the open; a later poll asks again."
+					},
+					"skipped": {
+						"type": "string",
+						"description": "The guard that refused it: stop, stopped, pause, thread, threadDay, did or day."
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreidy2uj2kmzz4o3ocsmhuxxtkxm56rj7ym34r2pbsuhke7mc7obkwq",
+		"indexedAt": 1798906539446
+	},
+	"references": {
+		"main": [],
+		"outputScout": [],
+		"outputTurnsItem": [],
+		"outputAnswersItem": [],
+		"outputRepliesItem": []
+	}
+}

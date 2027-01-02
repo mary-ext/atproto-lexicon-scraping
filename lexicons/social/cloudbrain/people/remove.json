@@ -1,0 +1,157 @@
+{
+	"authority": "did:plc:ssqyvasicnd7wpa3zw224ibs",
+	"schema": {
+		"lexicon": 1,
+		"id": "social.cloudbrain.people.remove",
+		"defs": {
+			"main": {
+				"type": "procedure",
+				"description": "The owner's own session only. Removes a person: ends their access, then deletes, tombstones or keeps each store. A second call goes on with what is not done. It cannot be undone.",
+				"input": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"properties": {
+							"did": {
+								"type": "string",
+								"format": "did",
+								"description": "required"
+							},
+							"team": {
+								"type": "string",
+								"description": "only this team; the whole removal when it is their last one, or when left out"
+							}
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"removed",
+							"did",
+							"by",
+							"at",
+							"done",
+							"lines"
+						],
+						"nullable": [
+							"name"
+						],
+						"properties": {
+							"at": {
+								"type": "integer",
+								"description": "milliseconds since 1970"
+							},
+							"by": {
+								"type": "string",
+								"description": "owner, or self for people.leave"
+							},
+							"did": {
+								"type": "string",
+								"format": "did"
+							},
+							"done": {
+								"type": "boolean",
+								"description": "no line is pending or failed"
+							},
+							"name": {
+								"type": "string",
+								"description": "the member's name in People"
+							},
+							"team": {
+								"type": "string",
+								"description": "the team left, for a removal from one team"
+							},
+							"lines": {
+								"type": "array",
+								"items": {
+									"type": "ref",
+									"ref": "#outputLinesItem"
+								}
+							},
+							"agreed": {
+								"type": "array",
+								"items": {
+									"type": "unknown",
+									"description": "{ team, at, invite, name, terms }: what the person agreed to at a join"
+								}
+							},
+							"removed": {
+								"type": "boolean",
+								"description": "whether this call ended a membership, or the place in the team"
+							},
+							"finished": {
+								"type": "integer",
+								"description": "milliseconds since 1970"
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "AuthRequired",
+						"description": "the caller is not one this method takes"
+					},
+					{
+						"name": "PresenceRequired",
+						"description": "the owner's own session, while presence/mode has fromSession false: ask an okay of the same call with presence.request"
+					},
+					{
+						"name": "InvalidRequest",
+						"description": "a field is missing or out of its range; the message names it"
+					},
+					{
+						"name": "NotFound",
+						"description": "the person is not in that team"
+					},
+					{
+						"name": "UpstreamFailure",
+						"description": "the core did not answer, and nothing was changed"
+					}
+				]
+			},
+			"outputLinesItem": {
+				"type": "object",
+				"required": [
+					"step",
+					"store",
+					"result"
+				],
+				"properties": {
+					"was": {
+						"type": "unknown",
+						"description": "{ result, count, why } of a failed line of person.forget: what the runs before it did, which the next run adds to"
+					},
+					"why": {
+						"type": "string"
+					},
+					"step": {
+						"type": "string",
+						"description": "what does the line: a step of the kernel, member.purge or NAME.forget"
+					},
+					"count": {
+						"type": "integer"
+					},
+					"store": {
+						"type": "string"
+					},
+					"result": {
+						"type": "string",
+						"description": "deleted, none, tombstoned, kept, pending or failed"
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreiajwjhgi5miqyoyb6plmmqlilbhz4ahxd43nncdbxuqn2sdfzx2ne",
+		"indexedAt": 1798906539446
+	},
+	"references": {
+		"main": [],
+		"outputLinesItem": []
+	}
+}

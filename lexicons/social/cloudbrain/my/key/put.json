@@ -1,0 +1,256 @@
+{
+	"authority": "did:plc:ssqyvasicnd7wpa3zw224ibs",
+	"schema": {
+		"lexicon": 1,
+		"id": "social.cloudbrain.my.key.put",
+		"defs": {
+			"main": {
+				"type": "procedure",
+				"description": "A member or the owner stores or replaces their sealed model key with its teams, or changes the teams alone.",
+				"input": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"teams"
+						],
+						"properties": {
+							"keyId": {
+								"type": "string",
+								"description": "The id of the public key the text is sealed to.",
+								"maxLength": 64
+							},
+							"teams": {
+								"type": "array",
+								"description": "The caller's teams that may spend the key, in place of the teams before. The team admin is refused.",
+								"items": {
+									"type": "string",
+									"description": "The team's name.",
+									"minLength": 1,
+									"maxLength": 30
+								},
+								"maxLength": 50
+							},
+							"sealed": {
+								"type": "string",
+								"description": "The sealed form of the reference: three base64 parts with a point between them.",
+								"maxLength": 4000
+							},
+							"provider": {
+								"type": "string",
+								"description": "The model provider the key is of. Given with sealed and keyId, or left out with them.",
+								"enum": [
+									"openrouter",
+									"anthropic-key"
+								]
+							}
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"set",
+							"provider",
+							"setAt",
+							"teams",
+							"payers",
+							"last",
+							"sealTo"
+						],
+						"nullable": [
+							"provider",
+							"setAt",
+							"payers",
+							"last",
+							"sealTo"
+						],
+						"properties": {
+							"set": {
+								"type": "boolean"
+							},
+							"last": {
+								"type": "ref",
+								"description": "The last use my.key.mark told of.",
+								"ref": "#outputLast"
+							},
+							"setAt": {
+								"type": "integer",
+								"description": "Milliseconds since 1970."
+							},
+							"teams": {
+								"type": "array",
+								"items": {
+									"type": "ref",
+									"ref": "#outputTeamsItem"
+								}
+							},
+							"payers": {
+								"type": "array",
+								"description": "Who pays for each team the caller is in, but admin. Null when the core did not say the caller's teams.",
+								"items": {
+									"type": "ref",
+									"ref": "#outputPayersItem"
+								}
+							},
+							"sealTo": {
+								"type": "ref",
+								"description": "The machine's public key, or null while no key can be stored.",
+								"ref": "#outputSealTo"
+							},
+							"provider": {
+								"type": "string",
+								"description": "The model provider the key is of.",
+								"enum": [
+									"openrouter",
+									"anthropic-key"
+								]
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "AuthRequired",
+						"description": "The call has no signer: sign in with an atproto account."
+					},
+					{
+						"name": "NoKey",
+						"description": "There is no such key."
+					},
+					{
+						"name": "NoSealKey",
+						"description": "The setting sealKey is unset."
+					},
+					{
+						"name": "SealKeyChanged",
+						"description": "keyId is not the id of sealTo."
+					},
+					{
+						"name": "InvalidRequest",
+						"description": "The call does not match this document, uses the wrong verb, or gives a query parameter two times."
+					},
+					{
+						"name": "Forbidden",
+						"description": "The call is outside the reach of its token, delegation, grant or Worker, or the core cannot decide the rule or the price."
+					},
+					{
+						"name": "RateLimitExceeded",
+						"description": "A budget of calls or a member's calls of the day are used up."
+					},
+					{
+						"name": "UpstreamUnavailable",
+						"description": "The core instance has no binding to the Worker of the method, as for some seconds after its first deploy. The message then says that it is not bound to the core here: the call did not reach the Worker, and may be sent again."
+					}
+				]
+			},
+			"outputLast": {
+				"type": "object",
+				"description": "The last use my.key.mark told of.",
+				"required": [
+					"at",
+					"ok",
+					"status"
+				],
+				"properties": {
+					"at": {
+						"type": "integer",
+						"description": "Milliseconds since 1970."
+					},
+					"ok": {
+						"type": "boolean"
+					},
+					"status": {
+						"type": "integer"
+					}
+				}
+			},
+			"outputSealTo": {
+				"type": "object",
+				"description": "The machine's public key, or null while no key can be stored.",
+				"required": [
+					"id",
+					"publicKey"
+				],
+				"properties": {
+					"id": {
+						"type": "string",
+						"description": "The id of the public key the text is sealed to.",
+						"maxLength": 64
+					},
+					"publicKey": {
+						"type": "string"
+					}
+				}
+			},
+			"outputTeamsItem": {
+				"type": "object",
+				"required": [
+					"team",
+					"at"
+				],
+				"properties": {
+					"at": {
+						"type": "integer",
+						"description": "Milliseconds since 1970."
+					},
+					"team": {
+						"type": "string",
+						"description": "The team's name.",
+						"minLength": 1,
+						"maxLength": 30
+					}
+				}
+			},
+			"outputPayersItem": {
+				"type": "object",
+				"required": [
+					"team",
+					"known",
+					"did",
+					"handle"
+				],
+				"nullable": [
+					"did",
+					"handle"
+				],
+				"properties": {
+					"did": {
+						"type": "string",
+						"format": "did",
+						"description": "The person whose key a run of the team spends, or null for nobody.",
+						"maxLength": 300
+					},
+					"team": {
+						"type": "string",
+						"description": "The team's name.",
+						"minLength": 1,
+						"maxLength": 30
+					},
+					"known": {
+						"type": "boolean",
+						"description": "False when the core did not say who holds the team's tag."
+					},
+					"handle": {
+						"type": "string",
+						"description": "The handle of another person, or null when none was read."
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreif7opbhtgaeksgscpq2en4fyqnflyos3wfggz2j6h3gtcn5scpfna",
+		"indexedAt": 1798906539446
+	},
+	"references": {
+		"main": [],
+		"outputLast": [],
+		"outputSealTo": [],
+		"outputTeamsItem": [],
+		"outputPayersItem": []
+	}
+}

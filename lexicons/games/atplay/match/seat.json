@@ -1,0 +1,250 @@
+{
+	"authority": "did:web:atplay.games",
+	"schema": {
+		"lexicon": 1,
+		"id": "games.atplay.match.seat",
+		"defs": {
+			"main": {
+				"type": "record",
+				"description": "One player's side of a match: the moves they made, and the match as they last saw it. Updated as the match is played.",
+				"key": "tid",
+				"record": {
+					"type": "object",
+					"required": [
+						"invitation",
+						"round",
+						"head",
+						"state"
+					],
+					"properties": {
+						"head": {
+							"type": "bytes",
+							"description": "A hash of every earlier round, tying this record to what the other players published.",
+							"minLength": 32,
+							"maxLength": 32
+						},
+						"round": {
+							"type": "integer",
+							"description": "The round of the match this player last wrote in. 0 while they are asking for an open place.",
+							"minimum": 0
+						},
+						"state": {
+							"type": "ref",
+							"ref": "games.atplay.match.state"
+						},
+						"steps": {
+							"type": "array",
+							"description": "This player's moves, and what became public with them, oldest first.",
+							"items": {
+								"type": "ref",
+								"ref": "#step"
+							}
+						},
+						"closed": {
+							"type": "boolean",
+							"description": "Whether this player has finished with the match. The record doesn't change after that."
+						},
+						"dispute": {
+							"type": "ref",
+							"ref": "#dispute"
+						},
+						"pending": {
+							"type": "boolean",
+							"description": "Whether this player's latest step has yet to take effect in the state shown here."
+						},
+						"invitation": {
+							"type": "ref",
+							"ref": "com.atproto.repo.strongRef"
+						}
+					}
+				}
+			},
+			"step": {
+				"type": "object",
+				"required": [
+					"round"
+				],
+				"properties": {
+					"round": {
+						"type": "integer",
+						"description": "The round this was written in.",
+						"minimum": 1
+					},
+					"shown": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#shown"
+						}
+					},
+					"action": {
+						"type": "string",
+						"description": "The move made, in the game's own notation.",
+						"maxLength": 1024
+					},
+					"rolled": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#rolled"
+						}
+					},
+					"admitted": {
+						"type": "array",
+						"description": "Players the inviter has let into the match's open places, in the order they take them.",
+						"items": {
+							"type": "ref",
+							"ref": "#admitted"
+						}
+					}
+				}
+			},
+			"cited": {
+				"type": "object",
+				"description": "Another player's records as they stood when this player closed.",
+				"required": [
+					"record",
+					"digest"
+				],
+				"properties": {
+					"proof": {
+						"type": "ref",
+						"description": "Their proof record.",
+						"ref": "com.atproto.repo.strongRef"
+					},
+					"closed": {
+						"type": "boolean",
+						"description": "Whether they had already closed."
+					},
+					"digest": {
+						"type": "bytes",
+						"description": "A hash of what this player judged them by, so the same contents can be recognised later.",
+						"minLength": 32,
+						"maxLength": 32
+					},
+					"record": {
+						"type": "ref",
+						"description": "Their seat record.",
+						"ref": "com.atproto.repo.strongRef"
+					}
+				}
+			},
+			"shown": {
+				"type": "object",
+				"description": "A hidden item that became public.",
+				"required": [
+					"hidden",
+					"id",
+					"value"
+				],
+				"properties": {
+					"id": {
+						"type": "integer",
+						"description": "Which of the match's items it is.",
+						"minimum": 0
+					},
+					"value": {
+						"type": "string",
+						"maxLength": 64
+					},
+					"hidden": {
+						"type": "integer",
+						"description": "The number the item had while hidden.",
+						"minimum": 0
+					}
+				}
+			},
+			"rolled": {
+				"type": "object",
+				"description": "A random result the players produced together.",
+				"required": [
+					"name",
+					"values"
+				],
+				"properties": {
+					"name": {
+						"type": "string",
+						"maxLength": 32
+					},
+					"seat": {
+						"type": "integer",
+						"description": "The seat whose move asked for it, when several players moved at once.",
+						"minimum": 0
+					},
+					"values": {
+						"type": "array",
+						"items": {
+							"type": "integer"
+						}
+					}
+				}
+			},
+			"dispute": {
+				"type": "object",
+				"description": "Why this player closed the match before it ended, and the records they were looking at.",
+				"required": [
+					"reason",
+					"records"
+				],
+				"properties": {
+					"reason": {
+						"type": "string",
+						"maxLength": 64
+					},
+					"records": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#cited"
+						}
+					}
+				}
+			},
+			"admitted": {
+				"type": "object",
+				"description": "A player let into an open place, with the commitment and public key they joined with.",
+				"required": [
+					"player",
+					"commit",
+					"box"
+				],
+				"properties": {
+					"box": {
+						"type": "bytes",
+						"maxLength": 128
+					},
+					"commit": {
+						"type": "bytes",
+						"minLength": 32,
+						"maxLength": 32
+					},
+					"player": {
+						"type": "string",
+						"format": "did"
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreicooo7zgzn5vcsl37jyjh6dwtb5hyrpmh4o2yn5ht4g62lxoc3pb4",
+		"indexedAt": 1798906539446
+	},
+	"references": {
+		"main": [
+			"com.atproto.repo.strongRef",
+			"games.atplay.match.state"
+		],
+		"step": [],
+		"cited": [
+			"com.atproto.repo.strongRef"
+		],
+		"shown": [],
+		"rolled": [],
+		"dispute": [
+			"com.atproto.repo.strongRef"
+		],
+		"admitted": []
+	}
+}

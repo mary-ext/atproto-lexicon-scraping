@@ -1,0 +1,146 @@
+{
+	"authority": "did:plc:ssqyvasicnd7wpa3zw224ibs",
+	"schema": {
+		"lexicon": 1,
+		"id": "social.cloudbrain.tarot.readings",
+		"defs": {
+			"main": {
+				"type": "query",
+				"description": "Read the readings the service kept, newest first. Only the owner and the product manager agent may call it.",
+				"parameters": {
+					"type": "params",
+					"properties": {
+						"q": {
+							"type": "string",
+							"description": "Text that the question or the reading holds, without regard to case."
+						},
+						"to": {
+							"type": "integer",
+							"description": "The end of the span, in milliseconds, to the end of the year 9999 and after from. Without it, now."
+						},
+						"from": {
+							"type": "integer",
+							"description": "The start of the span, in milliseconds, from 1970-01-01. Without it, 7 days before to."
+						},
+						"cards": {
+							"type": "string",
+							"description": "Three card ids in order, joined by -, as in a share link."
+						},
+						"limit": {
+							"type": "integer",
+							"description": "The most readings to answer. 100 without it.",
+							"minimum": 1,
+							"maximum": 200
+						},
+						"cursor": {
+							"type": "string",
+							"description": "The next of the answer before, which names the readings after the ones it gave."
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"readings",
+							"next"
+						],
+						"nullable": [
+							"next"
+						],
+						"properties": {
+							"next": {
+								"type": "string",
+								"description": "The cursor of the readings after these, or null when none is left."
+							},
+							"readings": {
+								"type": "array",
+								"description": "The kept readings of the span, newest first.",
+								"items": {
+									"type": "ref",
+									"ref": "#outputReadingsItem"
+								}
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "InvalidRequest",
+						"description": "from and to are not times from 1970 to the end of 9999, 90 days apart at most, limit is off its bounds, or cards is not three card ids joined by -."
+					},
+					{
+						"name": "Forbidden",
+						"description": "The caller is not the owner or the product manager agent."
+					},
+					{
+						"name": "AuthRequired",
+						"description": "The token or the session is not valid, or the rule of the method refuses this caller."
+					},
+					{
+						"name": "RateLimitExceeded",
+						"description": "A budget of calls or a member's calls of the day are used up."
+					},
+					{
+						"name": "UpstreamUnavailable",
+						"description": "The core instance has no binding to the Worker of the method, as for some seconds after its first deploy. The message then says that it is not bound to the core here: the call did not reach the Worker, and may be sent again."
+					}
+				]
+			},
+			"outputReadingsItem": {
+				"type": "object",
+				"required": [
+					"at",
+					"question",
+					"cards",
+					"reading",
+					"model",
+					"outcome"
+				],
+				"properties": {
+					"at": {
+						"type": "string",
+						"format": "datetime",
+						"description": "When the reading began."
+					},
+					"cards": {
+						"type": "array",
+						"description": "The three cards: the past, the present and the future.",
+						"items": {
+							"type": "string",
+							"description": "A card's id: m00 to m21, or c, s, w or p with 01 to 14."
+						},
+						"minLength": 3,
+						"maxLength": 3
+					},
+					"model": {
+						"type": "string",
+						"description": "The model that the reading asked."
+					},
+					"outcome": {
+						"type": "string",
+						"description": "made, failed or left."
+					},
+					"reading": {
+						"type": "string",
+						"description": "The text of the reading, with [name] in place of the visitor's name; what there was when it failed or the visitor left."
+					},
+					"question": {
+						"type": "string",
+						"description": "The question, with [name] in place of the visitor's name."
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreicvcqdvv5zjtuaz723ryasi6drsh6gbwutm6tr4xxbrv7a6iunt2a",
+		"indexedAt": 1798906539446
+	},
+	"references": {
+		"main": [],
+		"outputReadingsItem": []
+	}
+}

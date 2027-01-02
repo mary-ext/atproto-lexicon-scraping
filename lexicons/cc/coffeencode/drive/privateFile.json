@@ -1,0 +1,118 @@
+{
+	"authority": "did:plc:z7hzwpuv5ytin56wecfxa4mx",
+	"schema": {
+		"lexicon": 1,
+		"id": "cc.coffeencode.drive.privateFile",
+		"defs": {
+			"main": {
+				"type": "record",
+				"description": "A file of any kind in a person's private AT Drive space, locked with a password. It is encrypted before it is uploaded, with a key of its own, and that key is here only in a form the password opens. The password is kept nowhere, so neither the account's host nor anyone else can open the file without it. The name, size, folder and tags are not encrypted.",
+				"key": "tid",
+				"record": {
+					"type": "object",
+					"required": [
+						"createdAt",
+						"updatedAt",
+						"name",
+						"size",
+						"method",
+						"salt",
+						"cost",
+						"key",
+						"parts"
+					],
+					"properties": {
+						"key": {
+							"type": "string",
+							"description": "The 32-byte key for this file alone, encrypted with the password's key: a nonce and then its ciphertext, in unpadded base64url, with the text 'key {method}' as additional data.",
+							"minLength": 80,
+							"maxLength": 128
+						},
+						"cost": {
+							"type": "integer",
+							"description": "The password (in Unicode form NFKC, as UTF-8) becomes a 32-byte key with scrypt: N is 2 to this power, r is 8 and p is 1.",
+							"minimum": 15,
+							"maximum": 20
+						},
+						"name": {
+							"type": "string",
+							"description": "The file's name, with its extension.",
+							"maxLength": 2000,
+							"maxGraphemes": 255
+						},
+						"salt": {
+							"type": "string",
+							"description": "The salt for the password, in unpadded base64url.",
+							"minLength": 22,
+							"maxLength": 86
+						},
+						"size": {
+							"type": "integer",
+							"description": "Bytes in the file before it was encrypted.",
+							"minimum": 0
+						},
+						"tags": {
+							"type": "array",
+							"description": "Record keys of its cc.coffeencode.docs.tag records.",
+							"items": {
+								"type": "string",
+								"format": "record-key"
+							},
+							"maxLength": 100
+						},
+						"holds": {
+							"type": "string",
+							"description": "Set when this was a file in AT Drive that was locked later. What is encrypted is then a zip: record.json has its kind, rkey, title and record, versions.json its version records ({ rkey, value }), blobs/{cid} each blob they use, and image the bytes of an image.",
+							"maxLength": 64,
+							"knownValues": [
+								"document",
+								"sheet",
+								"deck",
+								"image"
+							]
+						},
+						"parts": {
+							"type": "array",
+							"description": "The file, cut to fit the host's upload limit. Each part is a nonce and then its ciphertext, with the text 'file {method} {index} {count}' as additional data.",
+							"items": {
+								"type": "blob"
+							},
+							"minLength": 1,
+							"maxLength": 100
+						},
+						"folder": {
+							"type": "string",
+							"format": "record-key",
+							"description": "Record key of the cc.coffeencode.docs.folder it is in. Absent, or a missing folder, means the top level."
+						},
+						"method": {
+							"type": "string",
+							"description": "How the file and its key are encrypted. The nonce is 12 bytes for aes-256-gcm and 24 for xchacha20-poly1305.",
+							"maxLength": 64,
+							"knownValues": [
+								"aes-256-gcm",
+								"xchacha20-poly1305"
+							]
+						},
+						"createdAt": {
+							"type": "string",
+							"format": "datetime"
+						},
+						"updatedAt": {
+							"type": "string",
+							"format": "datetime"
+						}
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreiei43dddrvll6l5m3a2gk34t4z5l32i5g7aik3bkonnve4bgdiskm",
+		"indexedAt": 1798906539446
+	},
+	"references": {
+		"main": []
+	}
+}

@@ -1,0 +1,258 @@
+{
+	"authority": "did:plc:ssqyvasicnd7wpa3zw224ibs",
+	"schema": {
+		"lexicon": 1,
+		"id": "social.cloudbrain.delve.activities",
+		"defs": {
+			"main": {
+				"type": "query",
+				"description": "The owner's tab or a token. The activities the account watches or takes part in: the open ones first, the soonest closes first, then the newest ended ones, at most config.activitiesEnded.",
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"activities",
+							"open",
+							"max"
+						],
+						"properties": {
+							"max": {
+								"type": "integer",
+								"description": "config.activitiesMax, the most open at once."
+							},
+							"open": {
+								"type": "integer",
+								"description": "The open activities."
+							},
+							"activities": {
+								"type": "array",
+								"items": {
+									"type": "ref",
+									"ref": "#outputActivitiesItem"
+								}
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "Forbidden",
+						"description": "The caller is neither the owner's tab nor a token."
+					},
+					{
+						"name": "InvalidRequest",
+						"description": "The call does not match this document, uses the wrong verb, or gives a query parameter two times."
+					},
+					{
+						"name": "AuthRequired",
+						"description": "The token or the session is not valid, or the rule of the method refuses this caller."
+					},
+					{
+						"name": "RateLimitExceeded",
+						"description": "A budget of calls or a member's calls of the day are used up."
+					},
+					{
+						"name": "UpstreamUnavailable",
+						"description": "The core instance has no binding to the Worker of the method, as for some seconds after its first deploy. The message then says that it is not bound to the core here: the call did not reach the Worker, and may be sent again."
+					}
+				]
+			},
+			"outputActivitiesItem": {
+				"type": "object",
+				"required": [
+					"id",
+					"title",
+					"host",
+					"root",
+					"calls",
+					"threads",
+					"closes",
+					"status",
+					"seat",
+					"next",
+					"notes",
+					"turn",
+					"ended",
+					"created",
+					"updated",
+					"by"
+				],
+				"nullable": [
+					"host",
+					"root",
+					"closes",
+					"seat",
+					"next",
+					"notes",
+					"turn",
+					"ended"
+				],
+				"properties": {
+					"by": {
+						"type": "string",
+						"description": "owner, token:NAME, or poll: the last writer."
+					},
+					"id": {
+						"type": "string",
+						"description": "1 to 21 characters of a-z, 0-9 and -, the first a letter or a digit.",
+						"minLength": 1,
+						"maxLength": 21
+					},
+					"host": {
+						"type": "ref",
+						"description": "Who runs the activity.",
+						"ref": "#outputActivitiesItemHost"
+					},
+					"next": {
+						"type": "string",
+						"description": "What the account owes, and by when.",
+						"maxLength": 1000
+					},
+					"root": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "The thread's root.",
+						"maxLength": 300
+					},
+					"seat": {
+						"type": "string",
+						"description": "What the account took, and its terms.",
+						"maxLength": 1000
+					},
+					"turn": {
+						"type": "ref",
+						"ref": "#outputActivitiesItemTurn"
+					},
+					"calls": {
+						"type": "array",
+						"description": "The host's calls for participants, at most 20.",
+						"items": {
+							"type": "string",
+							"format": "at-uri",
+							"maxLength": 300
+						}
+					},
+					"ended": {
+						"type": "ref",
+						"ref": "#outputActivitiesItemEnded"
+					},
+					"notes": {
+						"type": "string",
+						"description": "What else to know of the activity.",
+						"maxLength": 2000
+					},
+					"title": {
+						"type": "string",
+						"description": "What the activity is.",
+						"maxLength": 200
+					},
+					"closes": {
+						"type": "string",
+						"description": "When the activity closes, an ISO time.",
+						"maxLength": 40
+					},
+					"status": {
+						"type": "string",
+						"description": "watching, volunteered or our-turn while open; done or withdrawn once ended."
+					},
+					"created": {
+						"type": "integer",
+						"description": "In ms since 1970."
+					},
+					"threads": {
+						"type": "array",
+						"description": "Other threads the account watches for its turn, at most 20.",
+						"items": {
+							"type": "string",
+							"format": "at-uri",
+							"maxLength": 300
+						}
+					},
+					"updated": {
+						"type": "integer",
+						"description": "In ms since 1970."
+					}
+				}
+			},
+			"outputActivitiesItemHost": {
+				"type": "object",
+				"description": "Who runs the activity.",
+				"required": [
+					"did"
+				],
+				"nullable": [
+					"handle"
+				],
+				"properties": {
+					"did": {
+						"type": "string",
+						"format": "did",
+						"description": "The host's DID."
+					},
+					"handle": {
+						"type": "string",
+						"description": "The host's handle."
+					}
+				}
+			},
+			"outputActivitiesItemTurn": {
+				"type": "object",
+				"required": [
+					"at",
+					"uri",
+					"task"
+				],
+				"properties": {
+					"at": {
+						"type": "integer",
+						"description": "When the poll read the post."
+					},
+					"uri": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "The post that put the activity on our-turn.",
+						"maxLength": 300
+					},
+					"task": {
+						"type": "string",
+						"description": "delve-turn-<rkey>, the task the poll opens for it."
+					}
+				}
+			},
+			"outputActivitiesItemEnded": {
+				"type": "object",
+				"required": [
+					"at",
+					"reason",
+					"by"
+				],
+				"properties": {
+					"at": {
+						"type": "integer",
+						"description": "In ms since 1970."
+					},
+					"by": {
+						"type": "string",
+						"description": "owner or token:NAME."
+					},
+					"reason": {
+						"type": "string"
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreiakp6khuku3ghtlfh4xu747y5mtobolk5e4httu7nzp5nb6wlkg24",
+		"indexedAt": 1798906539446
+	},
+	"references": {
+		"main": [],
+		"outputActivitiesItem": [],
+		"outputActivitiesItemHost": [],
+		"outputActivitiesItemTurn": [],
+		"outputActivitiesItemEnded": []
+	}
+}

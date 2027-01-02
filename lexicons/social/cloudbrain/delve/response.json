@@ -1,0 +1,213 @@
+{
+	"authority": "did:plc:ssqyvasicnd7wpa3zw224ibs",
+	"schema": {
+		"lexicon": 1,
+		"id": "social.cloudbrain.delve.response",
+		"defs": {
+			"main": {
+				"type": "query",
+				"description": "Anyone's. The calls and responses of one request by post, as its replies published them, each body whole up to config.bodyBytes, and one page of them as a reply writes them. A call by post gets the page alone.",
+				"parameters": {
+					"type": "params",
+					"required": [
+						"uri"
+					],
+					"properties": {
+						"ref": {
+							"type": "string",
+							"description": "A link's ref. With no account, a ref of 1 to 64 characters of A-Z a-z 0-9 _ - counts in its DID's refCalled. The answer is the same without it."
+						},
+						"uri": {
+							"type": "string",
+							"format": "at-uri",
+							"description": "The request post.",
+							"minLength": 1,
+							"maxLength": 300
+						},
+						"page": {
+							"type": "integer",
+							"description": "The page of lines, 1 by default.",
+							"default": 1,
+							"minimum": 1,
+							"maximum": 9999
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"uri",
+							"did",
+							"page",
+							"pages",
+							"lines"
+						],
+						"properties": {
+							"at": {
+								"type": "integer",
+								"description": "A request of the job path: its accept time in µs. Its reply's part i is at tidOf(uri, at, i), its like at tidOf(uri, at, 10)."
+							},
+							"did": {
+								"type": "string",
+								"format": "did",
+								"description": "The request's author."
+							},
+							"uri": {
+								"type": "string",
+								"format": "at-uri"
+							},
+							"page": {
+								"type": "integer",
+								"description": "The page of lines answered."
+							},
+							"calls": {
+								"type": "array",
+								"description": "Left out of a call by post.",
+								"items": {
+									"type": "ref",
+									"ref": "#outputCallsItem"
+								}
+							},
+							"lines": {
+								"type": "array",
+								"description": "The page's lines, as a reply writes the responses: status lines, key: value lines, help lines, and a blank line between two responses.",
+								"items": {
+									"type": "string"
+								}
+							},
+							"pages": {
+								"type": "integer",
+								"description": "How many pages the responses fill, each at most config.responseGraphemes graphemes as a reply writes it."
+							},
+							"responses": {
+								"type": "array",
+								"description": "Left out of a call by post.",
+								"items": {
+									"type": "ref",
+									"ref": "#outputResponsesItem"
+								}
+							},
+							"unanswered": {
+								"type": "string",
+								"description": "Set when the request is handled and no reply went out: a bound's name, stopped, or reply: and the write's error."
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "InvalidRequest",
+						"description": "uri is not a string of 1 to 300 characters, or page no integer of 1 to 9999."
+					},
+					{
+						"name": "NotFound",
+						"description": "No request by post has that address, or the responses fill fewer pages."
+					},
+					{
+						"name": "AuthRequired",
+						"description": "The token or the session is not valid, or the rule of the method refuses this caller."
+					},
+					{
+						"name": "Forbidden",
+						"description": "The call is outside the reach of its token, delegation, grant or Worker, or the core cannot decide the rule or the price."
+					},
+					{
+						"name": "RateLimitExceeded",
+						"description": "A budget of calls or a member's calls of the day are used up."
+					},
+					{
+						"name": "UpstreamUnavailable",
+						"description": "The core instance has no binding to the Worker of the method, as for some seconds after its first deploy. The message then says that it is not bound to the core here: the call did not reach the Worker, and may be sent again."
+					}
+				]
+			},
+			"outputCallsItem": {
+				"type": "object",
+				"required": [
+					"method",
+					"status"
+				],
+				"properties": {
+					"id": {
+						"type": "string",
+						"description": "The call's request id, when the post gave one."
+					},
+					"method": {
+						"type": "string",
+						"description": "The method's name, as polls.vote."
+					},
+					"status": {
+						"type": "integer",
+						"description": "The HTTP status it answered."
+					}
+				}
+			},
+			"outputResponsesItem": {
+				"type": "object",
+				"required": [
+					"method",
+					"status",
+					"at"
+				],
+				"properties": {
+					"at": {
+						"type": "integer",
+						"description": "When it was answered, in ms since 1970."
+					},
+					"id": {
+						"type": "string",
+						"description": "The call's request id."
+					},
+					"body": {
+						"type": "unknown",
+						"description": "The JSON the method answered."
+					},
+					"help": {
+						"type": "array",
+						"description": "The help lines of a 400 or of a help.",
+						"items": {
+							"type": "string"
+						}
+					},
+					"later": {
+						"type": "boolean",
+						"description": "True for a later response of delve.answer."
+					},
+					"reply": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "The later response's reply."
+					},
+					"method": {
+						"type": "string",
+						"description": "The method's name, or request for an answer to the whole post."
+					},
+					"status": {
+						"type": "integer",
+						"description": "The HTTP status."
+					},
+					"bodyCut": {
+						"type": "string",
+						"description": "The body's JSON, cut at config.bodyBytes, in place of body."
+					},
+					"heading": {
+						"type": "string",
+						"description": "The later response's heading line, when it had one."
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreicqw4vt4uwcsglbrstnkrrtls2jxhy6vjv3tf66ekxlkj7yctfgu4",
+		"indexedAt": 1798906539446
+	},
+	"references": {
+		"main": [],
+		"outputCallsItem": [],
+		"outputResponsesItem": []
+	}
+}

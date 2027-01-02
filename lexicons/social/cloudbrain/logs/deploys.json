@@ -1,0 +1,306 @@
+{
+	"authority": "did:plc:ssqyvasicnd7wpa3zw224ibs",
+	"schema": {
+		"lexicon": 1,
+		"id": "social.cloudbrain.logs.deploys",
+		"defs": {
+			"main": {
+				"type": "query",
+				"description": "The deployer's deploy lines of a span, whole and oldest first, with the test runs counted, each failed test, and each put-back with the next deploy that stood.",
+				"parameters": {
+					"type": "params",
+					"properties": {
+						"to": {
+							"type": "string",
+							"description": "The end of the span, in milliseconds, at most 7 days after from. Without it, now. A whole number in decimal digits."
+						},
+						"from": {
+							"type": "string",
+							"description": "The start of the span, in milliseconds. Without it, 24 hours before to. A whole number in decimal digits."
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"from",
+							"to",
+							"queries",
+							"lines",
+							"workers",
+							"tests",
+							"restores"
+						],
+						"properties": {
+							"to": {
+								"type": "integer",
+								"description": "The end of the span.",
+								"minimum": 0
+							},
+							"from": {
+								"type": "integer",
+								"description": "The start of the span.",
+								"minimum": 0
+							},
+							"lines": {
+								"type": "array",
+								"items": {
+									"type": "ref",
+									"description": "A line of the deployer as it wrote it, less a member's DID and text. Its other fields pass.",
+									"ref": "#outputLinesItem"
+								}
+							},
+							"tests": {
+								"type": "array",
+								"description": "Each test that failed in the span, most fails first.",
+								"items": {
+									"type": "ref",
+									"ref": "#outputTestsItem"
+								}
+							},
+							"queries": {
+								"type": "integer",
+								"description": "How many queries Cloudflare was asked.",
+								"minimum": 0
+							},
+							"workers": {
+								"type": "array",
+								"description": "The runs of each Worker, and of each of its hashes.",
+								"items": {
+									"type": "ref",
+									"ref": "#outputWorkersItem"
+								}
+							},
+							"restores": {
+								"type": "array",
+								"description": "A row for each put-back, oldest first.",
+								"items": {
+									"type": "ref",
+									"ref": "#outputRestoresItem"
+								}
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "InvalidRequest",
+						"description": "from and to are not times in milliseconds, from before to, at most 7 days apart."
+					},
+					{
+						"name": "UpstreamFailure",
+						"description": "Cloudflare refused a query, a minute stayed sampled, or the span needed more than 200 queries. No lines."
+					},
+					{
+						"name": "AuthRequired",
+						"description": "The token or the session is not valid, or the rule of the method refuses this caller."
+					},
+					{
+						"name": "Forbidden",
+						"description": "The call is outside the reach of its token, delegation, grant or Worker, or the core cannot decide the rule or the price."
+					},
+					{
+						"name": "RateLimitExceeded",
+						"description": "A budget of calls or a member's calls of the day are used up."
+					},
+					{
+						"name": "UpstreamUnavailable",
+						"description": "The core instance has no binding to the Worker of the method, as for some seconds after its first deploy. The message then says that it is not bound to the core here: the call did not reach the Worker, and may be sent again."
+					}
+				]
+			},
+			"outputLinesItem": {
+				"type": "object",
+				"description": "A line of the deployer as it wrote it, less a member's DID and text. Its other fields pass.",
+				"required": [
+					"at",
+					"t"
+				],
+				"properties": {
+					"t": {
+						"type": "integer",
+						"description": "The time Cloudflare gave the line, in milliseconds.",
+						"minimum": 0
+					},
+					"at": {
+						"type": "string",
+						"description": "deploy. and the step, as the deployer wrote it."
+					},
+					"hash": {
+						"type": "string"
+					},
+					"target": {
+						"type": "string",
+						"description": "The Worker the line is about."
+					}
+				}
+			},
+			"outputTestsItem": {
+				"type": "object",
+				"required": [
+					"worker",
+					"test",
+					"fails",
+					"runs",
+					"passedOnSameHash",
+					"passedLater",
+					"hashes",
+					"last"
+				],
+				"properties": {
+					"last": {
+						"type": "integer",
+						"description": "The time of its last fail.",
+						"minimum": 0
+					},
+					"runs": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"test": {
+						"type": "string"
+					},
+					"fails": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"hashes": {
+						"type": "array",
+						"items": {
+							"type": "string"
+						}
+					},
+					"worker": {
+						"type": "string"
+					},
+					"passedLater": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"passedOnSameHash": {
+						"type": "integer",
+						"minimum": 0
+					}
+				}
+			},
+			"outputWorkersItem": {
+				"type": "object",
+				"required": [
+					"worker",
+					"runs",
+					"verified",
+					"failed",
+					"none",
+					"stale",
+					"putBack",
+					"hashes"
+				],
+				"properties": {
+					"none": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"runs": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"stale": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"failed": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"hashes": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "#outputWorkersItemHashesItem"
+						}
+					},
+					"worker": {
+						"type": "string"
+					},
+					"putBack": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"verified": {
+						"type": "integer",
+						"minimum": 0
+					}
+				}
+			},
+			"outputRestoresItem": {
+				"type": "object",
+				"required": [
+					"target",
+					"putBack"
+				],
+				"nullable": [
+					"restored",
+					"ms"
+				],
+				"properties": {
+					"ms": {
+						"type": "integer",
+						"description": "restored less putBack; null with restored.",
+						"minimum": 0
+					},
+					"hash": {
+						"type": "string"
+					},
+					"target": {
+						"type": "string"
+					},
+					"putBack": {
+						"type": "integer",
+						"description": "The time of the put-back.",
+						"minimum": 0
+					},
+					"restored": {
+						"type": "integer",
+						"description": "The time of the next deploy of the Worker that stood; null when the span has none.",
+						"minimum": 0
+					}
+				}
+			},
+			"outputWorkersItemHashesItem": {
+				"type": "object",
+				"required": [
+					"verified",
+					"failed"
+				],
+				"properties": {
+					"hash": {
+						"type": "string"
+					},
+					"failed": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"verified": {
+						"type": "integer",
+						"minimum": 0
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreihbs47gx3onya7yxh6wcxv23o6oc5ayyoqfbu7rdxscwjwesr73mi",
+		"indexedAt": 1798906539446
+	},
+	"references": {
+		"main": [],
+		"outputLinesItem": [],
+		"outputTestsItem": [],
+		"outputWorkersItem": [],
+		"outputRestoresItem": [],
+		"outputWorkersItemHashesItem": []
+	}
+}

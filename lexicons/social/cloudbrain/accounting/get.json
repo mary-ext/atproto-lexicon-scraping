@@ -1,0 +1,545 @@
+{
+	"authority": "did:plc:ssqyvasicnd7wpa3zw224ibs",
+	"schema": {
+		"lexicon": 1,
+		"id": "social.cloudbrain.accounting.get",
+		"defs": {
+			"main": {
+				"type": "query",
+				"description": "The invoices of a range of months, every document that waits, the suppliers, what the owner allowed, and the owner's own use.",
+				"parameters": {
+					"type": "params",
+					"required": [
+						"from",
+						"to"
+					],
+					"properties": {
+						"to": {
+							"type": "string",
+							"description": "The last month."
+						},
+						"from": {
+							"type": "string",
+							"description": "The first month, as 2026-10."
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"description": "Also holds cloudflarePlanUsd, the setting: the fee of Cloudflare's plan in US dollars a month. It is a number that may be a fraction. No lexicon type holds a fraction, so it is not among the properties.",
+						"required": [
+							"invoices",
+							"waits",
+							"suppliers",
+							"trust",
+							"dueDays",
+							"use",
+							"subscription",
+							"ownShares",
+							"subscriptionCaps"
+						],
+						"properties": {
+							"use": {
+								"type": "array",
+								"description": "The owner's own use on each kept day of these months, by day. A day that is not here is not known.",
+								"items": {
+									"type": "ref",
+									"ref": "#outputUseItem"
+								}
+							},
+							"trust": {
+								"type": "array",
+								"description": "What the owner allowed.",
+								"items": {
+									"type": "ref",
+									"ref": "#outputTrustItem"
+								}
+							},
+							"waits": {
+								"type": "array",
+								"description": "The oldest first.",
+								"items": {
+									"type": "ref",
+									"ref": "#outputWaitsItem"
+								}
+							},
+							"dueDays": {
+								"type": "integer",
+								"description": "The setting: how many days after a month its invoice counts as missing."
+							},
+							"invoices": {
+								"type": "array",
+								"description": "By month, then supplier, then number. A correction is a line of its own.",
+								"items": {
+									"type": "ref",
+									"ref": "#outputInvoicesItem"
+								}
+							},
+							"ownShares": {
+								"type": "unknown",
+								"description": "The setting: from a month, as 2026-10, to the owner's share of the fee, a number from 0 to 1, for a month whose use is not measured."
+							},
+							"suppliers": {
+								"type": "array",
+								"description": "Each supplier with an invoice.",
+								"items": {
+									"type": "ref",
+									"ref": "#outputSuppliersItem"
+								}
+							},
+							"subscription": {
+								"type": "string",
+								"description": "The setting: the key of the supplier whose invoices are the subscription's fee."
+							},
+							"subscriptionCaps": {
+								"type": "unknown",
+								"description": "The setting: the weekly caps of the subscription, a list of { from, usd, times } by day. from is a UTC day, usd the cap in list USD a week, and times how many times the normal cap it is, 1 when left out."
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "Forbidden",
+						"description": "The caller is not the owner's own session."
+					},
+					{
+						"name": "InvalidRequest",
+						"description": "from or to is no month, or to is before from."
+					},
+					{
+						"name": "AuthRequired",
+						"description": "The token or the session is not valid, or the rule of the method refuses this caller."
+					},
+					{
+						"name": "RateLimitExceeded",
+						"description": "A budget of calls or a member's calls of the day are used up."
+					},
+					{
+						"name": "UpstreamUnavailable",
+						"description": "The core instance has no binding to the Worker of the method, as for some seconds after its first deploy. The message then says that it is not bound to the core here: the call did not reach the Worker, and may be sent again."
+					}
+				]
+			},
+			"outputUseItem": {
+				"type": "object",
+				"required": [
+					"day",
+					"at",
+					"models"
+				],
+				"properties": {
+					"at": {
+						"type": "string",
+						"format": "datetime",
+						"description": "When it is written."
+					},
+					"day": {
+						"type": "string",
+						"description": "A UTC day, as 2026-10-01.",
+						"minLength": 10,
+						"maxLength": 10
+					},
+					"models": {
+						"type": "array",
+						"description": "The use of each model, each one once. Empty for a day with no use.",
+						"items": {
+							"type": "ref",
+							"ref": "#outputUseItemModelsItem"
+						},
+						"maxLength": 20
+					}
+				}
+			},
+			"outputTrustItem": {
+				"type": "object",
+				"required": [
+					"supplier",
+					"at"
+				],
+				"properties": {
+					"at": {
+						"type": "string",
+						"format": "datetime",
+						"description": "When the owner allowed it."
+					},
+					"type": {
+						"type": "string",
+						"description": "The type of its API items."
+					},
+					"sender": {
+						"type": "string",
+						"description": "The sender of its mail."
+					},
+					"customer": {
+						"type": "string",
+						"description": "The customer of an allowed mail: as the allowed invoice names it, or the words the owner gave with allow."
+					},
+					"supplier": {
+						"type": "string",
+						"description": "The supplier's key."
+					}
+				}
+			},
+			"outputWaitsItem": {
+				"type": "object",
+				"required": [
+					"id",
+					"kind",
+					"at",
+					"reason",
+					"pdfs"
+				],
+				"nullable": [
+					"sender",
+					"subject",
+					"date"
+				],
+				"properties": {
+					"at": {
+						"type": "string",
+						"format": "datetime",
+						"description": "When it came."
+					},
+					"by": {
+						"type": "string",
+						"description": "agent, when the agent read the PDFs.",
+						"enum": [
+							"agent"
+						]
+					},
+					"id": {
+						"type": "string",
+						"description": "The id of the document.",
+						"minLength": 64,
+						"maxLength": 64
+					},
+					"due": {
+						"type": "boolean",
+						"description": "true: the daily run reads the mail again."
+					},
+					"date": {
+						"type": "string",
+						"description": "The Date header, as it came."
+					},
+					"item": {
+						"type": "unknown",
+						"description": "The fields of an API item, or those that read finds in the PDFs: the fields of invoice in accounting.enter with pdf, and receipt: true for a receipt alone. accounting.enter takes them for each field that a call leaves out."
+					},
+					"kind": {
+						"type": "string",
+						"description": "mail, pdf or api.",
+						"enum": [
+							"mail",
+							"pdf",
+							"api"
+						]
+					},
+					"left": {
+						"type": "integer",
+						"description": "How many PDFs of the mail are not kept apart, when there are any. accounting.pdf gives each by id and n."
+					},
+					"pdfs": {
+						"type": "array",
+						"description": "The PDFs of the document.",
+						"items": {
+							"type": "ref",
+							"ref": "#outputWaitsItemPdfsItem"
+						}
+					},
+					"text": {
+						"type": "string",
+						"description": "The text of the mail."
+					},
+					"told": {
+						"type": "string",
+						"description": "The UTC day of the notice that counts the document."
+					},
+					"agent": {
+						"type": "ref",
+						"description": "The agent that read the PDFs.",
+						"ref": "#outputWaitsItemAgent"
+					},
+					"tries": {
+						"type": "integer",
+						"description": "The failed readings of the daily run."
+					},
+					"reason": {
+						"type": "string",
+						"description": "Why it waits, in words."
+					},
+					"sender": {
+						"type": "string",
+						"description": "The address of the From header."
+					},
+					"subject": {
+						"type": "string",
+						"description": "The subject of the mail."
+					},
+					"verified": {
+						"type": "boolean",
+						"description": "Whether the sender's signature passed."
+					}
+				}
+			},
+			"outputInvoicesItem": {
+				"type": "object",
+				"required": [
+					"supplier",
+					"number",
+					"currency",
+					"total",
+					"lines",
+					"month",
+					"source",
+					"at"
+				],
+				"properties": {
+					"at": {
+						"type": "string",
+						"format": "datetime",
+						"description": "When it is entered."
+					},
+					"to": {
+						"type": "string",
+						"description": "The last day of the period."
+					},
+					"doc": {
+						"type": "string",
+						"description": "The id of its document."
+					},
+					"pdf": {
+						"type": "string",
+						"description": "The SHA-256 of its PDF."
+					},
+					"from": {
+						"type": "string",
+						"description": "The first day of the period, as 2026-10-01."
+					},
+					"paid": {
+						"type": "string",
+						"description": "The date it is paid. It is kept beside the invoice, and a new date replaces the kept one. The date of an API item only fills in a missing one. enter ignores it for a document that is entered already."
+					},
+					"type": {
+						"type": "string",
+						"description": "For source api: the supplier's own word for the item.",
+						"maxLength": 100
+					},
+					"lines": {
+						"type": "array",
+						"description": "The lines of the invoice.",
+						"items": {
+							"type": "ref",
+							"ref": "#outputInvoicesItemLinesItem"
+						},
+						"maxLength": 200
+					},
+					"month": {
+						"type": "string",
+						"description": "The month the cost belongs to, as 2026-10. Without it the period or the issue date gives it."
+					},
+					"total": {
+						"type": "integer",
+						"description": "The total in the currency's smallest unit, such as cents. For a correction, the difference."
+					},
+					"issued": {
+						"type": "string",
+						"description": "The issue date."
+					},
+					"number": {
+						"type": "string",
+						"description": "The invoice number, one of a kind for its supplier.",
+						"maxLength": 100
+					},
+					"source": {
+						"type": "string",
+						"description": "mail, api or hand.",
+						"enum": [
+							"mail",
+							"api",
+							"hand"
+						]
+					},
+					"corrects": {
+						"type": "string",
+						"description": "The number of the entered invoice that this one corrects, of the same supplier.",
+						"maxLength": 100
+					},
+					"currency": {
+						"type": "string",
+						"description": "Three letters, such as USD.",
+						"maxLength": 3
+					},
+					"customer": {
+						"type": "string",
+						"description": "The customer the invoice names.",
+						"maxLength": 200
+					},
+					"supplier": {
+						"type": "string",
+						"description": "The supplier's key."
+					}
+				}
+			},
+			"outputSuppliersItem": {
+				"type": "object",
+				"required": [
+					"id",
+					"name",
+					"first",
+					"until"
+				],
+				"nullable": [
+					"first",
+					"until"
+				],
+				"properties": {
+					"id": {
+						"type": "string",
+						"description": "The supplier's key."
+					},
+					"name": {
+						"type": "string",
+						"description": "Its name."
+					},
+					"first": {
+						"type": "string",
+						"description": "The month of its first invoice."
+					},
+					"until": {
+						"type": "string",
+						"description": "The month it ended."
+					}
+				}
+			},
+			"outputWaitsItemAgent": {
+				"type": "object",
+				"description": "The agent that read the PDFs.",
+				"required": [
+					"name",
+					"model"
+				],
+				"properties": {
+					"name": {
+						"type": "string",
+						"description": "The persona's name."
+					},
+					"model": {
+						"type": "string",
+						"description": "Its model."
+					}
+				}
+			},
+			"outputUseItemModelsItem": {
+				"type": "object",
+				"required": [
+					"model",
+					"input",
+					"write5m",
+					"write1h",
+					"cacheRead",
+					"output"
+				],
+				"properties": {
+					"input": {
+						"type": "integer",
+						"description": "Input tokens outside the cache.",
+						"minimum": 0
+					},
+					"model": {
+						"type": "string",
+						"description": "The model's name. It begins claude- and has a-z, 0-9 and dashes.",
+						"maxLength": 64
+					},
+					"output": {
+						"type": "integer",
+						"description": "Output tokens.",
+						"minimum": 0
+					},
+					"write1h": {
+						"type": "integer",
+						"description": "Tokens written to the cache for an hour.",
+						"minimum": 0
+					},
+					"write5m": {
+						"type": "integer",
+						"description": "Tokens written to the cache for 5 minutes.",
+						"minimum": 0
+					},
+					"cacheRead": {
+						"type": "integer",
+						"description": "Tokens read from the cache.",
+						"minimum": 0
+					}
+				}
+			},
+			"outputWaitsItemPdfsItem": {
+				"type": "object",
+				"required": [
+					"sha256",
+					"name",
+					"bytes",
+					"text"
+				],
+				"nullable": [
+					"text"
+				],
+				"properties": {
+					"name": {
+						"type": "string",
+						"description": "The file name in the mail."
+					},
+					"text": {
+						"type": "string",
+						"description": "What the reader gave; null when it is not read, or when 1000 PDFs before it have a text."
+					},
+					"bytes": {
+						"type": "integer",
+						"description": "Its size."
+					},
+					"sha256": {
+						"type": "string",
+						"description": "Its SHA-256, for accounting.pdf."
+					}
+				}
+			},
+			"outputInvoicesItemLinesItem": {
+				"type": "object",
+				"required": [
+					"text",
+					"amount"
+				],
+				"properties": {
+					"text": {
+						"type": "string",
+						"description": "What the line is for.",
+						"maxLength": 500
+					},
+					"amount": {
+						"type": "integer",
+						"description": "In the currency's smallest unit; below zero for a credit."
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreidudhrrltg667owlxnwzteapynutu43yvh3ledh3vgprkz3legx4y",
+		"indexedAt": 1798906539446
+	},
+	"references": {
+		"main": [],
+		"outputUseItem": [],
+		"outputTrustItem": [],
+		"outputWaitsItem": [],
+		"outputInvoicesItem": [],
+		"outputSuppliersItem": [],
+		"outputWaitsItemAgent": [],
+		"outputUseItemModelsItem": [],
+		"outputWaitsItemPdfsItem": [],
+		"outputInvoicesItemLinesItem": []
+	}
+}

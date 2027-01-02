@@ -1,0 +1,203 @@
+{
+	"authority": "did:plc:ssqyvasicnd7wpa3zw224ibs",
+	"schema": {
+		"lexicon": 1,
+		"id": "social.cloudbrain.library.module.publish",
+		"defs": {
+			"ref": {
+				"type": "object",
+				"required": [
+					"uri",
+					"cid"
+				],
+				"properties": {
+					"cid": {
+						"type": "string",
+						"description": "The CID of the record."
+					},
+					"uri": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "The record, at://<did>/com.lopecode.module/<rkey>."
+					}
+				}
+			},
+			"file": {
+				"type": "object",
+				"required": [
+					"name",
+					"encoding",
+					"content"
+				],
+				"properties": {
+					"name": {
+						"type": "string",
+						"description": "The file's name, as the module's FileAttachment names it.",
+						"minLength": 1,
+						"maxLength": 1000
+					},
+					"content": {
+						"type": "string",
+						"description": "The file, as text or as base64."
+					},
+					"encoding": {
+						"type": "string",
+						"description": "How content holds the file.",
+						"enum": [
+							"text",
+							"base64"
+						]
+					}
+				}
+			},
+			"main": {
+				"type": "procedure",
+				"description": "Publish a version of a module into the cluster's repo: its source and files as blobs, and a com.lopecode.module record. A version is never rewritten.",
+				"input": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"id",
+							"source",
+							"imports"
+						],
+						"properties": {
+							"id": {
+								"type": "string",
+								"description": "A module id, @user/name.",
+								"minLength": 3,
+								"maxLength": 200
+							},
+							"prev": {
+								"type": "ref",
+								"description": "The newest version of the id, absent for a new id. Another answers 409 StalePrev.",
+								"ref": "#ref"
+							},
+							"source": {
+								"type": "string",
+								"description": "The compiled module text, as the deployer distils it."
+							},
+							"imports": {
+								"type": "array",
+								"description": "Each module the source imports, but the built-ins, by id. The lockfile of a service pins its version.",
+								"items": {
+									"type": "ref",
+									"ref": "#import"
+								},
+								"maxLength": 200
+							},
+							"attachments": {
+								"type": "array",
+								"description": "The module's files.",
+								"items": {
+									"type": "ref",
+									"ref": "#file"
+								},
+								"maxLength": 200
+							}
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"uri",
+							"cid",
+							"sourceCid",
+							"published"
+						],
+						"properties": {
+							"cid": {
+								"type": "string",
+								"description": "The CID of the record."
+							},
+							"uri": {
+								"type": "string",
+								"format": "at-uri",
+								"description": "The record, at://<did>/com.lopecode.module/<rkey>."
+							},
+							"published": {
+								"type": "boolean",
+								"description": "false when the version is the newest already, and nothing was written."
+							},
+							"sourceCid": {
+								"type": "string",
+								"description": "The CID of the source blob: v1, raw, sha-256."
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "Forbidden",
+						"description": "The caller is not the owner or a token."
+					},
+					{
+						"name": "InvalidSource",
+						"description": "The source does not parse as a module."
+					},
+					{
+						"name": "UnpinnedImport",
+						"description": "imports and the modules the source imports differ."
+					},
+					{
+						"name": "StalePrev",
+						"description": "prev is not the newest version of the id."
+					},
+					{
+						"name": "UpstreamFailed",
+						"description": "brain-x-pds or brain-x-static did not keep a blob or the record."
+					},
+					{
+						"name": "ClaimTakenOver",
+						"description": "Another publish took over the claim on prev while this one stopped: its record has no version."
+					},
+					{
+						"name": "InvalidRequest",
+						"description": "The call does not match this document, uses the wrong verb, or gives a query parameter two times."
+					},
+					{
+						"name": "AuthRequired",
+						"description": "The token or the session is not valid, or the rule of the method refuses this caller."
+					},
+					{
+						"name": "RateLimitExceeded",
+						"description": "A budget of calls or a member's calls of the day are used up."
+					},
+					{
+						"name": "UpstreamUnavailable",
+						"description": "The core instance has no binding to the Worker of the method, as for some seconds after its first deploy. The message then says that it is not bound to the core here: the call did not reach the Worker, and may be sent again."
+					}
+				]
+			},
+			"import": {
+				"type": "object",
+				"required": [
+					"id"
+				],
+				"properties": {
+					"id": {
+						"type": "string",
+						"description": "A module id, @user/name.",
+						"minLength": 3,
+						"maxLength": 200
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreibx46l22vhq5s45ackmvd3vvzn7nfajwccjpzcihw4vbvwndbqq2q",
+		"indexedAt": 1798906539446
+	},
+	"references": {
+		"ref": [],
+		"file": [],
+		"main": [],
+		"import": []
+	}
+}

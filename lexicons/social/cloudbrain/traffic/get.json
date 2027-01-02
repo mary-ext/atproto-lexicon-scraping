@@ -1,0 +1,314 @@
+{
+	"authority": "did:plc:ssqyvasicnd7wpa3zw224ibs",
+	"schema": {
+		"lexicon": 1,
+		"id": "social.cloudbrain.traffic.get",
+		"defs": {
+			"main": {
+				"type": "query",
+				"description": "Each day's requests and visits of a site for 7 or 30 days, the visits in three sorts, countries, referrers and pages of likely people, and the last failed read.",
+				"parameters": {
+					"type": "params",
+					"required": [
+						"site"
+					],
+					"properties": {
+						"days": {
+							"type": "integer",
+							"description": "7 or 30 days; 30 when left out."
+						},
+						"site": {
+							"type": "string",
+							"description": "The site's host."
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"site",
+							"team",
+							"from",
+							"to",
+							"asOf",
+							"since",
+							"totals",
+							"days",
+							"trouble",
+							"page"
+						],
+						"nullable": [
+							"since",
+							"trouble"
+						],
+						"properties": {
+							"to": {
+								"type": "string",
+								"description": "The last day YYYY-MM-DD."
+							},
+							"asOf": {
+								"type": "integer",
+								"description": "When the answer was made, milliseconds since 1970."
+							},
+							"days": {
+								"type": "array",
+								"description": "Each day of the range.",
+								"items": {
+									"type": "ref",
+									"ref": "#outputDaysItem"
+								}
+							},
+							"from": {
+								"type": "string",
+								"description": "The first day YYYY-MM-DD."
+							},
+							"page": {
+								"type": "string",
+								"description": "The address of the page of the site."
+							},
+							"site": {
+								"type": "string",
+								"description": "The site's host."
+							},
+							"team": {
+								"type": "string",
+								"description": "The team that holds it."
+							},
+							"since": {
+								"type": "string",
+								"description": "The first day with a request, or null."
+							},
+							"totals": {
+								"type": "ref",
+								"ref": "#outputTotals"
+							},
+							"trouble": {
+								"type": "ref",
+								"ref": "#outputTrouble"
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "AuthRequired",
+						"description": "The caller is not the owner's session, a signed-in person or a token of the Brain."
+					},
+					{
+						"name": "NotFound",
+						"description": "No such site of this caller's teams."
+					},
+					{
+						"name": "InvalidRequest",
+						"description": "A field is absent or has another form."
+					},
+					{
+						"name": "UpstreamUnavailable",
+						"description": "The core did not say the person's teams. Call again."
+					},
+					{
+						"name": "Forbidden",
+						"description": "The call is outside the reach of its token, delegation, grant or Worker, or the core cannot decide the rule or the price."
+					},
+					{
+						"name": "RateLimitExceeded",
+						"description": "A budget of calls or a member's calls of the day are used up."
+					}
+				]
+			},
+			"outputTotals": {
+				"type": "object",
+				"required": [
+					"requests",
+					"visits",
+					"people",
+					"programs",
+					"own"
+				],
+				"properties": {
+					"own": {
+						"type": "integer",
+						"description": "Our own checks."
+					},
+					"people": {
+						"type": "integer",
+						"description": "Likely people."
+					},
+					"visits": {
+						"type": "integer",
+						"description": "Visits."
+					},
+					"programs": {
+						"type": "integer",
+						"description": "Bots and programs."
+					},
+					"requests": {
+						"type": "integer",
+						"description": "Requests."
+					}
+				}
+			},
+			"outputTrouble": {
+				"type": "object",
+				"required": [
+					"why",
+					"readAt"
+				],
+				"properties": {
+					"why": {
+						"type": "string",
+						"description": "no-answer for a time-out, 429 or 5xx; refused for a 4xx or errors with 200.",
+						"enum": [
+							"no-answer",
+							"refused"
+						]
+					},
+					"readAt": {
+						"type": "integer",
+						"description": "When the call failed, milliseconds since 1970."
+					}
+				}
+			},
+			"outputDaysItem": {
+				"type": "object",
+				"required": [
+					"date",
+					"read"
+				],
+				"properties": {
+					"own": {
+						"type": "integer",
+						"description": "Visits of the Brain's own checks."
+					},
+					"date": {
+						"type": "string",
+						"description": "A UTC day, YYYY-MM-DD."
+					},
+					"read": {
+						"type": "boolean",
+						"description": "Whether the day has figures."
+					},
+					"pages": {
+						"type": "array",
+						"description": "Pages of likely people.",
+						"items": {
+							"type": "ref",
+							"ref": "#outputDaysItemPagesItem"
+						}
+					},
+					"people": {
+						"type": "integer",
+						"description": "Visits of likely people, on the site's own paths when it lists them."
+					},
+					"readAt": {
+						"type": "integer",
+						"description": "When the figures were read, milliseconds since 1970."
+					},
+					"visits": {
+						"type": "integer",
+						"description": "Visits of the day."
+					},
+					"sampled": {
+						"type": "boolean",
+						"description": "Whether Cloudflare sampled the day."
+					},
+					"programs": {
+						"type": "integer",
+						"description": "Visits of bots and programs."
+					},
+					"requests": {
+						"type": "integer",
+						"description": "Requests of the day."
+					},
+					"countries": {
+						"type": "array",
+						"description": "Countries of likely people.",
+						"items": {
+							"type": "ref",
+							"ref": "#outputDaysItemCountriesItem"
+						}
+					},
+					"referrers": {
+						"type": "array",
+						"description": "Referrers of likely people.",
+						"items": {
+							"type": "ref",
+							"ref": "#outputDaysItemReferrersItem"
+						}
+					},
+					"truncated": {
+						"type": "boolean",
+						"description": "Whether the groups filled the page."
+					}
+				}
+			},
+			"outputDaysItemPagesItem": {
+				"type": "object",
+				"required": [
+					"name",
+					"visits"
+				],
+				"properties": {
+					"name": {
+						"type": "string",
+						"description": "The name."
+					},
+					"visits": {
+						"type": "integer",
+						"description": "Visits."
+					}
+				}
+			},
+			"outputDaysItemCountriesItem": {
+				"type": "object",
+				"required": [
+					"name",
+					"visits"
+				],
+				"properties": {
+					"name": {
+						"type": "string",
+						"description": "The name."
+					},
+					"visits": {
+						"type": "integer",
+						"description": "Visits."
+					}
+				}
+			},
+			"outputDaysItemReferrersItem": {
+				"type": "object",
+				"required": [
+					"name",
+					"visits"
+				],
+				"properties": {
+					"name": {
+						"type": "string",
+						"description": "The name."
+					},
+					"visits": {
+						"type": "integer",
+						"description": "Visits."
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreihoosw5p3d3q2a4rcwczklq3uxla2a2xvf37st55uslipppquetsm",
+		"indexedAt": 1798906539446
+	},
+	"references": {
+		"main": [],
+		"outputTotals": [],
+		"outputTrouble": [],
+		"outputDaysItem": [],
+		"outputDaysItemPagesItem": [],
+		"outputDaysItemCountriesItem": [],
+		"outputDaysItemReferrersItem": []
+	}
+}

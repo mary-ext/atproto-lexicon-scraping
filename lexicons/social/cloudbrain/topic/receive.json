@@ -1,0 +1,121 @@
+{
+	"authority": "did:plc:ssqyvasicnd7wpa3zw224ibs",
+	"schema": {
+		"lexicon": 1,
+		"id": "social.cloudbrain.topic.receive",
+		"defs": {
+			"main": {
+				"type": "procedure",
+				"description": "Append to the topic of ?topic=, under that topic's write rule, a pushed entry's body under the key <its topic>/<its seq>, or each event of a listener's batch under <did>/<collection>/<rkey>/<rev>: the target that joins a topic or a firehose entry to a topic.",
+				"parameters": {
+					"type": "params",
+					"required": [
+						"topic"
+					],
+					"properties": {
+						"topic": {
+							"type": "string",
+							"description": "A topic's name: a-z 0-9 . -, 1 to 60 characters, starting with a letter or a digit. A member's are m.<id>.NAME."
+						}
+					}
+				},
+				"input": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [],
+						"properties": {
+							"seq": {
+								"type": "integer",
+								"description": "The entry's seq.",
+								"minimum": 1
+							},
+							"body": {
+								"type": "unknown",
+								"description": "The entry's body."
+							},
+							"entry": {
+								"type": "unknown",
+								"description": "A listener's entry; with events the body is a batch, and entry is not read."
+							},
+							"topic": {
+								"type": "string",
+								"description": "A topic's name: a-z 0-9 . -, 1 to 60 characters, starting with a letter or a digit. A member's are m.<id>.NAME."
+							},
+							"events": {
+								"type": "array",
+								"description": "1 to 100 Jetstream commit events, each appended whole in their order.",
+								"items": {
+									"type": "unknown"
+								},
+								"maxLength": 100
+							}
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"seq",
+							"duplicate"
+						],
+						"properties": {
+							"seq": {
+								"type": "integer",
+								"description": "The seq in the topic of ?topic=; for a batch, that of its last event."
+							},
+							"appended": {
+								"type": "integer",
+								"description": "For a batch: the events written, those received already left out."
+							},
+							"duplicate": {
+								"type": "boolean",
+								"description": "true when that entry, or every event of the batch, was received already."
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "InvalidRequest",
+						"description": "A name off the pattern, a body that is neither an entry nor a batch, an event with no key, or one over bodyBytes."
+					},
+					{
+						"name": "Forbidden",
+						"description": "The topic's rule does not let the caller in, or the topic is not one the caller could create."
+					},
+					{
+						"name": "NotFound",
+						"description": "No such topic, to a caller who could create that name."
+					},
+					{
+						"name": "Conflict",
+						"description": "Another call changed the topic between the check and the write, twice; send it again."
+					},
+					{
+						"name": "AuthRequired",
+						"description": "The token or the session is not valid, or the rule of the method refuses this caller."
+					},
+					{
+						"name": "RateLimitExceeded",
+						"description": "A budget of calls or a member's calls of the day are used up."
+					},
+					{
+						"name": "UpstreamUnavailable",
+						"description": "The core instance has no binding to the Worker of the method, as for some seconds after its first deploy. The message then says that it is not bound to the core here: the call did not reach the Worker, and may be sent again."
+					}
+				]
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreieczkpn6oonlbj5ywq3ynlca64k5svwalgxjlti32cou6e5alq3ma",
+		"indexedAt": 1798906539446
+	},
+	"references": {
+		"main": []
+	}
+}

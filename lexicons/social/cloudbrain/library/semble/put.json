@@ -1,0 +1,136 @@
+{
+	"authority": "did:plc:ssqyvasicnd7wpa3zw224ibs",
+	"schema": {
+		"lexicon": 1,
+		"id": "social.cloudbrain.library.semble.put",
+		"defs": {
+			"main": {
+				"type": "procedure",
+				"description": "Take a wiki page's wish for its card and links on Semble. The library keeps it in the row semble/<page> and holds the job that writes, changes or removes the page's records. A wish that is not higher than the row's changes nothing.",
+				"input": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"page",
+							"wish",
+							"want"
+						],
+						"nullable": [
+							"want"
+						],
+						"properties": {
+							"page": {
+								"type": "string",
+								"description": "The wiki page's name: [a-z0-9][a-z0-9-]{0,79}.",
+								"minLength": 1,
+								"maxLength": 80
+							},
+							"want": {
+								"type": "unknown",
+								"description": "The page as Semble is to hold it: an object { url, title, description, links: [{ target, type, note }] }, or null for no record of the page. url is <studyHost>/wiki/<page>. A link's target is a target that library.semble.target gave, its type one of Semble's ten, and its note 1,000 bytes at most. Two links that have one target after each target takes its form again refuse the call with 400."
+							},
+							"wish": {
+								"type": "integer",
+								"description": "The page's wish, a number that only grows. A wish not higher than the row's changes nothing.",
+								"minimum": 0
+							}
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"page",
+							"wish",
+							"held",
+							"job",
+							"waits",
+							"notSent",
+							"unchanged"
+						],
+						"nullable": [
+							"job",
+							"waits"
+						],
+						"properties": {
+							"job": {
+								"type": "string",
+								"description": "The job's key, semble/<page>/<n>; null when none is held."
+							},
+							"held": {
+								"type": "boolean",
+								"description": "A job that writes the page's records is held."
+							},
+							"page": {
+								"type": "string",
+								"description": "The wiki page's name: [a-z0-9][a-z0-9-]{0,79}.",
+								"minLength": 1,
+								"maxLength": 80
+							},
+							"wish": {
+								"type": "integer",
+								"description": "The wish the row holds now: the one given, or the row's higher one when unchanged."
+							},
+							"waits": {
+								"type": "string",
+								"description": "What the wish waits for: wikiSemble, that config.wikiSemble is on; jobs, that config.jobs is on. null when it waits for nothing.",
+								"enum": [
+									"wikiSemble",
+									"jobs"
+								]
+							},
+							"notSent": {
+								"type": "array",
+								"description": "Targets of the wish that get no record: they are addresses of a Brain host that are no page of the wiki.",
+								"items": {
+									"type": "string"
+								}
+							},
+							"unchanged": {
+								"type": "boolean",
+								"description": "true when the wish was not higher than the row's: nothing was written."
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "Forbidden",
+						"description": "The caller is not brain-x-wiki."
+					},
+					{
+						"name": "InvalidRequest",
+						"description": "page, wish or want is not one, a link's type or note is not one, two links have one target, or want.url is not <studyHost>/wiki/<page>."
+					},
+					{
+						"name": "Contended",
+						"description": "Another write changed the notebook under each try (config.rowsTries); read it and call again."
+					},
+					{
+						"name": "AuthRequired",
+						"description": "The token or the session is not valid, or the rule of the method refuses this caller."
+					},
+					{
+						"name": "RateLimitExceeded",
+						"description": "A budget of calls or a member's calls of the day are used up."
+					},
+					{
+						"name": "UpstreamUnavailable",
+						"description": "The core instance has no binding to the Worker of the method, as for some seconds after its first deploy. The message then says that it is not bound to the core here: the call did not reach the Worker, and may be sent again."
+					}
+				]
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreifr4j6uelliqjrzhfxsdy52dzj3evd4i2xuhvpcpb5sowizsukbzu",
+		"indexedAt": 1798906539446
+	},
+	"references": {
+		"main": []
+	}
+}

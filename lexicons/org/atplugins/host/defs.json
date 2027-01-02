@@ -1,0 +1,264 @@
+{
+	"authority": "did:plc:afnsz2d2bapzt4taqcqkieuh",
+	"schema": {
+		"lexicon": 1,
+		"id": "org.atplugins.host.defs",
+		"defs": {
+			"app": {
+				"type": "object",
+				"description": "The host app.",
+				"required": [
+					"name"
+				],
+				"properties": {
+					"name": {
+						"type": "string",
+						"description": "Name of the host app.",
+						"maxLength": 400,
+						"maxGraphemes": 40
+					}
+				}
+			},
+			"look": {
+				"type": "object",
+				"description": "Colors of the host user interface, in the form #rrggbb.",
+				"required": [
+					"scheme"
+				],
+				"properties": {
+					"line": {
+						"type": "string",
+						"minLength": 7,
+						"maxLength": 7
+					},
+					"text": {
+						"type": "string",
+						"minLength": 7,
+						"maxLength": 7
+					},
+					"muted": {
+						"type": "string",
+						"minLength": 7,
+						"maxLength": 7
+					},
+					"accent": {
+						"type": "string",
+						"minLength": 7,
+						"maxLength": 7
+					},
+					"scheme": {
+						"type": "string",
+						"maxLength": 100,
+						"knownValues": [
+							"light",
+							"dark"
+						]
+					},
+					"surface": {
+						"type": "string",
+						"minLength": 7,
+						"maxLength": 7
+					},
+					"onAccent": {
+						"type": "string",
+						"minLength": 7,
+						"maxLength": 7
+					},
+					"background": {
+						"type": "string",
+						"minLength": 7,
+						"maxLength": 7
+					}
+				}
+			},
+			"size": {
+				"type": "object",
+				"description": "In CSS pixels.",
+				"required": [
+					"width",
+					"height"
+				],
+				"properties": {
+					"width": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"height": {
+						"type": "integer",
+						"minimum": 0
+					}
+				}
+			},
+			"entry": {
+				"type": "object",
+				"description": "An entry as returned by a host. Identified by author and key. The URI is not included, because it may reveal where the plugin is placed.",
+				"required": [
+					"key",
+					"cid",
+					"author",
+					"value",
+					"receivedAt"
+				],
+				"properties": {
+					"cid": {
+						"type": "string",
+						"format": "cid",
+						"description": "CID of the record that contains the entry. Pass it as swapCid to org.atplugins.host.putEntry to avoid overwriting a newer version."
+					},
+					"key": {
+						"type": "string",
+						"format": "record-key",
+						"description": "The key given to org.atplugins.host.putEntry, or the TID used in its place. It is not the full record key.",
+						"maxLength": 200
+					},
+					"value": {
+						"type": "unknown",
+						"description": "The value of the org.atplugins.plugin.entry record. Written by any user with write access, so the plugin must validate it."
+					},
+					"author": {
+						"type": "ref",
+						"description": "The user who saved the entry.",
+						"ref": "#person"
+					},
+					"updatedAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "When the host received the latest update, if the entry was updated."
+					},
+					"receivedAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "When the host first received the entry. Not changed by updates. Use it to determine the order of entries; createdAt is claimed by the writer. Hosts may receive two nearly simultaneous entries in a different order."
+					}
+				}
+			},
+			"person": {
+				"type": "object",
+				"description": "A user.",
+				"required": [
+					"did"
+				],
+				"properties": {
+					"did": {
+						"type": "string",
+						"format": "did",
+						"description": "DID of the user."
+					},
+					"name": {
+						"type": "string",
+						"description": "Display name.",
+						"maxLength": 640,
+						"maxGraphemes": 64
+					},
+					"avatar": {
+						"type": "string",
+						"format": "uri",
+						"description": "URL of an image the plugin can display."
+					},
+					"handle": {
+						"type": "string",
+						"format": "handle"
+					}
+				}
+			},
+			"context": {
+				"type": "object",
+				"description": "Information about the placement and the display settings of the host.",
+				"required": [
+					"host",
+					"room",
+					"place",
+					"signedIn",
+					"known",
+					"methods",
+					"look",
+					"size",
+					"lang"
+				],
+				"properties": {
+					"host": {
+						"type": "ref",
+						"ref": "#app"
+					},
+					"lang": {
+						"type": "string",
+						"format": "language"
+					},
+					"look": {
+						"type": "ref",
+						"ref": "#look"
+					},
+					"mine": {
+						"type": "boolean",
+						"description": "Whether the user created the placement. Absent until the host may disclose it: if the release connects to external origins, not before the user agreed to join."
+					},
+					"page": {
+						"type": "string",
+						"description": "The page to open, as set by a card, a notification or a post.",
+						"maxLength": 1000
+					},
+					"room": {
+						"type": "string",
+						"description": "The room ID of the placement: the DID of the account that created the placement, a slash, and the base64url-encoded SHA-256 of the placement URI, a line feed and the seed. Every host derives the same value. When the placement is not public, only accounts that can read it can derive the value, so treat it as a secret.",
+						"minLength": 1,
+						"maxLength": 2200
+					},
+					"size": {
+						"type": "ref",
+						"ref": "#size"
+					},
+					"known": {
+						"type": "boolean",
+						"description": "Whether the user has already agreed to join in this room. If true, org.atplugins.host.requestSession and joinLive do not show a dialog and can be called on startup."
+					},
+					"place": {
+						"type": "string",
+						"description": "Where the plugin is placed.",
+						"maxLength": 100,
+						"knownValues": [
+							"post",
+							"page"
+						]
+					},
+					"title": {
+						"type": "string",
+						"description": "Title of the placement.",
+						"maxLength": 1000,
+						"maxGraphemes": 100
+					},
+					"methods": {
+						"type": "array",
+						"description": "The methods this host supports.",
+						"items": {
+							"type": "string",
+							"format": "nsid"
+						},
+						"maxLength": 200
+					},
+					"signedIn": {
+						"type": "boolean",
+						"description": "Whether a user is signed in to the host."
+					},
+					"timezone": {
+						"type": "string",
+						"description": "IANA time zone name, such as Asia/Tokyo. Absent if the host does not disclose it.",
+						"maxLength": 64
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreihdpm6z67g7r7otgyzexls5h6npgxuhfo5g7yct7g62ne5e6efdvm",
+		"indexedAt": 1798906539446
+	},
+	"references": {
+		"app": [],
+		"look": [],
+		"size": [],
+		"entry": [],
+		"person": [],
+		"context": []
+	}
+}

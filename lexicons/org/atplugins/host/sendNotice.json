@@ -1,0 +1,92 @@
+{
+	"authority": "did:plc:afnsz2d2bapzt4taqcqkieuh",
+	"schema": {
+		"lexicon": 1,
+		"id": "org.atplugins.host.sendNotice",
+		"defs": {
+			"main": {
+				"type": "procedure",
+				"description": "Send a notification to accounts that have saved an entry in the placement. The notification is saved as a org.atplugins.plugin.defs#notice entry in the repository of the user, and every host delivers it to its own users. Everyone who can read the placement can see the recipients. Called over the MessagePort that the host passes to the plugin, not over HTTP.",
+				"input": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"id"
+						],
+						"properties": {
+							"at": {
+								"type": "string",
+								"format": "datetime",
+								"description": "When to deliver the notification, up to one year ahead. If absent, immediately. The plugin does not have to be open at that time."
+							},
+							"id": {
+								"type": "string",
+								"format": "record-key",
+								"description": "ID of the notification. Each recipient gets a notification with the same ID at most once. Calling again with the same ID before delivery replaces the notification, and calling without text cancels it.",
+								"minLength": 1,
+								"maxLength": 128
+							},
+							"to": {
+								"type": "array",
+								"description": "Recipients. If absent, every account that has saved an entry in the placement by the time of delivery.",
+								"items": {
+									"type": "string",
+									"format": "did"
+								},
+								"minLength": 1,
+								"maxLength": 100
+							},
+							"page": {
+								"type": "string",
+								"description": "Passed to the plugin as page in org.atplugins.host.defs#context when it is opened from the notification.",
+								"maxLength": 1000
+							},
+							"text": {
+								"type": "string",
+								"description": "Text of the notification. If absent, the notification with this ID is canceled.",
+								"minLength": 1,
+								"maxLength": 1200,
+								"maxGraphemes": 120
+							}
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [],
+						"properties": {}
+					}
+				},
+				"errors": [
+					{
+						"name": "Declined",
+						"description": "The user declined, or closed the dialog."
+					},
+					{
+						"name": "SignedOut",
+						"description": "No user is signed in to the host."
+					},
+					{
+						"name": "NotAllowed",
+						"description": "The release does not list the notifications feature, or the user does not have write access."
+					},
+					{
+						"name": "RateLimited",
+						"description": "Too many requests."
+					}
+				]
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreihunvrj4bloqxco6nuxy2y4xaxnacg6poqzg2auwsxhrmywvsrhqm",
+		"indexedAt": 1798906539446
+	},
+	"references": {
+		"main": []
+	}
+}

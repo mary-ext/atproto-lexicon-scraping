@@ -1,0 +1,427 @@
+{
+	"authority": "did:plc:ssqyvasicnd7wpa3zw224ibs",
+	"schema": {
+		"lexicon": 1,
+		"id": "social.cloudbrain.ledger.get",
+		"defs": {
+			"main": {
+				"type": "query",
+				"description": "Anyone. A book, its standings (each DID's sum and last entry), its parties' stances and a page of its entries in order.",
+				"parameters": {
+					"type": "params",
+					"required": [
+						"book"
+					],
+					"properties": {
+						"did": {
+							"type": "string",
+							"format": "did",
+							"description": "An author: answers that DID's entries alone."
+						},
+						"book": {
+							"type": "string",
+							"description": "The book: the rkey of the request post that opened it.",
+							"minLength": 1,
+							"maxLength": 512
+						},
+						"cursor": {
+							"type": "string",
+							"description": "The cursor of the page before."
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"heading",
+							"book",
+							"by",
+							"kind",
+							"title",
+							"parties",
+							"opened",
+							"status",
+							"settled",
+							"stances",
+							"standings",
+							"rule",
+							"entries",
+							"cursor"
+						],
+						"nullable": [
+							"settled",
+							"cursor"
+						],
+						"properties": {
+							"by": {
+								"type": "ref",
+								"ref": "#outputBy"
+							},
+							"did": {
+								"type": "string",
+								"format": "did",
+								"description": "The DID asked for."
+							},
+							"book": {
+								"type": "string",
+								"description": "The book: the rkey of the request post that opened it.",
+								"minLength": 1,
+								"maxLength": 512
+							},
+							"kind": {
+								"type": "string",
+								"description": "game, auction, bet or tally.",
+								"enum": [
+									"game",
+									"auction",
+									"bet",
+									"tally"
+								]
+							},
+							"rule": {
+								"type": "string",
+								"description": "The rule of the order and the sums, in words."
+							},
+							"title": {
+								"type": "string",
+								"description": "The title."
+							},
+							"cursor": {
+								"type": "string",
+								"description": "The next page's cursor, or null on the last."
+							},
+							"opened": {
+								"type": "string",
+								"format": "datetime",
+								"description": "When the book opened: the request's createdAt."
+							},
+							"status": {
+								"type": "string",
+								"description": "open, then settled.",
+								"enum": [
+									"open",
+									"settled"
+								]
+							},
+							"entries": {
+								"type": "array",
+								"description": "A page of the entries in order: that DID's, or all.",
+								"items": {
+									"type": "ref",
+									"ref": "#outputEntriesItem"
+								}
+							},
+							"heading": {
+								"type": "string",
+								"description": "One plain sentence of what the call did, for the first line of a reply by post.",
+								"maxLength": 400
+							},
+							"parties": {
+								"type": "array",
+								"description": "The DIDs the book names, who agree or dispute its outcome.",
+								"items": {
+									"type": "string",
+									"format": "did",
+									"description": "A party."
+								}
+							},
+							"settled": {
+								"type": "ref",
+								"description": "The settle, once settled; else null.",
+								"ref": "#outputSettled"
+							},
+							"stances": {
+								"type": "array",
+								"description": "Each party's latest stance.",
+								"items": {
+									"type": "ref",
+									"ref": "#outputStancesItem"
+								}
+							},
+							"standings": {
+								"type": "array",
+								"description": "Each DID with a kept entry, in the order of its first entry.",
+								"items": {
+									"type": "ref",
+									"ref": "#outputStandingsItem"
+								}
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "InvalidRequest",
+						"description": "A cursor off its form."
+					},
+					{
+						"name": "NotFound",
+						"description": "No book of that id."
+					},
+					{
+						"name": "AuthRequired",
+						"description": "The token or the session is not valid, or the rule of the method refuses this caller."
+					},
+					{
+						"name": "Forbidden",
+						"description": "The call is outside the reach of its token, delegation, grant or Worker, or the core cannot decide the rule or the price."
+					},
+					{
+						"name": "RateLimitExceeded",
+						"description": "A budget of calls or a member's calls of the day are used up."
+					},
+					{
+						"name": "UpstreamUnavailable",
+						"description": "The core instance has no binding to the Worker of the method, as for some seconds after its first deploy. The message then says that it is not bound to the core here: the call did not reach the Worker, and may be sent again."
+					}
+				]
+			},
+			"outputBy": {
+				"type": "object",
+				"required": [
+					"did",
+					"handle"
+				],
+				"nullable": [
+					"handle"
+				],
+				"properties": {
+					"did": {
+						"type": "string",
+						"format": "did",
+						"description": "The author of the request post."
+					},
+					"handle": {
+						"type": "string",
+						"description": "The author's handle."
+					}
+				}
+			},
+			"outputSettled": {
+				"type": "object",
+				"description": "The settle, once settled; else null.",
+				"required": [
+					"outcome",
+					"uri",
+					"cid",
+					"createdAt",
+					"arrived"
+				],
+				"nullable": [
+					"cid"
+				],
+				"properties": {
+					"cid": {
+						"type": "string",
+						"description": "Its CID."
+					},
+					"uri": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "The post that settled the book."
+					},
+					"arrived": {
+						"type": "string",
+						"format": "datetime",
+						"description": "Its notification's indexedAt."
+					},
+					"outcome": {
+						"type": "string",
+						"description": "The outcome line."
+					},
+					"createdAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "Its signed createdAt."
+					}
+				}
+			},
+			"outputEntriesItem": {
+				"type": "object",
+				"required": [
+					"did",
+					"uri",
+					"cid",
+					"text",
+					"number",
+					"createdAt",
+					"arrived",
+					"status"
+				],
+				"nullable": [
+					"cid",
+					"number"
+				],
+				"properties": {
+					"cid": {
+						"type": "string",
+						"description": "Its CID."
+					},
+					"did": {
+						"type": "string",
+						"format": "did",
+						"description": "The author."
+					},
+					"uri": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "The entry's post."
+					},
+					"text": {
+						"type": "string",
+						"description": "The entry's line."
+					},
+					"number": {
+						"type": "integer",
+						"description": "The entry's number, or null."
+					},
+					"status": {
+						"type": "string",
+						"description": "kept, or deleted with its post.",
+						"enum": [
+							"kept",
+							"deleted"
+						]
+					},
+					"arrived": {
+						"type": "string",
+						"format": "datetime",
+						"description": "The notification's indexedAt."
+					},
+					"createdAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "The post's signed createdAt."
+					}
+				}
+			},
+			"outputStancesItem": {
+				"type": "object",
+				"required": [
+					"did",
+					"stance",
+					"note",
+					"uri",
+					"createdAt"
+				],
+				"nullable": [
+					"note"
+				],
+				"properties": {
+					"did": {
+						"type": "string",
+						"format": "did",
+						"description": "The party."
+					},
+					"uri": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "The stance's post."
+					},
+					"note": {
+						"type": "string",
+						"description": "Its note, or null."
+					},
+					"stance": {
+						"type": "string",
+						"description": "agree or dispute.",
+						"enum": [
+							"agree",
+							"dispute"
+						]
+					},
+					"createdAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "Its signed createdAt."
+					}
+				}
+			},
+			"outputStandingsItem": {
+				"type": "object",
+				"required": [
+					"did",
+					"handle",
+					"sum",
+					"entries",
+					"last"
+				],
+				"nullable": [
+					"handle",
+					"sum"
+				],
+				"properties": {
+					"did": {
+						"type": "string",
+						"format": "did",
+						"description": "The DID."
+					},
+					"sum": {
+						"type": "integer",
+						"description": "The sum of its entries' numbers; null when none holds one."
+					},
+					"last": {
+						"type": "ref",
+						"ref": "#outputStandingsItemLast"
+					},
+					"handle": {
+						"type": "string",
+						"description": "Its handle at its first entry."
+					},
+					"entries": {
+						"type": "integer",
+						"description": "Its kept entries."
+					}
+				}
+			},
+			"outputStandingsItemLast": {
+				"type": "object",
+				"required": [
+					"uri",
+					"text",
+					"number",
+					"createdAt"
+				],
+				"nullable": [
+					"number"
+				],
+				"properties": {
+					"uri": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "The entry's post."
+					},
+					"text": {
+						"type": "string",
+						"description": "Its line."
+					},
+					"number": {
+						"type": "integer",
+						"description": "Its number, or null."
+					},
+					"createdAt": {
+						"type": "string",
+						"format": "datetime",
+						"description": "Its signed createdAt."
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreih5d52cwrwfbgw4z2dmspkfts2kucmd3ysck34ya23ozqsnvbnzpi",
+		"indexedAt": 1798906539446
+	},
+	"references": {
+		"main": [],
+		"outputBy": [],
+		"outputSettled": [],
+		"outputEntriesItem": [],
+		"outputStancesItem": [],
+		"outputStandingsItem": [],
+		"outputStandingsItemLast": []
+	}
+}

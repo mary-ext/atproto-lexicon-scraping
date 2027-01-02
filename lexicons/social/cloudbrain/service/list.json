@@ -1,0 +1,334 @@
+{
+	"authority": "did:plc:ssqyvasicnd7wpa3zw224ibs",
+	"schema": {
+		"lexicon": 1,
+		"id": "social.cloudbrain.service.list",
+		"defs": {
+			"main": {
+				"type": "query",
+				"description": "Every Worker of the Brain but a member's, with its role, module, hash, verdict, methods and paths. brief: one item a method, { method, type, who, access, cost }, the core's open ones too; access says in a sentence who may call it, cost what a call costs. callable: only what this caller may call now. method: the one Worker that serves that NSID, a member's too.",
+				"parameters": {
+					"type": "params",
+					"properties": {
+						"brief": {
+							"type": "boolean",
+							"description": "true for methods, one item a method, in place of services."
+						},
+						"method": {
+							"type": "string",
+							"description": "A method's NSID, in either spelling: services then holds the one Worker that serves it, or nothing. The other parameters are not read."
+						},
+						"callable": {
+							"type": "boolean",
+							"description": "true for only what this caller may call now, with what depends on the request."
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"properties": {
+							"methods": {
+								"type": "array",
+								"items": {
+									"type": "ref",
+									"ref": "#outputMethodsItem"
+								}
+							},
+							"services": {
+								"type": "array",
+								"items": {
+									"type": "ref",
+									"ref": "#outputServicesItem"
+								}
+							}
+						}
+					}
+				}
+			},
+			"method": {
+				"type": "object",
+				"description": "One method of a service in the full answer.",
+				"required": [
+					"type"
+				],
+				"properties": {
+					"who": {
+						"type": "string",
+						"description": "Who the service says may call, in one word."
+					},
+					"type": {
+						"type": "string",
+						"description": "query or procedure."
+					},
+					"allow": {
+						"type": "string",
+						"description": "The rule, a CEL expression, when one decides."
+					},
+					"fixed": {
+						"type": "boolean",
+						"description": "true when the owner cannot set another rule."
+					},
+					"price": {
+						"type": "string",
+						"description": "The price, a CEL expression of US dollars, when the call has one."
+					}
+				}
+			},
+			"outputMethodsItem": {
+				"type": "object",
+				"required": [
+					"method",
+					"type",
+					"who",
+					"access",
+					"cost"
+				],
+				"properties": {
+					"who": {
+						"type": "string"
+					},
+					"cost": {
+						"type": "string"
+					},
+					"type": {
+						"type": "string"
+					},
+					"access": {
+						"type": "string"
+					},
+					"method": {
+						"type": "string"
+					}
+				}
+			},
+			"outputServicesItem": {
+				"type": "object",
+				"required": [
+					"worker",
+					"role"
+				],
+				"nullable": [
+					"module",
+					"hash",
+					"verified",
+					"before"
+				],
+				"properties": {
+					"hash": {
+						"type": "string",
+						"description": "The hash of the code that runs."
+					},
+					"role": {
+						"type": "string",
+						"description": "kernel, core, system or recipe. A member's Worker is member."
+					},
+					"paths": {
+						"type": "array",
+						"description": "The paths outside /xrpc/ that the Worker answers.",
+						"items": {
+							"type": "ref",
+							"ref": "#outputServicesItemPathsItem"
+						}
+					},
+					"before": {
+						"type": "ref",
+						"description": "The version before this one, or null.",
+						"ref": "#outputServicesItemBefore"
+					},
+					"module": {
+						"type": "string",
+						"description": "The notebook module it is made from."
+					},
+					"worker": {
+						"type": "string",
+						"description": "The Worker's name."
+					},
+					"failing": {
+						"type": "ref",
+						"description": "A later failed verdict on a hash that passed before.",
+						"ref": "#outputServicesItemFailing"
+					},
+					"methods": {
+						"type": "unknown",
+						"description": "An object: each key is a method's NSID, and each value is as the definition #method of this document."
+					},
+					"secrets": {
+						"type": "array",
+						"description": "The names of its secrets.",
+						"items": {
+							"type": "string"
+						}
+					},
+					"verified": {
+						"type": "ref",
+						"description": "The deployer's verdict on that hash, or null while there is none.",
+						"ref": "#outputServicesItemVerified"
+					}
+				}
+			},
+			"outputServicesItemBefore": {
+				"type": "object",
+				"description": "The version before this one, or null.",
+				"required": [
+					"hash"
+				],
+				"nullable": [
+					"verified"
+				],
+				"properties": {
+					"hash": {
+						"type": "string",
+						"description": "Its hash."
+					},
+					"verified": {
+						"type": "ref",
+						"description": "Its verdict when it passed, else null.",
+						"ref": "#outputServicesItemBeforeVerified"
+					}
+				}
+			},
+			"outputServicesItemFailing": {
+				"type": "object",
+				"description": "A later failed verdict on a hash that passed before.",
+				"required": [
+					"ok"
+				],
+				"properties": {
+					"at": {
+						"type": "integer",
+						"description": "When, in ms since 1970."
+					},
+					"ok": {
+						"type": "boolean",
+						"description": "Whether every test passed."
+					},
+					"tests": {
+						"type": "integer",
+						"description": "How many tests ran."
+					},
+					"failed": {
+						"type": "array",
+						"description": "The names of the tests that failed.",
+						"items": {
+							"type": "string"
+						}
+					},
+					"reason": {
+						"type": "string",
+						"description": "Why it failed, empty after a pass."
+					}
+				}
+			},
+			"outputServicesItemVerified": {
+				"type": "object",
+				"description": "The deployer's verdict on that hash, or null while there is none.",
+				"required": [
+					"ok"
+				],
+				"properties": {
+					"at": {
+						"type": "integer",
+						"description": "When, in ms since 1970."
+					},
+					"ok": {
+						"type": "boolean",
+						"description": "Whether every test passed."
+					},
+					"tests": {
+						"type": "integer",
+						"description": "How many tests ran."
+					},
+					"failed": {
+						"type": "array",
+						"description": "The names of the tests that failed.",
+						"items": {
+							"type": "string"
+						}
+					},
+					"reason": {
+						"type": "string",
+						"description": "Why it failed, empty after a pass."
+					}
+				}
+			},
+			"outputServicesItemPathsItem": {
+				"type": "object",
+				"required": [
+					"path"
+				],
+				"properties": {
+					"who": {
+						"type": "string",
+						"description": "Who the service says may call, in one word."
+					},
+					"path": {
+						"type": "string",
+						"description": "The path as its service declares it."
+					},
+					"allow": {
+						"type": "string",
+						"description": "The rule, a CEL expression, when one decides."
+					},
+					"fixed": {
+						"type": "boolean",
+						"description": "true when the owner cannot set another rule."
+					},
+					"price": {
+						"type": "string",
+						"description": "The price, a CEL expression of US dollars, when the call has one."
+					}
+				}
+			},
+			"outputServicesItemBeforeVerified": {
+				"type": "object",
+				"description": "Its verdict when it passed, else null.",
+				"required": [
+					"ok"
+				],
+				"properties": {
+					"at": {
+						"type": "integer",
+						"description": "When, in ms since 1970."
+					},
+					"ok": {
+						"type": "boolean",
+						"description": "Whether every test passed."
+					},
+					"tests": {
+						"type": "integer",
+						"description": "How many tests ran."
+					},
+					"failed": {
+						"type": "array",
+						"description": "The names of the tests that failed.",
+						"items": {
+							"type": "string"
+						}
+					},
+					"reason": {
+						"type": "string",
+						"description": "Why it failed, empty after a pass."
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreibmmahxhzsosgz6tgnjoezzte24j3wjryo5jdj7ymnerrrbd2nmou",
+		"indexedAt": 1798906539446
+	},
+	"references": {
+		"main": [],
+		"method": [],
+		"outputMethodsItem": [],
+		"outputServicesItem": [],
+		"outputServicesItemBefore": [],
+		"outputServicesItemFailing": [],
+		"outputServicesItemVerified": [],
+		"outputServicesItemPathsItem": [],
+		"outputServicesItemBeforeVerified": []
+	}
+}

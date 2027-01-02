@@ -1,0 +1,136 @@
+{
+	"authority": "did:plc:ssqyvasicnd7wpa3zw224ibs",
+	"schema": {
+		"lexicon": 1,
+		"id": "social.cloudbrain.container.extend",
+		"defs": {
+			"main": {
+				"type": "procedure",
+				"description": "Buy seconds for the caller's container, added to its paidUntil or to now when that has passed, and start the container when it is down.",
+				"parameters": {
+					"type": "params",
+					"required": [
+						"seconds"
+					],
+					"properties": {
+						"image": {
+							"type": "string",
+							"description": "The short name of an image of the list. node when absent.",
+							"enum": [
+								"node"
+							]
+						},
+						"seconds": {
+							"type": "integer",
+							"description": "The seconds to buy. The price is seconds times the image's rate.",
+							"minimum": 10,
+							"maximum": 21600
+						},
+						"internet": {
+							"type": "boolean",
+							"description": "false for a container with no way out to the internet. Read when the container next starts."
+						},
+						"container": {
+							"type": "string",
+							"description": "The container's name: 1 to 40 letters, digits, - and _, that starts with a letter or a digit. default when absent.",
+							"minLength": 1,
+							"maxLength": 40
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"description": "Also holds costUsd: the price of this call in USD, a decimal number. No lexicon type holds it, so it is not among the properties.",
+						"required": [
+							"owner",
+							"container",
+							"image",
+							"paidUntil",
+							"added",
+							"cold",
+							"up"
+						],
+						"properties": {
+							"up": {
+								"type": "boolean",
+								"description": "The container runs."
+							},
+							"cold": {
+								"type": "boolean",
+								"description": "The container was down and this call started it."
+							},
+							"added": {
+								"type": "integer",
+								"description": "The seconds this call bought."
+							},
+							"image": {
+								"type": "string",
+								"description": "The image's short name."
+							},
+							"owner": {
+								"type": "string",
+								"description": "The owner the core named: the caller, via:<caller> or d:<id>."
+							},
+							"container": {
+								"type": "string",
+								"description": "The container's name."
+							},
+							"paidUntil": {
+								"type": "integer",
+								"description": "The end of the bought time, in ms since 1970. 0 when none was bought."
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "ContainerNotReady",
+						"description": "Cloudflare gave no instance. Bought time stays bought; the body has paidUntil."
+					},
+					{
+						"name": "AuthRequired",
+						"description": "The call has no caller, so no container has an owner."
+					},
+					{
+						"name": "TooManyContainers",
+						"description": "A container with no time left would pass maxContainers or maxPerOwner."
+					},
+					{
+						"name": "InvalidRequest",
+						"description": "The call does not match this document, uses the wrong verb, or gives a query parameter two times."
+					},
+					{
+						"name": "Forbidden",
+						"description": "The call is outside the reach of its token, delegation, grant or Worker, or the core cannot decide the rule or the price."
+					},
+					{
+						"name": "OutOfCredits",
+						"description": "The method has a price, and the account that pays has too little left for the day, or the call has no account."
+					},
+					{
+						"name": "PriceOverCeiling",
+						"description": "The price of this call exceeds the most that one call may cost."
+					},
+					{
+						"name": "RateLimitExceeded",
+						"description": "A budget of calls or a member's calls of the day are used up."
+					},
+					{
+						"name": "UpstreamUnavailable",
+						"description": "The core instance has no binding to the Worker of the method, as for some seconds after its first deploy. The message then says that it is not bound to the core here: the call did not reach the Worker, and may be sent again."
+					}
+				]
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreiaslsd4vp5gzsvmiuuxn6eugrxstofag32izdny2ljggikwyn7pui",
+		"indexedAt": 1798906539446
+	},
+	"references": {
+		"main": []
+	}
+}

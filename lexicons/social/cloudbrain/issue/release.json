@@ -1,0 +1,320 @@
+{
+	"authority": "did:plc:ssqyvasicnd7wpa3zw224ibs",
+	"schema": {
+		"lexicon": 1,
+		"id": "social.cloudbrain.issue.release",
+		"defs": {
+			"main": {
+				"type": "procedure",
+				"description": "End a lease of the caller's with its label change, or for brain-x-loop each lease of a host.",
+				"input": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"nullable": [
+							"id",
+							"n",
+							"label",
+							"how",
+							"host",
+							"all"
+						],
+						"properties": {
+							"n": {
+								"type": "integer",
+								"description": "the lease's number"
+							},
+							"id": {
+								"type": "string",
+								"description": "the issue, a-z 0-9 -, 40 at most"
+							},
+							"all": {
+								"type": "boolean",
+								"description": "each lease of host; brain-x-loop alone"
+							},
+							"how": {
+								"type": "string",
+								"description": "for a landing: landed, returned or asked; for a reviewer's lease: owed"
+							},
+							"host": {
+								"type": "string",
+								"description": "with all: the host"
+							},
+							"label": {
+								"type": "string",
+								"description": "the label put on; needs-<persona> when left out"
+							}
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"properties": {
+							"n": {
+								"type": "integer"
+							},
+							"id": {
+								"type": "string"
+							},
+							"why": {
+								"type": "string"
+							},
+							"host": {
+								"type": "string"
+							},
+							"owed": {
+								"type": "boolean",
+								"description": "the landing waits for an admin host"
+							},
+							"ended": {
+								"type": "array",
+								"items": {
+									"type": "ref",
+									"ref": "#outputEndedItem"
+								}
+							},
+							"released": {
+								"type": "boolean",
+								"description": "false: it had ended, or is not the caller's; nothing is written"
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "InvalidRequest",
+						"description": "a body that is not as asked"
+					},
+					{
+						"name": "Refused",
+						"description": "owed for a pass that leaves no landing, or all by another caller than brain-x-loop"
+					},
+					{
+						"name": "Busy",
+						"description": "other writes came first; nothing is written"
+					},
+					{
+						"name": "SqlError",
+						"description": "the database failed"
+					},
+					{
+						"name": "AuthRequired",
+						"description": "The token or the session is not valid, or the rule of the method refuses this caller."
+					},
+					{
+						"name": "Forbidden",
+						"description": "The call is outside the reach of its token, delegation, grant or Worker, or the core cannot decide the rule or the price."
+					},
+					{
+						"name": "RateLimitExceeded",
+						"description": "A budget of calls or a member's calls of the day are used up."
+					},
+					{
+						"name": "UpstreamUnavailable",
+						"description": "The core instance has no binding to the Worker of the method, as for some seconds after its first deploy. The message then says that it is not bound to the core here: the call did not reach the Worker, and may be sent again."
+					}
+				]
+			},
+			"event": {
+				"type": "object",
+				"required": [
+					"seq",
+					"type"
+				],
+				"properties": {
+					"at": {
+						"type": "integer",
+						"description": "ms since 1970"
+					},
+					"by": {
+						"type": "unknown"
+					},
+					"id": {
+						"type": "string",
+						"description": "the issue"
+					},
+					"key": {
+						"type": "string"
+					},
+					"seq": {
+						"type": "integer",
+						"description": "its place in the record"
+					},
+					"sig": {
+						"type": "string"
+					},
+					"hash": {
+						"type": "string"
+					},
+					"prev": {
+						"type": "string"
+					},
+					"type": {
+						"type": "string",
+						"description": "opened commented labelled linked granted attached cost classified held waits reviewed moved swapped narrowed policy"
+					},
+					"hidden": {
+						"type": "boolean",
+						"description": "of an issue the caller may not read: what is left of it"
+					}
+				}
+			},
+			"issue": {
+				"type": "object",
+				"required": [
+					"id"
+				],
+				"nullable": [
+					"parent"
+				],
+				"properties": {
+					"id": {
+						"type": "string"
+					},
+					"seq": {
+						"type": "integer"
+					},
+					"body": {
+						"type": "string"
+					},
+					"kind": {
+						"type": "string"
+					},
+					"owed": {
+						"type": "unknown",
+						"description": "{ persona, review, tries, of? } of a landing no host runs, left out when there is none"
+					},
+					"type": {
+						"type": "unknown",
+						"description": "{ name, how, sure, list, seq, at, was } that issue.classify set, left out when there is none"
+					},
+					"about": {
+						"type": "string"
+					},
+					"lease": {
+						"type": "unknown",
+						"description": "{ host, persona, n, until } of the live lease on it, left out when there is none"
+					},
+					"state": {
+						"type": "string"
+					},
+					"title": {
+						"type": "string"
+					},
+					"closed": {
+						"type": "boolean"
+					},
+					"hidden": {
+						"type": "boolean",
+						"description": "an issue the caller may not read, as { id, kind, state, closed, parent, hidden }"
+					},
+					"labels": {
+						"type": "array",
+						"items": {
+							"type": "string"
+						}
+					},
+					"parent": {
+						"type": "string"
+					},
+					"workflow": {
+						"type": "string"
+					},
+					"updated_at": {
+						"type": "integer"
+					},
+					"bodyLeftOut": {
+						"type": "boolean"
+					}
+				}
+			},
+			"wrote": {
+				"type": "object",
+				"required": [
+					"seq"
+				],
+				"properties": {
+					"id": {
+						"type": "string"
+					},
+					"seq": {
+						"type": "integer"
+					},
+					"auto": {
+						"type": "array",
+						"description": "the moves the service made in the same call",
+						"items": {
+							"type": "unknown"
+						}
+					},
+					"took": {
+						"type": "array",
+						"description": "issue.wait: the waiting lines kept for it that it took",
+						"items": {
+							"type": "ref",
+							"ref": "#wroteTookItem"
+						}
+					},
+					"woke": {
+						"type": "array",
+						"description": "the labels the service put for waits this write made true",
+						"items": {
+							"type": "unknown"
+						}
+					},
+					"event": {
+						"type": "ref",
+						"ref": "#event"
+					},
+					"duplicate": {
+						"type": "boolean",
+						"description": "the key was kept: the first write's answer"
+					}
+				}
+			},
+			"wroteTookItem": {
+				"type": "object",
+				"required": [
+					"id"
+				],
+				"properties": {
+					"id": {
+						"type": "string"
+					},
+					"label": {
+						"type": "integer"
+					},
+					"comment": {
+						"type": "integer"
+					}
+				}
+			},
+			"outputEndedItem": {
+				"type": "object",
+				"properties": {
+					"n": {
+						"type": "integer"
+					},
+					"id": {
+						"type": "string"
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreidbizsg7u2gclcq6plhrjmlp5ss2nk7hezg6wdsvkangqt2fjjkge",
+		"indexedAt": 1798906539446
+	},
+	"references": {
+		"main": [],
+		"event": [],
+		"issue": [],
+		"wrote": [],
+		"wroteTookItem": [],
+		"outputEndedItem": []
+	}
+}

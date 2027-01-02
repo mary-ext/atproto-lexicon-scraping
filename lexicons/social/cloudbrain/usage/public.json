@@ -1,0 +1,208 @@
+{
+	"authority": "did:plc:ssqyvasicnd7wpa3zw224ibs",
+	"schema": {
+		"lexicon": 1,
+		"id": "social.cloudbrain.usage.public",
+		"defs": {
+			"day": {
+				"type": "object",
+				"description": "One day. Also holds hours: the length of the day's sessions together, to 1 decimal, more than 24 when several run at once. Such a field is a number that may be a fraction. No lexicon type holds a fraction, so it is not among the properties.",
+				"required": [
+					"date",
+					"sessions"
+				],
+				"properties": {
+					"date": {
+						"type": "string",
+						"description": "The day, YYYY-MM-DD"
+					},
+					"sessions": {
+						"type": "integer",
+						"description": "The sessions that ended on it",
+						"minimum": 0
+					}
+				}
+			},
+			"cost": {
+				"type": "object",
+				"description": "What Cloudflare bills for its services and storage in the period. Also holds amount: the sum of the metered charges, to 2 decimals. Such a field is a number that may be a fraction. No lexicon type holds a fraction, so it is not among the properties.",
+				"required": [
+					"currency",
+					"covers"
+				],
+				"properties": {
+					"covers": {
+						"type": "string",
+						"description": "Whose bill it is and which charges it holds"
+					},
+					"currency": {
+						"type": "string",
+						"description": "The currency of the bill, ISO 4217"
+					}
+				}
+			},
+			"main": {
+				"type": "query",
+				"description": "What the Brain's Cloudflare account costs and how much work its agents do, as totals over the last 30 whole days of UTC. Anyone may call it; no price. It answers a kept copy with the time it was made.",
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"description": "Totals alone. Also holds idleShare: the share of the period in which no session ran, 0 to 1, from the start and end of the sessions and not from the machine's own state. Such a field is a number that may be a fraction. No lexicon type holds a fraction, so it is not among the properties.",
+						"required": [
+							"made",
+							"period",
+							"cost",
+							"work",
+							"atOnce",
+							"quietDay",
+							"busyDay",
+							"leftOut"
+						],
+						"properties": {
+							"cost": {
+								"type": "ref",
+								"ref": "#cost"
+							},
+							"made": {
+								"type": "string",
+								"format": "datetime",
+								"description": "When the figures were made"
+							},
+							"work": {
+								"type": "ref",
+								"ref": "#work"
+							},
+							"atOnce": {
+								"type": "ref",
+								"ref": "#atOnce"
+							},
+							"period": {
+								"type": "ref",
+								"ref": "#period"
+							},
+							"busyDay": {
+								"type": "ref",
+								"description": "The day with the most sessions, then the most hours, then the latest",
+								"ref": "#day"
+							},
+							"leftOut": {
+								"type": "array",
+								"description": "What the figures do not count, a phrase each",
+								"items": {
+									"type": "string"
+								}
+							},
+							"quietDay": {
+								"type": "ref",
+								"description": "The day with the fewest sessions, then the fewest hours, then the earliest",
+								"ref": "#day"
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "UpstreamFailure",
+						"description": "There is no kept copy, and the bill or the sessions could not be read."
+					},
+					{
+						"name": "NotReady",
+						"description": "There is no kept copy, and another call makes one or made none a short time before. The header retry-after says when to call again, in seconds."
+					},
+					{
+						"name": "InvalidRequest",
+						"description": "The call does not match this document, uses the wrong verb, or gives a query parameter two times."
+					},
+					{
+						"name": "AuthRequired",
+						"description": "The token or the session is not valid, or the rule of the method refuses this caller."
+					},
+					{
+						"name": "Forbidden",
+						"description": "The call is outside the reach of its token, delegation, grant or Worker, or the core cannot decide the rule or the price."
+					},
+					{
+						"name": "RateLimitExceeded",
+						"description": "A budget of calls or a member's calls of the day are used up."
+					},
+					{
+						"name": "UpstreamUnavailable",
+						"description": "The core instance has no binding to the Worker of the method, as for some seconds after its first deploy. The message then says that it is not bound to the core here: the call did not reach the Worker, and may be sent again."
+					}
+				]
+			},
+			"work": {
+				"type": "object",
+				"description": "The Claude Code sessions that ended in the period. Also holds hours: the sum of their lengths, to 1 decimal. Such a field is a number that may be a fraction. No lexicon type holds a fraction, so it is not among the properties.",
+				"required": [
+					"tasks",
+					"sessions"
+				],
+				"properties": {
+					"tasks": {
+						"type": "integer",
+						"description": "The issues a session worked on",
+						"minimum": 0
+					},
+					"sessions": {
+						"type": "integer",
+						"description": "The sessions; one that is resumed counts again",
+						"minimum": 0
+					}
+				}
+			},
+			"atOnce": {
+				"type": "object",
+				"description": "How many sessions ran at one time. Also holds average: the mean over the time in which any ran, to 1 decimal. Such a field is a number that may be a fraction. No lexicon type holds a fraction, so it is not among the properties.",
+				"required": [
+					"most"
+				],
+				"properties": {
+					"most": {
+						"type": "integer",
+						"description": "The most at one time",
+						"minimum": 0
+					}
+				}
+			},
+			"period": {
+				"type": "object",
+				"description": "The days the figures cover, both included, days of UTC",
+				"required": [
+					"from",
+					"to",
+					"days"
+				],
+				"properties": {
+					"to": {
+						"type": "string",
+						"description": "The last day, YYYY-MM-DD"
+					},
+					"days": {
+						"type": "integer",
+						"description": "How many days",
+						"minimum": 0
+					},
+					"from": {
+						"type": "string",
+						"description": "The first day, YYYY-MM-DD"
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreihq2pfqm7bnjdzcolopdl7rbm6ag2czvwn2bkyn7lsq2pc5kbavbu",
+		"indexedAt": 1798906539446
+	},
+	"references": {
+		"day": [],
+		"cost": [],
+		"main": [],
+		"work": [],
+		"atOnce": [],
+		"period": []
+	}
+}

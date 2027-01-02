@@ -1,0 +1,189 @@
+{
+	"authority": "did:plc:ssqyvasicnd7wpa3zw224ibs",
+	"schema": {
+		"lexicon": 1,
+		"id": "social.cloudbrain.library.put",
+		"defs": {
+			"main": {
+				"type": "procedure",
+				"description": "Save an HTML file as the newest version of a notebook, enter a module card for each module that has none, write again the notebook's cards that differ, and keep the cell entries of its modules.",
+				"parameters": {
+					"type": "params",
+					"required": [
+						"name"
+					],
+					"properties": {
+						"name": {
+							"type": "string",
+							"description": "The notebook's name: 1 to 80 characters from A-Z a-z 0-9 @ . _ -, not dots alone.",
+							"minLength": 1,
+							"maxLength": 80
+						},
+						"parent": {
+							"type": "string",
+							"description": "The SHA-256 of the newest version, empty for a new name. Another answers 409 StaleParent."
+						},
+						"public": {
+							"type": "boolean",
+							"description": "The notebook's readers after the save. Absent keeps them, false for a new name."
+						}
+					}
+				},
+				"input": {
+					"description": "The notebook's HTML file. It must hold a bootconf.json block.",
+					"encoding": "*/*"
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"name",
+							"title",
+							"sha256",
+							"size",
+							"public",
+							"savedAt",
+							"versions",
+							"cards",
+							"stale"
+						],
+						"properties": {
+							"name": {
+								"type": "string",
+								"description": "The notebook's name: 1 to 80 characters from A-Z a-z 0-9 @ . _ -, not dots alone.",
+								"minLength": 1,
+								"maxLength": 80
+							},
+							"size": {
+								"type": "integer",
+								"description": "The file's bytes.",
+								"minimum": 0
+							},
+							"cards": {
+								"type": "integer",
+								"description": "The module cards entered or written again.",
+								"minimum": 0
+							},
+							"cells": {
+								"type": "integer",
+								"description": "The cell entries written: entered, or written again because their code, address or readers moved.",
+								"minimum": 0
+							},
+							"pages": {
+								"type": "ref",
+								"description": "For a digest that links to pages: what this put did with them.",
+								"ref": "#outputPages"
+							},
+							"stale": {
+								"type": "integer",
+								"description": "The cards made from this notebook that still differ from its newest file, as their write failed.",
+								"minimum": 0
+							},
+							"title": {
+								"type": "string",
+								"description": "The <title> of the newest file."
+							},
+							"public": {
+								"type": "boolean",
+								"description": "Anyone opens it; else the owner and a token alone."
+							},
+							"sha256": {
+								"type": "string",
+								"description": "The SHA-256 of the file, hex."
+							},
+							"savedAt": {
+								"type": "integer",
+								"description": "When it was saved, ms since 1970.",
+								"minimum": 0
+							},
+							"versions": {
+								"type": "integer",
+								"description": "The kept versions.",
+								"minimum": 0
+							},
+							"sandboxed": {
+								"type": "boolean",
+								"description": "The newest version is not the owner's own put, and is served with no origin.",
+								"const": true
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "InvalidRequest",
+						"description": "The name is not one."
+					},
+					{
+						"name": "NotANotebook",
+						"description": "The file has no bootconf.json block."
+					},
+					{
+						"name": "Forbidden",
+						"description": "The newest version is the owner's own and the caller is not their session, or it is not the caller's."
+					},
+					{
+						"name": "StaleParent",
+						"description": "parent is not the newest version's SHA-256."
+					},
+					{
+						"name": "UpstreamFailed",
+						"description": "brain-x-static did not keep the file, or did not give a kept file, which names cards to delete, before the oldest version goes; nothing is saved, so call again."
+					},
+					{
+						"name": "Contended",
+						"description": "Another write changed the notebook under each try (config.rowsTries); read it and call again."
+					},
+					{
+						"name": "AuthRequired",
+						"description": "The token or the session is not valid, or the rule of the method refuses this caller."
+					},
+					{
+						"name": "RateLimitExceeded",
+						"description": "A budget of calls or a member's calls of the day are used up."
+					},
+					{
+						"name": "UpstreamUnavailable",
+						"description": "The core instance has no binding to the Worker of the method, as for some seconds after its first deploy. The message then says that it is not bound to the core here: the call did not reach the Worker, and may be sent again."
+					}
+				]
+			},
+			"outputPages": {
+				"type": "object",
+				"description": "For a digest that links to pages: what this put did with them.",
+				"required": [
+					"kept",
+					"refused",
+					"failed"
+				],
+				"properties": {
+					"kept": {
+						"type": "integer",
+						"description": "The pages with an entry in brain-x-knowledge.",
+						"minimum": 0
+					},
+					"failed": {
+						"type": "integer",
+						"description": "The pages the next put of the digest submits again.",
+						"minimum": 0
+					},
+					"refused": {
+						"type": "integer",
+						"description": "The pages that refuse a copy. No later put submits them.",
+						"minimum": 0
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreibiw3u3ouvbgobyqvj543brqdfmjmz652xftrbhytyyrdja3nkjd4",
+		"indexedAt": 1798906539446
+	},
+	"references": {
+		"main": [],
+		"outputPages": []
+	}
+}

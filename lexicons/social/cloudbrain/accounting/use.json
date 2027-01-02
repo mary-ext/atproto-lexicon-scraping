@@ -1,0 +1,147 @@
+{
+	"authority": "did:plc:ssqyvasicnd7wpa3zw224ibs",
+	"schema": {
+		"lexicon": 1,
+		"id": "social.cloudbrain.accounting.use",
+		"defs": {
+			"main": {
+				"type": "procedure",
+				"description": "Keep the token counts of the owner's own use by day and model. A day sent again replaces the kept one whole.",
+				"input": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"days"
+						],
+						"properties": {
+							"days": {
+								"type": "array",
+								"description": "Each day once, from 35 days before today to today.",
+								"items": {
+									"type": "ref",
+									"ref": "#inputDaysItem"
+								},
+								"maxLength": 31
+							}
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"days"
+						],
+						"properties": {
+							"days": {
+								"type": "integer",
+								"description": "How many days are written."
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "Forbidden",
+						"description": "The caller is neither the owner's own session nor a token of the owner whose name begins laptop-use-."
+					},
+					{
+						"name": "InvalidRequest",
+						"description": "A field is missing, malformed or not known, a day is out of range, or a day or a model stands twice. Nothing is written."
+					},
+					{
+						"name": "AuthRequired",
+						"description": "The token or the session is not valid, or the rule of the method refuses this caller."
+					},
+					{
+						"name": "RateLimitExceeded",
+						"description": "A budget of calls or a member's calls of the day are used up."
+					},
+					{
+						"name": "UpstreamUnavailable",
+						"description": "The core instance has no binding to the Worker of the method, as for some seconds after its first deploy. The message then says that it is not bound to the core here: the call did not reach the Worker, and may be sent again."
+					}
+				]
+			},
+			"inputDaysItem": {
+				"type": "object",
+				"required": [
+					"day",
+					"models"
+				],
+				"properties": {
+					"day": {
+						"type": "string",
+						"description": "A UTC day, as 2026-10-01.",
+						"minLength": 10,
+						"maxLength": 10
+					},
+					"models": {
+						"type": "array",
+						"description": "The use of each model, each one once. Empty for a day with no use.",
+						"items": {
+							"type": "ref",
+							"ref": "#inputDaysItemModelsItem"
+						},
+						"maxLength": 20
+					}
+				}
+			},
+			"inputDaysItemModelsItem": {
+				"type": "object",
+				"required": [
+					"model",
+					"input",
+					"write5m",
+					"write1h",
+					"cacheRead",
+					"output"
+				],
+				"properties": {
+					"input": {
+						"type": "integer",
+						"description": "Input tokens outside the cache.",
+						"minimum": 0
+					},
+					"model": {
+						"type": "string",
+						"description": "The model's name. It begins claude- and has a-z, 0-9 and dashes.",
+						"maxLength": 64
+					},
+					"output": {
+						"type": "integer",
+						"description": "Output tokens.",
+						"minimum": 0
+					},
+					"write1h": {
+						"type": "integer",
+						"description": "Tokens written to the cache for an hour.",
+						"minimum": 0
+					},
+					"write5m": {
+						"type": "integer",
+						"description": "Tokens written to the cache for 5 minutes.",
+						"minimum": 0
+					},
+					"cacheRead": {
+						"type": "integer",
+						"description": "Tokens read from the cache.",
+						"minimum": 0
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreib3vzeiqzsrxmhdfetiyejsagmnfcaluga6fvyvt55zfcuzmep6hm",
+		"indexedAt": 1798906539446
+	},
+	"references": {
+		"main": [],
+		"inputDaysItem": [],
+		"inputDaysItemModelsItem": []
+	}
+}

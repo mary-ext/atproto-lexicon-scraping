@@ -1,0 +1,194 @@
+{
+	"authority": "did:plc:ssqyvasicnd7wpa3zw224ibs",
+	"schema": {
+		"lexicon": 1,
+		"id": "social.cloudbrain.metric.query",
+		"defs": {
+			"main": {
+				"type": "query",
+				"description": "Count one metric's log lines over a span, by steps and by the dimensions asked. Any other parameter is a filter: a dimension's name and its value.",
+				"parameters": {
+					"type": "params",
+					"properties": {
+						"by": {
+							"type": "string",
+							"description": "Dimensions of the metric to group by, joined with commas."
+						},
+						"step": {
+							"type": "string",
+							"description": "The milliseconds of one step, of whole seconds, counted from since; a sixtieth of the span when left out. Analytics Engine alone answers it. A whole number in decimal digits."
+						},
+						"since": {
+							"type": "string",
+							"description": "The start of the span in milliseconds; an hour before until when left out. A whole number in decimal digits."
+						},
+						"until": {
+							"type": "string",
+							"description": "The end of the span in milliseconds; the start of this minute when left out. A whole number in decimal digits."
+						},
+						"metric": {
+							"type": "string",
+							"description": "The metric's name, as metric.list answers it."
+						},
+						"percentiles": {
+							"type": "string",
+							"description": "Whole numbers from 1 to 99, joined with commas, 5 at most: the value at each, in each row. Analytics Engine alone answers it."
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"metric",
+							"since",
+							"until",
+							"step",
+							"groups",
+							"sampled",
+							"series",
+							"cost"
+						],
+						"properties": {
+							"cost": {
+								"type": "ref",
+								"ref": "#outputCost"
+							},
+							"step": {
+								"type": "integer",
+								"description": "The milliseconds of one step."
+							},
+							"since": {
+								"type": "integer",
+								"description": "The start of the span, cut to its minute, in milliseconds."
+							},
+							"store": {
+								"type": "string",
+								"description": "Present when the Analytics Engine dataset answered; absent for the logs.",
+								"const": "engine"
+							},
+							"until": {
+								"type": "integer",
+								"description": "The end of the span, cut to its minute, in milliseconds."
+							},
+							"groups": {
+								"type": "integer",
+								"description": "How many groups the answer holds; 500 or more from the logs means Cloudflare cut it."
+							},
+							"metric": {
+								"type": "string",
+								"description": "The metric asked."
+							},
+							"series": {
+								"type": "array",
+								"description": "One row a step and group, with each dimension asked by its name.",
+								"items": {
+									"type": "ref",
+									"description": "One step and one group. Also holds sum: the sum of the value, a number, or null for a counted metric. Also holds max: the highest value, a number, or null for a counted metric. Each number may be a fraction. No lexicon type holds a fraction, so the two are not among the properties.",
+									"ref": "#outputSeriesItem"
+								}
+							},
+							"sampled": {
+								"type": "integer",
+								"description": "1 when every line was counted; more when Cloudflare counted from a sample."
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "Forbidden",
+						"description": "The caller is neither the owner nor a member, or names what is not theirs."
+					},
+					{
+						"name": "NotFound",
+						"description": "No metric of that name is kept."
+					},
+					{
+						"name": "InvalidRequest",
+						"description": "A time, a name in by, a filter, a percentile or a step that the metric does not take, or percentiles or step of a metric the logs answer."
+					},
+					{
+						"name": "CloudflareRefused",
+						"description": "Cloudflare refused the query with 401 or 403: the message holds its status."
+					},
+					{
+						"name": "UpstreamFailure",
+						"description": "Cloudflare refused the query with another status, or answered with no series; the message holds its status."
+					},
+					{
+						"name": "InternalError",
+						"description": "A kept definition is not over a Worker of its member."
+					},
+					{
+						"name": "AuthRequired",
+						"description": "The token or the session is not valid, or the rule of the method refuses this caller."
+					},
+					{
+						"name": "RateLimitExceeded",
+						"description": "A budget of calls or a member's calls of the day are used up."
+					},
+					{
+						"name": "UpstreamUnavailable",
+						"description": "The core instance has no binding to the Worker of the method, as for some seconds after its first deploy. The message then says that it is not bound to the core here: the call did not reach the Worker, and may be sent again."
+					}
+				]
+			},
+			"outputCost": {
+				"type": "object",
+				"required": [
+					"ms",
+					"queries",
+					"cached"
+				],
+				"properties": {
+					"ms": {
+						"type": "integer",
+						"description": "Milliseconds waited on Cloudflare; 0 from the memory."
+					},
+					"cached": {
+						"type": "boolean",
+						"description": "true when the answer comes from this instance's memory."
+					},
+					"queries": {
+						"type": "integer",
+						"description": "Queries sent to Cloudflare; 0 from the memory."
+					}
+				}
+			},
+			"outputSeriesItem": {
+				"type": "object",
+				"description": "One step and one group. Also holds sum: the sum of the value, a number, or null for a counted metric. Also holds max: the highest value, a number, or null for a counted metric. Each number may be a fraction. No lexicon type holds a fraction, so the two are not among the properties.",
+				"required": [
+					"t",
+					"n"
+				],
+				"properties": {
+					"n": {
+						"type": "integer",
+						"description": "The lines counted in the step and group."
+					},
+					"t": {
+						"type": "integer",
+						"description": "The step's time in milliseconds."
+					},
+					"percentiles": {
+						"type": "unknown",
+						"description": "Each percentile asked, as text, to the value at it, a number; present when percentiles is asked."
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreidqjq5fz2vjxoguza5nxkz55iaxzlmwkjxboun4ydzxeuugbzb22u",
+		"indexedAt": 1798906539446
+	},
+	"references": {
+		"main": [],
+		"outputCost": [],
+		"outputSeriesItem": []
+	}
+}

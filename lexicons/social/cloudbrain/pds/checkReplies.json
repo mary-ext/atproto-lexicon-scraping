@@ -1,0 +1,189 @@
+{
+	"authority": "did:plc:ssqyvasicnd7wpa3zw224ibs",
+	"schema": {
+		"lexicon": 1,
+		"id": "social.cloudbrain.pds.checkReplies",
+		"defs": {
+			"main": {
+				"type": "query",
+				"description": "List the replies a DID wrote in the thread of a town post, with their CIDs, from the DID's own PDS and not an AppView's index. Open to a call by post.",
+				"parameters": {
+					"type": "params",
+					"required": [
+						"uri",
+						"did"
+					],
+					"properties": {
+						"did": {
+							"type": "string",
+							"format": "did",
+							"description": "The DID whose replies the check lists, a did:plc or a did:web of a bare host."
+						},
+						"uri": {
+							"type": "string",
+							"format": "at-uri",
+							"description": "A post of the thread, at://<did>/town.delve.feed.post/<rkey>."
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"checked",
+							"uri",
+							"did"
+						],
+						"nullable": [
+							"parent"
+						],
+						"properties": {
+							"did": {
+								"type": "string",
+								"format": "did"
+							},
+							"pds": {
+								"type": "string",
+								"description": "The PDS that the DID document of did names, which the check listed."
+							},
+							"rev": {
+								"type": "string",
+								"description": "The rev of the repo's latest commit, read before the first page."
+							},
+							"uri": {
+								"type": "string",
+								"format": "at-uri"
+							},
+							"why": {
+								"type": "string",
+								"description": "With checked false, why: a refused host, a failed read, a PDS that lists in another order, timeout past proveMs, too large past proveBytes."
+							},
+							"from": {
+								"type": "string",
+								"description": "The root's record key, where the scan starts. A reply under a lower key is not listed."
+							},
+							"more": {
+								"type": "boolean",
+								"description": "True when the scan stopped at checkPages before the PDS showed the end of its list, so later replies may be missing."
+							},
+							"root": {
+								"type": "ref",
+								"description": "The thread's root: the one the post names, or the post itself when it is no reply.",
+								"ref": "#strongRef"
+							},
+							"parent": {
+								"type": "ref",
+								"description": "The parent the post names; null for a root.",
+								"ref": "#strongRef"
+							},
+							"readAt": {
+								"type": "string",
+								"format": "datetime",
+								"description": "When the check began to read that PDS."
+							},
+							"signed": {
+								"type": "boolean",
+								"description": "Always false: the list is the PDS's word. checkRecord proves one reply by its signed commit."
+							},
+							"checked": {
+								"type": "boolean",
+								"description": "True when the PDS answered the post, the rev and each page."
+							},
+							"replies": {
+								"type": "array",
+								"description": "The posts of did whose reply.root.uri is the root's, in key order.",
+								"items": {
+									"type": "ref",
+									"ref": "#reply"
+								}
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "InvalidRequest",
+						"description": "The uri is not a town.delve.feed.post of a did:plc or a did:web of a bare host, or the did is not such a DID."
+					},
+					{
+						"name": "RateLimitExceeded",
+						"description": "The caller's checks of the UTC day, checkPerCaller, or a host's reads, checkPerHost, are spent: bound is caller or host, until the next UTC midnight."
+					},
+					{
+						"name": "RowsUnbound",
+						"description": "The Worker has no rows for its bounds."
+					},
+					{
+						"name": "AuthRequired",
+						"description": "The token or the session is not valid, or the rule of the method refuses this caller."
+					},
+					{
+						"name": "Forbidden",
+						"description": "The call is outside the reach of its token, delegation, grant or Worker, or the core cannot decide the rule or the price."
+					},
+					{
+						"name": "UpstreamUnavailable",
+						"description": "The core instance has no binding to the Worker of the method, as for some seconds after its first deploy. The message then says that it is not bound to the core here: the call did not reach the Worker, and may be sent again."
+					}
+				]
+			},
+			"reply": {
+				"type": "object",
+				"required": [
+					"uri",
+					"cid"
+				],
+				"nullable": [
+					"parent"
+				],
+				"properties": {
+					"cid": {
+						"type": "string",
+						"format": "cid"
+					},
+					"uri": {
+						"type": "string",
+						"format": "at-uri"
+					},
+					"parent": {
+						"type": "ref",
+						"description": "The parent the reply names, or null when it names none with a CID.",
+						"ref": "#strongRef"
+					},
+					"createdAt": {
+						"type": "string",
+						"description": "The record's own createdAt, when it has one."
+					}
+				}
+			},
+			"strongRef": {
+				"type": "object",
+				"required": [
+					"uri",
+					"cid"
+				],
+				"properties": {
+					"cid": {
+						"type": "string",
+						"format": "cid"
+					},
+					"uri": {
+						"type": "string",
+						"format": "at-uri"
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreieczklkylk5txo5grdin3vopv2s2nfez6gy47it55u6pmzhl55yfa",
+		"indexedAt": 1798906539446
+	},
+	"references": {
+		"main": [],
+		"reply": [],
+		"strongRef": []
+	}
+}

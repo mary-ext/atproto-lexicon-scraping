@@ -1,0 +1,329 @@
+{
+	"authority": "did:plc:ssqyvasicnd7wpa3zw224ibs",
+	"schema": {
+		"lexicon": 1,
+		"id": "social.cloudbrain.loop.stop",
+		"defs": {
+			"loop": {
+				"type": "object",
+				"description": "The record of a loop. Also holds budgetUsd: the daily budget of the loop in dollars, a decimal number above 0, always present. It holds back no run of a loop of admin other than main. No lexicon type holds it, so it is not among the properties. reserveUsd is described the same way: a decimal number, present when set.",
+				"required": [
+					"id",
+					"owner",
+					"scope",
+					"width",
+					"machine",
+					"state",
+					"derived"
+				],
+				"nullable": [
+					"machine",
+					"yield"
+				],
+				"properties": {
+					"id": {
+						"type": "string",
+						"description": "The id of the loop: a letter, then letters, digits and -.",
+						"minLength": 1,
+						"maxLength": 30
+					},
+					"drain": {
+						"type": "ref",
+						"ref": "#drain"
+					},
+					"owner": {
+						"type": "string",
+						"description": "owner, or the DID of the member who owns the loop.",
+						"maxLength": 100
+					},
+					"scope": {
+						"type": "ref",
+						"ref": "#scope"
+					},
+					"state": {
+						"type": "string",
+						"description": "on when the loop runs. The state of main is the setting on.",
+						"enum": [
+							"on",
+							"stopped"
+						]
+					},
+					"width": {
+						"type": "integer",
+						"description": "The sessions that run at once. For main, those of the drain on Fly's machine alone; for a team's loop, those of every drain together.",
+						"minimum": 1,
+						"maximum": 8
+					},
+					"yield": {
+						"type": "ref",
+						"ref": "#yield"
+					},
+					"paused": {
+						"type": "string",
+						"description": "Why the loop is paused. While it is set, no new run of the loop starts, and the runs that go on finish. Not set, the loop is not paused.",
+						"minLength": 1,
+						"maxLength": 200
+					},
+					"derived": {
+						"type": "boolean",
+						"description": "True for main when it has no row and is built from the settings."
+					},
+					"machine": {
+						"type": "unknown",
+						"description": "null, or an object of at most 20 keys with string, number, boolean or null values: the machine of the loop. The owner's loop of a team other than admin with null runs on the machine of main."
+					},
+					"personas": {
+						"type": "array",
+						"description": "The personas that run the issues of the loop, or [\"*\"] for every one. Not set, every one.",
+						"items": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 30
+						},
+						"maxLength": 50
+					},
+					"resumesMax": {
+						"type": "integer",
+						"description": "The resumes of a worker before the issue goes to the owner. Not set, the setting holds.",
+						"minimum": 1,
+						"maximum": 100
+					},
+					"budgetHolds": {
+						"type": "boolean",
+						"description": "In loop.list to the owner and a member: whether budgetUsd holds runs back. False for a loop of admin other than main."
+					},
+					"leaseSeconds": {
+						"type": "integer",
+						"description": "The seconds a lease of an issue of the loop lasts with no renewal. Not set, 300.",
+						"minimum": 120,
+						"maximum": 1800
+					},
+					"reflectEvery": {
+						"type": "integer",
+						"description": "The ended issues that start a batch of the reflection; 0 starts none. Not set, the setting holds.",
+						"minimum": 0,
+						"maximum": 5000
+					},
+					"startRefusals": {
+						"type": "integer",
+						"description": "The refused starts in a row after which a drain passes over an issue. Not set, the setting holds.",
+						"minimum": 1,
+						"maximum": 20
+					},
+					"noStartMinutes": {
+						"type": "integer",
+						"description": "The minutes the drain passes over that issue, unless another event on the issue ends them sooner. After a session that threw once its agent began, the wait has no limit in minutes. Not set, the setting holds.",
+						"minimum": 5,
+						"maximum": 1440
+					},
+					"sessionSeconds": {
+						"type": "integer",
+						"description": "The limit of a session, in seconds. Not set, the setting holds.",
+						"minimum": 600,
+						"maximum": 14400
+					}
+				}
+			},
+			"main": {
+				"type": "procedure",
+				"description": "Set the loop stopped, ask its drain to yield and stop its machine. Each step runs whatever the one before answered. For a loop that runs on the machine of main, yielded and stopped are false.",
+				"input": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"id"
+						],
+						"properties": {
+							"id": {
+								"type": "string",
+								"description": "The id of the loop: a letter, then letters, digits and -.",
+								"minLength": 1,
+								"maxLength": 30
+							}
+						}
+					}
+				},
+				"output": {
+					"encoding": "application/json",
+					"schema": {
+						"type": "object",
+						"required": [
+							"loop",
+							"yielded",
+							"stopped",
+							"errors"
+						],
+						"properties": {
+							"loop": {
+								"type": "ref",
+								"ref": "#loop"
+							},
+							"errors": {
+								"type": "array",
+								"description": "Each step that failed, with its error.",
+								"items": {
+									"type": "string"
+								}
+							},
+							"stopped": {
+								"type": "boolean"
+							},
+							"yielded": {
+								"type": "boolean"
+							}
+						}
+					}
+				},
+				"errors": [
+					{
+						"name": "Forbidden",
+						"description": "The loop is another's."
+					},
+					{
+						"name": "NotFound",
+						"description": "No loop has that id."
+					},
+					{
+						"name": "Conflict",
+						"description": "The loop is main, which follows the setting on."
+					},
+					{
+						"name": "UpstreamFailure",
+						"description": "A call of the tracker, of brain-x-fly or of the kernel failed; the message says which."
+					},
+					{
+						"name": "InvalidRequest",
+						"description": "The call does not match this document, uses the wrong verb, or gives a query parameter two times."
+					},
+					{
+						"name": "AuthRequired",
+						"description": "The token or the session is not valid, or the rule of the method refuses this caller."
+					},
+					{
+						"name": "RateLimitExceeded",
+						"description": "A budget of calls or a member's calls of the day are used up."
+					},
+					{
+						"name": "UpstreamUnavailable",
+						"description": "The core instance has no binding to the Worker of the method, as for some seconds after its first deploy. The message then says that it is not bound to the core here: the call did not reach the Worker, and may be sent again."
+					}
+				]
+			},
+			"drain": {
+				"type": "object",
+				"description": "In loop.list to the owner, on main alone: the drain's settings. null is a setting that is not set; one with a value the service refuses is left out.",
+				"nullable": [
+					"resumesMax",
+					"sessionSeconds",
+					"reflectEvery",
+					"startRefusals",
+					"noStartMinutes"
+				],
+				"properties": {
+					"resumesMax": {
+						"type": "integer",
+						"description": "The resumes of a worker before the issue goes to the owner.",
+						"minimum": 1,
+						"maximum": 100
+					},
+					"reflectEvery": {
+						"type": "integer",
+						"description": "The ended issues that start a batch of the reflection; 0 starts none.",
+						"minimum": 0,
+						"maximum": 5000
+					},
+					"startRefusals": {
+						"type": "integer",
+						"description": "The refused starts in a row after which a drain passes over an issue, with one comment.",
+						"minimum": 1,
+						"maximum": 20
+					},
+					"noStartMinutes": {
+						"type": "integer",
+						"description": "The minutes the drain passes over that issue, unless another event on the issue ends them sooner. After a session that threw once its agent began, the wait has no limit in minutes. Also the minutes with ready work, a free place and no session begun after which it tells the owner.",
+						"minimum": 5,
+						"maximum": 1440
+					},
+					"sessionSeconds": {
+						"type": "integer",
+						"description": "The limit of a session that starts after the change, in seconds.",
+						"minimum": 600,
+						"maximum": 14400
+					}
+				}
+			},
+			"scope": {
+				"type": "object",
+				"description": "The issues a loop works: those of the team that match about and opener.",
+				"required": [
+					"about"
+				],
+				"nullable": [
+					"opener"
+				],
+				"properties": {
+					"team": {
+						"type": "string",
+						"description": "The team whose issues are in scope; admin when left out. A member's loop is of the member's team.",
+						"minLength": 1,
+						"maxLength": 30
+					},
+					"about": {
+						"type": "array",
+						"description": "The about values of the issues in scope, or [\"*\"] for all.",
+						"items": {
+							"type": "string",
+							"maxLength": 100
+						},
+						"minLength": 1,
+						"maxLength": 50
+					},
+					"opener": {
+						"type": "string",
+						"description": "The DID whose issues are in scope, or null for any opener.",
+						"maxLength": 100
+					}
+				}
+			},
+			"yield": {
+				"type": "object",
+				"description": "In loop.list to the owner, on main alone: the yield asked of its machine, or null for none.",
+				"required": [
+					"since",
+					"machine",
+					"running"
+				],
+				"nullable": [
+					"running"
+				],
+				"properties": {
+					"since": {
+						"type": "integer",
+						"description": "When fly.down asked it, in ms since the epoch."
+					},
+					"machine": {
+						"type": "string",
+						"description": "The id of the machine asked to yield."
+					},
+					"running": {
+						"type": "integer",
+						"description": "The open issues a session still holds, or null when they were not read."
+					}
+				}
+			}
+		},
+		"$type": "com.atproto.lexicon.schema"
+	},
+	"meta": {
+		"cid": "bafyreie4rivwig3ugf4teobkkyvcka5e5qm7w3pr6p33x2muuwynsljqii",
+		"indexedAt": 1798906539446
+	},
+	"references": {
+		"loop": [],
+		"main": [],
+		"drain": [],
+		"scope": [],
+		"yield": []
+	}
+}
